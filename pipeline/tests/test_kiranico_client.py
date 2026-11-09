@@ -1,0 +1,62 @@
+import pytest
+
+from pipeline.kiranico.client import BASE_URL, KiranicoCacheMiss, KiranicoClient
+
+
+class FakeHttp:
+    def __init__(self):
+        self.urls = []
+
+    def __call__(self, url):
+        self.urls.append(url)
+        return "<p>Quête</p>".encode("utf-8")
+
+
+class FakeTime:
+    def __init__(self):
+        self.now = 100.0
+        self.slept = []
+
+    def clock(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+def make_client(tmp_path, **kw):
+    http, t = FakeHttp(), FakeTime()
+    client = KiranicoClient(tmp_path, http_get=http, sleep=t.sleep, clock=t.clock, **kw)
+    return client, http, t
+
+
+def test_get_fetches_then_serves_from_cache(tmp_path):
+    client, http, _ = make_client(tmp_path)
+    assert client.get("/fr/mh4u/monstre") == "<p>Quête</p>"
+    assert client.get("/fr/mh4u/monstre") == "<p>Quête</p>"
+    assert http.urls == [BASE_URL + "/fr/mh4u/monstre"]
+    assert client.cached_page_count == 1
+
+
+def test_cache_survives_new_client(tmp_path):
+    client, _, _ = make_client(tmp_path)
+    client.get("/a")
+    other, http, _ = make_client(tmp_path)
+    other.get("/a")
+    assert http.urls == []
+
+
+def test_waits_between_network_requests(tmp_path):
+    client, _, t = make_client(tmp_path, delay=1.0)
+    client.get("/a")
+    t.now += 0.25
+    client.get("/b")
+    assert t.slept == [pytest.approx(0.75)]
+
+
+def test_offline_raises_on_cache_miss(tmp_path):
+    client, http, _ = make_client(tmp_path, offline=True)
+    with pytest.raises(KiranicoCacheMiss):
+        client.get("/absent")
+    assert http.urls == []
