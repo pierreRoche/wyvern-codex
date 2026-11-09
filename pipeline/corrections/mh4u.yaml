@@ -1,0 +1,13 @@
+# Corrections manuelles MH4U — prioritaires sur toutes les sources.
+#
+# fixes : liste de corrections ponctuelles, par exemple :
+#   - table: monster_drops
+#     id: "mh4u:drop:1234"
+#     field: percentage
+#     value: 40
+#     comment: "Vérifié en jeu le 2026-11-12 (Kiranico affiche 38)"
+#
+# missing_fr_allowed : identifiants autorisés à ne pas avoir de nom FR.
+
+missing_fr_allowed: []
+fixes: []
