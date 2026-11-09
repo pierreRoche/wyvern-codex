@@ -1,0 +1,19 @@
+# Données générées et sources brutes
+data/*.db
+data/*.report.md
+pipeline/sources/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node / Tauri
+node_modules/
+dist/
+app/src-tauri/target/
+
+# Divers
+.DS_Store
+Thumbs.db

@@ -1,0 +1,37 @@
+# Roadmap — Appli compagnon Monster Hunter
+
+## Vision
+
+Appli PC (Windows) hors-ligne, en français, utilisée à côté d'un émulateur pour jouer aux anciens Monster Hunter.
+Elle fournit les données absentes des jeux (faiblesses, hitzones, % de drop…) et des outils qui manquent
+même sur Kiranico (comparateur de dégâts, recherche de drops par quête, suivi de collection, etc.).
+
+- **Usage** : personnel (pas de publication prévue pour l'instant).
+- **V1** : Monster Hunter 4 Ultimate.
+- **Cible long terme** : tous les jeux de MH1 à MHGU.
+- **Langue** : français, avec les noms identiques à la version FR du jeu (référence : kiranico.com/fr).
+- **Stack** : Tauri + React + TypeScript (appli), Python (pipeline de données), SQLite (stockage).
+
+## Sous-projets
+
+Chaque sous-projet suit son propre cycle : spec → plan → implémentation (TDD) → validation.
+
+| # | Sous-projet | Contenu | Dépend de | Statut |
+|---|---|---|---|---|
+| 0 | **Fondations** | Schéma de données multi-jeux, pipeline d'import MH4U, stockage local, shell de l'appli, recherche globale, base utilisateur | — | Spec rédigée |
+| 1 | **Encyclopédie + recherche de drops** | Fiches monstres complètes ; matériau → quêtes classées par chance d'obtention ; filtres (lieu Guilde/Caravane/Événement, catégorie, rang…) | 0 | À spécifier |
+| 2 | **Comparateur de dégâts** | Monstre + partie + 2 ou 3 configurations (arme, talents, objets, repas, bonus) → dégâts comparés | 0 | À spécifier |
+| 3 | **Arbres de forge + collection** | Arbres par catégorie d'arme, case « forgée » à cocher, progression en % | 0 | À spécifier |
+| 4 | **Suivi de farm** | Objectif → matériaux manquants → meilleures quêtes | 1, 3 | À spécifier |
+| 5 | **Progression** | Quêtes clés pour changer de rang, déblocage des quêtes cachées | 0, 1 | À spécifier |
+| 6 | **Constructeur de build** | Assemblage d'armure, joyaux, talismans ; recherche par talents et résistances | 0, 2, 3 | À spécifier |
+
+**V1 MH4U = sous-projets 0, 1 et 2.**
+
+## Sources de données
+
+- Base SQLite de l'appli open source *MH4U Database* (Gathering Hall Studios, licence MIT) :
+  `gatheringhallstudios/MonsterHunter4UDatabase`, fichier `app/src/main/assets/databases/mh4u.db.zip`.
+- Kiranico FR (noms français, vérification croisée).
+- Tableurs communautaires (valeurs de mouvement), saisis dans des fichiers versionnés.
+- Pour plus tard : `gatheringhallstudios/MHGenDatabase` (MHGU), `sepalani/MH3DB` (MH3), Monster Hunter Wiki.
