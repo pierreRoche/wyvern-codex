@@ -33,7 +33,7 @@ Rendre la base MH4U fiable pour la recherche de matériaux (sous-projet 1), et s
 | Monstres « hors rang » dans une quête | `drop_rank` = rang de la quête si le monstre y a des drops, sinon **le plus bas rang où il en a** (rang de première rencontre, confirmé par l'utilisateur en jeu) |
 | Contenu japonais (DLC JP) | Gardé, marqué `jp_only = 1`, masqué par défaut dans l'appli (option pour l'afficher) |
 | 60 quêtes événement sans nom ni contenu | Exclues à l'import |
-| Hitzones foudre/glace en désaccord | Au cas par cas, en gardant la source cohérente avec les faiblesses connues : GHS pour Diablos, Diablos noir et Gogmazios ; Kiranico pour Zinogre (queue) et Fatalis (preuve plus faible, notée) |
+| Hitzones foudre/glace en désaccord | Au cas par cas, en comparant avec MH Generations Ultimate (même génération, base GHS MHGU) : GHS pour Diablos, Diablos noir, Zinogre et Gogmazios (ce dernier absent de MHGU, appuyé par MH Wilds) ; Kiranico pour Fatalis (confirmé par MHGU) |
 | Schéma | `schema_version` passe à 2 ; les vocabulaires (lieu, catégorie, rang) quittent les CHECK SQL pour la validation par jeu |
 
 ## 3. Changements de données
@@ -69,10 +69,13 @@ Rendre la base MH4U fiable pour la recherche de matériaux (sous-projet 1), et s
 
 ### 3.5 Hitzones
 
-- Corrections explicites dans `corrections/mh4u.yaml` (champs `thunder` et `ice`), chacune avec sa justification :
-  - **Zinogre** queue : glace = valeur Kiranico (10). Zinogre est connu faible à la glace.
-  - **Fatalis**, 5 parties (Face, Neck, Chest, Head, Wing) : foudre/glace = valeurs Kiranico. Dans MH World, la foudre est résistée et la glace est égale ou légèrement meilleure (sources concordantes sur la foudre, divergentes sur la glace).
-  - **Diablos, Diablos noir, Gogmazios** : on garde GHS, sans correction. Un commentaire YAML trace la décision.
+- Référence de comparaison : la base GHS de MH Generations Ultimate (`MHGenDatabase`, `mhgu.db`). Pour ces monstres, MHGU reprend les hitzones élémentaires de MH4U.
+- Corrections explicites dans `corrections/mh4u.yaml` (champs `thunder` et `ice`), avec leur justification :
+  - **Fatalis**, 5 parties (Face, Neck, Chest, Head, Wing) : foudre 5, glace 10 (valeurs Kiranico). MHGU donne foudre 5 et glace 10 sur toutes les parties de Fatalis.
+- Pas de correction (on garde GHS), décision tracée par un commentaire YAML :
+  - **Diablos, Diablos noir** : MHGU donne pattes glace 8 / foudre 5, et queue glace 15 / foudre 10, comme GHS.
+  - **Zinogre** queue : MHGU donne glace 5, comme GHS. La faiblesse à la glace est portée par le bout de la queue.
+  - **Gogmazios** tête : absent de MHGU ; MH Wilds le donne plus sensible à la foudre qu'à la glace, comme GHS.
 - **Vérification croisée** : une partie GHS est considérée comme concordante si elle correspond à **au moins un** des états Kiranico (entrées A, B, C de même nom). Cela supprime les fausses divergences liées aux états.
 - `monster_weakness` gagne une colonne `state_fr`.
 
@@ -137,6 +140,7 @@ Une nouvelle table `gathering_points` :
   - `drop_rank` de Teostra dans « Advanced: Deep Trouble » (Caravane ★6) = `HR` ;
   - trois points de récolte relevés dans GHS ;
   - un libellé de condition officiel (« Blesser tête ») ;
-  - les hitzones corrigées de Zinogre (queue, glace = 10).
+  - les hitzones corrigées de Fatalis (tête : foudre = 5, glace = 10) ;
+  - la queue de Zinogre conservée (glace = 5).
 - **Couverture** : quêtes = 509 ; drops = 4 336 ; `gathering_points` = 7 419 ; 0 drop à 0 % ou vide ; 0 grand monstre en quête sans `drop_rank`.
 - **Tests réels** : ils échouent (au lieu d'être ignorés) quand on lance `pytest -m real` et que la base est absente.
