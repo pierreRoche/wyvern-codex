@@ -1,0 +1,82 @@
+from pipeline.report import Report
+from pipeline.validate import validate
+
+
+def run(conn, allowed=frozenset()):
+    report = Report()
+    validate(conn, set(allowed), report)
+    return report
+
+
+def test_clean_fixture_has_no_errors(loaded):
+    conn, _ = loaded
+    report = run(conn)
+    assert report.errors == []
+
+
+def test_orphan_reference_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE monster_drops SET item_id = 'mh4u:item:999' WHERE id = 'mh4u:drop:3'")
+    report = run(conn)
+    assert any("orpheline" in e and "monster_drops" in e and "mh4u:drop:3" in e for e in report.errors)
+
+
+def test_missing_french_name_is_an_error_unless_allowed(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE quests SET name_fr = '' WHERE id = 'mh4u:quest:2'")
+    assert any("mh4u:quest:2" in e for e in run(conn).errors)
+    assert run(conn, {"mh4u:quest:2"}).errors == []
+
+
+def test_missing_label_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE monster_hitzones SET part_fr = NULL WHERE id = 'mh4u:hitzone:507'")
+    assert any("part_fr" in e and "Head" in e for e in run(conn).errors)
+
+
+def test_percentage_out_of_bounds_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE quest_rewards SET percentage = 120 WHERE id = 'mh4u:qreward:1'")
+    assert any("mh4u:qreward:1" in e and "120" in e for e in run(conn).errors)
+
+
+def test_weapon_tree_cycle_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE weapons SET parent_id = 'mh4u:weapon:6635' WHERE id = 'mh4u:weapon:6634'")
+    assert any("Cycle" in e for e in run(conn).errors)
+
+
+def test_drop_pool_sum_is_only_a_warning(loaded):
+    conn, _ = loaded
+    report = run(conn)
+    assert report.errors == []
+    assert any("break_head" in w and "60" in w for w in report.warnings)
+
+
+def test_untranslated_names_are_counted_in_notes(loaded):
+    conn, _ = loaded
+    assert any("monsters" in n for n in run(conn).notes)
+
+
+def test_empty_string_in_integer_column_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE items SET buy = '' WHERE id = 'mh4u:item:3'")
+    errors = [e for e in run(conn).errors if e.startswith("Type invalide")]
+    assert len(errors) == 1
+    assert "items.buy" in errors[0] and "1 valeur(s) non numérique(s)" in errors[0]
+
+
+def test_clean_fixture_has_no_type_error(loaded):
+    conn, _ = loaded
+    assert not any(e.startswith("Type invalide") for e in run(conn).errors)
+
+
+def test_null_drop_percentage_is_an_error_until_corrected(loaded):
+    from pipeline.corrections import Corrections, Fix, apply_corrections
+    conn, _ = loaded
+    conn.execute("UPDATE monster_drops SET percentage = NULL WHERE id = 'mh4u:drop:3'")
+    errors = run(conn).errors
+    assert any("Pourcentage manquant" in e and "mh4u:drop:3" in e for e in errors)
+    assert not any("hors bornes" in e for e in errors)
+    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "percentage", 50, "test")]), Report())
+    assert not any("Pourcentage manquant" in e for e in run(conn).errors)

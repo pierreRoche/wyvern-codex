@@ -1,0 +1,112 @@
+"""Règles de validation : erreurs bloquantes et avertissements."""
+import sqlite3
+
+from pipeline.report import Report
+
+DISPLAYED_TABLES = ("items", "locations", "monsters", "quests", "weapons", "skill_trees", "skills", "armor",
+                    "decorations")
+REQUIRED_LABELS = (  # (table, colonne obligatoire, colonne affichée dans le message)
+    ("monster_hitzones", "part_fr", "part_en"),
+    ("monster_hitzones", "state_fr", "state"),
+    ("monster_drops", "condition_fr", "condition"),
+    ("monster_status", "status_fr", "status"),
+)
+PERCENT_TABLES = ("monster_drops", "quest_rewards")
+
+
+def _foreign_keys(conn: sqlite3.Connection, report: Report) -> None:
+    for table, rowid, parent, _ in conn.execute("PRAGMA foreign_key_check").fetchall():
+        row = conn.execute(f"SELECT * FROM {table} WHERE rowid = ?", (rowid,)).fetchone()
+        label = row[0] if row else f"rowid {rowid}"
+        report.error(f"Référence orpheline : {table} {label} → {parent}")
+
+
+def _names(conn: sqlite3.Connection, allowed: set[str], report: Report) -> None:
+    for table in DISPLAYED_TABLES:
+        for row_id, name_en in conn.execute(
+            f"SELECT id, name_en FROM {table} WHERE COALESCE(TRIM(name_fr), '') = ''"
+        ):
+            if row_id not in allowed:
+                report.error(f"Nom FR manquant : {table} {row_id} « {name_en} »")
+
+
+def _labels(conn: sqlite3.Connection, report: Report) -> None:
+    for table, column, shown in REQUIRED_LABELS:
+        for (value,) in conn.execute(
+            f"SELECT DISTINCT {shown} FROM {table} WHERE COALESCE(TRIM({column}), '') = ''"
+        ):
+            report.error(f"Libellé FR manquant : {table}.{column} pour « {value} » (à ajouter dans mappings)")
+
+
+def _missing_drop_percentages(conn: sqlite3.Connection, report: Report) -> None:
+    for (row_id,) in conn.execute("SELECT id FROM monster_drops WHERE percentage IS NULL"):
+        report.error(f"Pourcentage manquant : monster_drops {row_id} (à corriger dans corrections)")
+
+
+def _percentages(conn: sqlite3.Connection, report: Report) -> None:
+    for table in PERCENT_TABLES:
+        for row_id, percentage in conn.execute(
+            f"SELECT id, percentage FROM {table} WHERE percentage < 0 OR percentage > 100"
+        ):
+            report.error(f"Pourcentage hors bornes : {table} {row_id} = {percentage}")
+
+
+def _column_types(conn: sqlite3.Connection, report: Report) -> None:
+    tables = [name for (name,) in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
+    for table in tables:
+        for _, column, declared, *_ in conn.execute(f'PRAGMA table_info("{table}")').fetchall():
+            if declared.upper() not in ("INTEGER", "REAL"):
+                continue
+            count, example = conn.execute(
+                f'SELECT COUNT(*), MIN("{column}") FROM "{table}" WHERE typeof("{column}") NOT IN '
+                "('integer', 'real', 'null')").fetchone()
+            if count:
+                report.error(f"Type invalide : {table}.{column} contient {count} valeur(s) non numérique(s) "
+                             f"(ex. « {example} »)")
+
+
+def _weapon_tree(conn: sqlite3.Connection, report: Report) -> None:
+    parents = dict(conn.execute("SELECT id, parent_id FROM weapons"))
+    in_reported_cycle: set[str] = set()
+    for start in parents:
+        if start in in_reported_cycle:
+            continue
+        path: list[str] = []
+        current = start
+        while current is not None:
+            if current in path:
+                cycle = path[path.index(current):]
+                in_reported_cycle.update(cycle)
+                report.error(f"Cycle dans l'arbre des armes : {' → '.join(cycle + [current])}")
+                break
+            path.append(current)
+            current = parents.get(current)
+
+
+def _drop_sums(conn: sqlite3.Connection, report: Report) -> None:
+    rows = conn.execute(
+        "SELECT monster_id, rank, condition, SUM(percentage) FROM monster_drops "
+        "GROUP BY monster_id, rank, condition HAVING ABS(SUM(percentage) - 100) > 1"
+    )
+    for monster_id, rank, condition, total in rows:
+        report.warn(f"Somme des % ≠ 100 : {monster_id} {rank} {condition} = {total}")
+
+
+def _untranslated(conn: sqlite3.Connection, report: Report) -> None:
+    for table in DISPLAYED_TABLES:
+        count, total = conn.execute(f"SELECT SUM(name_fr = name_en), COUNT(*) FROM {table}").fetchone()
+        if total:
+            report.note(f"{table} : {count or 0}/{total} noms FR identiques au nom anglais")
+
+
+def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Report) -> None:
+    _foreign_keys(conn, report)
+    _names(conn, allowed_missing_fr, report)
+    _labels(conn, report)
+    _missing_drop_percentages(conn, report)
+    _percentages(conn, report)
+    _column_types(conn, report)
+    _weapon_tree(conn, report)
+    _drop_sums(conn, report)
+    _untranslated(conn, report)

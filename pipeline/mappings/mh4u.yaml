@@ -1,0 +1,147 @@
+# Correspondances MH4U : rangs, traductions FR des libellés absents des sources.
+# Les traductions sont modifiables ici sans toucher au code.
+
+quest_ranks:            # vérifié sur Kiranico (rank_id) le 2026-11-09
+  Caravan: {LR: [1, 6], HR: [7, 10]}
+  Guild:   {LR: [1, 3], HR: [4, 7], G: [8, 10]}
+  Event:   {LR: [1, 3], HR: [4, 7], G: [8, 10]}
+
+part_atoms:             # parties de monstre ; « A/B » est traduit atome par atome
+  Arms: Bras
+  Back: Dos
+  Back Blade: Lame dorsale
+  Back Fin: Nageoire dorsale
+  Back Legs: Pattes arrière
+  Belly: Ventre
+  Blowhole: Évent
+  Body: Corps
+  Breast: Poitrail
+  Broken Claw: Pince brisée
+  Butt: Arrière-train
+  Chest: Torse
+  Claw: Pince
+  Claw Tip: Bout de pince
+  Face: Face
+  Fang: Croc
+  Fin: Nageoire
+  Front Fin: Nageoire avant
+  Front Legs: Pattes avant
+  Head: Tête
+  Head Weakness: Point faible de la tête
+  Horn: Corne
+  Leg Tip: Bout de patte
+  Legs: Pattes
+  Lower Body: Bas du corps
+  Lowermost Lower Body: Extrémité du bas du corps
+  Mouth: Bouche
+  Neck: Cou
+  Poison Stinger: Dard venimeux
+  Resonating Organs: Organes résonants
+  Shell: Carapace
+  Tail: Queue
+  Tail Pincer: Pince caudale
+  Tail Tip: Bout de queue
+  Thigh: Cuisse
+  Thorn: Épine
+  Upper Body: Haut du corps
+  Uppermost Lower Body: Haut du bas du corps
+  Wing: Aile
+  Wing Flaps: Membranes alaires
+  Winglegs: Ailes-pattes
+  Wings: Ailes
+
+states:                 # états des hitzones et des faiblesses
+  Normal: {code: normal, fr: Normal}
+  Break Part: {code: broken, fr: Partie brisée}
+  Charged: {code: charged, fr: Chargé}
+  Enraged: {code: enraged, fr: Enragé}
+  Fatiqued: {code: exhausted, fr: Épuisé}
+  Guarded: {code: guarded, fr: En garde}
+  Ice Shield: {code: ice_shield, fr: Bouclier de glace}
+  Invisible: {code: invisible, fr: Invisible}
+  On Back: {code: on_back, fr: Sur le dos}
+  Savaged: {code: savage, fr: Déchaîné}
+  Tail Inflated: {code: tail_inflated, fr: Queue gonflée}
+  Virused: {code: frenzy, fr: Frénésie}
+  Wind Barriered: {code: wind_barrier, fr: Barrière de vent}
+  Without Hide: {code: hideless, fr: Sans carapace}
+
+conditions:             # conditions d'obtention des drops de monstres
+  Body Carve: Découpe du corps
+  Body Carve (Apparent Death): Découpe du corps (mort apparente)
+  Body Carve (KO Large Kelbi): Découpe du corps (grand Kelbi assommé)
+  Body Carve (KO): Découpe du corps (assommé)
+  Break Antenna: Casser antenne
+  Break Back: Casser dos
+  Break Back Leg: Casser patte arrière
+  Break Beak: Casser bec
+  Break Belly: Casser ventre
+  Break Blowhole: Casser évent
+  Break Body: Casser corps
+  Break Chest: Casser torse
+  Break Claw: Casser pince
+  Break Cover Skin: Casser peau protectrice
+  Break Ear: Casser oreille
+  Break Eye: Casser œil
+  Break Fin: Casser nageoire
+  Break Front Leg: Casser patte avant
+  Break Head: Casser tête
+  Break Horn: Casser corne
+  Break Jaw: Casser mâchoire
+  Break Leg: Casser patte
+  Break Poison Stinger: Casser dard venimeux
+  Break Shell: Casser carapace
+  Break Tail: Casser queue
+  Break Talon: Casser serre
+  Break Wing: Casser aile
+  Break Wing Leg: Casser aile-patte
+  Bug-Catching Back: Capture d'insectes (dos)
+  Capture: Capture
+  Head Carve: Découpe de la tête
+  Lower Body Carve: Découpe du bas du corps
+  Mining Back: Minage (dos)
+  Mining Ore: Minage (minerai)
+  Mining Scale: Minage (écaille)
+  Mouth Carve: Découpe de la bouche
+  Shiny Drop: Objet brillant
+  Shiny Drop (Ballista): Objet brillant (baliste)
+  Shiny Drop (Blue): Objet brillant (bleu)
+  Shiny Drop (Bone): Objet brillant (os)
+  Shiny Drop (Breaking Ice): Objet brillant (glace brisée)
+  Shiny Drop (Egg): Objet brillant (œuf)
+  Shiny Drop (Gold Egg): Objet brillant (œuf doré)
+  Shiny Drop (Gold): Objet brillant (doré)
+  Shiny Drop (Gray): Objet brillant (gris)
+  Shiny Drop (Green): Objet brillant (vert)
+  Shiny Drop (Mushroom): Objet brillant (champignon)
+  Shiny Drop (Orange): Objet brillant (orange)
+  Shiny Drop (Ore): Objet brillant (minerai)
+  Tail Carve: Découpe de la queue
+  Upper Body Carve: Découpe du haut du corps
+  Virus Reward: Récompense de frénésie
+
+statuses:
+  Blast: {code: blast, fr: Explosion}
+  Exhaust: {code: exhaust, fr: Épuisement}
+  Jump: {code: jump, fr: Saut}
+  KO: {code: ko, fr: KO}
+  Mount: {code: mount, fr: Chevauchée}
+  Para: {code: paralysis, fr: Paralysie}
+  Poison: {code: poison, fr: Poison}
+  Sleep: {code: sleep, fr: Sommeil}
+
+weapon_types:           # clé = libellé GHS (weapons.wtype)
+  Great Sword: {code: great_sword, kiranico_en: greatsword, kiranico_fr: grandeepee, name_fr: Grande épée}
+  Long Sword: {code: long_sword, kiranico_en: longsword, kiranico_fr: epeelongue, name_fr: Épée longue}
+  Sword and Shield: {code: sword_and_shield, kiranico_en: sword, kiranico_fr: epeebouclier, name_fr: Épée et bouclier}
+  Dual Blades: {code: dual_blades, kiranico_en: dualblades, kiranico_fr: lamesdoubles, name_fr: Lames doubles}
+  Hammer: {code: hammer, kiranico_en: hammer, kiranico_fr: marteau, name_fr: Marteau}
+  Hunting Horn: {code: hunting_horn, kiranico_en: huntinghorn, kiranico_fr: cornedechasse, name_fr: Corne de chasse}
+  Lance: {code: lance, kiranico_en: lance, kiranico_fr: lance, name_fr: Lance}
+  Gunlance: {code: gunlance, kiranico_en: gunlance, kiranico_fr: lancecanon, name_fr: Lancecanon}
+  Switch Axe: {code: switch_axe, kiranico_en: switchaxe, kiranico_fr: morphohache, name_fr: Morpho-hache}
+  Charge Blade: {code: charge_blade, kiranico_en: chargeblade, kiranico_fr: voltohache, name_fr: Volto-hache}
+  Insect Glaive: {code: insect_glaive, kiranico_en: insectglaive, kiranico_fr: insectoglaive, name_fr: Insectoglaive}
+  Light Bowgun: {code: light_bowgun, kiranico_en: lightbowgun, kiranico_fr: fusarbaleteleger, name_fr: Fusarbalète léger}
+  Heavy Bowgun: {code: heavy_bowgun, kiranico_en: heavybowgun, kiranico_fr: fusarbaletelourd, name_fr: Fusarbalète lourd}
+  Bow: {code: bow, kiranico_en: bow, kiranico_fr: arc, name_fr: Arc}

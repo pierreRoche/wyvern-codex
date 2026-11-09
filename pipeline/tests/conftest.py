@@ -1,0 +1,56 @@
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from pipeline.importers.mh4u.ghs import load_ghs
+from pipeline.importers.mh4u.mappings import Mh4uMappings
+from pipeline.importers.mh4u.names import FrNames
+from pipeline.kiranico.parse import QuestRow
+from pipeline.report import Report
+from pipeline.schema import create_schema
+
+PIPELINE_DIR = Path(__file__).resolve().parents[1]
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def maps() -> Mh4uMappings:
+    return Mh4uMappings.load(PIPELINE_DIR / "mappings" / "mh4u.yaml")
+
+
+@pytest.fixture
+def ghs_conn():
+    conn = sqlite3.connect(":memory:")
+    conn.executescript((FIXTURES / "ghs_mini.sql").read_text(encoding="utf-8"))
+    yield conn
+    conn.close()
+
+
+@pytest.fixture
+def fr_names() -> FrNames:
+    return FrNames(
+        monsters={"rathalos": "Rathalos"},
+        items={"rathalos shard": "Éclat Rathalos", "iron ore": "Minerai de fer (K)"},
+        weapons={
+            ("charge_blade", "elite blade"): {"fr": "Lame garde d'élite", "attack": 252, "rarity": 1},
+            ("charge_blade", "elite blade+"): {"fr": "Lame garde d'élite +", "attack": 324, "rarity": 2},
+        },
+        quests=[
+            QuestRow("caravane", 1, "Quête du steak", "Livrer 1 steak à point"),
+            QuestRow("guilde", 8, "Seigneur du ciel", "Chasser un Rathalos"),
+            QuestRow("evenement", 10, None, None),
+        ],
+        monster_pages={"rathalos": "rathalos"},
+    )
+
+
+@pytest.fixture
+def loaded(ghs_conn, fr_names, maps):
+    """Base au schéma commun remplie depuis la mini base GHS : (conn, report)."""
+    out = sqlite3.connect(":memory:")
+    create_schema(out)
+    report = Report()
+    load_ghs(ghs_conn, out, fr_names, maps, report)
+    yield out, report
+    out.close()

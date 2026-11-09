@@ -1,0 +1,228 @@
+-- Schéma commun des bases <jeu>.game.db — version 1.
+-- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
+
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE locations (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL
+);
+
+CREATE TABLE items (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  type TEXT NOT NULL,
+  rarity INTEGER,
+  buy INTEGER,
+  sell INTEGER,
+  description_fr TEXT,
+  description_en TEXT
+);
+
+CREATE TABLE monsters (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  size TEXT NOT NULL CHECK (size IN ('large', 'small')),
+  extra TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE monster_hitzones (
+  id TEXT PRIMARY KEY,
+  monster_id TEXT NOT NULL REFERENCES monsters(id),
+  part_en TEXT NOT NULL,
+  part_fr TEXT,
+  state TEXT NOT NULL,
+  state_fr TEXT,
+  cut INTEGER, impact INTEGER, shot INTEGER,
+  fire INTEGER, water INTEGER, thunder INTEGER, ice INTEGER, dragon INTEGER,
+  ko INTEGER
+);
+
+CREATE TABLE monster_status (
+  id TEXT PRIMARY KEY,
+  monster_id TEXT NOT NULL REFERENCES monsters(id),
+  status TEXT NOT NULL,
+  status_fr TEXT,
+  initial INTEGER, increase INTEGER, max INTEGER, duration INTEGER, damage INTEGER
+);
+
+CREATE TABLE monster_weakness (
+  id TEXT PRIMARY KEY,
+  monster_id TEXT NOT NULL REFERENCES monsters(id),
+  state TEXT NOT NULL,
+  fire INTEGER, water INTEGER, thunder INTEGER, ice INTEGER, dragon INTEGER,
+  poison INTEGER, paralysis INTEGER, sleep INTEGER,
+  pitfall_trap INTEGER, shock_trap INTEGER, flash_bomb INTEGER,
+  sonic_bomb INTEGER, dung_bomb INTEGER, meat INTEGER
+);
+
+CREATE TABLE monster_drops (
+  id TEXT PRIMARY KEY,
+  monster_id TEXT NOT NULL REFERENCES monsters(id),
+  rank TEXT NOT NULL CHECK (rank IN ('LR', 'HR', 'G')),
+  condition TEXT NOT NULL,
+  condition_fr TEXT,
+  item_id TEXT NOT NULL REFERENCES items(id),
+  percentage INTEGER,
+  quantity INTEGER NOT NULL
+);
+
+CREATE TABLE quests (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  hub TEXT NOT NULL CHECK (hub IN ('caravan', 'guild', 'event')),
+  category TEXT NOT NULL CHECK (category IN ('normal', 'key', 'urgent')),
+  rank TEXT NOT NULL CHECK (rank IN ('LR', 'HR', 'G')),
+  stars INTEGER NOT NULL,
+  location_id TEXT NOT NULL REFERENCES locations(id),
+  goal_fr TEXT,
+  goal_en TEXT NOT NULL,
+  sub_goal_en TEXT,
+  time_limit INTEGER, fee INTEGER, reward_z INTEGER, hrp INTEGER,
+  sub_reward_z INTEGER, sub_hrp INTEGER
+);
+
+CREATE TABLE quest_monsters (
+  quest_id TEXT NOT NULL REFERENCES quests(id),
+  monster_id TEXT NOT NULL REFERENCES monsters(id),
+  quantity INTEGER,
+  unstable INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (quest_id, monster_id)
+);
+
+CREATE TABLE quest_rewards (
+  id TEXT PRIMARY KEY,
+  quest_id TEXT NOT NULL REFERENCES quests(id),
+  slot TEXT NOT NULL CHECK (slot IN ('A', 'B', 'sub')),
+  item_id TEXT NOT NULL REFERENCES items(id),
+  percentage INTEGER NOT NULL,
+  quantity INTEGER NOT NULL
+);
+
+CREATE TABLE quest_prereqs (
+  quest_id TEXT NOT NULL REFERENCES quests(id),
+  prereq_quest_id TEXT NOT NULL REFERENCES quests(id),
+  PRIMARY KEY (quest_id, prereq_quest_id)
+);
+
+CREATE TABLE weapons (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  weapon_type TEXT NOT NULL,
+  parent_id TEXT REFERENCES weapons(id),
+  rarity INTEGER,
+  attack INTEGER NOT NULL,
+  affinity INTEGER NOT NULL DEFAULT 0,
+  elements TEXT NOT NULL DEFAULT '[]',
+  sharpness TEXT,
+  slots INTEGER NOT NULL DEFAULT 0,
+  defense INTEGER,
+  creation_cost INTEGER,
+  upgrade_cost INTEGER,
+  is_final INTEGER NOT NULL DEFAULT 0,
+  extra TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE weapon_recipes (
+  id TEXT PRIMARY KEY,
+  weapon_id TEXT NOT NULL REFERENCES weapons(id),
+  kind TEXT NOT NULL CHECK (kind IN ('create', 'create_a', 'create_b', 'upgrade')),
+  item_id TEXT NOT NULL REFERENCES items(id),
+  quantity INTEGER NOT NULL
+);
+
+CREATE TABLE skill_trees (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL
+);
+
+CREATE TABLE skills (
+  id TEXT PRIMARY KEY,
+  skill_tree_id TEXT NOT NULL REFERENCES skill_trees(id),
+  points INTEGER NOT NULL,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  description_fr TEXT,
+  description_en TEXT
+);
+
+CREATE TABLE armor (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  slot TEXT NOT NULL,
+  rarity INTEGER,
+  defense INTEGER, max_defense INTEGER,
+  fire_res INTEGER, water_res INTEGER, thunder_res INTEGER, ice_res INTEGER, dragon_res INTEGER,
+  gender TEXT, hunter_type TEXT,
+  slots INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE armor_skills (
+  armor_id TEXT NOT NULL REFERENCES armor(id),
+  skill_tree_id TEXT NOT NULL REFERENCES skill_trees(id),
+  points INTEGER NOT NULL,
+  PRIMARY KEY (armor_id, skill_tree_id)
+);
+
+CREATE TABLE decorations (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  rarity INTEGER,
+  slots INTEGER NOT NULL
+);
+
+CREATE TABLE decoration_skills (
+  decoration_id TEXT NOT NULL REFERENCES decorations(id),
+  skill_tree_id TEXT NOT NULL REFERENCES skill_trees(id),
+  points INTEGER NOT NULL,
+  PRIMARY KEY (decoration_id, skill_tree_id)
+);
+
+-- Données de calcul : forme fixée ici, contenu défini par le sous-projet 2.
+CREATE TABLE motion_values (
+  id TEXT PRIMARY KEY,
+  weapon_type TEXT NOT NULL,
+  attack_fr TEXT NOT NULL,
+  attack_en TEXT NOT NULL,
+  "values" TEXT NOT NULL,
+  damage_type TEXT NOT NULL,
+  element_mult REAL,
+  extra TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE rules_constants (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE modifiers (
+  id TEXT PRIMARY KEY,
+  source_kind TEXT NOT NULL CHECK (source_kind IN ('skill', 'item', 'food', 'felyne', 'other')),
+  source_id TEXT,
+  name_fr TEXT NOT NULL,
+  effects TEXT NOT NULL
+);
+
+-- Provenance des données qui ne viennent pas de la source par défaut (GHS).
+CREATE TABLE sources (
+  table_name TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('ghs', 'kiranico', 'manual', 'fallback_en')),
+  ref TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (table_name, row_id, source, ref)
+);
+
+CREATE INDEX idx_drops_item ON monster_drops(item_id);
+CREATE INDEX idx_drops_monster ON monster_drops(monster_id, rank);
+CREATE INDEX idx_rewards_item ON quest_rewards(item_id);
+CREATE INDEX idx_rewards_quest ON quest_rewards(quest_id);
+CREATE INDEX idx_quest_monsters_monster ON quest_monsters(monster_id);
+CREATE INDEX idx_weapons_parent ON weapons(parent_id);
+CREATE INDEX idx_weapons_type ON weapons(weapon_type);
+CREATE INDEX idx_hitzones_monster ON monster_hitzones(monster_id);
+CREATE INDEX idx_recipes_weapon ON weapon_recipes(weapon_id);
