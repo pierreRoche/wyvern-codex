@@ -25,7 +25,7 @@
 ## Faits établis (2026-11-09)
 
 - Kiranico, page monstre : `js_vars.monster` contient `id` et `items[]`. Chaque entrée porte `id` (objet), `local_name` (nom FR) et `pivot` : `item_id`, `quantity`, `percentage`, `rank_id` (1 = `LR`, 2 = `HR`, 3 = `G`), `monsteritemmethod_id` et `monsteritemmethod.local_name` (libellé FR, parfois vide).
-- On compte 4 336 drops, et les 1 245 tirages (monstre, rang, méthode) font tous 100 %. 94 couples (monstre, rang, méthode, objet) apparaissent en double, avec des quantités différentes. 51 méthodes sont utilisées (voir Task 3).
+- On compte 4 336 drops, et les 1 245 tirages (monstre, rang, méthode) font tous 100 %. 94 couples (monstre, rang, méthode, objet) apparaissent en double, avec des quantités différentes. 52 méthodes sont utilisées (voir Task 3).
 - Kiranico, page quête : `js_vars.quest` contient `id` (= `_id` GHS), `rank_id`, `monsters[]` et `items[]`. `items[]` correspond aux récompenses de quête, avec `pivot.type` ∈ A, B, C.
 - La liste FR des quêtes donne, dans l'ordre GHS, les liens `/fr/mh4u/qu%C3%AAte/<hub>/<étoiles>/<slug>`.
 - La table GHS `gathering` a les colonnes `_id, item_id, location_id, area ('Camp', 'Area N'), site ('Fish', 'Gather', 'Bug', 'Mine'), rank, quantity, percentage` (7 419 lignes).
