@@ -7,12 +7,14 @@ class Report:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    warning_categories: list[str] = field(default_factory=list)
 
     def error(self, msg: str) -> None:
         self.errors.append(msg)
 
-    def warn(self, msg: str) -> None:
+    def warn(self, msg: str, category: str = "Divers") -> None:
         self.warnings.append(msg)
+        self.warning_categories.append(category)
 
     def note(self, msg: str) -> None:
         self.notes.append(msg)
@@ -21,15 +23,18 @@ class Report:
     def ok(self) -> bool:
         return not self.errors
 
+    def _warning_lines(self) -> list[str]:
+        groups: dict[str, list[str]] = {}
+        for msg, category in zip(self.warnings, self.warning_categories):
+            groups.setdefault(category, []).append(msg)
+        lines: list[str] = []
+        for category, items in groups.items():
+            lines += [f"### {category} ({len(items)})", ""] + [f"- {item}" for item in items] + [""]
+        return lines
+
     def to_markdown(self, title: str) -> str:
-        lines = [f"# {title}", ""]
-        for heading, items in (
-            ("Erreurs", self.errors),
-            ("Avertissements", self.warnings),
-            ("Notes", self.notes),
-        ):
-            lines.append(f"## {heading} ({len(items)})")
-            lines.append("")
-            lines.extend(f"- {item}" for item in items)
-            lines.append("")
+        lines = [f"# {title}", "", f"## Erreurs ({len(self.errors)})", ""]
+        lines += [f"- {e}" for e in self.errors] + [""]
+        lines += [f"## Avertissements ({len(self.warnings)})", ""] + self._warning_lines()
+        lines += [f"## Notes ({len(self.notes)})", ""] + [f"- {n}" for n in self.notes] + [""]
         return "\n".join(lines)

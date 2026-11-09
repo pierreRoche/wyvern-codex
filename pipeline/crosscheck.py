@@ -27,13 +27,13 @@ def crosscheck_weapons(conn: sqlite3.Connection, kiranico_weapons: dict[tuple[st
             continue
         kiranico = kiranico_weapons.get((weapon_type, norm_key(name_en)))
         if kiranico is None:
-            report.warn(f"Vérif. croisée : arme absente de Kiranico {weapon_id} « {name_en} »")
+            report.warn(f"Vérif. croisée : arme absente de Kiranico {weapon_id} « {name_en} »", "Vérification croisée : armes")
             continue
         checked += 1
         for label, ours, theirs in (("attaque", attack, kiranico["attack"]), ("rareté", rarity, kiranico["rarity"])):
             if ours != theirs:
                 diffs += 1
-                report.warn(f"Divergence {label} {weapon_id} « {name_en} » : GHS {ours} / Kiranico {theirs}")
+                report.warn(f"Divergence {label} {weapon_id} « {name_en} » : GHS {ours} / Kiranico {theirs}", "Vérification croisée : armes")
     report.note(f"Vérif. croisée armes : {checked} comparées, {_plural(diffs, 'divergence')}")
 
 
@@ -43,7 +43,7 @@ def crosscheck_hitzones(conn: sqlite3.Connection, kiranico_monsters: dict[str, d
     for monster_id, name_en in conn.execute("SELECT id, name_en FROM monsters WHERE size = 'large' ORDER BY id"):
         kiranico = kiranico_monsters.get(norm_key(name_en))
         if kiranico is None:
-            report.warn(f"Vérif. croisée : monstre absent de Kiranico {monster_id} « {name_en} »")
+            report.warn(f"Vérif. croisée : monstre absent de Kiranico {monster_id} « {name_en} »", "Vérification croisée : hitzones")
             continue
         parts: dict[str, dict] = {}
         for body_part in kiranico.get("monsterbodyparts", []):
@@ -60,5 +60,5 @@ def crosscheck_hitzones(conn: sqlite3.Connection, kiranico_monsters: dict[str, d
                 if pivot.get(kiranico_column) != value:
                     diffs += 1
                     report.warn(f"Divergence hitzone {name_en} / {part_en} / {column} : "
-                                f"GHS {value} / Kiranico {pivot.get(kiranico_column)}")
+                                f"GHS {value} / Kiranico {pivot.get(kiranico_column)}", "Vérification croisée : hitzones")
     report.note(f"Vérif. croisée hitzones : {checked} parties comparées, {_plural(diffs, 'divergence')}")

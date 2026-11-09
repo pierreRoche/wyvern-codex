@@ -90,7 +90,7 @@ def _drop_sums(conn: sqlite3.Connection, report: Report) -> None:
         "GROUP BY monster_id, rank, condition HAVING ABS(SUM(percentage) - 100) > 1"
     )
     for monster_id, rank, condition, total in rows:
-        report.warn(f"Somme des % ≠ 100 : {monster_id} {rank} {condition} = {total}")
+        report.warn(f"Somme des % ≠ 100 : {monster_id} {rank} {condition} = {total}", "Sommes des tirages")
 
 
 def _untranslated(conn: sqlite3.Connection, report: Report) -> None:

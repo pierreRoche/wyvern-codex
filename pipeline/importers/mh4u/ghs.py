@@ -63,7 +63,7 @@ class _Loader:
         try:
             return to_int(value)
         except ValueError:
-            self.report.warn(f"Valeur numérique invalide ignorée : {table} {row_id} {field} = « {value} »")
+            self.report.warn(f"Valeur numérique invalide ignorée : {table} {row_id} {field} = « {value} »", "Valeurs numériques invalides")
             return None
 
     def ints(self, table: str, row_id: str, **fields) -> dict:
@@ -341,9 +341,9 @@ class _Loader:
         self.skills()
         self.armor_and_decorations()
         if self.fallbacks:
-            self.report.warn(f"{len(self.fallbacks)} nom(s) FR introuvable(s), nom anglais affiché :")
+            self.report.warn(f"{len(self.fallbacks)} nom(s) FR introuvable(s), nom anglais affiché :", "Noms FR manquants")
             for entry in self.fallbacks:
-                self.report.warn(f"Nom FR manquant : {entry}")
+                self.report.warn(f"Nom FR manquant : {entry}", "Noms FR manquants")
 
 
 def load_ghs(ghs: sqlite3.Connection, out: sqlite3.Connection, fr: FrNames, maps: Mh4uMappings,

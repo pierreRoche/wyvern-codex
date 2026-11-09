@@ -16,6 +16,10 @@ class KiranicoCacheMiss(Exception):
     """Page absente du cache alors que le client est hors-ligne."""
 
 
+class KiranicoBadPage(Exception):
+    """Réponse vide ou non HTML : jamais mise en cache."""
+
+
 def _http_get(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -56,6 +60,8 @@ class KiranicoClient:
                 self._sleep(wait)
         data = self._http_get(BASE_URL + path)
         self._last_request = self._clock()
+        if not data.strip() or b"<html" not in data[:4096].lower():
+            raise KiranicoBadPage(f"Page Kiranico vide ou non HTML : {path}")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         tmp = cached.with_name(cached.name + ".tmp")
         tmp.write_bytes(data)
