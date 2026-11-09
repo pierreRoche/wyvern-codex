@@ -204,3 +204,11 @@ def test_missing_french_name_is_warned_once(ghs_conn, fr_names, maps):
     ghs_conn.execute("UPDATE items SET name_fr = '' WHERE _id = 1914")
     _, report = _load(ghs_conn, fr_names, maps)
     assert sum("Nom FR manquant" in w and "Rathalos Helm" in w for w in report.warnings) == 1
+
+
+def test_empty_ghs_numbers_load_as_null_without_warning(ghs_conn, fr_names, maps):
+    ghs_conn.execute("UPDATE items SET buy = '', sell = '' WHERE _id = 3")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert one(out, "SELECT buy, sell FROM items WHERE id='mh4u:item:3'") == (None, None)
+    assert not any("mh4u:item:3" in w for w in report.warnings)
+    assert report.errors == []

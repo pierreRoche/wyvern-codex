@@ -95,3 +95,21 @@ def test_exception_without_previous_db_writes_no_db(tmp_path):
     build_game(ExplodingImporter(), tmp_path / "pipeline", tmp_path / "data", Report())
     assert not (tmp_path / "data" / "test.game.db").exists()
     assert (tmp_path / "data" / "test.report.md").exists()
+
+
+def test_write_atomic_permission_error_cleans_tmp_and_hints(tmp_path, monkeypatch):
+    import os
+    import pytest
+    target = tmp_path / "x.db"
+    target.write_bytes(b"ancien")
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE t (v)")
+
+    def locked(src, dst):
+        raise PermissionError("verrouillé")
+
+    monkeypatch.setattr(os, "replace", locked)
+    with pytest.raises(PermissionError, match="fermez l'application qui utilise la base"):
+        write_atomic(conn, target)
+    assert not (tmp_path / "x.db.tmp").exists()
+    assert target.read_bytes() == b"ancien"

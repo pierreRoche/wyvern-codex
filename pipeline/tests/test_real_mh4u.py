@@ -96,3 +96,16 @@ def test_only_nameless_event_quests_lack_names(db):
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
     assert meta["game"] == "mh4u" and meta["schema_version"] == "1"
+
+
+def test_no_non_numeric_cells_in_numeric_columns(db):
+    bad = []
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+    for table in tables:
+        for _, column, decl, *_ in db.execute(f'PRAGMA table_info("{table}")').fetchall():
+            if decl.upper() in ("INTEGER", "REAL"):
+                (n,) = db.execute(f'SELECT COUNT(*) FROM "{table}" WHERE typeof("{column}") NOT IN '
+                                  "('integer', 'real', 'null')").fetchone()
+                if n:
+                    bad.append(f"{table}.{column}: {n}")
+    assert bad == []

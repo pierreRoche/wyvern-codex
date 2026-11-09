@@ -66,7 +66,7 @@ CREATE TABLE monster_drops (
   condition TEXT NOT NULL,
   condition_fr TEXT,
   item_id TEXT NOT NULL REFERENCES items(id),
-  percentage INTEGER NOT NULL,
+  percentage INTEGER,
   quantity INTEGER NOT NULL
 );
 

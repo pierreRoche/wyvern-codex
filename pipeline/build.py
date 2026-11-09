@@ -38,9 +38,18 @@ def write_atomic(conn: sqlite3.Connection, target: Path) -> None:
     dest = sqlite3.connect(tmp)
     try:
         conn.backup(dest)
-    finally:
+    except BaseException:
         dest.close()
-    os.replace(tmp, target)
+        tmp.unlink(missing_ok=True)
+        raise
+    dest.close()
+    try:
+        os.replace(tmp, target)
+    except PermissionError as exc:
+        tmp.unlink(missing_ok=True)
+        raise PermissionError(
+            f"Impossible de remplacer {target} : fermez l'application qui utilise la base "
+            f"puis relancez le build ({exc})") from exc
 
 
 def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> Path | None:

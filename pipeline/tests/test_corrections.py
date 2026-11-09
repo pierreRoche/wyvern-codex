@@ -63,7 +63,7 @@ def test_constraint_violating_correction_is_reported_not_raised(loaded):
 def test_not_null_violating_correction_is_reported_not_raised(loaded):
     conn, _ = loaded
     report = Report()
-    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "percentage", None, "")]), report)
+    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "quantity", None, "")]), report)
     assert len(report.errors) == 1
     assert "rejetée" in report.errors[0] and "mh4u:drop:3" in report.errors[0]
 

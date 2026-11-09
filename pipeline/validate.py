@@ -38,12 +38,32 @@ def _labels(conn: sqlite3.Connection, report: Report) -> None:
             report.error(f"Libellé FR manquant : {table}.{column} pour « {value} » (à ajouter dans mappings)")
 
 
+def _missing_drop_percentages(conn: sqlite3.Connection, report: Report) -> None:
+    for (row_id,) in conn.execute("SELECT id FROM monster_drops WHERE percentage IS NULL"):
+        report.error(f"Pourcentage manquant : monster_drops {row_id} (à corriger dans corrections)")
+
+
 def _percentages(conn: sqlite3.Connection, report: Report) -> None:
     for table in PERCENT_TABLES:
         for row_id, percentage in conn.execute(
             f"SELECT id, percentage FROM {table} WHERE percentage < 0 OR percentage > 100"
         ):
             report.error(f"Pourcentage hors bornes : {table} {row_id} = {percentage}")
+
+
+def _column_types(conn: sqlite3.Connection, report: Report) -> None:
+    tables = [name for (name,) in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
+    for table in tables:
+        for _, column, declared, *_ in conn.execute(f'PRAGMA table_info("{table}")').fetchall():
+            if declared.upper() not in ("INTEGER", "REAL"):
+                continue
+            count, example = conn.execute(
+                f'SELECT COUNT(*), MIN("{column}") FROM "{table}" WHERE typeof("{column}") NOT IN '
+                "('integer', 'real', 'null')").fetchone()
+            if count:
+                report.error(f"Type invalide : {table}.{column} contient {count} valeur(s) non numérique(s) "
+                             f"(ex. « {example} »)")
 
 
 def _weapon_tree(conn: sqlite3.Connection, report: Report) -> None:
@@ -84,7 +104,9 @@ def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Rep
     _foreign_keys(conn, report)
     _names(conn, allowed_missing_fr, report)
     _labels(conn, report)
+    _missing_drop_percentages(conn, report)
     _percentages(conn, report)
+    _column_types(conn, report)
     _weapon_tree(conn, report)
     _drop_sums(conn, report)
     _untranslated(conn, report)

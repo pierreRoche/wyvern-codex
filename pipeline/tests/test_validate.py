@@ -56,3 +56,27 @@ def test_drop_pool_sum_is_only_a_warning(loaded):
 def test_untranslated_names_are_counted_in_notes(loaded):
     conn, _ = loaded
     assert any("monsters" in n for n in run(conn).notes)
+
+
+def test_empty_string_in_integer_column_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE items SET buy = '' WHERE id = 'mh4u:item:3'")
+    errors = [e for e in run(conn).errors if e.startswith("Type invalide")]
+    assert len(errors) == 1
+    assert "items.buy" in errors[0] and "1 valeur(s) non numérique(s)" in errors[0]
+
+
+def test_clean_fixture_has_no_type_error(loaded):
+    conn, _ = loaded
+    assert not any(e.startswith("Type invalide") for e in run(conn).errors)
+
+
+def test_null_drop_percentage_is_an_error_until_corrected(loaded):
+    from pipeline.corrections import Corrections, Fix, apply_corrections
+    conn, _ = loaded
+    conn.execute("UPDATE monster_drops SET percentage = NULL WHERE id = 'mh4u:drop:3'")
+    errors = run(conn).errors
+    assert any("Pourcentage manquant" in e and "mh4u:drop:3" in e for e in errors)
+    assert not any("hors bornes" in e for e in errors)
+    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "percentage", 50, "test")]), Report())
+    assert not any("Pourcentage manquant" in e for e in run(conn).errors)
