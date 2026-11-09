@@ -12,6 +12,7 @@ from pipeline.kiranico.parse import parse_js_vars
 from pipeline.report import Report
 from pipeline.text import norm_key
 
+from .drops import compute_drop_ranks, load_kiranico_drops
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
@@ -37,6 +38,7 @@ class Mh4uImporter:
         self.ghs_path = self.sources_dir / "mh4u.db"
         self.maps = Mh4uMappings.load(self.pipeline_dir / "mappings" / "mh4u.yaml")
         self._fr: FrNames | None = None
+        self._kiranico_monsters: list[dict] | None = None
 
     def fetch(self) -> None:
         self.sources_dir.mkdir(parents=True, exist_ok=True)
@@ -56,20 +58,26 @@ class Mh4uImporter:
             load_ghs(ghs, conn, self._fr, self.maps, report)
         finally:
             ghs.close()
+        monsters = []
+        for slug in self._fr.monster_pages.values():
+            js_vars = parse_js_vars(self.client.get(monster_page_fr(slug)))
+            if "monster" in js_vars:
+                monsters.append(js_vars["monster"])
+            else:
+                report.error(f"Page Kiranico du monstre « {slug} » sans données « monster »")
+        self._kiranico_monsters = monsters
+        load_kiranico_drops(conn, monsters, self.maps, report)
+        compute_drop_ranks(conn, report)
 
     def crosscheck(self, conn: sqlite3.Connection, report: Report) -> None:
         if self._fr is None:
             raise RuntimeError("load() doit être appelé avant crosscheck()")
         crosscheck_weapons(conn, self._fr.weapons, report)
         monsters = {}
-        for (name_en,) in conn.execute("SELECT name_en FROM monsters WHERE size = 'large'"):
-            slug = self._fr.monster_pages.get(norm_key(name_en))
-            if slug:
-                js_vars = parse_js_vars(self.client.get(monster_page_fr(slug)))
-                if not js_vars or "monster" not in js_vars:
-                    report.warn(f"Page Kiranico de {name_en} sans données « monster » : recoupement ignoré")
-                    continue
-                monsters[norm_key(name_en)] = js_vars["monster"]
+        for monster in self._kiranico_monsters or []:
+            row = conn.execute("SELECT name_en FROM monsters WHERE id = ?", (f"mh4u:monster:{monster['id']}",)).fetchone()
+            if row:
+                monsters[norm_key(row[0])] = monster
         crosscheck_hitzones(conn, monsters, report)
 
     def vocabularies(self) -> dict[str, list[str]]:

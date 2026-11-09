@@ -16,9 +16,9 @@ def test_clean_fixture_has_no_errors(loaded):
 
 def test_orphan_reference_is_an_error(loaded):
     conn, _ = loaded
-    conn.execute("UPDATE monster_drops SET item_id = 'mh4u:item:999' WHERE id = 'mh4u:drop:3'")
+    conn.execute("UPDATE monster_drops SET item_id = 'mh4u:item:999' WHERE id = 'mh4u:drop:72:G:124:2:1'")
     report = run(conn)
-    assert any("orpheline" in e and "monster_drops" in e and "mh4u:drop:3" in e for e in report.errors)
+    assert any("orpheline" in e and "monster_drops" in e and "mh4u:drop:72:G:124:2:1" in e for e in report.errors)
 
 
 def test_missing_french_name_is_an_error_unless_allowed(loaded):
@@ -74,11 +74,11 @@ def test_clean_fixture_has_no_type_error(loaded):
 def test_null_drop_percentage_is_an_error_until_corrected(loaded):
     from pipeline.corrections import Corrections, Fix, apply_corrections
     conn, _ = loaded
-    conn.execute("UPDATE monster_drops SET percentage = NULL WHERE id = 'mh4u:drop:3'")
+    conn.execute("UPDATE monster_drops SET percentage = NULL WHERE id = 'mh4u:drop:72:G:124:2:1'")
     errors = run(conn).errors
-    assert any("Pourcentage manquant" in e and "mh4u:drop:3" in e for e in errors)
+    assert any("Pourcentage manquant" in e and "mh4u:drop:72:G:124:2:1" in e for e in errors)
     assert not any("hors bornes" in e for e in errors)
-    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "percentage", 50, "test")]), Report())
+    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:72:G:124:2:1", "percentage", 50, "test")]), Report())
     assert not any("Pourcentage manquant" in e for e in run(conn).errors)
 
 

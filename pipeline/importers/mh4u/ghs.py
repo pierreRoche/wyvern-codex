@@ -143,18 +143,6 @@ class _Loader:
                 **self.ints("monster_weakness", row_id, **dict(zip(cols, values))),
             })
 
-    def drops(self) -> None:
-        rows = self.ghs.execute("SELECT _id, monster_id, rank, condition, item_id, percentage, stack_size "
-                                "FROM hunting_rewards")
-        for _id, monster_id, rank, condition, item_id, percentage, stack_size in rows:
-            code, label = self.maps.condition(condition)
-            row_id = sid("drop", _id)
-            self.insert("monster_drops", {
-                "id": row_id, "monster_id": sid("monster", monster_id), "rank": rank,
-                "condition": code, "condition_fr": label, "item_id": sid("item", item_id),
-                **self.ints("monster_drops", row_id, percentage=percentage, quantity=stack_size),
-            })
-
     def quests(self) -> None:
         rows = self.ghs.execute("SELECT _id, name, goal, hub, type, stars, location_id, time_limit, fee, reward, "
                                 "hrp, sub_goal, sub_reward, sub_hrp FROM quests ORDER BY _id").fetchall()
@@ -334,7 +322,6 @@ class _Loader:
         self.hitzones()
         self.statuses()
         self.weaknesses()
-        self.drops()
         self.quests()
         self.quest_links()
         self.weapons()
