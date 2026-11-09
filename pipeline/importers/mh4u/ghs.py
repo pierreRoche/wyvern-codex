@@ -1,0 +1,293 @@
+"""Conversion de la base GHS MH4U vers le schéma commun."""
+import json
+import sqlite3
+
+from pipeline.report import Report
+from pipeline.text import norm_key
+
+from .fields import parse_affinity, parse_elements, parse_sharpness, to_int, weapon_extra
+from .mappings import Mh4uMappings
+from .names import FrNames
+
+GAME = "mh4u"
+HUB_SLUGS = {"caravane": "Caravan", "guilde": "Guild", "evenement": "Event"}
+HUB_CODES = {"Caravan": "caravan", "Guild": "guild", "Event": "event"}
+CATEGORY_CODES = {"Normal": "normal", "Key": "key", "Urgent": "urgent"}
+SLOT_CODES = {"A": "A", "B": "B", "Sub": "sub"}
+RECIPE_KINDS = {"Create": "create", "Create A": "create_a", "Create B": "create_b", "Improve": "upgrade"}
+
+
+def sid(kind: str, n) -> str:
+    return f"{GAME}:{kind}:{n}"
+
+
+class _Loader:
+    def __init__(self, ghs: sqlite3.Connection, out: sqlite3.Connection, fr: FrNames,
+                 maps: Mh4uMappings, report: Report):
+        self.ghs, self.out, self.fr, self.maps, self.report = ghs, out, fr, maps, report
+        self.fallbacks: list[str] = []
+
+    # --- helpers -------------------------------------------------------------
+    def source(self, table: str, row_id: str, source: str, ref: str) -> None:
+        self.out.execute(
+            "INSERT OR IGNORE INTO sources (table_name, row_id, source, ref) VALUES (?, ?, ?, ?)",
+            (table, row_id, source, ref),
+        )
+
+    def name_fr(self, table: str, row_id: str, name_en: str, ghs_fr: str | None, kiranico_fr: str | None) -> str:
+        if kiranico_fr:
+            if kiranico_fr != ghs_fr:
+                self.source(table, row_id, "kiranico", "name_fr")
+            return kiranico_fr
+        if ghs_fr and ghs_fr.strip():
+            return ghs_fr
+        self.source(table, row_id, "fallback_en", "name_fr")
+        self.fallbacks.append(f"{table} {row_id} « {name_en} »")
+        return name_en
+
+    def insert(self, table: str, row: dict) -> None:
+        cols = ", ".join(f'"{c}"' for c in row)
+        marks = ", ".join("?" for _ in row)
+        self.out.execute(f"INSERT INTO {table} ({cols}) VALUES ({marks})", tuple(row.values()))
+
+    # --- entités ---------------------------------------------------------------
+    def locations(self) -> None:
+        for _id, name, name_fr in self.ghs.execute("SELECT _id, name, name_fr FROM locations"):
+            row_id = sid("location", _id)
+            self.insert("locations", {"id": row_id, "name_fr": self.name_fr("locations", row_id, name, name_fr, None),
+                                      "name_en": name})
+
+    def items(self) -> None:
+        rows = self.ghs.execute("SELECT _id, name, name_fr, type, rarity, buy, sell, description FROM items")
+        for _id, name, name_fr, type_, rarity, buy, sell, description in rows:
+            row_id = sid("item", _id)
+            self.insert("items", {
+                "id": row_id,
+                "name_fr": self.name_fr("items", row_id, name, name_fr, self.fr.items.get(norm_key(name))),
+                "name_en": name, "type": type_ or "Other", "rarity": rarity, "buy": buy, "sell": sell,
+                "description_fr": None, "description_en": description or None,
+            })
+
+    def monsters(self) -> None:
+        for _id, class_, name, name_fr in self.ghs.execute("SELECT _id, class, name, name_fr FROM monsters"):
+            row_id = sid("monster", _id)
+            self.insert("monsters", {
+                "id": row_id,
+                "name_fr": self.name_fr("monsters", row_id, name, name_fr, self.fr.monsters.get(norm_key(name))),
+                "name_en": name, "size": "large" if class_ == "Boss" else "small",
+            })
+
+    def hitzones(self) -> None:
+        rows = self.ghs.execute("SELECT _id, monster_id, body_part, cut, impact, shot, fire, water, thunder, ice, "
+                                "dragon, ko FROM monster_damage")
+        for _id, monster_id, body_part, cut, impact, shot, fire, water, thunder, ice, dragon, ko in rows:
+            part_en, part_fr, state, state_fr = self.maps.part(body_part)
+            self.insert("monster_hitzones", {
+                "id": sid("hitzone", _id), "monster_id": sid("monster", monster_id),
+                "part_en": part_en, "part_fr": part_fr, "state": state, "state_fr": state_fr,
+                "cut": cut, "impact": impact, "shot": shot, "fire": fire, "water": water,
+                "thunder": thunder, "ice": ice, "dragon": dragon,
+                "ko": ko if ko is not None and ko >= 0 else None,
+            })
+
+    def statuses(self) -> None:
+        rows = self.ghs.execute("SELECT _id, monster_id, status, initial, increase, max, duration, damage "
+                                "FROM monster_status")
+        for _id, monster_id, status, initial, increase, max_, duration, damage in rows:
+            code, label = self.maps.status(status)
+            self.insert("monster_status", {
+                "id": sid("status", _id), "monster_id": sid("monster", monster_id), "status": code,
+                "status_fr": label, "initial": to_int(initial), "increase": to_int(increase),
+                "max": to_int(max_), "duration": to_int(duration), "damage": to_int(damage),
+            })
+
+    def weaknesses(self) -> None:
+        cols = ("fire", "water", "thunder", "ice", "dragon", "poison", "paralysis", "sleep", "pitfall_trap",
+                "shock_trap", "flash_bomb", "sonic_bomb", "dung_bomb", "meat")
+        rows = self.ghs.execute(f"SELECT _id, monster_id, state, {', '.join(cols)} FROM monster_weakness")
+        for _id, monster_id, state, *values in rows:
+            self.insert("monster_weakness", {
+                "id": sid("weakness", _id), "monster_id": sid("monster", monster_id),
+                "state": self.maps.state(state)[0], **dict(zip(cols, values)),
+            })
+
+    def drops(self) -> None:
+        rows = self.ghs.execute("SELECT _id, monster_id, rank, condition, item_id, percentage, stack_size "
+                                "FROM hunting_rewards")
+        for _id, monster_id, rank, condition, item_id, percentage, stack_size in rows:
+            code, label = self.maps.condition(condition)
+            self.insert("monster_drops", {
+                "id": sid("drop", _id), "monster_id": sid("monster", monster_id), "rank": rank,
+                "condition": code, "condition_fr": label, "item_id": sid("item", item_id),
+                "percentage": percentage, "quantity": stack_size,
+            })
+
+    def quests(self) -> None:
+        rows = self.ghs.execute("SELECT _id, name, goal, hub, type, stars, location_id, time_limit, fee, reward, "
+                                "hrp, sub_goal, sub_reward, sub_hrp FROM quests ORDER BY _id").fetchall()
+        ghs_keys = [(r[3], r[5]) for r in rows]
+        kiranico_keys = [(HUB_SLUGS.get(q.hub_slug), q.stars) for q in self.fr.quests]
+        aligned = ghs_keys == kiranico_keys
+        if not aligned:
+            self.report.error(
+                f"Liste des quêtes Kiranico FR non alignée avec la base GHS "
+                f"({len(kiranico_keys)} quêtes Kiranico, {len(ghs_keys)} GHS ; ordre lieu/étoiles différent)"
+            )
+        for index, (_id, name, goal, hub, type_, stars, location_id, time_limit, fee, reward, hrp,
+                    sub_goal, sub_reward, sub_hrp) in enumerate(rows):
+            row_id = sid("quest", _id)
+            kiranico = self.fr.quests[index] if aligned else None
+            self.insert("quests", {
+                "id": row_id,
+                "name_fr": self.name_fr("quests", row_id, name, None, kiranico.name if kiranico else None),
+                "name_en": name, "hub": HUB_CODES[hub], "category": CATEGORY_CODES[type_],
+                "rank": self.maps.quest_rank(hub, stars), "stars": stars,
+                "location_id": sid("location", location_id),
+                "goal_fr": kiranico.goal if kiranico else None, "goal_en": goal, "sub_goal_en": sub_goal,
+                "time_limit": time_limit, "fee": fee, "reward_z": reward, "hrp": hrp,
+                "sub_reward_z": sub_reward, "sub_hrp": sub_hrp,
+            })
+
+    def quest_links(self) -> None:
+        rows = self.ghs.execute("SELECT quest_id, monster_id, COUNT(*), MAX(unstable = 'yes') FROM monster_to_quest "
+                                "GROUP BY quest_id, monster_id")
+        for quest_id, monster_id, count, unstable in rows:
+            self.insert("quest_monsters", {"quest_id": sid("quest", quest_id), "monster_id": sid("monster", monster_id),
+                                           "quantity": count, "unstable": int(bool(unstable))})
+        rows = self.ghs.execute("SELECT _id, quest_id, reward_slot, item_id, percentage, stack_size FROM quest_rewards")
+        for _id, quest_id, slot, item_id, percentage, stack_size in rows:
+            self.insert("quest_rewards", {
+                "id": sid("qreward", _id), "quest_id": sid("quest", quest_id), "slot": SLOT_CODES[slot],
+                "item_id": sid("item", item_id), "percentage": percentage, "quantity": stack_size,
+            })
+        for quest_id, prereq_id in self.ghs.execute("SELECT quest_id, prereq_id FROM quest_prereqs"):
+            self.insert("quest_prereqs", {"quest_id": sid("quest", quest_id), "prereq_quest_id": sid("quest", prereq_id)})
+
+    def weapons(self) -> None:
+        rows = self.ghs.execute(
+            "SELECT w._id, i.name, i.name_fr, i.rarity, w.parent_id, w.wtype, w.creation_cost, w.upgrade_cost, "
+            "w.attack, w.max_attack, w.element, w.element_attack, w.element_2, w.element_2_attack, w.awaken, "
+            "w.awaken_attack, w.defense, w.sharpness, w.affinity, w.horn_notes, w.shelling_type, w.phial, "
+            "w.charges, w.coatings, w.recoil, w.reload_speed, w.rapid_fire, w.deviation, w.ammo, w.special_ammo, "
+            "w.num_slots, w.final FROM weapons w JOIN items i ON i._id = w._id ORDER BY w._id"
+        )
+        for (_id, name, name_fr, rarity, parent_id, wtype, creation_cost, upgrade_cost, attack, max_attack,
+             element, element_attack, element_2, element_2_attack, awaken, awaken_attack, defense, sharpness,
+             affinity, horn_notes, shelling_type, phial, charges, coatings, recoil, reload_speed, rapid_fire,
+             deviation, ammo, special_ammo, num_slots, final) in rows:
+            row_id = sid("weapon", _id)
+            type_code = self.maps.weapon_types[wtype].code
+            kiranico = self.fr.weapons.get((type_code, norm_key(name)))
+            affinity_base, affinity_virus = parse_affinity(affinity)
+            sharp = parse_sharpness(sharpness)
+            self.insert("weapons", {
+                "id": row_id,
+                "name_fr": self.name_fr("weapons", row_id, name, name_fr, kiranico["fr"] if kiranico else None),
+                "name_en": name, "weapon_type": type_code,
+                "parent_id": sid("weapon", parent_id) if parent_id else None,
+                "rarity": rarity, "attack": attack, "affinity": affinity_base,
+                "elements": json.dumps(parse_elements([
+                    (element, element_attack, False), (element_2, element_2_attack, False),
+                    (awaken, awaken_attack, True)])),
+                "sharpness": json.dumps(sharp) if sharp else None,
+                "slots": num_slots or 0, "defense": to_int(defense),
+                "creation_cost": to_int(creation_cost), "upgrade_cost": to_int(upgrade_cost),
+                "is_final": int(bool(final)),
+                "extra": json.dumps(weapon_extra({
+                    "phial": phial, "shelling_type": shelling_type, "horn_notes": horn_notes,
+                    "charges": charges, "coatings": coatings, "recoil": recoil, "reload_speed": reload_speed,
+                    "rapid_fire": rapid_fire, "deviation": deviation, "ammo": ammo, "special_ammo": special_ammo,
+                    "max_attack": to_int(max_attack), "affinity_virus": affinity_virus,
+                }), ensure_ascii=False),
+            })
+        # Les armes existent aussi comme objets (recettes) : même nom FR.
+        self.out.execute(
+            "UPDATE items SET name_fr = (SELECT w.name_fr FROM weapons w "
+            "WHERE w.id = 'mh4u:weapon:' || substr(items.id, 11)) WHERE type = 'Weapon'"
+        )
+
+    def recipes(self) -> None:
+        rows = self.ghs.execute("SELECT x._id, x.created_item_id, x.component_item_id, x.quantity, x.type "
+                                "FROM components x JOIN weapons w ON w._id = x.created_item_id ORDER BY x._id")
+        for _id, weapon_id, item_id, quantity, kind in rows:
+            if kind not in RECIPE_KINDS:
+                self.report.error(f"Type de recette inconnu « {kind} » (components {_id})")
+                continue
+            self.insert("weapon_recipes", {"id": sid("recipe", _id), "weapon_id": sid("weapon", weapon_id),
+                                           "kind": RECIPE_KINDS[kind], "item_id": sid("item", item_id),
+                                           "quantity": quantity})
+
+    def skills(self) -> None:
+        for _id, name, name_fr in self.ghs.execute("SELECT _id, name, name_fr FROM skill_trees"):
+            row_id = sid("skilltree", _id)
+            self.insert("skill_trees", {"id": row_id, "name_fr": self.name_fr("skill_trees", row_id, name, name_fr, None),
+                                        "name_en": name})
+        rows = self.ghs.execute("SELECT _id, skill_tree_id, required_skill_tree_points, name, name_fr, description, "
+                                "description_fr FROM skills")
+        for _id, tree_id, points, name, name_fr, description, description_fr in rows:
+            row_id = sid("skill", _id)
+            self.insert("skills", {
+                "id": row_id, "skill_tree_id": sid("skilltree", tree_id), "points": points,
+                "name_fr": self.name_fr("skills", row_id, name, name_fr, None), "name_en": name,
+                "description_fr": description_fr or None, "description_en": description or None,
+            })
+
+    def armor_and_decorations(self) -> None:
+        rows = self.ghs.execute(
+            "SELECT a._id, i.name, i.name_fr, i.rarity, a.slot, a.defense, a.max_defense, a.fire_res, a.water_res, "
+            "a.thunder_res, a.ice_res, a.dragon_res, a.gender, a.hunter_type, a.num_slots "
+            "FROM armor a JOIN items i ON i._id = a._id"
+        )
+        for (_id, name, name_fr, rarity, slot, defense, max_defense, fire_res, water_res, thunder_res, ice_res,
+             dragon_res, gender, hunter_type, num_slots) in rows:
+            row_id = sid("armor", _id)
+            self.insert("armor", {
+                "id": row_id, "name_fr": self.name_fr("armor", row_id, name, name_fr, self.fr.items.get(norm_key(name))),
+                "name_en": name, "slot": slot, "rarity": rarity, "defense": defense, "max_defense": max_defense,
+                "fire_res": fire_res, "water_res": water_res, "thunder_res": thunder_res, "ice_res": ice_res,
+                "dragon_res": dragon_res, "gender": gender, "hunter_type": hunter_type, "slots": num_slots or 0,
+            })
+        rows = self.ghs.execute("SELECT d._id, i.name, i.name_fr, i.rarity, d.num_slots "
+                                "FROM decorations d JOIN items i ON i._id = d._id")
+        for _id, name, name_fr, rarity, num_slots in rows:
+            row_id = sid("decoration", _id)
+            self.insert("decorations", {
+                "id": row_id,
+                "name_fr": self.name_fr("decorations", row_id, name, name_fr, self.fr.items.get(norm_key(name))),
+                "name_en": name, "rarity": rarity, "slots": num_slots,
+            })
+        rows = self.ghs.execute("SELECT t.item_id, t.skill_tree_id, SUM(t.point_value), i.type "
+                                "FROM item_to_skill_tree t JOIN items i ON i._id = t.item_id "
+                                "WHERE i.type IN ('Armor', 'Decoration') GROUP BY t.item_id, t.skill_tree_id")
+        for item_id, tree_id, points, type_ in rows:
+            if type_ == "Armor":
+                self.insert("armor_skills", {"armor_id": sid("armor", item_id),
+                                             "skill_tree_id": sid("skilltree", tree_id), "points": points})
+            else:
+                self.insert("decoration_skills", {"decoration_id": sid("decoration", item_id),
+                                                  "skill_tree_id": sid("skilltree", tree_id), "points": points})
+
+    def run(self) -> None:
+        self.locations()
+        self.items()
+        self.monsters()
+        self.hitzones()
+        self.statuses()
+        self.weaknesses()
+        self.drops()
+        self.quests()
+        self.quest_links()
+        self.weapons()
+        self.recipes()
+        self.skills()
+        self.armor_and_decorations()
+        if self.fallbacks:
+            self.report.warn(f"{len(self.fallbacks)} nom(s) FR introuvable(s), nom anglais affiché :")
+            for entry in self.fallbacks:
+                self.report.warn(f"Nom FR manquant : {entry}")
+
+
+def load_ghs(ghs: sqlite3.Connection, out: sqlite3.Connection, fr: FrNames, maps: Mh4uMappings,
+             report: Report) -> None:
+    _Loader(ghs, out, fr, maps, report).run()
+    out.commit()
