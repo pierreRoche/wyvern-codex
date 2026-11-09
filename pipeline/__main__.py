@@ -11,6 +11,8 @@ from pipeline.report import Report
 ROOT = Path(__file__).resolve().parents[1]
 PIPELINE_DIR = ROOT / "pipeline"
 DATA_DIR = ROOT / "data"
+# Types d'erreurs (consignés dans le rapport) indiquant des sources absentes.
+MISSING_SOURCE_MARKERS = ("FileNotFoundError", "KiranicoCacheMiss")
 
 
 def make_importer(game: str, offline: bool):
@@ -26,24 +28,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("game", choices=sorted(IMPORTERS))
     parser.add_argument("--offline", action="store_true", help="échoue si une page Kiranico n'est pas en cache")
     args = parser.parse_args(argv)
-    importer = make_importer(args.game, args.offline)
-
-    if args.command == "fetch":
-        importer.fetch()
-        print("Sources téléchargées.")
-        return 0
+    try:
+        importer = make_importer(args.game, args.offline)
+        if args.command == "fetch":
+            importer.fetch()
+            print("Sources téléchargées.")
+            return 0
+    except Exception as exc:
+        print(f"Erreur : {type(exc).__name__}: {exc}")
+        return 1
 
     report = Report()
-    try:
-        target = build_game(importer, PIPELINE_DIR, DATA_DIR, report)
-    except FileNotFoundError as exc:
-        print(f"Erreur : {exc}")
-        return 1
+    target = build_game(importer, PIPELINE_DIR, DATA_DIR, report)
     print(f"{len(report.errors)} erreur(s), {len(report.warnings)} avertissement(s). "
           f"Rapport : {DATA_DIR / (args.game + '.report.md')}")
     if target is None:
         for error in report.errors[:20]:
             print(f"  - {error}")
+        if any(marker in error for error in report.errors for marker in MISSING_SOURCE_MARKERS):
+            print(f"Sources manquantes : lancer « python -m pipeline fetch {args.game} ».")
         return 1
     print(f"Base générée : {target}")
     return 0

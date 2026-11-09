@@ -44,23 +44,28 @@ def write_atomic(conn: sqlite3.Connection, target: Path) -> None:
 
 
 def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> Path | None:
+    """Construit la base ; le rapport est toujours écrit, même en cas d'exception (consignée comme erreur)."""
+    data_dir = Path(data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    target = None
     conn = sqlite3.connect(":memory:")
     try:
-        create_schema(conn)
-        importer.load(conn, report)
-        corrections = load_corrections(Path(pipeline_dir) / "corrections" / f"{importer.game}.yaml")
-        apply_corrections(conn, corrections, report)
-        validate(conn, corrections.missing_fr_allowed, report)
-        if report.ok:
-            importer.crosscheck(conn, report)
-        conn.commit()
-        data_dir = Path(data_dir)
-        data_dir.mkdir(parents=True, exist_ok=True)
-        target = None
-        if report.ok:
-            write_meta(conn, importer.game, importer.source_versions())
-            target = data_dir / f"{importer.game}.game.db"
-            write_atomic(conn, target)
+        try:
+            create_schema(conn)
+            importer.load(conn, report)
+            corrections = load_corrections(Path(pipeline_dir) / "corrections" / f"{importer.game}.yaml")
+            apply_corrections(conn, corrections, report)
+            validate(conn, corrections.missing_fr_allowed, report)
+            if report.ok:
+                importer.crosscheck(conn, report)
+            conn.commit()
+            if report.ok:
+                write_meta(conn, importer.game, importer.source_versions())
+                target = data_dir / f"{importer.game}.game.db"
+                write_atomic(conn, target)
+        except Exception as exc:
+            report.error(f"Échec du build : {type(exc).__name__}: {exc}")
+            target = None
         (data_dir / f"{importer.game}.report.md").write_text(
             report.to_markdown(f"Rapport d'import {importer.game}"), encoding="utf-8")
         return target

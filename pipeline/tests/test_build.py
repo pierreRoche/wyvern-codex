@@ -71,3 +71,27 @@ def test_write_atomic_replaces_existing_file(tmp_path):
     write_atomic(conn, target)
     assert sqlite3.connect(target).execute("SELECT v FROM t").fetchone()[0] == 42
     assert not (tmp_path / "x.db.tmp").exists()
+
+
+class ExplodingImporter(FakeImporter):
+    def load(self, conn, report):
+        raise RuntimeError("boum")
+
+
+def test_exception_in_stage_still_writes_report_and_keeps_old_db(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    old = data / "test.game.db"
+    old.write_bytes(b"ancienne base")
+    report = Report()
+    target = build_game(ExplodingImporter(), tmp_path / "pipeline", data, report)
+    assert target is None
+    assert old.read_bytes() == b"ancienne base"
+    text = (data / "test.report.md").read_text(encoding="utf-8")
+    assert "Échec du build" in text and "RuntimeError" in text
+
+
+def test_exception_without_previous_db_writes_no_db(tmp_path):
+    build_game(ExplodingImporter(), tmp_path / "pipeline", tmp_path / "data", Report())
+    assert not (tmp_path / "data" / "test.game.db").exists()
+    assert (tmp_path / "data" / "test.report.md").exists()

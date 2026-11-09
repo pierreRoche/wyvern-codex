@@ -58,17 +58,22 @@ class Mh4uImporter:
             ghs.close()
 
     def crosscheck(self, conn: sqlite3.Connection, report: Report) -> None:
-        assert self._fr is not None, "load() doit être appelé avant crosscheck()"
+        if self._fr is None:
+            raise RuntimeError("load() doit être appelé avant crosscheck()")
         crosscheck_weapons(conn, self._fr.weapons, report)
         monsters = {}
         for (name_en,) in conn.execute("SELECT name_en FROM monsters WHERE size = 'large'"):
             slug = self._fr.monster_pages.get(norm_key(name_en))
             if slug:
-                monsters[norm_key(name_en)] = parse_js_vars(self.client.get(monster_page_fr(slug)))["monster"]
+                js_vars = parse_js_vars(self.client.get(monster_page_fr(slug)))
+                if not js_vars or "monster" not in js_vars:
+                    report.warn(f"Page Kiranico de {name_en} sans données « monster » : recoupement ignoré")
+                    continue
+                monsters[norm_key(name_en)] = js_vars["monster"]
         crosscheck_hitzones(conn, monsters, report)
 
     def source_versions(self) -> dict[str, str]:
         return {
             "ghs_mh4u_db_sha1": hashlib.sha1(self.ghs_path.read_bytes()).hexdigest(),
-            "kiranico_pages_en_cache": str(self.client.cached_page_count),
+            "kiranico_cached_pages": str(self.client.cached_page_count),
         }
