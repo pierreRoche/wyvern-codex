@@ -1,3 +1,5 @@
+import pytest
+
 from pipeline.corrections import Corrections, Fix, apply_corrections, load_corrections
 from pipeline.report import Report
 
@@ -45,3 +47,34 @@ def test_unknown_table_or_column_is_an_error(loaded):
         Fix("quest_monsters", "x", "quantity", 1, ""),
     ]), report)
     assert len(report.errors) == 3
+    assert "table inconnue" in report.errors[0] and "nope" in report.errors[0]
+    assert "colonne inconnue ou table sans identifiant" in report.errors[1] and "mh4u:drop:3" in report.errors[1]
+    assert "colonne inconnue ou table sans identifiant" in report.errors[2] and "quest_monsters.quantity (x)" in report.errors[2]
+
+
+def test_constraint_violating_correction_is_reported_not_raised(loaded):
+    conn, _ = loaded
+    report = Report()
+    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "rank", "X", "")]), report)
+    assert len(report.errors) == 1
+    assert "rejetée" in report.errors[0] and "mh4u:drop:3" in report.errors[0]
+
+
+def test_not_null_violating_correction_is_reported_not_raised(loaded):
+    conn, _ = loaded
+    report = Report()
+    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "percentage", None, "")]), report)
+    assert len(report.errors) == 1
+    assert "rejetée" in report.errors[0] and "mh4u:drop:3" in report.errors[0]
+
+
+def test_incomplete_fix_entry_raises_value_error(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text(
+        "fixes:\n"
+        "  - {table: monster_drops, id: 'mh4u:drop:3', field: percentage, comment: oubli}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Correction incomplète") as info:
+        load_corrections(path)
+    assert "value" in str(info.value) and str(path) in str(info.value)
