@@ -70,7 +70,7 @@ missing_fr_allowed:
 # Gogmazios (mh4u:monster:103), rang G : pourcentage vide dans GHS (colonne ''), valeur relevée sur la page
 # Kiranico du monstre (cohérente : les Dépecer corps font 38+28+13+10+8+3 = 100).
 fixes:
-  - {table: monster_drops, id: "mh4u:drop:4277", field: percentage, value: 10, comment: "Membrane Gogmazios, Dépecer : % vide dans GHS, 10 sur Kiranico"}
-  - {table: monster_drops, id: "mh4u:drop:4290", field: percentage, value: 70, comment: "Membrane Gogmazios, Blesser aile : % vide dans GHS, 70 sur Kiranico"}
-  - {table: monster_drops, id: "mh4u:drop:4285", field: percentage, value: 28, comment: "Trésor de dragon ancien, Étoile scintillante : % vide dans GHS, 28 sur Kiranico"}
-  - {table: monster_drops, id: "mh4u:drop:4283", field: percentage, value: 100, comment: "Filet de capture, Étoile scintillante (baliste) : % vide dans GHS, 100 sur Kiranico"}
+  - {table: monster_drops, id: "mh4u:drop:4277", field: percentage, value: 10, comment: "Membrane Gogmazios, Dépecer : % vide dans GHS, 10 sur Kiranico (page Kiranico /fr/mh4u/monstre/gogmazios, rang G)"}
+  - {table: monster_drops, id: "mh4u:drop:4290", field: percentage, value: 70, comment: "Membrane Gogmazios, Blesser aile : % vide dans GHS, 70 sur Kiranico (page Kiranico /fr/mh4u/monstre/gogmazios, rang G)"}
+  - {table: monster_drops, id: "mh4u:drop:4285", field: percentage, value: 28, comment: "Trésor de dragon ancien, Étoile scintillante : % vide dans GHS, 28 vaut la valeur Kiranico (page Kiranico /fr/mh4u/monstre/gogmazios, rang G) ; le pool shiny_drop dans son ensemble diverge encore de Kiranico (somme 39, avertissement conservé)"}
+  - {table: monster_drops, id: "mh4u:drop:4283", field: percentage, value: 100, comment: "Filet de capture, Étoile scintillante (baliste) : % vide dans GHS, 100 sur Kiranico (page Kiranico /fr/mh4u/monstre/gogmazios, rang G)"}

@@ -7,6 +7,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 DB = ROOT / "data" / "mh4u.game.db"
 GOLDEN = yaml.safe_load((Path(__file__).parent / "golden" / "mh4u.yaml").read_text(encoding="utf-8"))
+CORRECTIONS = yaml.safe_load((ROOT / "pipeline" / "corrections" / "mh4u.yaml").read_text(encoding="utf-8"))
 
 pytestmark = [pytest.mark.real, pytest.mark.skipif(not DB.exists(), reason="data/mh4u.game.db non générée")]
 
@@ -78,11 +79,12 @@ def test_coverage_matches_source(db, table, expected):
 
 
 def test_no_empty_french_name(db):
-    # Les 60 quêtes événement sans aucun nom (vide dans GHS, « #N/A » sur Kiranico) sont autorisées
-    # par missing_fr_allowed ; toutes les autres lignes doivent avoir un nom FR.
-    for table in ("items", "monsters", "quests", "weapons", "skills", "armor", "decorations", "locations"):
-        assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE COALESCE(TRIM(name_fr), '') = '' "
-                          "AND COALESCE(TRIM(name_en), '') <> ''").fetchone()[0] == 0
+    # Aucune exception hors quêtes : toutes les lignes doivent avoir un nom FR.
+    for table in ("items", "monsters", "weapons", "skills", "armor", "decorations", "locations"):
+        assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE COALESCE(TRIM(name_fr), '') = ''").fetchone()[0] == 0
+    # Quêtes : seules celles déclarées dans missing_fr_allowed (corrections) peuvent être sans nom FR.
+    empty_fr = {row[0] for row in db.execute("SELECT id FROM quests WHERE COALESCE(TRIM(name_fr), '') = ''")}
+    assert empty_fr == set(CORRECTIONS["missing_fr_allowed"])
 
 
 def test_only_nameless_event_quests_lack_names(db):
