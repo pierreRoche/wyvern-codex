@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from pipeline.kiranico.client import BASE_URL, KiranicoCacheMiss, KiranicoClient
@@ -60,3 +62,16 @@ def test_offline_raises_on_cache_miss(tmp_path):
     with pytest.raises(KiranicoCacheMiss):
         client.get("/absent")
     assert http.urls == []
+
+
+def test_interrupted_write_leaves_no_truncated_cache(tmp_path, monkeypatch):
+    client, _, _ = make_client(tmp_path)
+
+    def interrupted_replace(src, dst):
+        raise OSError("interruption simulée")
+
+    monkeypatch.setattr(os, "replace", interrupted_replace)
+    with pytest.raises(OSError):
+        client.get("/x")
+    assert not client.cache_path("/x").exists()
+    assert client.cached_page_count == 0

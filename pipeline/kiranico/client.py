@@ -1,5 +1,6 @@
 """Accès à Kiranico : cache disque systématique et délai entre requêtes."""
 import hashlib
+import os
 import time
 import urllib.request
 from pathlib import Path
@@ -56,7 +57,9 @@ class KiranicoClient:
         data = self._http_get(BASE_URL + path)
         self._last_request = self._clock()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        cached.write_bytes(data)
+        tmp = cached.with_name(cached.name + ".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, cached)
         return decode_mixed(data)
 
     @property
