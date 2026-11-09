@@ -10,6 +10,7 @@ INSERT INTO items VALUES
   (5, 'Nectar: Dragon++', 'Nectar : Dragon++', '', 3, 0, 0, ''),
   (6634, 'Elite Blade', 'Elite Blade', 'Weapon', 1, 0, 0, ''),
   (6635, 'Elite Blade+', 'Elite Blade+', 'Weapon', 2, 0, 0, ''),
+  (6699, 'Orphan Blade', 'Orphan Blade', 'Weapon', 1, 0, 0, ''),
   (1914, 'Rathalos Helm', 'Casque Rathalos', 'Armor', 5, 0, 0, ''),
   (1572, 'Attack Jewel 1', 'Joyau attaque 1', 'Decoration', 4, 0, 0, '');
 

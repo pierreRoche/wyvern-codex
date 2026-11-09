@@ -19,7 +19,7 @@ def test_sid():
 
 def test_items_keep_all_types_and_prefer_kiranico(loaded):
     conn, _ = loaded
-    assert one(conn, "SELECT COUNT(*) FROM items")[0] == 8
+    assert one(conn, "SELECT COUNT(*) FROM items")[0] == 9
     assert one(conn, "SELECT name_fr FROM items WHERE id='mh4u:item:3'")[0] == "Minerai de fer (K)"
     assert one(conn, "SELECT source FROM sources WHERE table_name='items' AND row_id='mh4u:item:3'")[0] == "kiranico"
     assert one(conn, "SELECT type FROM items WHERE id='mh4u:item:5'")[0] == "Other"
@@ -133,3 +133,61 @@ def test_skills_armor_decorations(loaded):
 def test_no_orphan_references(loaded):
     conn, _ = loaded
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def _load(ghs_conn, fr_names, maps):
+    out = sqlite3.connect(":memory:")
+    create_schema(out)
+    report = Report()
+    load_ghs(ghs_conn, out, fr_names, maps, report)
+    return out, report
+
+
+def test_orphan_weapon_item_keeps_its_name(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT name_fr FROM items WHERE id='mh4u:item:6699'")[0] == "Orphan Blade"
+    assert report.errors == []
+
+
+def test_unknown_hub_is_reported_and_skipped(ghs_conn, fr_names, maps):
+    ghs_conn.execute("INSERT INTO quests VALUES (9, 'Arena Q', 'g', 'Arena', 'Normal', 1, 1, 50, 0, 0, 0, NULL, NULL, NULL)")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert any("inconnu" in e and "quests" in e and "9" in e and "Arena" in e for e in report.errors)
+    assert one(out, "SELECT COUNT(*) FROM quests WHERE id='mh4u:quest:9'")[0] == 0
+
+
+def test_unknown_quest_category_is_reported_and_skipped(ghs_conn, fr_names, maps):
+    ghs_conn.execute("INSERT INTO quests VALUES (9, 'Odd Q', 'g', 'Guild', 'Weird', 1, 1, 50, 0, 0, 0, NULL, NULL, NULL)")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert any("inconnu" in e and "Weird" in e for e in report.errors)
+    assert one(out, "SELECT COUNT(*) FROM quests WHERE id='mh4u:quest:9'")[0] == 0
+
+
+def test_unknown_stars_is_reported_and_skipped(ghs_conn, fr_names, maps):
+    ghs_conn.execute("INSERT INTO quests VALUES (9, 'Star Q', 'g', 'Guild', 'Normal', 99, 1, 50, 0, 0, 0, NULL, NULL, NULL)")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert any("quests" in e and "9" in e and "99" in e for e in report.errors)
+    assert one(out, "SELECT COUNT(*) FROM quests WHERE id='mh4u:quest:9'")[0] == 0
+
+
+def test_unknown_reward_slot_is_reported_and_skipped(ghs_conn, fr_names, maps):
+    ghs_conn.execute("INSERT INTO quest_rewards VALUES (9, 2, 1, 'Z', 10, 1)")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert any("inconnu" in e and "quest_rewards" in e and "Z" in e for e in report.errors)
+    assert one(out, "SELECT COUNT(*) FROM quest_rewards WHERE id='mh4u:qreward:9'")[0] == 0
+    assert one(out, "SELECT COUNT(*) FROM quest_rewards")[0] == 3
+
+
+def test_unknown_weapon_type_is_reported_and_skipped(ghs_conn, fr_names, maps):
+    ghs_conn.execute("UPDATE weapons SET wtype = 'Boomerang' WHERE _id = 6635")
+    ghs_conn.execute("DELETE FROM components WHERE created_item_id = 6635")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert any("inconnu" in e and "weapons" in e and "6635" in e and "Boomerang" in e for e in report.errors)
+    assert one(out, "SELECT COUNT(*) FROM weapons WHERE id='mh4u:weapon:6635'")[0] == 0
+    assert one(out, "SELECT COUNT(*) FROM weapons")[0] == 1
+
+
+def test_missing_french_name_is_warned_once(ghs_conn, fr_names, maps):
+    ghs_conn.execute("UPDATE items SET name_fr = '' WHERE _id = 1914")
+    _, report = _load(ghs_conn, fr_names, maps)
+    assert sum("Nom FR manquant" in w and "Rathalos Helm" in w for w in report.warnings) == 1

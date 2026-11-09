@@ -26,6 +26,7 @@ class _Loader:
                  maps: Mh4uMappings, report: Report):
         self.ghs, self.out, self.fr, self.maps, self.report = ghs, out, fr, maps, report
         self.fallbacks: list[str] = []
+        self._fallback_keys: set[str] = set()
 
     # --- helpers -------------------------------------------------------------
     def source(self, table: str, row_id: str, source: str, ref: str) -> None:
@@ -42,8 +43,20 @@ class _Loader:
         if ghs_fr and ghs_fr.strip():
             return ghs_fr
         self.source(table, row_id, "fallback_en", "name_fr")
-        self.fallbacks.append(f"{table} {row_id} « {name_en} »")
+        # Le même nom peut être résolu pour l'objet et pour l'arme/armure/décoration associée.
+        kind, n = row_id.split(":")[1:]
+        key = f"item:{n}" if kind in ("item", "weapon", "armor", "decoration") else row_id
+        if key not in self._fallback_keys:
+            self._fallback_keys.add(key)
+            self.fallbacks.append(f"{table} {row_id} « {name_en} »")
         return name_en
+
+    def lookup(self, table: str, _id, what: str, mapping, value):
+        """Valeur mappée, ou None après avoir signalé la valeur inconnue (la ligne est alors ignorée)."""
+        if value in mapping:
+            return mapping[value]
+        self.report.error(f"{what} inconnu « {value} » ({table} {_id})")
+        return None
 
     def insert(self, table: str, row: dict) -> None:
         cols = ", ".join(f'"{c}"' for c in row)
@@ -136,12 +149,21 @@ class _Loader:
         for index, (_id, name, goal, hub, type_, stars, location_id, time_limit, fee, reward, hrp,
                     sub_goal, sub_reward, sub_hrp) in enumerate(rows):
             row_id = sid("quest", _id)
+            hub_code = self.lookup("quests", _id, "Hub", HUB_CODES, hub)
+            category = self.lookup("quests", _id, "Catégorie de quête", CATEGORY_CODES, type_)
+            if hub_code is None or category is None:
+                continue
+            try:
+                rank = self.maps.quest_rank(hub, stars)
+            except ValueError:
+                self.report.error(f"Rang de quête inconnu pour {hub} {stars}★ (quests {_id})")
+                continue
             kiranico = self.fr.quests[index] if aligned else None
             self.insert("quests", {
                 "id": row_id,
                 "name_fr": self.name_fr("quests", row_id, name, None, kiranico.name if kiranico else None),
-                "name_en": name, "hub": HUB_CODES[hub], "category": CATEGORY_CODES[type_],
-                "rank": self.maps.quest_rank(hub, stars), "stars": stars,
+                "name_en": name, "hub": hub_code, "category": category,
+                "rank": rank, "stars": stars,
                 "location_id": sid("location", location_id),
                 "goal_fr": kiranico.goal if kiranico else None, "goal_en": goal, "sub_goal_en": sub_goal,
                 "time_limit": time_limit, "fee": fee, "reward_z": reward, "hrp": hrp,
@@ -156,8 +178,11 @@ class _Loader:
                                            "quantity": count, "unstable": int(bool(unstable))})
         rows = self.ghs.execute("SELECT _id, quest_id, reward_slot, item_id, percentage, stack_size FROM quest_rewards")
         for _id, quest_id, slot, item_id, percentage, stack_size in rows:
+            slot_code = self.lookup("quest_rewards", _id, "Emplacement de récompense", SLOT_CODES, slot)
+            if slot_code is None:
+                continue
             self.insert("quest_rewards", {
-                "id": sid("qreward", _id), "quest_id": sid("quest", quest_id), "slot": SLOT_CODES[slot],
+                "id": sid("qreward", _id), "quest_id": sid("quest", quest_id), "slot": slot_code,
                 "item_id": sid("item", item_id), "percentage": percentage, "quantity": stack_size,
             })
         for quest_id, prereq_id in self.ghs.execute("SELECT quest_id, prereq_id FROM quest_prereqs"):
@@ -176,7 +201,10 @@ class _Loader:
              affinity, horn_notes, shelling_type, phial, charges, coatings, recoil, reload_speed, rapid_fire,
              deviation, ammo, special_ammo, num_slots, final) in rows:
             row_id = sid("weapon", _id)
-            type_code = self.maps.weapon_types[wtype].code
+            wtype_map = self.lookup("weapons", _id, "Type d'arme", self.maps.weapon_types, wtype)
+            if wtype_map is None:
+                continue
+            type_code = wtype_map.code
             kiranico = self.fr.weapons.get((type_code, norm_key(name)))
             affinity_base, affinity_virus = parse_affinity(affinity)
             sharp = parse_sharpness(sharpness)
@@ -203,7 +231,8 @@ class _Loader:
         # Les armes existent aussi comme objets (recettes) : même nom FR.
         self.out.execute(
             "UPDATE items SET name_fr = (SELECT w.name_fr FROM weapons w "
-            "WHERE w.id = 'mh4u:weapon:' || substr(items.id, 11)) WHERE type = 'Weapon'"
+            "WHERE w.id = 'mh4u:weapon:' || substr(items.id, 11)) WHERE type = 'Weapon' "
+            "AND EXISTS (SELECT 1 FROM weapons w WHERE w.id = 'mh4u:weapon:' || substr(items.id, 11))"
         )
 
     def recipes(self) -> None:
