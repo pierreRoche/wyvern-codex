@@ -7,8 +7,8 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
-from pipeline.crosscheck import crosscheck_hitzones, crosscheck_weapons
-from pipeline.kiranico.parse import parse_js_vars
+from pipeline.crosscheck import crosscheck_drops, crosscheck_hitzones, crosscheck_weapons
+from pipeline.kiranico.parse import parse_js_vars, parse_quest_paths
 from pipeline.report import Report
 from pipeline.text import norm_key
 
@@ -16,7 +16,7 @@ from .drops import compute_drop_ranks, load_kiranico_drops
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
-from .pages import monster_page_fr
+from .pages import PAGES, monster_page_fr
 
 GHS_URL = ("https://raw.githubusercontent.com/gatheringhallstudios/MonsterHunter4UDatabase/master/"
            "app/src/main/assets/databases/mh4u.db.zip")
@@ -48,6 +48,9 @@ class Mh4uImporter:
         names = collect_fr_names(self.client, self.maps, Report())
         for slug in names.monster_pages.values():
             self.client.get(monster_page_fr(slug))
+        for hub, stars, path in parse_quest_paths(self.client.get(PAGES["quests_fr"])):
+            if hub == "caravane" and stars in (6, 10):
+                self.client.get(path)
 
     def load(self, conn: sqlite3.Connection, report: Report) -> None:
         if not self.ghs_path.exists():
@@ -79,6 +82,18 @@ class Mh4uImporter:
             if row:
                 monsters[norm_key(row[0])] = monster
         crosscheck_hitzones(conn, monsters, report)
+        ghs_pools: dict[tuple[str, str, str], dict[str, int]] = {}
+        ghs = sqlite3.connect(self.ghs_path)
+        try:
+            rows = ghs.execute("SELECT monster_id, rank, condition, item_id, percentage FROM hunting_rewards").fetchall()
+        finally:
+            ghs.close()
+        for monster_id, rank, condition, item_id, pct in rows:
+            key = (f"mh4u:monster:{monster_id}", rank, self.maps.condition(condition)[0])
+            pool = ghs_pools.setdefault(key, {})
+            item = f"mh4u:item:{item_id}"
+            pool[item] = pool.get(item, 0) + int(pct or 0)
+        crosscheck_drops(conn, ghs_pools, report)
 
     def vocabularies(self) -> dict[str, list[str]]:
         return self.maps.vocabularies

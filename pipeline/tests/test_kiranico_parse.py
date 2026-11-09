@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.kiranico.parse import QuestRow, parse_js_vars, parse_link_list, parse_quest_list
+from pipeline.kiranico.parse import QuestRow, parse_js_vars, parse_link_list, parse_quest_list, parse_quest_paths
 
 QUEST_LIST = """
 <h2>Caravane</h2> <table class="table table-bordered">
@@ -51,3 +51,10 @@ def test_parse_js_vars_decodes_embedded_json():
 def test_parse_js_vars_raises_when_missing():
     with pytest.raises(ValueError, match="js_vars"):
         parse_js_vars("<html></html>")
+
+
+def test_parse_quest_paths():
+    assert parse_quest_paths(QUEST_LIST) == [
+        ("caravane", 1, "/fr/mh4u/qu%C3%AAte/caravane/1/quete-du-steak"),
+        ("evenement", 10, "/fr/mh4u/qu%C3%AAte/evenement/10/na"),
+    ]

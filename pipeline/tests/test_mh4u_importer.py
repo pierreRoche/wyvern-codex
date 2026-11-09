@@ -69,3 +69,23 @@ def test_crosscheck_before_load_raises(pipeline_dir):
     importer = Mh4uImporter(pipeline_dir, FakeClient(), download=lambda url: b"")
     with pytest.raises(RuntimeError, match="avant crosscheck"):
         importer.crosscheck(sqlite3.connect(":memory:"), Report())
+
+
+def test_fetch_downloads_caravan_star_6_and_10_quest_pages(pipeline_dir):
+    from pipeline.importers.mh4u.pages import PAGES
+
+    def link(hub, stars):
+        return f'<a href="https://kiranico.com/fr/mh4u/qu%C3%AAte/{hub}/{stars}/q-{hub}-{stars}">Q</a>'
+
+    quest_list = link("caravane", 6) + link("caravane", 10) + link("guilde", 6)
+    requested = []
+
+    class Client(FakeClient):
+        def get(self, path):
+            requested.append(path)
+            return quest_list if path == PAGES["quests_fr"] else "<html></html>"
+
+    Mh4uImporter(pipeline_dir, Client(), download=lambda url: make_zip(b"x")).fetch()
+    quest_paths = [p for p in requested if "/qu%C3%AAte/" in p]
+    assert quest_paths == ["/fr/mh4u/qu%C3%AAte/caravane/6/q-caravane-6",
+                           "/fr/mh4u/qu%C3%AAte/caravane/10/q-caravane-10"]

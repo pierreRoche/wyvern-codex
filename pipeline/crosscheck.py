@@ -45,20 +45,45 @@ def crosscheck_hitzones(conn: sqlite3.Connection, kiranico_monsters: dict[str, d
         if kiranico is None:
             report.warn(f"Vérif. croisée : monstre absent de Kiranico {monster_id} « {name_en} »", "Vérification croisée : hitzones")
             continue
-        parts: dict[str, dict] = {}
+        parts: dict[str, list[dict]] = {}
         for body_part in kiranico.get("monsterbodyparts", []):
-            parts.setdefault(norm_key(body_part["local_name"]), body_part["pivot"])
+            parts.setdefault(norm_key(body_part["local_name"]), []).append(body_part["pivot"])
         rows = conn.execute(
             "SELECT part_en, cut, impact, shot, fire, water, thunder, ice, dragon FROM monster_hitzones "
             "WHERE monster_id = ? AND state = 'normal'", (monster_id,))
         for part_en, *ours in rows:
-            pivot = parts.get(norm_key(part_en))
-            if pivot is None:
+            pivots = parts.get(norm_key(part_en))
+            if not pivots:
                 continue
             checked += 1
+            if any(all(p.get(k) == v for (_, k), v in zip(HITZONE_FIELDS, ours)) for p in pivots):
+                continue
+            pivot = pivots[0]
             for (column, kiranico_column), value in zip(HITZONE_FIELDS, ours):
                 if pivot.get(kiranico_column) != value:
                     diffs += 1
                     report.warn(f"Divergence hitzone {name_en} / {part_en} / {column} : "
                                 f"GHS {value} / Kiranico {pivot.get(kiranico_column)}", "Vérification croisée : hitzones")
     report.note(f"Vérif. croisée hitzones : {checked} parties comparées, {_plural(diffs, 'divergence')}")
+
+
+def crosscheck_drops(conn: sqlite3.Connection, ghs_pools: dict[tuple[str, str, str], dict[str, int]],
+                     report: Report, percent: int = 10) -> None:
+    ours: dict[tuple[str, str, str], dict[str, int]] = {}
+    for monster_id, rank, condition, item_id, pct in conn.execute(
+            "SELECT monster_id, rank, condition, item_id, percentage FROM monster_drops"):
+        pool = ours.setdefault((monster_id, rank, condition), {})
+        pool[item_id] = pool.get(item_id, 0) + (pct or 0)
+    checked = diffs = 0
+    for key in sorted(set(ours) | set(ghs_pools)):
+        ghs = ghs_pools.get(key, {})
+        if not (in_sample(":".join(key), percent) or abs(sum(ghs.values()) - 100) > 1):
+            continue
+        checked += 1
+        kiranico = ours.get(key, {})
+        for item_id in sorted(set(ghs) | set(kiranico)):
+            if ghs.get(item_id) != kiranico.get(item_id):
+                diffs += 1
+                report.warn(f"Divergence drop {' / '.join(key)} / {item_id} : GHS {ghs.get(item_id)} / "
+                            f"Kiranico {kiranico.get(item_id)}", "Vérification croisée : drops")
+    report.note(f"Vérif. croisée drops : {checked} tirages comparés, {_plural(diffs, 'divergence')}")
