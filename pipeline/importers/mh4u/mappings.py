@@ -30,6 +30,7 @@ class Mh4uMappings:
     conditions: dict[str, str]
     statuses: dict[str, dict[str, str]]
     weapon_types: dict[str, WeaponType]
+    vocabularies: dict[str, list[str]]
 
     @classmethod
     def load(cls, path: Path) -> "Mh4uMappings":
@@ -41,6 +42,7 @@ class Mh4uMappings:
             conditions=raw["conditions"],
             statuses=raw["statuses"],
             weapon_types={en: WeaponType(**v) for en, v in raw["weapon_types"].items()},
+            vocabularies=raw["vocabularies"],
         )
 
     def quest_rank(self, hub: str, stars: int) -> str:

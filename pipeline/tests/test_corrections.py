@@ -55,9 +55,9 @@ def test_unknown_table_or_column_is_an_error(loaded):
 def test_constraint_violating_correction_is_reported_not_raised(loaded):
     conn, _ = loaded
     report = Report()
-    apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "rank", "X", "")]), report)
+    apply_corrections(conn, Corrections(fixes=[Fix("monsters", "mh4u:monster:1", "size", "X", "")]), report)
     assert len(report.errors) == 1
-    assert "rejetée" in report.errors[0] and "mh4u:drop:3" in report.errors[0]
+    assert "rejetée" in report.errors[0] and "mh4u:monster:1" in report.errors[0]
 
 
 def test_not_null_violating_correction_is_reported_not_raised(loaded):

@@ -80,3 +80,21 @@ def test_null_drop_percentage_is_an_error_until_corrected(loaded):
     assert not any("hors bornes" in e for e in errors)
     apply_corrections(conn, Corrections(fixes=[Fix("monster_drops", "mh4u:drop:3", "percentage", 50, "test")]), Report())
     assert not any("Pourcentage manquant" in e for e in run(conn).errors)
+
+
+VOCAB = {"hub": ["caravan", "guild", "event"], "rank": ["LR", "HR", "G"]}
+
+
+def test_value_outside_vocabulary_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE quests SET hub = 'village' WHERE id = 'mh4u:quest:2'")
+    report = Report()
+    validate(conn, set(), report, VOCAB)
+    assert any("village" in e and "quests.hub" in e for e in report.errors)
+
+
+def test_clean_fixture_respects_vocabularies(loaded, maps):
+    conn, _ = loaded
+    report = Report()
+    validate(conn, set(), report, maps.vocabularies)
+    assert report.errors == []

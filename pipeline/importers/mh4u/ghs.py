@@ -136,9 +136,10 @@ class _Loader:
         rows = self.ghs.execute(f"SELECT _id, monster_id, state, {', '.join(cols)} FROM monster_weakness")
         for _id, monster_id, state, *values in rows:
             row_id = sid("weakness", _id)
+            state, state_fr = self.maps.state(state)
             self.insert("monster_weakness", {
                 "id": row_id, "monster_id": sid("monster", monster_id),
-                "state": self.maps.state(state)[0],
+                "state": state, "state_fr": state_fr,
                 **self.ints("monster_weakness", row_id, **dict(zip(cols, values))),
             })
 

@@ -72,6 +72,9 @@ class Mh4uImporter:
                 monsters[norm_key(name_en)] = js_vars["monster"]
         crosscheck_hitzones(conn, monsters, report)
 
+    def vocabularies(self) -> dict[str, list[str]]:
+        return self.maps.vocabularies
+
     def source_versions(self) -> dict[str, str]:
         return {
             "ghs_mh4u_db_sha1": hashlib.sha1(self.ghs_path.read_bytes()).hexdigest(),

@@ -48,6 +48,7 @@ def test_status_and_weakness(loaded):
     conn, _ = loaded
     assert one(conn, "SELECT status, status_fr FROM monster_status WHERE id='mh4u:status:1'") == ("paralysis", "Paralysie")
     assert one(conn, "SELECT state, dragon FROM monster_weakness WHERE id='mh4u:weakness:1'") == ("normal", 3)
+    assert one(conn, "SELECT state_fr FROM monster_weakness WHERE id='mh4u:weakness:1'") == ("Normal",)
 
 
 def test_drops(loaded):

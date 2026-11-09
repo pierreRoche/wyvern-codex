@@ -9,12 +9,12 @@ EXPECTED_TABLES = {
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
     "quest_prereqs", "weapons", "weapon_recipes", "skill_trees", "skills", "armor",
     "armor_skills", "decorations", "decoration_skills", "motion_values",
-    "rules_constants", "modifiers", "sources",
+    "rules_constants", "modifiers", "sources", "gathering_points",
 }
 
 
-def test_schema_version_is_1():
-    assert SCHEMA_VERSION == 1
+def test_schema_version_is_2():
+    assert SCHEMA_VERSION == 2
 
 
 def test_create_schema_creates_all_tables():
@@ -40,3 +40,13 @@ def test_foreign_key_check_detects_orphans():
         "VALUES ('mh4u:hitzone:1', 'mh4u:monster:999', 'Head', 'normal')"
     )
     assert conn.execute("PRAGMA foreign_key_check").fetchall()
+
+
+def test_game_specific_values_are_not_sql_checks():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO locations VALUES ('mh4u:location:1', 'A', 'A')")
+    conn.execute(
+        "INSERT INTO quests (id, name_fr, name_en, hub, category, rank, stars, location_id, goal_en) "
+        "VALUES ('mh4u:quest:1', 'Q', 'Q', 'village', 'normal', 'LR', 1, 'mh4u:location:1', 'Goal')"
+    )

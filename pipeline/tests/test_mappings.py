@@ -46,3 +46,7 @@ def test_status(maps):
 def test_weapon_types_cover_14_types(maps):
     assert len(maps.weapon_types) == 14
     assert maps.weapon_types["Charge Blade"].kiranico_fr == "voltohache"
+
+
+def test_vocabularies_loaded(maps):
+    assert maps.vocabularies["rank"] == ["LR", "HR", "G"]

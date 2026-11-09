@@ -1,6 +1,14 @@
 # Correspondances MH4U : rangs, traductions FR des libellés absents des sources.
 # Les traductions sont modifiables ici sans toucher au code.
 
+vocabularies:            # valeurs autorisées, contrôlées par la validation (erreur sinon)
+  hub: [caravan, guild, event]
+  category: [normal, key, urgent]
+  rank: [LR, HR, G]
+  slot: [A, B, sub]
+  condition_kind: [carve, break, capture, shiny, reward, other]
+  gathering_kind: [fish, gather, bug, mine]
+
 quest_ranks:            # vérifié sur Kiranico (rank_id) le 2026-11-09
   Caravan: {LR: [1, 6], HR: [7, 10]}
   Guild:   {LR: [1, 3], HR: [4, 7], G: [8, 10]}

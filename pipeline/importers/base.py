@@ -17,5 +17,8 @@ class Importer(Protocol):
     def crosscheck(self, conn: sqlite3.Connection, report: Report) -> None:
         """Compare un échantillon de la base générée à une source secondaire."""
 
+    def vocabularies(self) -> dict[str, list[str]]:
+        """Valeurs autorisées par vocabulaire (hub, rank, slot…), contrôlées par la validation."""
+
     def source_versions(self) -> dict[str, str]:
         """Empreintes des sources, enregistrées dans meta.source_versions."""
