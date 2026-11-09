@@ -22,6 +22,13 @@ class WeaponType:
     name_fr: str
 
 
+@dataclass(frozen=True)
+class KiranicoMethod:
+    code: str
+    kind: str
+    fr: str
+
+
 @dataclass
 class Mh4uMappings:
     quest_ranks: dict[str, dict[str, list[int]]]
@@ -31,6 +38,7 @@ class Mh4uMappings:
     statuses: dict[str, dict[str, str]]
     weapon_types: dict[str, WeaponType]
     vocabularies: dict[str, list[str]]
+    kiranico_methods: dict[int, KiranicoMethod]
 
     @classmethod
     def load(cls, path: Path) -> "Mh4uMappings":
@@ -43,7 +51,15 @@ class Mh4uMappings:
             statuses=raw["statuses"],
             weapon_types={en: WeaponType(**v) for en, v in raw["weapon_types"].items()},
             vocabularies=raw["vocabularies"],
+            kiranico_methods={int(k): KiranicoMethod(**v) for k, v in raw["kiranico_methods"].items()},
         )
+
+    def method(self, method_id: int, label_fr: str) -> tuple[str, str, str] | None:
+        """(code, famille, libellé FR) ; le libellé Kiranico prime, sinon celui du YAML."""
+        entry = self.kiranico_methods.get(method_id)
+        if entry is None:
+            return None
+        return entry.code, entry.kind, (label_fr or "").strip() or entry.fr
 
     def quest_rank(self, hub: str, stars: int) -> str:
         for rank, (low, high) in self.quest_ranks[hub].items():

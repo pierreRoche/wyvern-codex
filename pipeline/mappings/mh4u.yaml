@@ -153,3 +153,57 @@ weapon_types:           # clé = libellé GHS (weapons.wtype)
   Light Bowgun: {code: light_bowgun, kiranico_en: lightbowgun, kiranico_fr: fusarbaleteleger, name_fr: Fusarbalète léger}
   Heavy Bowgun: {code: heavy_bowgun, kiranico_en: heavybowgun, kiranico_fr: fusarbaletelourd, name_fr: Fusarbalète lourd}
   Bow: {code: bow, kiranico_en: bow, kiranico_fr: arc, name_fr: Arc}
+
+kiranico_methods:        # monsteritemmethod_id → code (= condition GHS), famille, libellé FR de repli
+  1: {code: shiny_drop, kind: shiny, fr: Étoile scintillante}
+  3: {code: body_carve, kind: carve, fr: Dépecer}
+  4: {code: shiny_drop_blue, kind: shiny, fr: Étoile (bleu)}
+  5: {code: shiny_drop_orange, kind: shiny, fr: Étoile (orange)}
+  6: {code: shiny_drop_green, kind: shiny, fr: Étoile (vert)}
+  7: {code: shiny_drop_gold, kind: shiny, fr: Étoile (doré)}
+  8: {code: shiny_drop_gray, kind: shiny, fr: Étoile (gris)}
+  14: {code: body_carve_ko, kind: carve, fr: Dépecer (KO)}
+  15: {code: body_carve_ko_large_kelbi, kind: carve, fr: Dépecer grand (KO)}
+  23: {code: shiny_drop_egg, kind: shiny, fr: Étoile (œuf)}
+  24: {code: shiny_drop_gold_egg, kind: shiny, fr: Étoile (œuf doré)}
+  36: {code: capture, kind: capture, fr: Capturer}
+  37: {code: virus_reward, kind: other, fr: Virus}
+  38: {code: break_horn, kind: break, fr: Casser cornes}
+  48: {code: break_head, kind: break, fr: Blesser tête}
+  49: {code: break_claw, kind: break, fr: Blesser griffe}
+  50: {code: break_leg, kind: break, fr: Blesser patte}
+  51: {code: break_tail, kind: break, fr: Blesser queue}
+  65: {code: break_poison_stinger, kind: break, fr: Blesser dard empoisonné}
+  66: {code: break_cover_skin, kind: break, fr: Blesser protection}
+  78: {code: break_fin, kind: break, fr: Blesser nageoire}
+  105: {code: break_ear, kind: break, fr: Blesser oreille}
+  113: {code: body_carve_apparent_death, kind: carve, fr: Dépecer (feint la mort)}
+  124: {code: tail_carve, kind: carve, fr: Dépecer queue}
+  128: {code: break_beak, kind: break, fr: Blesser bec}
+  130: {code: break_talon, kind: break, fr: Blesser serre}
+  131: {code: break_back, kind: break, fr: Blesser dos}
+  136: {code: break_shell, kind: break, fr: Blesser carapace}
+  164: {code: shiny_drop_bone, kind: shiny, fr: Étoile (os)}
+  165: {code: shiny_drop_mushroom, kind: shiny, fr: Étoile (champignon)}
+  166: {code: shiny_drop_ore, kind: shiny, fr: Étoile (minerai)}
+  199: {code: break_jaw, kind: break, fr: Casser mâchoire}
+  200: {code: break_back_leg, kind: break, fr: Blesser pattes arrière}
+  211: {code: shiny_drop_breaking_ice, kind: shiny, fr: Étoile (glace)}
+  216: {code: break_front_leg, kind: break, fr: Blesser pattes avant}
+  285: {code: break_body, kind: break, fr: Blesser corps}
+  295: {code: mining_back, kind: other, fr: Miner sur le dos}
+  299: {code: break_belly, kind: break, fr: Blesser ventre}
+  304: {code: mining_ore, kind: other, fr: Miner cristaux}
+  317: {code: break_wing, kind: break, fr: Blesser aile}
+  465: {code: break_antenna, kind: break, fr: Blesser antenne}
+  467: {code: break_wing_leg, kind: break, fr: Blesser patte ailée}
+  495: {code: bug_catching_back, kind: other, fr: Attraper insecte (dos)}
+  534: {code: mouth_carve, kind: carve, fr: Dépecer bouche}
+  537: {code: break_blowhole, kind: break, fr: Blesser évent}
+  559: {code: head_carve, kind: carve, fr: Dépecer tête}
+  560: {code: upper_body_carve, kind: carve, fr: Dépecer (haut du corps)}
+  561: {code: lower_body_carve, kind: carve, fr: Dépecer (bas du corps)}
+  563: {code: mining_scale, kind: other, fr: Miner écaille}
+  565: {code: break_chest, kind: break, fr: Blesser torse}
+  583: {code: shiny_drop_ballista, kind: shiny, fr: Étoile (baliste)}
+  591: {code: break_eye, kind: break, fr: Blesser œil}
