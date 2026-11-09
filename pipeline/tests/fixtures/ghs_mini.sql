@@ -100,3 +100,12 @@ INSERT INTO decorations VALUES (1572, 1);
 CREATE TABLE item_to_skill_tree (_id INTEGER PRIMARY KEY, item_id INTEGER, skill_tree_id INTEGER,
   point_value INTEGER);
 INSERT INTO item_to_skill_tree VALUES (1, 1914, 1, 2), (2, 1572, 1, 1), (3, 3, 1, 9);
+
+INSERT INTO items VALUES (7000, 'ホウマノツルギ', 'ホウマノツルギ', 'Weapon', 3, 0, 0, '');
+INSERT INTO weapons VALUES
+  (7000, 0, 'Charge Blade', 1000, NULL, 200, NULL, '', NULL, '', NULL, '', NULL, 0,
+   '', '', '', '', 'Impact', '', '', '', '', '', '', '', '', 0, 0);
+INSERT INTO quests VALUES (4, '', '', 'Event', 'Normal', 10, 2, 50, 0, 0, 0, NULL, NULL, NULL);
+CREATE TABLE gathering (_id INTEGER PRIMARY KEY, item_id INTEGER, location_id INTEGER, area TEXT, site TEXT,
+  rank TEXT, quantity INTEGER, percentage INTEGER);
+INSERT INTO gathering VALUES (1, 3, 1, 'Area 3', 'Mine', 'LR', 1, 36), (2, 5, 1, 'Camp', 'Gather', 'HR', 2, '');

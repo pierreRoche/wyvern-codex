@@ -41,6 +41,7 @@ def fr_names() -> FrNames:
             QuestRow("caravane", 1, "Quête du steak", "Livrer 1 steak à point"),
             QuestRow("guilde", 8, "Seigneur du ciel", "Chasser un Rathalos"),
             QuestRow("evenement", 10, None, None),
+            QuestRow("evenement", 10, None, None),
         ],
         monster_pages={"rathalos": "rathalos"},
     )

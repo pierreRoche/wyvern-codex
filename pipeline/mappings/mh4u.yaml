@@ -138,6 +138,12 @@ statuses:
   Poison: {code: poison, fr: Poison}
   Sleep: {code: sleep, fr: Sommeil}
 
+gathering_kinds:         # gathering.site GHS → code et libellé FR
+  Fish: {code: fish, fr: Pêche}
+  Gather: {code: gather, fr: Cueillette}
+  Bug: {code: bug, fr: Insectes}
+  Mine: {code: mine, fr: Minage}
+
 weapon_types:           # clé = libellé GHS (weapons.wtype)
   Great Sword: {code: great_sword, kiranico_en: greatsword, kiranico_fr: grandeepee, name_fr: Grande épée}
   Long Sword: {code: long_sword, kiranico_en: longsword, kiranico_fr: epeelongue, name_fr: Épée longue}

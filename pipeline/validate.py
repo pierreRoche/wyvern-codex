@@ -11,6 +11,7 @@ REQUIRED_LABELS = (  # (table, colonne obligatoire, colonne affichée dans le me
     ("monster_drops", "condition_fr", "condition"),
     ("monster_status", "status_fr", "status"),
     ("monster_weakness", "state_fr", "state"),
+    ("gathering_points", "kind_fr", "kind"),
 )
 VOCABULARY_COLUMNS = (  # (table, colonne, vocabulaire)
     ("quests", "hub", "hub"), ("quests", "category", "category"), ("quests", "rank", "rank"),
@@ -18,7 +19,7 @@ VOCABULARY_COLUMNS = (  # (table, colonne, vocabulaire)
     ("quest_monsters", "drop_rank", "rank"), ("quest_rewards", "slot", "slot"),
     ("gathering_points", "rank", "rank"), ("gathering_points", "kind", "gathering_kind"),
 )
-PERCENT_TABLES = ("monster_drops", "quest_rewards")
+PERCENT_TABLES = ("monster_drops", "quest_rewards", "gathering_points")
 
 
 def _foreign_keys(conn: sqlite3.Connection, report: Report) -> None:

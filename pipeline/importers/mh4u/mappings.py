@@ -36,6 +36,7 @@ class Mh4uMappings:
     states: dict[str, dict[str, str]]
     conditions: dict[str, str]
     statuses: dict[str, dict[str, str]]
+    gathering_kinds: dict[str, dict[str, str]]
     weapon_types: dict[str, WeaponType]
     vocabularies: dict[str, list[str]]
     kiranico_methods: dict[int, KiranicoMethod]
@@ -49,6 +50,7 @@ class Mh4uMappings:
             states=raw["states"],
             conditions=raw["conditions"],
             statuses=raw["statuses"],
+            gathering_kinds=raw["gathering_kinds"],
             weapon_types={en: WeaponType(**v) for en, v in raw["weapon_types"].items()},
             vocabularies=raw["vocabularies"],
             kiranico_methods={int(k): KiranicoMethod(**v) for k, v in raw["kiranico_methods"].items()},
@@ -90,3 +92,7 @@ class Mh4uMappings:
         if entry is None:
             return _code(label_en), None
         return entry["code"], entry["fr"]
+
+    def gathering_area(self, area_en: str) -> str:
+        match = re.fullmatch(r"Area (\d+)", area_en.strip())
+        return f"Zone {match.group(1)}" if match else area_en.strip()

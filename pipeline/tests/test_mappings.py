@@ -67,3 +67,8 @@ def test_unknown_kiranico_method_is_none(maps):
 def test_all_method_kinds_are_in_vocabulary(maps):
     assert {m.kind for m in maps.kiranico_methods.values()} <= set(maps.vocabularies["condition_kind"])
     assert len(maps.kiranico_methods) == 52
+
+
+def test_gathering_area(maps):
+    assert maps.gathering_area("Area 10") == "Zone 10"
+    assert maps.gathering_area("Camp") == "Camp"
