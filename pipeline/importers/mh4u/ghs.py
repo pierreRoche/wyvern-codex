@@ -58,6 +58,14 @@ class _Loader:
         self.report.error(f"{what} inconnu « {value} » ({table} {_id})")
         return None
 
+    def int_field(self, table: str, row_id: str, field: str, value):
+        """Entier, ou None (avec avertissement) si la valeur GHS n'est pas numérique."""
+        try:
+            return to_int(value)
+        except ValueError:
+            self.report.warn(f"Valeur numérique invalide ignorée : {table} {row_id} {field} = « {value} »")
+            return None
+
     def insert(self, table: str, row: dict) -> None:
         cols = ", ".join(f'"{c}"' for c in row)
         marks = ", ".join("?" for _ in row)
@@ -108,10 +116,11 @@ class _Loader:
                                 "FROM monster_status")
         for _id, monster_id, status, initial, increase, max_, duration, damage in rows:
             code, label = self.maps.status(status)
+            row_id = sid("status", _id)
             self.insert("monster_status", {
-                "id": sid("status", _id), "monster_id": sid("monster", monster_id), "status": code,
-                "status_fr": label, "initial": to_int(initial), "increase": to_int(increase),
-                "max": to_int(max_), "duration": to_int(duration), "damage": to_int(damage),
+                "id": row_id, "monster_id": sid("monster", monster_id), "status": code,
+                "status_fr": label, "initial": self.int_field("monster_status", row_id, "initial", initial), "increase": self.int_field("monster_status", row_id, "increase", increase),
+                "max": self.int_field("monster_status", row_id, "max", max_), "duration": self.int_field("monster_status", row_id, "duration", duration), "damage": self.int_field("monster_status", row_id, "damage", damage),
             })
 
     def weaknesses(self) -> None:
@@ -218,14 +227,14 @@ class _Loader:
                     (element, element_attack, False), (element_2, element_2_attack, False),
                     (awaken, awaken_attack, True)])),
                 "sharpness": json.dumps(sharp) if sharp else None,
-                "slots": num_slots or 0, "defense": to_int(defense),
-                "creation_cost": to_int(creation_cost), "upgrade_cost": to_int(upgrade_cost),
+                "slots": num_slots or 0, "defense": self.int_field("weapons", row_id, "defense", defense),
+                "creation_cost": self.int_field("weapons", row_id, "creation_cost", creation_cost), "upgrade_cost": self.int_field("weapons", row_id, "upgrade_cost", upgrade_cost),
                 "is_final": int(bool(final)),
                 "extra": json.dumps(weapon_extra({
                     "phial": phial, "shelling_type": shelling_type, "horn_notes": horn_notes,
                     "charges": charges, "coatings": coatings, "recoil": recoil, "reload_speed": reload_speed,
                     "rapid_fire": rapid_fire, "deviation": deviation, "ammo": ammo, "special_ammo": special_ammo,
-                    "max_attack": to_int(max_attack), "affinity_virus": affinity_virus,
+                    "max_attack": self.int_field("weapons", row_id, "max_attack", max_attack), "affinity_virus": affinity_virus,
                 }), ensure_ascii=False),
             })
         # Les armes existent aussi comme objets (recettes) : même nom FR.

@@ -82,6 +82,19 @@ def test_misaligned_quest_list_is_an_error(ghs_conn, fr_names, maps):
     assert any("non alignée" in e for e in report.errors)
 
 
+def test_non_numeric_ghs_value_is_warned_and_stored_as_null(ghs_conn, fr_names, maps):
+    ghs_conn.execute("UPDATE weapons SET upgrade_cost = '(変動素材' WHERE _id = 6635")
+    out = sqlite3.connect(":memory:")
+    create_schema(out)
+    report = Report()
+    load_ghs(ghs_conn, out, fr_names, maps, report)
+    assert one(out, "SELECT upgrade_cost FROM weapons WHERE id='mh4u:weapon:6635'")[0] is None
+    assert report.errors == []
+    bad = [w for w in report.warnings if "mh4u:weapon:6635" in w and "upgrade_cost" in w]
+    assert len(bad) == 1
+    assert "(変動素材" in bad[0]
+
+
 def test_quest_monsters_count_and_unstable(loaded):
     conn, _ = loaded
     assert one(conn, "SELECT quantity, unstable FROM quest_monsters WHERE quest_id='mh4u:quest:3'") == (2, 1)
