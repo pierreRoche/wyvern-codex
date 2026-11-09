@@ -1,0 +1,30 @@
+drops:
+  - {monster_en: Rathalos, rank: G, condition: tail_carve, item_en: Rathalos Lash, percentage: 48}
+  - {monster_en: Rathalos, rank: G, condition: body_carve, item_en: Rathalos Shard, percentage: 38}
+  - {monster_en: Rathalos, rank: G, condition: break_wing, item_en: Rath Wingtalon+, percentage: 75}
+  - {monster_en: Rathalos, rank: HR, condition: break_back, item_en: Rathalos Carapace, percentage: 69}
+  - {monster_en: Tigrex, rank: G, condition: break_claw, item_en: Tigrex Hardclaw, percentage: 80}
+  - {monster_en: Seregios, rank: HR, condition: break_claw, item_en: Seregios Carver, percentage: 80}
+  - {monster_en: Gore Magala, rank: G, condition: break_antenna, item_en: Gore Magala Sensor, percentage: 75}
+  - {monster_en: Brachydios, rank: G, condition: break_head, item_en: Brach Crown, percentage: 76}
+hitzones:   # partie Head, état normal
+  - {monster_en: Rathalos, field: cut, value: 65}
+  - {monster_en: Rathalos, field: thunder, value: 15}
+  - {monster_en: Tigrex, field: impact, value: 55}
+  - {monster_en: Seregios, field: cut, value: 32}
+  - {monster_en: Gore Magala, field: fire, value: 15}
+  - {monster_en: Brachydios, field: water, value: 20}
+weapon_parents:
+  - {weapon_en: Elite Blade+, parent_en: Elite Blade}
+  - {weapon_en: Iron Gospel, parent_en: Iron Grace}
+  - {weapon_en: Eager Cleaver, parent_en: Iron Gospel}
+quests:
+  - {name_en: Steak Your Ground, hub: caravan, category: key, rank: LR, stars: 1, name_fr: Quête du steak}
+  - {name_en: Operation Swordbreaker, hub: guild, category: urgent, rank: G, stars: 10}
+  - {name_en: "Advanced: Wake-up Call", hub: guild, category: normal, rank: HR, stars: 6}
+quest_rewards:
+  - {quest_en: Bnahabra Bloodbath, slot: A, item_en: Godbug, percentage: 20}
+names_fr:
+  - {table: items, name_en: Rathalos Lash, name_fr: Fouet Rathalos}
+  - {table: items, name_en: Rathalos Shard, name_fr: Éclat Rathalos}
+  - {table: weapons, name_en: Elite Blade, name_fr: Lame garde d'élite}
