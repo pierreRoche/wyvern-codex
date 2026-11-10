@@ -5,7 +5,7 @@ Compagnon personnel de bureau pour Monster Hunter 4 Ultimate : fiches de monstre
 ## Prérequis
 
 - Python 3.12 ou plus récent
-- Node 22 ou plus récent (26 recommandé)
+- Node 22.13 ou plus récent (26 recommandé) : `node:sqlite` est utilisé sans option dans les tests
 - Rust (via rustup, chaîne MSVC) et les outils de compilation C++ de Visual Studio
 - WebView2 (déjà présent sur Windows 11)
 
@@ -48,6 +48,13 @@ npm run test:e2e                     # bout en bout (Playwright, compile l'appli
 ```
 
 Les tests de bout en bout ont besoin de la vraie base de jeu : exécuter d'abord l'étape « Générer la base de jeu ».
+
+Variables d'environnement utiles (tests et débogage) :
+
+- `MHAPP_DATA_DIR` : dossier contenant les `*.game.db` (remplace les ressources embarquées).
+- `MHAPP_USER_DIR` : dossier de progression, réglages et journaux (remplace `%APPDATA%\MonsterHunterAppli`).
+- `E2E_SKIP_BUILD=1` : `npm run test:e2e` réutilise le binaire debug existant au lieu de le recompiler.
+- `npm run typecheck` vérifie les types de `src` et des tests.
 
 ## Installateur
 

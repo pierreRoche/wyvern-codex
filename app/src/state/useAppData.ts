@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { error, warn } from "@tauri-apps/plugin-log";
-import { openTauri } from "../data/tauriExecutor";
+import { openTauri, openTauriReadOnly } from "../data/tauriExecutor";
 import { getAppPaths, tauriFileOps } from "../data/fileOps";
 import { openGameDb, MissingGameDb, type GameDb } from "../data/gameDb";
 import { openUserDb, SETTING_KEYS, type UserDb } from "../data/userDb";
@@ -61,7 +61,7 @@ export function useAppData(): AppData {
   settingsRef.current = settings;
   const loader = useRef(
     createGameLoader(
-      (name: string) => openGameDb(joinPath(dataDir.current, `${name}.game.db`), tauriFileOps, openTauri),
+      (name: string) => openGameDb(joinPath(dataDir.current, `${name}.game.db`), tauriFileOps, openTauriReadOnly),
       (db: GameDb) => buildSearchIndex(db),
     ),
   );
@@ -157,9 +157,9 @@ export function useAppData(): AppData {
         return;
       }
       const previous = settingsRef.current[key];
+      const dbKey = key === "showHidden" ? SETTING_KEYS.showHidden : SETTING_KEYS.alwaysOnTop;
       setSettings((s) => ({ ...s, [key]: value }));
       try {
-        const dbKey = key === "showHidden" ? SETTING_KEYS.showHidden : SETTING_KEYS.alwaysOnTop;
         await db.setSetting(dbKey, value ? "1" : "0");
       } catch (e) {
         setSettings((s) => ({ ...s, [key]: previous }));
@@ -171,6 +171,11 @@ export function useAppData(): AppData {
         try {
           await getCurrentWindow().setAlwaysOnTop(value);
         } catch (e) {
+          // Retour arrière complet : état et valeur stockée restent cohérents avec la fenêtre réelle.
+          setSettings((s) => ({ ...s, [key]: previous }));
+          await db.setSetting(dbKey, previous ? "1" : "0").catch(async (e2) => {
+            await error(`Retour arrière du réglage impossible : ${String(e2)}`).catch(() => {});
+          });
           await error(`Toujours au premier plan non appliqué : ${String(e)}`).catch(() => {});
           notify("Impossible de changer le mode « toujours au premier plan ».");
         }

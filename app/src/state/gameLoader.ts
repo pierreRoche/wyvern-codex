@@ -14,7 +14,13 @@ export function createGameLoader<D extends Closable, I>(
   return {
     async load(name) {
       const token = ++seq;
-      const db = await open(name);
+      let db: D;
+      try {
+        db = await open(name);
+      } catch (e) {
+        if (token !== seq) return null; // requête dépassée : pas d'erreur à signaler
+        throw e;
+      }
       let index: I;
       try {
         index = await buildIndex(db);

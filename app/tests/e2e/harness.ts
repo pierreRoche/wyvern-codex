@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 
-const EXE = join(import.meta.dirname, "..", "..", "src-tauri", "target", "debug", "app.exe");
+export const EXE = join(import.meta.dirname, "..", "..", "src-tauri", "target", "debug", "app.exe");
 let nextPort = 9400;
 
 async function waitForCdp(port: number): Promise<void> {
@@ -31,6 +31,7 @@ export async function launchApp(opts: { dataDir: string; userDir: string }): Pro
     },
     stdio: "ignore",
   });
+  const exited = new Promise<void>((res) => child.once("exit", () => res()));
   await waitForCdp(port);
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   const page = browser.contexts()[0].pages()[0];
@@ -39,6 +40,8 @@ export async function launchApp(opts: { dataDir: string; userDir: string }): Pro
     async close() {
       await browser.close().catch(() => {});
       child.kill();
+      // Attendre la fin du processus : l'instance unique doit être libérée avant le test suivant.
+      await Promise.race([exited, new Promise((r) => setTimeout(r, 10_000))]);
     },
   };
 }

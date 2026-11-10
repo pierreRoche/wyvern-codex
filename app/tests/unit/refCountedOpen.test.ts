@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Row } from "../../src/data/executor";
 import { createRefCountedOpen, type RawConnection } from "../../src/data/refCountedOpen";
 
 function fakeLoader(failFirst = false) {
@@ -11,7 +12,7 @@ function fakeLoader(failFirst = false) {
       throw new Error("échec");
     }
     return {
-      select: async () => [{ path }],
+      select: async <T extends Row = Row>() => [{ path }] as unknown as T[],
       execute: async () => {},
       close: async () => void log.push(`close ${path}`),
     };
@@ -85,7 +86,7 @@ describe("createRefCountedOpen", () => {
     const open = createRefCountedOpen(async (path) => {
       log.push(`load ${path}`);
       await gate;
-      return { select: async () => [{ path }], execute: async () => {}, close: async () => void log.push("close") };
+      return { select: async <T extends Row = Row>() => [{ path }] as unknown as T[], execute: async () => {}, close: async () => void log.push("close") };
     });
     const p1 = open("a");
     const p2 = open("a");
@@ -102,7 +103,7 @@ describe("createRefCountedOpen", () => {
     const open = createRefCountedOpen(async (path) => {
       calls++;
       if (calls === 1) await new Promise<void>((_, rej) => (rejectLoad = rej));
-      return { select: async () => [{ path }], execute: async () => {}, close: async () => {} };
+      return { select: async <T extends Row = Row>() => [{ path }] as unknown as T[], execute: async () => {}, close: async () => {} };
     });
     const p1 = open("a");
     const p2 = open("a");
@@ -161,7 +162,7 @@ describe("createRefCountedOpen", () => {
     const open = createRefCountedOpen(async (path) => {
       calls++;
       return {
-        select: async () => [{ path }],
+        select: async <T extends Row = Row>() => [{ path }] as unknown as T[],
         execute: async () => {},
         close: async () => {
           if (calls === 1) throw new Error("fermeture impossible");

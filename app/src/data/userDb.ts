@@ -35,6 +35,14 @@ type Checked = { ex: SqlExecutor; cause: null } | { ex: null; cause: string };
 
 class IntegrityError extends Error {}
 
+// Seule une corruption avérée justifie la mise en quarantaine : une base verrouillée, un refus
+// d'accès ou une erreur d'E/S ne doivent jamais écarter les données de progression.
+const CORRUPTION = /not a database|malformed|SQLITE_CORRUPT|SQLITE_NOTADB|file is encrypted/i;
+
+function isCorruption(e: unknown): boolean {
+  return e instanceof IntegrityError || CORRUPTION.test(e instanceof Error ? e.message : String(e));
+}
+
 async function openChecked(path: string, open: OpenDb, check: boolean): Promise<Checked> {
   let ex: SqlExecutor | null = null;
   try {
@@ -47,6 +55,7 @@ async function openChecked(path: string, open: OpenDb, check: boolean): Promise<
     return { ex, cause: null };
   } catch (e) {
     if (ex) await ex.close().catch(() => {});
+    if (!isCorruption(e)) throw e;
     return { ex: null, cause: e instanceof Error ? e.message : String(e) };
   }
 }

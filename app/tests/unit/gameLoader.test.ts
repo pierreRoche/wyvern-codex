@@ -57,4 +57,33 @@ describe("createGameLoader", () => {
     expect((await second)?.index).toBe("ok");
     expect(log).toEqual(["close a"]);
   });
+
+  it("un open() en échec sur une requête déjà dépassée renvoie null sans rejeter", async () => {
+    const log: string[] = [];
+    const fails: Record<string, (e: Error) => void> = {};
+    const loader = createGameLoader(
+      (n) =>
+        n === "a"
+          ? new Promise<ReturnType<typeof fakeDb>>((_, rej) => {
+              fails.a = rej;
+            })
+          : Promise.resolve(fakeDb(n, log)),
+      async (db) => db.name,
+    );
+    const first = loader.load("a");
+    const second = loader.load("b");
+    fails.a(new Error("ouverture impossible"));
+    expect(await first).toBeNull();
+    expect((await second)?.index).toBe("b");
+  });
+
+  it("un open() en échec sur la requête courante rejette", async () => {
+    const loader = createGameLoader(
+      async () => {
+        throw new Error("ouverture impossible");
+      },
+      async () => "x",
+    );
+    await expect(loader.load("a")).rejects.toThrow("ouverture impossible");
+  });
 });

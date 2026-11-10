@@ -18,16 +18,22 @@ export function EntityList({
 }) {
   const [rows, setRows] = useState<{ id: string; nameFr: string }[]>([]);
   const [filter, setFilter] = useState("");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setFilter("");
     setRows([]);
+    setFailed(false);
     listEntities(db, kind, showHidden)
       .then((r) => {
         if (!cancelled) setRows(r);
       })
-      .catch((e) => void error(`Liste impossible : ${String(e)}`).catch(() => {}));
+      .catch((e) => {
+        if (cancelled) return;
+        setFailed(true);
+        void error(`Liste impossible : ${String(e)}`).catch(() => {});
+      });
     return () => {
       cancelled = true;
     };
@@ -46,6 +52,7 @@ export function EntityList({
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
+      {failed && <p role="alert">Liste indisponible</p>}
       <ul>
         {shown.map((r) => (
           <li key={r.id}>

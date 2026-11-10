@@ -71,6 +71,34 @@ describe("openUserDb", () => {
     await db.close();
   });
 
+  it("ne met pas en quarantaine sur une erreur non liée à la corruption (base verrouillée)", async () => {
+    const { dir, path } = tempDb();
+    const first = await openUserDb(path, nodeFileOps, openNode);
+    await first.db.setSetting("last_game", "mh4u");
+    await first.db.close();
+    let quarantined = 0;
+    const ops: FileOps = { ...nodeFileOps, quarantine: async (p) => (quarantined++, nodeFileOps.quarantine(p)) };
+    const lockedOpen: OpenDb = async () => {
+      throw new Error("database is locked");
+    };
+    await expect(openUserDb(path, ops, lockedOpen)).rejects.toThrow(/locked/);
+    const lockedCheck: OpenDb = async (p) => {
+      const ex = await openNode(p);
+      return {
+        ...ex,
+        select: async () => {
+          throw new Error("database is busy");
+        },
+      };
+    };
+    await expect(openUserDb(path, ops, lockedCheck)).rejects.toThrow(/busy/);
+    expect(quarantined).toBe(0);
+    expect(readdirSync(dir)).toEqual(["user.db"]);
+    const again = await openUserDb(path, nodeFileOps, openNode);
+    expect(await again.db.getSetting("last_game")).toBe("mh4u");
+    await again.db.close();
+  });
+
   it("met aussi de côté le fichier annexe -journal", async () => {
     const { dir, path } = tempDb();
     writeFileSync(path, "pas une base sqlite");

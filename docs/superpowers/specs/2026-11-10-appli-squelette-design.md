@@ -147,3 +147,14 @@ app/
 - **Pilotage de WebView2 par Playwright via CDP** : c'est la partie la plus délicate. On la valide dès la première tâche du plan, avec un test « l'appli s'ouvre et affiche son titre ».
 - **Pas de lecture seule avec le plugin SQL** : on compense par une interface de lecture seule et par un test qui vérifie qu'aucune requête d'écriture n'est envoyée à la base de jeu.
 - **Temps de première compilation Rust** : plusieurs minutes, une seule fois. Il est indiqué dans le README.
+
+## 7. Écarts d'implémentation
+
+- Les `SECTIONS` (requêtes de liens des fiches) vivent dans `data/entities.ts`, et non dans `modules/entityConfig.ts` : elles sont ainsi testables sans l'interface.
+- `paths.ts` est devenu `fileOps.ts` (chemins et opérations sur fichiers).
+- Commande Rust supplémentaire : `file_exists`.
+- Connexions SQL comptées par chemin (`refCountedOpen.ts`) : le plugin SQL clé ses pools par chemin, fermer un handle périmé couperait la connexion d'un autre ouvreur.
+- Instance unique (`tauri-plugin-single-instance`) : deux instances ne doivent jamais se disputer `user.db`.
+- Quarantaine de `user.db` uniquement en cas de corruption avérée (contrôle d'intégrité, « not a database », etc.) ; une base verrouillée ou une erreur d'accès/E/S remonte à l'écran d'erreur sans toucher au fichier.
+- Lecture seule : contrairement à ce que dit la section 6, le plugin SQL accepte `sqlite:<chemin>?mode=ro` ; la base de jeu est ouverte ainsi (`openTauriReadOnly`), en plus du test « aucune écriture ».
+- Les commandes Rust `quarantine_file` et `backup_file` refusent tout chemin hors du dossier utilisateur ; la quarantaine n'écrase jamais un fichier existant.
