@@ -9,6 +9,11 @@ import { Notifications } from "./shell/Notifications";
 import { SearchPalette } from "./shell/SearchPalette";
 import { Sidebar } from "./shell/Sidebar";
 import { useAppData } from "./state/useAppData";
+import { useGameJson } from "./state/useGameJson";
+import { GAME_SETTING_KEYS } from "./data/userDb";
+import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
+import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
+import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
 
@@ -17,6 +22,11 @@ function App() {
   const [history, setHistory] = useState<History>({ entries: [{ view: "home" }], index: 0 });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const route = current(history);
+  const [assumptions, setAssumptions] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify);
+  const [filters, setFilters] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify);
+  const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
     setPaletteOpen(false);
@@ -27,6 +37,10 @@ function App() {
   const ready = data.status === "ready";
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape" && assumptionsOpen) {
+        setAssumptionsOpen(false);
+        return;
+      }
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (ready) setPaletteOpen(true);
@@ -42,7 +56,7 @@ function App() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ready, paletteOpen]);
+  }, [ready, paletteOpen, assumptionsOpen]);
 
   const activeKind: EntityKind | null =
     route.view === "list" ? route.kind : route.view === "entity" ? kindOfId(route.id) : null;
@@ -50,7 +64,10 @@ function App() {
   let content;
   if (data.status === "error" && data.error) content = <ErrorScreen error={data.error} />;
   else if (data.status === "loading" || !data.gameDb) content = <p>Chargement…</p>;
-  else if (route.view === "entity") content = renderEntityPage({ db: data.gameDb, id: route.id, onOpen: openEntity });
+  else if (route.view === "entity") content = renderEntityPage({
+      db: data.gameDb, id: route.id, onOpen: openEntity, assumptions, filters,
+      onFilters: setFilters, onOpenAssumptions: () => setAssumptionsOpen(true),
+    });
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
@@ -80,10 +97,13 @@ function App() {
         </label>
       </header>
       <div className="body">
-        <Sidebar active={activeKind} onSelect={openList} />
+        <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />
+      {assumptionsOpen && ready ? (
+        <AssumptionsPanel value={assumptions} onChange={setAssumptions} onClose={() => setAssumptionsOpen(false)} />
+      ) : null}
       {paletteOpen && ready ? (
         <SearchPalette
           index={data.index}

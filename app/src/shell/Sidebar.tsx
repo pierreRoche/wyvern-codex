@@ -1,7 +1,11 @@
 import type { EntityKind } from "../data/search";
 import { KIND_LABELS, KIND_ORDER } from "./labels";
 
-export function Sidebar({ active, onSelect }: { active: EntityKind | null; onSelect: (k: EntityKind) => void }) {
+export function Sidebar({ active, onSelect, onAssumptions }: {
+  active: EntityKind | null;
+  onSelect: (k: EntityKind) => void;
+  onAssumptions: () => void;
+}) {
   return (
     <nav className="sidebar" aria-label="Catégories">
       {KIND_ORDER.map((k) => (
@@ -16,6 +20,15 @@ export function Sidebar({ active, onSelect }: { active: EntityKind | null; onSel
           <span className="short">{KIND_LABELS[k].short}</span>
         </button>
       ))}
+      <button
+        data-testid="sidebar-assumptions"
+        className="sidebar-extra"
+        title="Hypothèses de calcul"
+        onClick={onAssumptions}
+      >
+        <span className="full">Hypothèses de calcul</span>
+        <span className="short">Hyp.</span>
+      </button>
     </nav>
   );
 }
