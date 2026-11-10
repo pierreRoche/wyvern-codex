@@ -87,3 +87,31 @@ def crosscheck_drops(conn: sqlite3.Connection, ghs_pools: dict[tuple[str, str, s
                 report.warn(f"Divergence drop {' / '.join(key)} / {item_id} : GHS {ghs.get(item_id)} / "
                             f"Kiranico {kiranico.get(item_id)}", "Vérification croisée : drops")
     report.note(f"Vérif. croisée drops : {checked} tirages comparés, {_plural(diffs, 'divergence')}")
+
+
+def crosscheck_rewards(conn: sqlite3.Connection, ghs_rewards: dict[str, dict[tuple[str, str, int], int]],
+                       report: Report) -> None:
+    fallback = {row_id for (row_id,) in conn.execute(
+        "SELECT row_id FROM sources WHERE table_name = 'quests' AND source = 'ghs' AND ref = 'quest_rewards'")}
+    ours: dict[str, dict[tuple[str, str, int], int]] = {}
+    for quest_id, slot, item_id, quantity, pct in conn.execute(
+            "SELECT quest_id, slot, item_id, quantity, percentage FROM quest_rewards"):
+        if quest_id in fallback:
+            continue
+        pool = ours.setdefault(quest_id, {})
+        key = (slot, item_id, quantity)
+        pool[key] = pool.get(key, 0) + (pct or 0)
+    quests = {quest_id for (quest_id,) in conn.execute("SELECT id FROM quests")} - fallback
+    checked = diffs = 0
+    for quest_id in sorted(quests):
+        ghs = ghs_rewards.get(quest_id, {})
+        kiranico = ours.get(quest_id, {})
+        checked += 1
+        for key in sorted(set(ghs) | set(kiranico)):
+            if ghs.get(key) != kiranico.get(key):
+                diffs += 1
+                slot, item_id, quantity = key
+                report.warn(f"Divergence récompense {quest_id} / {slot} / {item_id} ×{quantity} : "
+                            f"GHS {ghs.get(key)} / Kiranico {kiranico.get(key)}",
+                            "Vérification croisée : récompenses")
+    report.note(f"Vérif. croisée récompenses : {checked} quêtes comparées, {_plural(diffs, 'divergence')}")

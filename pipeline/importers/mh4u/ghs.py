@@ -15,7 +15,6 @@ JP = re.compile(r"[぀-ヿ一-鿿]")
 HUB_SLUGS = {"caravane": "Caravan", "guilde": "Guild", "evenement": "Event"}
 HUB_CODES = {"Caravan": "caravan", "Guild": "guild", "Event": "event"}
 CATEGORY_CODES = {"Normal": "normal", "Key": "key", "Urgent": "urgent"}
-SLOT_CODES = {"A": "A", "B": "B", "Sub": "sub"}
 RECIPE_KINDS = {"Create": "create", "Create A": "create_a", "Create B": "create_b", "Improve": "upgrade"}
 
 
@@ -215,19 +214,6 @@ class _Loader:
                 continue
             self.insert("quest_monsters", {"quest_id": sid("quest", quest_id), "monster_id": sid("monster", monster_id),
                                            "quantity": count, "unstable": int(bool(unstable))})
-        rows = self.ghs.execute("SELECT _id, quest_id, reward_slot, item_id, percentage, stack_size FROM quest_rewards")
-        for _id, quest_id, slot, item_id, percentage, stack_size in rows:
-            if quest_id in self.excluded_quests:
-                continue
-            slot_code = self.lookup("quest_rewards", _id, "Emplacement de récompense", SLOT_CODES, slot)
-            if slot_code is None:
-                continue
-            row_id = sid("qreward", _id)
-            self.insert("quest_rewards", {
-                "id": row_id, "quest_id": sid("quest", quest_id), "slot": slot_code,
-                "item_id": sid("item", item_id),
-                **self.ints("quest_rewards", row_id, percentage=percentage, quantity=stack_size),
-            })
         for quest_id, prereq_id in self.ghs.execute("SELECT quest_id, prereq_id FROM quest_prereqs"):
             if quest_id in self.excluded_quests or prereq_id in self.excluded_quests:
                 continue

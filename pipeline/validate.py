@@ -113,6 +113,12 @@ def _drop_sums(conn: sqlite3.Connection, report: Report) -> None:
         report.warn(f"Somme des % ≠ 100 : {monster_id} {rank} {condition} = {total}", "Sommes des tirages")
 
 
+def _quests_without_reward(conn: sqlite3.Connection, report: Report) -> None:
+    for quest_id, name_en in conn.execute(
+            "SELECT id, name_en FROM quests WHERE id NOT IN (SELECT quest_id FROM quest_rewards) ORDER BY id"):
+        report.warn(f"Quête sans récompense : {quest_id} « {name_en} »", "Quêtes sans récompense")
+
+
 def _untranslated(conn: sqlite3.Connection, report: Report) -> None:
     for table in DISPLAYED_TABLES:
         count, total = conn.execute(f"SELECT SUM(name_fr = name_en), COUNT(*) FROM {table}").fetchone()
@@ -131,4 +137,5 @@ def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Rep
     _column_types(conn, report)
     _weapon_tree(conn, report)
     _drop_sums(conn, report)
+    _quests_without_reward(conn, report)
     _untranslated(conn, report)

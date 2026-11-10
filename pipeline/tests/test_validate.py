@@ -36,8 +36,16 @@ def test_missing_label_is_an_error(loaded):
 
 def test_percentage_out_of_bounds_is_an_error(loaded):
     conn, _ = loaded
-    conn.execute("UPDATE quest_rewards SET percentage = 120 WHERE id = 'mh4u:qreward:1'")
-    assert any("mh4u:qreward:1" in e and "120" in e for e in run(conn).errors)
+    conn.execute("UPDATE quest_rewards SET percentage = 120 WHERE id = 'mh4u:qreward:2:A:1:1:100'")
+    assert any("mh4u:qreward:2:A:1:1:100" in e and "120" in e for e in run(conn).errors)
+
+
+def test_quest_without_reward_is_a_warning(loaded):
+    conn, _ = loaded
+    conn.execute("DELETE FROM quest_rewards WHERE quest_id = 'mh4u:quest:2'")
+    report = run(conn)
+    assert any("sans récompense" in w and "mh4u:quest:2" in w for w in report.warnings)
+    assert report.errors == []
 
 
 def test_weapon_tree_cycle_is_an_error(loaded):

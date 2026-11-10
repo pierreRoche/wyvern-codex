@@ -105,7 +105,7 @@ def test_quest_monsters_count_and_unstable(loaded):
 
 def test_quest_rewards_and_prereqs(loaded):
     conn, _ = loaded
-    assert one(conn, "SELECT slot, item_id, percentage, quantity FROM quest_rewards WHERE id='mh4u:qreward:3'") == (
+    assert one(conn, "SELECT slot, item_id, percentage, quantity FROM quest_rewards WHERE id='mh4u:qreward:2:sub:3:2:80'") == (
         "sub", "mh4u:item:3", 80, 2)
     assert one(conn, "SELECT prereq_quest_id FROM quest_prereqs WHERE quest_id='mh4u:quest:2'")[0] == "mh4u:quest:1"
 
@@ -183,14 +183,6 @@ def test_unknown_stars_is_reported_and_skipped(ghs_conn, fr_names, maps):
     out, report = _load(ghs_conn, fr_names, maps)
     assert any("quests" in e and "9" in e and "99" in e for e in report.errors)
     assert one(out, "SELECT COUNT(*) FROM quests WHERE id='mh4u:quest:9'")[0] == 0
-
-
-def test_unknown_reward_slot_is_reported_and_skipped(ghs_conn, fr_names, maps):
-    ghs_conn.execute("INSERT INTO quest_rewards VALUES (9, 2, 1, 'Z', 10, 1)")
-    out, report = _load(ghs_conn, fr_names, maps)
-    assert any("inconnu" in e and "quest_rewards" in e and "Z" in e for e in report.errors)
-    assert one(out, "SELECT COUNT(*) FROM quest_rewards WHERE id='mh4u:qreward:9'")[0] == 0
-    assert one(out, "SELECT COUNT(*) FROM quest_rewards")[0] == 3
 
 
 def test_unknown_weapon_type_is_reported_and_skipped(ghs_conn, fr_names, maps):
