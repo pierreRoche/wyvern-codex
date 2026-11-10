@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { OpenDb } from "../../src/data/executor";
 import type { FileOps } from "../../src/data/fileOps";
-import { MIGRATIONS, openUserDb } from "../../src/data/userDb";
+import { MIGRATIONS, gameSettingsStore, openUserDb } from "../../src/data/userDb";
 import { openNode } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -169,5 +169,21 @@ describe("openUserDb", () => {
 describe("nodeFileOps.listGameDbs", () => {
   it("renvoie [] pour un dossier absent", async () => {
     expect(await nodeFileOps.listGameDbs(join(tmpdir(), "mh-dossier-inexistant-xyz"))).toEqual([]);
+  });
+});
+
+describe("réglages par jeu", () => {
+  it("préfixe les clés par le jeu", async () => {
+    const data = new Map<string, string>();
+    const fake = {
+      getSetting: async (k: string) => data.get(k) ?? null,
+      setSetting: async (k: string, v: string) => void data.set(k, v),
+    };
+    const mh4u = gameSettingsStore(fake, "mh4u");
+    const mhgu = gameSettingsStore(fake, "mhgu");
+    await mh4u.set("materialSearch.filters", "{}");
+    expect(data.get("mh4u:materialSearch.filters")).toBe("{}");
+    expect(await mh4u.get("materialSearch.filters")).toBe("{}");
+    expect(await mhgu.get("materialSearch.filters")).toBeNull();
   });
 });

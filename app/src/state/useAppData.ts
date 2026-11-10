@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { error, warn } from "@tauri-apps/plugin-log";
 import { openTauri, openTauriReadOnly } from "../data/tauriExecutor";
 import { getAppPaths, tauriFileOps } from "../data/fileOps";
 import { openGameDb, MissingGameDb, type GameDb } from "../data/gameDb";
-import { openUserDb, SETTING_KEYS, type UserDb } from "../data/userDb";
+import { gameSettingsStore, openUserDb, SETTING_KEYS, type GameSettingsStore, type UserDb } from "../data/userDb";
 import { buildSearchIndex, type SearchEntry } from "../data/search";
 import { createGameLoader } from "./gameLoader";
 import { shouldCloseLoaded } from "./ownership";
@@ -30,6 +30,8 @@ export interface AppData {
   notifications: AppNotification[];
   dismiss: (id: number) => void;
   selectGame: (name: string) => Promise<void>;
+  gameSettings: GameSettingsStore | null;
+  notify: (text: string) => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = { showHidden: false, alwaysOnTop: false };
@@ -198,5 +200,14 @@ export function useAppData(): AppData {
     [loadGame, notify],
   );
 
-  return { status, error: err, gameDb, games, game, index, settings, setSetting, notifications, dismiss, selectGame };
+  // Le magasin change avec le jeu ; il n'existe qu'une fois la base de progression ouverte.
+  const gameSettings = useMemo(
+    () => (status === "ready" && userDb.current && game ? gameSettingsStore(userDb.current, game) : null),
+    [status, game],
+  );
+
+  return {
+    status, error: err, gameDb, games, game, index, settings, setSetting,
+    notifications, dismiss, selectGame, gameSettings, notify,
+  };
 }

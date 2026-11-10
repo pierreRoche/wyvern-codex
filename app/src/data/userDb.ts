@@ -128,3 +128,21 @@ async function migrate(
     },
   };
 }
+
+/** Clés des réglages propres à un jeu (préfixées par le jeu dans la table settings). */
+export const GAME_SETTING_KEYS = {
+  assumptions: "dropChance.assumptions",
+  filters: "materialSearch.filters",
+} as const;
+
+export interface GameSettingsStore {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+}
+
+export function gameSettingsStore(db: Pick<UserDb, "getSetting" | "setSetting">, game: string): GameSettingsStore {
+  return {
+    get: (key) => db.getSetting(`${game}:${key}`),
+    set: (key, value) => db.setSetting(`${game}:${key}`, value),
+  };
+}
