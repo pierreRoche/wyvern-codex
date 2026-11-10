@@ -48,6 +48,13 @@ fn quarantine_file(path: String) -> Result<String, String> {
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
     let target = format!("{path}.corrupt-{stamp}");
     std::fs::rename(&path, &target).map_err(|e| e.to_string())?;
+    // Fichiers annexes SQLite éventuels : à mettre de côté avec le fichier principal.
+    for suffix in ["-journal", "-wal", "-shm"] {
+        let side = format!("{path}{suffix}");
+        if Path::new(&side).is_file() {
+            std::fs::rename(&side, format!("{target}{suffix}")).map_err(|e| e.to_string())?;
+        }
+    }
     Ok(target)
 }
 

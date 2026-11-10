@@ -9,10 +9,12 @@ export const SETTING_KEYS = {
 
 export type Migration = string[];
 
+// Chaque instruction de migration doit être idempotente (rejouable après un échec partiel) :
+// le pool de connexions du plugin SQL empêche d'avoir une transaction fiable sur plusieurs instructions.
 export const MIGRATIONS: Migration[] = [
   [
-    "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-    "CREATE TABLE progress (entity_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS progress (entity_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL)",
   ],
 ];
 
@@ -25,21 +27,27 @@ export interface UserDb {
 export interface OpenedUserDb {
   db: UserDb;
   recoveredFrom: string | null;
+  recoveryCause: string | null;
   version: number;
 }
 
-async function openChecked(path: string, open: OpenDb, check: boolean): Promise<SqlExecutor | null> {
+type Checked = { ex: SqlExecutor; cause: null } | { ex: null; cause: string };
+
+class IntegrityError extends Error {}
+
+async function openChecked(path: string, open: OpenDb, check: boolean): Promise<Checked> {
   let ex: SqlExecutor | null = null;
   try {
     ex = await open(path);
     if (check) {
       const rows = await ex.select<Record<string, unknown>>("PRAGMA integrity_check");
-      if (rows.length === 0 || Object.values(rows[0])[0] !== "ok") throw new Error("integrity_check");
+      const result = rows.length === 0 ? "aucun résultat" : String(Object.values(rows[0])[0]);
+      if (result !== "ok") throw new IntegrityError(`contrôle d'intégrité en échec : ${result}`);
     }
-    return ex;
-  } catch {
+    return { ex, cause: null };
+  } catch (e) {
     if (ex) await ex.close().catch(() => {});
-    return null;
+    return { ex: null, cause: e instanceof Error ? e.message : String(e) };
   }
 }
 
@@ -51,14 +59,35 @@ export async function openUserDb(
 ): Promise<OpenedUserDb> {
   let existed = await ops.exists(path);
   let recoveredFrom: string | null = null;
-  let ex = await openChecked(path, open, existed);
-  if (!ex) {
+  const checked = await openChecked(path, open, existed);
+  let recoveryCause: string | null = null;
+  let db: SqlExecutor;
+  if (checked.ex) {
+    db = checked.ex;
+  } else {
+    recoveryCause = checked.cause;
     recoveredFrom = await ops.quarantine(path);
     existed = false;
-    ex = await open(path);
+    db = await open(path);
   }
-  const db = ex;
 
+  try {
+    return await migrate(db, path, ops, migrations, existed, recoveredFrom, recoveryCause);
+  } catch (e) {
+    await db.close().catch(() => {});
+    throw e;
+  }
+}
+
+async function migrate(
+  db: SqlExecutor,
+  path: string,
+  ops: FileOps,
+  migrations: Migration[],
+  existed: boolean,
+  recoveredFrom: string | null,
+  recoveryCause: string | null,
+): Promise<OpenedUserDb> {
   await db.execute(
     "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
   );
@@ -73,6 +102,7 @@ export async function openUserDb(
 
   return {
     recoveredFrom,
+    recoveryCause,
     version: Math.max(current, migrations.length),
     db: {
       async getSetting(key) {
