@@ -42,7 +42,7 @@ Entrées : l'arme (type, attaque réelle, affinité, éléments avec drapeau év
 2. **Tranchant** : par défaut la meilleure couleur disponible (y compris les niveaux ajoutés par les talents) ; le joueur peut choisir une couleur plus basse ; une couleur absente de la barre est refusée. Arme sans tranchant connu : pas de multiplicateur, mention « tranchant inconnu ».
 3. **Élément** : un élément « éveil » ne compte qu'avec le talent Éveil ; une arme à deux éléments compte la moyenne des deux ; un « élément » de statut (poison, paralysie, sommeil, explosion) ne fait pas de dégâts élémentaires et est ignoré du calcul.
 4. **Par partie**, avec la valeur moyenne d'un coup du combo de référence :
-   - brut = attaque × valeur du coup × tranchant brut × (1 + affinité effective × 0,25 si positive, ou × −0,25 si négative) × hitzone du type de dégâts ÷ 100, l'affinité effective incluant Exploitation des faiblesses quand la hitzone atteint le seuil ;
+   - brut = attaque × valeur du coup × tranchant brut × (1 + affinité effective × 0,25 si positive, ou × −0,25 si négative) × hitzone du type de dégâts ÷ 100, Point faible (Exploitation des faiblesses) ajoutant, dans MH4U, +5 à la hitzone brute quand elle atteint le seuil de 45 (et non de l'affinité comme dans les jeux suivants) ;
    - élément = élément × tranchant élément × hitzone élémentaire ÷ 100 × multiplicateur de la mécanique éventuelle ;
    - total = brut + élément ; les dégâts fixes (obus) s'ajoutent sans hitzone.
 5. **Sortie** : pour chaque partie, brut, élément, total, affinité effective ; plus le détail des modificateurs. Les dégâts sont **hors défense de quête**, « par coup moyen du combo de référence », sans recharge de tranchant simulée : ces limites sont affichées.

@@ -51,7 +51,7 @@ constants:        # chaque entrée : {value, ref, estimate?}
   crit_multiplier: {value: 1.25, ref: "…"}
   negative_crit_multiplier: {value: 0.75, ref: "…"}
   element_divisor: {value: 10, ref: "…"}
-  weakness_exploit: {value: {threshold: 45, affinity: 50}, ref: "…"}
+  weakness_exploit: {value: {threshold: 45, hitzone_add: 5}, ref: "…"}   # clés optionnelles : hitzone_add, affinity
 combos:           # un combo `reference: true` par type d'arme présent
   - {id: charge_blade_sword, weapon_type: charge_blade, reference: true, name_fr: "…", name_en: "…",
      hits: [{mv: 20, type: cut}, …], element_mult: 1.0, ref: "…", estimate: false}
@@ -70,7 +70,7 @@ Clés d'effets autorisées : `attack_add`, `attack_mult`, `affinity_add`, `eleme
 ## Formules du moteur (référence)
 
 - Attaque réelle = attaque affichée ÷ `display_multiplier[type]`, × produit des `attack_mult` (modificateurs retenus et option), + somme des `attack_add`.
-- Affinité = affinité de l'arme + somme des `affinity_add` ; pour un coup, + `weakness_exploit.affinity` si un modificateur a `weakness_exploit` et que la hitzone du type de dégâts du coup ≥ `threshold`.
+- Affinité = affinité de l'arme + somme des `affinity_add`. Point faible (un modificateur avec `weakness_exploit`) : pour un coup dont la hitzone brute (tranchant/contondant) est ≥ `threshold`, la hitzone gagne `weakness_exploit.hitzone_add` (MH4U : +5) et l'affinité gagne `weakness_exploit.affinity` (absent dans MH4U) ; les deux clés sont optionnelles.
 - Facteur critique = `1 + min(aff, 100) / 100 × (crit_multiplier − 1)` si aff ≥ 0, sinon `1 − min(−aff, 100) / 100 × (1 − negative_crit_multiplier)`.
 - Élément (par élément de dégâts `fire, water, thunder, ice, dragon` ; les statuts sont ignorés ; un élément `awaken` n'est actif qu'avec un effet `awaken`) = valeur ÷ `element_divisor` × produit des `element_mult` applicables + somme des `element_add` applicables.
 - Tranchant : barre `plus1` si somme des `sharpness_plus` ≥ 1, sinon `base` ; couleur maximale = dernier indice de valeur > 0 ; couleur choisie (ou maximale) qui doit avoir une valeur > 0 ; arme sans barre : multiplicateurs 1 et avertissement.
@@ -650,7 +650,7 @@ Le rapport liste, pour chaque valeur : source, et si elle est `estimate` ; ainsi
 export type HitType = "cut" | "impact";
 export const DAMAGE_ELEMENTS = ["fire", "water", "thunder", "ice", "dragon"] as const;
 export type DamageElement = (typeof DAMAGE_ELEMENTS)[number];
-export interface DamageConstants { displayMultiplier: Record<string, number>; sharpnessRaw: number[]; sharpnessElement: number[]; critMultiplier: number; negativeCritMultiplier: number; elementDivisor: number; weaknessExploit: { threshold: number; affinity: number } }
+export interface DamageConstants { displayMultiplier: Record<string, number>; sharpnessRaw: number[]; sharpnessElement: number[]; critMultiplier: number; negativeCritMultiplier: number; elementDivisor: number; weaknessExploit: { threshold: number; affinity?: number; hitzone_add?: number } }
 export interface ComboHit { mv: number; type: HitType }
 export interface Combo { id: string; weaponType: string; nameFr: string; hits: ComboHit[]; elementMult: number; isReference: boolean; estimate: boolean }
 export interface Effects { attack_add?: number; attack_mult?: number; affinity_add?: number; element_add?: number; element_mult?: number; element_types?: string[]; sharpness_plus?: number; awaken?: boolean; weakness_exploit?: boolean; combo?: string; fixed_damage_table?: Record<string, number>; fixed_share?: number }
@@ -796,6 +796,13 @@ describe("moteur de dégâts", () => {
     expect(r.parts[0].affinity).toBe(50);
     expect(r.parts[1].raw).toBeCloseTo(200 * 0.25 * 1.2 * 0.4);
     expect(r.parts[1].affinity).toBe(0);
+  });
+  it("Point faible façon MH4U : +5 de hitzone au-dessus du seuil", () => {
+    const mh4u = { ...RULES, constants: { ...RULES.constants, weaknessExploit: { threshold: 45, hitzone_add: 5 } } };
+    const r = ok(computeDamage(cb(), input({ modifierIds: ["we"] }), [HEAD, TAIL], mh4u));
+    expect(r.parts[0].raw).toBeCloseTo(200 * 0.25 * 1.2 * 0.70);
+    expect(r.parts[0].affinity).toBe(0);
+    expect(r.parts[1].raw).toBeCloseTo(200 * 0.25 * 1.2 * 0.4);
   });
   it("multiplicateurs puis additions sur l'attaque", () => {
     const r = ok(computeDamage(cb(), input({ modifierIds: ["atk", "mult"] }), [HEAD], RULES));
@@ -1005,12 +1012,14 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
 
   const out: PartDamage[] = parts.map((p) => {
     const raws = combo.hits.map((hit) => {
-      const zone = p.values[hit.type] ?? 0;
-      const aff = affinity + (weaknessExploit && zone >= c.weaknessExploit.threshold ? c.weaknessExploit.affinity : 0);
+      const base = p.values[hit.type] ?? 0;
+      const weak = weaknessExploit && base >= c.weaknessExploit.threshold;
+      const zone = base + (weak ? (c.weaknessExploit.hitzone_add ?? 0) : 0);
+      const aff = affinity + (weak ? (c.weaknessExploit.affinity ?? 0) : 0);
       return attack * (hit.mv / 100) * sharpRaw * crit(aff) * (zone / 100);
     });
     const firstZone = p.values[combo.hits[0].type] ?? 0;
-    const partAffinity = affinity + (weaknessExploit && firstZone >= c.weaknessExploit.threshold ? c.weaknessExploit.affinity : 0);
+    const partAffinity = affinity + (weaknessExploit && firstZone >= c.weaknessExploit.threshold ? (c.weaknessExploit.affinity ?? 0) : 0);
     const element = elements.length
       ? (sum(elements.map((el) => el.value * sharpElem * ((p.values[el.type as keyof typeof p.values] ?? 0) / 100))) / elements.length) * combo.elementMult
       : 0;
@@ -1176,7 +1185,7 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
     critMultiplier: Number(k.get("crit_multiplier") ?? 1.25),
     negativeCritMultiplier: Number(k.get("negative_crit_multiplier") ?? 0.75),
     elementDivisor: Number(k.get("element_divisor") ?? 10),
-    weaknessExploit: (k.get("weakness_exploit") as { threshold: number; affinity: number }) ?? { threshold: 45, affinity: 50 },
+    weaknessExploit: (k.get("weakness_exploit") as DamageConstants["weaknessExploit"]) ?? { threshold: 45 },
   };
   const combos: Combo[] = (await db.select<Raw>(
     'SELECT id, weapon_type, attack_fr, "values" AS hits, element_mult, is_reference, estimate FROM motion_values ORDER BY rowid',
