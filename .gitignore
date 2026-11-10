@@ -18,3 +18,10 @@ app/src-tauri/target/
 .DS_Store
 Thumbs.db
 *.egg-info/
+app/node_modules/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+app/src-tauri/resources/data/
+app/test-results/
+app/playwright-report/
