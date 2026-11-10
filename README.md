@@ -22,6 +22,12 @@ python -m venv .venv
 
 Le fichier produit est `data/mh4u.game.db` (non versionné).
 
+La base de test des tests unitaires (`app/tests/fixtures/test.game.db`) se régénère avec :
+
+```bash
+.venv/Scripts/python -m pipeline build-fixture app/tests/fixtures/test.game.db
+```
+
 ## Lancer l'appli
 
 ```bash
@@ -30,7 +36,7 @@ npm install
 npm run tauri dev
 ```
 
-La première compilation prend quelques minutes.
+La première compilation prend quelques minutes. Si `cargo` est introuvable dans Git Bash : `export PATH="$HOME/.cargo/bin:$PATH"` (ou ouvrir un nouveau terminal après l'installation de rustup).
 
 ## Tests
 
@@ -40,6 +46,8 @@ cd app
 npm test                             # tests unitaires (Vitest)
 npm run test:e2e                     # bout en bout (Playwright, compile l'appli en mode debug)
 ```
+
+Les tests de bout en bout ont besoin de la vraie base de jeu : exécuter d'abord l'étape « Générer la base de jeu ».
 
 ## Installateur
 

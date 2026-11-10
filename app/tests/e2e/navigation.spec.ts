@@ -1,8 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { launchApp } from "./harness";
+import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+
+test.afterEach(removeTempDirs);
 
 async function openRathalos(page: Page) {
   await page.keyboard.press("Control+K");
@@ -11,7 +11,7 @@ async function openRathalos(page: Page) {
   await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
 }
 
-async function launch(userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"))) {
+async function launch(userDir = makeTempDir("mhapp-user-")) {
   const app = await launchApp({ dataDir: join(import.meta.dirname, "..", "..", "..", "data"), userDir });
   // L'écran d'accueil n'apparaît qu'une fois les bases ouvertes et les écouteurs clavier posés.
   await expect(app.page.locator(".home")).toBeVisible();
@@ -54,7 +54,7 @@ test("Échap ferme la palette", async () => {
 });
 
 test("contenu masqué : la liste des armes change et le choix persiste", async () => {
-  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
+  const userDir = makeTempDir("mhapp-user-");
   let app = await launch(userDir);
   let before = 0;
   try {
@@ -71,18 +71,6 @@ test("contenu masqué : la liste des armes change et le choix persiste", async (
     await expect(app.page.getByTestId("toggle-hidden")).toBeChecked();
     await app.page.getByTestId("sidebar-weapon").click();
     await expect.poll(() => app.page.getByTestId("list-item").count()).toBeGreaterThan(before);
-  } finally {
-    await app.close();
-  }
-});
-
-test("écran d'erreur quand la base de jeu est absente", async () => {
-  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
-  const dataDir = mkdtempSync(join(tmpdir(), "mhapp-data-"));
-  const app = await launchApp({ dataDir, userDir });
-  try {
-    await expect(app.page.getByTestId("error-screen")).toBeVisible();
-    await expect(app.page.getByTestId("error-message")).toContainText("pipeline build mh4u");
   } finally {
     await app.close();
   }

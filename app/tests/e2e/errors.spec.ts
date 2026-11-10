@@ -1,16 +1,17 @@
-import { copyFileSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "@playwright/test";
-import { launchApp } from "./harness";
+import { launchApp, makeTempDir, removeTempDirs } from "./harness";
 
 const REAL_DATA = join(import.meta.dirname, "..", "..", "..", "data");
 const TEST_DB = join(import.meta.dirname, "..", "fixtures", "test.game.db");
 
+test.afterEach(removeTempDirs);
+
 test("sans base de jeu → écran « base absente »", async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), "mhapp-data-"));
-  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
+  const dataDir = makeTempDir("mhapp-data-");
+  const userDir = makeTempDir("mhapp-user-");
   const app = await launchApp({ dataDir, userDir });
   try {
     await expect(app.page.getByTestId("error-screen")).toContainText("Base de jeu absente");
@@ -21,8 +22,8 @@ test("sans base de jeu → écran « base absente »", async () => {
 });
 
 test("base d'une autre version → écran d'incompatibilité", async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), "mhapp-data-"));
-  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
+  const dataDir = makeTempDir("mhapp-data-");
+  const userDir = makeTempDir("mhapp-user-");
   const dbPath = join(dataDir, "mh4u.game.db");
   copyFileSync(TEST_DB, dbPath);
   const db = new DatabaseSync(dbPath);
@@ -41,7 +42,7 @@ test("base d'une autre version → écran d'incompatibilité", async () => {
 });
 
 test("user.db corrompu → mis de côté, message, appli utilisable", async () => {
-  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
+  const userDir = makeTempDir("mhapp-user-");
   writeFileSync(join(userDir, "user.db"), "pas une base sqlite");
   const app = await launchApp({ dataDir: REAL_DATA, userDir });
   try {

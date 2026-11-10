@@ -7,6 +7,7 @@ import { openGameDb, MissingGameDb, type GameDb } from "../data/gameDb";
 import { openUserDb, SETTING_KEYS, type UserDb } from "../data/userDb";
 import { buildSearchIndex, type SearchEntry } from "../data/search";
 import { createGameLoader } from "./gameLoader";
+import { shouldCloseLoaded } from "./ownership";
 
 export interface AppSettings {
   showHidden: boolean;
@@ -120,10 +121,12 @@ export function useAppData(): AppData {
         }
         const loadedDb = await loadGame(chosen);
         if (cancelled) {
-          // Le nettoyage a eu lieu pendant le chargement : refermer la base tout juste ouverte
-          // (seulement si c'est encore la nôtre : un second passage a pu en ouvrir une autre).
-          if (loadedDb && currentGameDb.current === loadedDb) currentGameDb.current = null;
-          await loadedDb?.close().catch(() => {});
+          // Ne refermer que la base dont on est encore propriétaire : sinon le nettoyage ou un
+          // passage plus récent s'en est chargé (le plugin SQL clé les connexions par chemin).
+          if (shouldCloseLoaded(loadedDb, currentGameDb.current)) {
+            currentGameDb.current = null;
+            await loadedDb?.close().catch(() => {});
+          }
           return;
         }
         setStatus("ready");

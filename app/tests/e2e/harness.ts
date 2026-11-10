@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 
@@ -39,4 +41,23 @@ export async function launchApp(opts: { dataDir: string; userDir: string }): Pro
       child.kill();
     },
   };
+}
+
+const tempDirs: string[] = [];
+
+/** Dossier temporaire supprimé par `removeTempDirs` (à appeler dans afterEach). */
+export function makeTempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+export function removeTempDirs(): void {
+  for (const dir of tempDirs.splice(0)) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // Windows peut garder des fichiers verrouillés un instant après l'arrêt de l'appli
+    }
+  }
 }
