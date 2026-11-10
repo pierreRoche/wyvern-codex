@@ -43,7 +43,8 @@ const SECTIONS: Record<EntityKind, { title: string; sql: string }[]> = {
         FROM monster_drops d JOIN monsters m ON m.id = d.monster_id WHERE d.item_id = ?1 ORDER BY d.percentage DESC` },
     { title: "Récompenses de quête", sql: `SELECT r.quest_id AS id, q.name_fr AS label,
         'boîte ' || r.slot || ' · ' || r.percentage || ' % ×' || r.quantity AS detail
-        FROM quest_rewards r JOIN quests q ON q.id = r.quest_id WHERE r.item_id = ?1 ORDER BY r.percentage DESC` },
+        FROM quest_rewards r JOIN quests q ON q.id = r.quest_id
+        WHERE r.item_id = ?1 AND (r.slot <> 'sub' OR q.sub_goal_en IS NOT NULL) ORDER BY r.percentage DESC` },
     { title: "Utilisé dans", sql: `SELECT w.id AS id, w.name_fr AS label, r.kind || ' ×' || r.quantity AS detail
         FROM weapon_recipes r JOIN weapons w ON w.id = r.weapon_id WHERE r.item_id = ?1 ORDER BY w.name_fr` },
   ],
@@ -53,7 +54,8 @@ const SECTIONS: Record<EntityKind, { title: string; sql: string }[]> = {
         FROM quest_monsters qm JOIN monsters m ON m.id = qm.monster_id WHERE qm.quest_id = ?1` },
     { title: "Récompenses", sql: `SELECT r.item_id AS id, i.name_fr AS label,
         'boîte ' || r.slot || ' · ' || r.percentage || ' % ×' || r.quantity AS detail
-        FROM quest_rewards r JOIN items i ON i.id = r.item_id WHERE r.quest_id = ?1 ORDER BY r.slot, r.percentage DESC` },
+        FROM quest_rewards r JOIN items i ON i.id = r.item_id JOIN quests q ON q.id = r.quest_id
+        WHERE r.quest_id = ?1 AND (r.slot <> 'sub' OR q.sub_goal_en IS NOT NULL) ORDER BY r.slot, r.percentage DESC` },
   ],
   weapon: [
     { title: "Arme parente", sql: `SELECT p.id AS id, p.name_fr AS label, NULL AS detail
@@ -82,9 +84,12 @@ export async function loadEntity(db: Pick<GameDb, "select">, id: string): Promis
   return {
     id,
     kind,
-    nameFr: String(row.name_fr),
-    nameEn: String(row.name_en),
-    fields: Object.entries(row).map(([k, v]): [string, string] => [k, formatValue(v)]),
+    nameFr: row.name_fr === null || row.name_fr === undefined ? "" : String(row.name_fr),
+    nameEn: row.name_en === null || row.name_en === undefined ? "" : String(row.name_en),
+    fields: Object.entries(row).map(([k, v]): [string, string] => [
+      k,
+      formatValue(kind === "quest" && k === "goal_fr" && (v === null || v === "") ? row.goal_en : v),
+    ]),
     sections,
   };
 }
@@ -104,5 +109,7 @@ export async function listEntities(
   const rows = await db.select<{ id: string; name_fr: string }>(
     `SELECT id, name_fr FROM ${ENTITY_TABLES[kind]}${clause} ORDER BY name_fr`,
   );
-  return rows.map((r) => ({ id: r.id, nameFr: r.name_fr }));
+  return rows
+    .map((r) => ({ id: r.id, nameFr: r.name_fr }))
+    .sort((a, b) => a.nameFr.localeCompare(b.nameFr, "fr"));
 }
