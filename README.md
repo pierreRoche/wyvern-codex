@@ -54,6 +54,7 @@ Variables d'environnement utiles (tests et débogage) :
 - `MHAPP_DATA_DIR` : dossier contenant les `*.game.db` (remplace les ressources embarquées).
 - `MHAPP_USER_DIR` : dossier de progression, réglages et journaux (remplace `%APPDATA%\MonsterHunterAppli`).
 - `E2E_SKIP_BUILD=1` : `npm run test:e2e` réutilise le binaire debug existant au lieu de le recompiler.
+- L'appli n'autorise qu'une instance à la fois : fermer l'appli installée (ou `tauri dev`) avant de lancer `npm run test:e2e`.
 - `npm run typecheck` vérifie les types de `src` et des tests.
 
 ## Installateur
