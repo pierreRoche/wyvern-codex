@@ -48,6 +48,7 @@ Module TypeScript pur, sans accès à la base : `app/src/domain/dropChance.ts`.
 - **Boîte `sub`** : comptée seulement si la quête a un sous-objectif (`sub_goal_en` non `NULL`). Elle est comptée comme obtenue (le joueur réussit le sous-objectif) et signalée « si objectif secondaire ».
 - **Monstres instables** (`quest_monsters.unstable = 1`, intrus non garanti) : leurs sources sont **exclues** de la chance et listées à part (« bonus possible si l'intrus apparaît »).
 - **Quantité de monstres** : `quest_monsters.quantity` n'est pas fiable ; chaque ligne `quest_monsters` compte pour un monstre (estimation prudente).
+- **Petits monstres** (`size = 'small'`, par exemple les Jaggi d'une quête de chasse) : 1 découpe du corps, jamais capturables, et ils ne comptent pas pour le filtre « 1 seul monstre » (qui porte sur les gros monstres).
 - **% inconnu** (`NULL`) : la source est affichée « — », ignorée du calcul, et la carte porte la mention « donnée incomplète ».
 
 ### Conseils générés
@@ -97,7 +98,7 @@ Le fixture Python (`pipeline/fixture_db.py`, `pipeline/tests/fixture_data.py`) g
 
 ### Données perso (`user.db`)
 
-Une table de réglages clé → valeur JSON, par jeu (`settings(game, key, value)`), via une migration de `user.db`. Clés : `dropChance.assumptions` et `materialSearch.filters`.
+La table de réglages existante (`settings(key, value)`), sans migration : valeurs JSON sous des clés préfixées par le jeu (`mh4u:dropChance.assumptions`, `mh4u:materialSearch.filters`).
 
 ## 3. Fiche monstre (disposition A : résumé fixe + onglets)
 
@@ -147,7 +148,7 @@ En haut les infos actuelles (nom, rareté, prix, description), puis la section *
 | Rang | Inf., Sup., G | tous |
 | Étoiles | min – max | tout l'intervalle |
 | Sources | Monstres, Récompenses, Récolte | toutes |
-| 1 seul monstre | masque les quêtes à plusieurs monstres non instables | non |
+| 1 seul monstre | masque les quêtes à plusieurs gros monstres non instables | non |
 | Contenu JP / absent de la version FR | affiche les quêtes `not_in_fr` | non |
 
 - Bouton **« Réinitialiser »** : remet les défauts.
