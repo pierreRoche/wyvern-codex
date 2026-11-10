@@ -24,22 +24,25 @@ function App() {
   }, []);
   const openList = useCallback((kind: EntityKind) => setHistory((h) => push(h, { view: "list", kind })), []);
 
+  const ready = data.status === "ready";
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen(true);
+        if (ready) setPaletteOpen(true);
       } else if (e.altKey && e.key === "ArrowLeft") {
+        if (paletteOpen) return;
         e.preventDefault();
         setHistory(back);
       } else if (e.altKey && e.key === "ArrowRight") {
+        if (paletteOpen) return;
         e.preventDefault();
         setHistory(forward);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [ready, paletteOpen]);
 
   const activeKind: EntityKind | null =
     route.view === "list" ? route.kind : route.view === "entity" ? kindOfId(route.id) : null;
@@ -52,7 +55,6 @@ function App() {
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
 
-  const ready = data.status === "ready";
   return (
     <div className="app">
       <header>

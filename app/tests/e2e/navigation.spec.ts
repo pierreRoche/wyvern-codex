@@ -11,8 +11,7 @@ async function openRathalos(page: Page) {
   await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
 }
 
-async function launch() {
-  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
+async function launch(userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"))) {
   const app = await launchApp({ dataDir: join(import.meta.dirname, "..", "..", "..", "data"), userDir });
   // L'écran d'accueil n'apparaît qu'une fois les bases ouvertes et les écouteurs clavier posés.
   await expect(app.page.locator(".home")).toBeVisible();
@@ -42,13 +41,36 @@ test("matériau → fiche objet → Alt+← revient au monstre", async () => {
   }
 });
 
-test("barre latérale et réglage contenu masqué", async () => {
+test("Échap ferme la palette", async () => {
   const app = await launch();
   try {
-    await app.page.getByTestId("sidebar-quest").click();
+    await app.page.keyboard.press("Control+K");
+    await expect(app.page.getByTestId("search-input")).toBeVisible();
+    await app.page.keyboard.press("Escape");
+    await expect(app.page.getByTestId("search-input")).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});
+
+test("contenu masqué : la liste des armes change et le choix persiste", async () => {
+  const userDir = mkdtempSync(join(tmpdir(), "mhapp-user-"));
+  let app = await launch(userDir);
+  let before = 0;
+  try {
+    await app.page.getByTestId("sidebar-weapon").click();
     await expect(app.page.getByTestId("list-item").first()).toBeVisible();
+    before = await app.page.getByTestId("list-item").count();
     await app.page.getByTestId("toggle-hidden").check();
+    await expect.poll(() => app.page.getByTestId("list-item").count()).toBeGreaterThan(before);
+  } finally {
+    await app.close();
+  }
+  app = await launch(userDir);
+  try {
     await expect(app.page.getByTestId("toggle-hidden")).toBeChecked();
+    await app.page.getByTestId("sidebar-weapon").click();
+    await expect.poll(() => app.page.getByTestId("list-item").count()).toBeGreaterThan(before);
   } finally {
     await app.close();
   }

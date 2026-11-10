@@ -6,6 +6,7 @@ import { getAppPaths, tauriFileOps } from "../data/fileOps";
 import { openGameDb, MissingGameDb, type GameDb } from "../data/gameDb";
 import { openUserDb, SETTING_KEYS, type UserDb } from "../data/userDb";
 import { buildSearchIndex, type SearchEntry } from "../data/search";
+import { createGameLoader } from "./gameLoader";
 
 export interface AppSettings {
   showHidden: boolean;
@@ -33,12 +34,12 @@ export interface AppData {
 const DEFAULT_SETTINGS: AppSettings = { showHidden: false, alwaysOnTop: false };
 
 function joinPath(dir: string, name: string): string {
-  return `${dir.replace(/[\/]+$/, "")}/${name}`;
+  return `${dir.replace(/[\\/]+$/, "")}/${name}`;
 }
 
 /** Nom de jeu (« mh4u ») d'un chemin de base de jeu « …/mh4u.game.db ». */
 function gameOf(path: string): string {
-  const file = path.split(/[\/]/).pop() ?? path;
+  const file = path.split(/[\\/]/).pop() ?? path;
   return file.replace(/\.game\.db$/, "");
 }
 
@@ -52,39 +53,54 @@ export function useAppData(): AppData {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const userDb = useRef<UserDb | null>(null);
+  const currentGameDb = useRef<GameDb | null>(null);
   const dataDir = useRef<string>("");
   const nextId = useRef(1);
-  const started = useRef(false);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const loader = useRef(
+    createGameLoader(
+      (name: string) => openGameDb(joinPath(dataDir.current, `${name}.game.db`), tauriFileOps, openTauri),
+      (db: GameDb) => buildSearchIndex(db),
+    ),
+  );
 
   const notify = useCallback((text: string) => {
     setNotifications((n) => [...n, { id: nextId.current++, text }]);
   }, []);
 
-  const loadGame = useCallback(async (name: string) => {
-    const gdb = await openGameDb(joinPath(dataDir.current, `${name}.game.db`), tauriFileOps, openTauri);
-    const idx = await buildSearchIndex(gdb);
-    setGameDb((old) => {
-      void old?.close().catch(() => {});
-      return gdb;
-    });
-    setIndex(idx);
+  const loadGame = useCallback(async (name: string): Promise<void> => {
+    const loaded = await loader.current.load(name);
+    if (!loaded) return; // dépassé par un changement de jeu plus récent
+    const old = currentGameDb.current;
+    currentGameDb.current = loaded.db;
+    setGameDb(loaded.db);
+    setIndex(loaded.index);
     setGame(name);
-    await userDb.current?.setSetting(SETTING_KEYS.lastGame, name);
+    await old?.close().catch(() => {});
+    try {
+      await userDb.current?.setSetting(SETTING_KEYS.lastGame, name);
+    } catch (e) {
+      await error(`Dernier jeu non mémorisé : ${String(e)}`).catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+    // Pas de garde « déjà démarré » : en StrictMode le nettoyage ferme les bases et le second passage repart de zéro.
+    let cancelled = false;
     (async () => {
       try {
         const paths = await getAppPaths();
         dataDir.current = paths.dataDir;
         const opened = await openUserDb(joinPath(paths.userDir, "user.db"), tauriFileOps, openTauri);
+        if (cancelled) {
+          await opened.db.close().catch(() => {});
+          return;
+        }
         userDb.current = opened.db;
         if (opened.recoveredFrom !== null) {
           notify(`Fichier de progression illisible, mis de côté : ${opened.recoveredFrom}. Une nouvelle progression a été créée.`);
           await warn(`Base de progression récupérée : ${opened.recoveryCause ?? "cause inconnue"}`).catch(() => {});
-          await error(`Récupération de la base de progression : ${opened.recoveryCause ?? "cause inconnue"}`).catch(() => {});
         }
         const files = await tauriFileOps.listGameDbs(paths.dataDir);
         const names = files.map(gameOf).sort();
@@ -94,11 +110,17 @@ export function useAppData(): AppData {
         setGames(names);
         const hidden = (await opened.db.getSetting(SETTING_KEYS.showHidden)) === "1";
         const onTop = (await opened.db.getSetting(SETTING_KEYS.alwaysOnTop)) === "1";
+        if (cancelled) return;
         setSettings({ showHidden: hidden, alwaysOnTop: onTop });
-        await getCurrentWindow().setAlwaysOnTop(onTop);
+        try {
+          await getCurrentWindow().setAlwaysOnTop(onTop);
+        } catch (e) {
+          await error(`Toujours au premier plan non appliqué : ${String(e)}`).catch(() => {});
+        }
         await loadGame(chosen);
-        setStatus("ready");
+        if (!cancelled) setStatus("ready");
       } catch (e) {
+        if (cancelled) return;
         const ex = e instanceof Error ? e : new Error(String(e));
         if (ex.name !== "MissingGameDb" && ex.name !== "IncompatibleGameDb") {
           await error(`Erreur au démarrage : ${ex.message}`).catch(() => {});
@@ -107,18 +129,40 @@ export function useAppData(): AppData {
         setStatus("error");
       }
     })();
+    return () => {
+      cancelled = true;
+      void userDb.current?.close().catch(() => {});
+      void currentGameDb.current?.close().catch(() => {});
+      userDb.current = null;
+      currentGameDb.current = null;
+    };
   }, [loadGame, notify]);
 
   const setSetting = useCallback(
     async (key: keyof AppSettings, value: boolean) => {
+      const db = userDb.current;
+      if (!db) {
+        notify("Réglages indisponibles : la base de progression n'est pas ouverte.");
+        return;
+      }
+      const previous = settingsRef.current[key];
+      setSettings((s) => ({ ...s, [key]: value }));
       try {
-        setSettings((s) => ({ ...s, [key]: value }));
         const dbKey = key === "showHidden" ? SETTING_KEYS.showHidden : SETTING_KEYS.alwaysOnTop;
-        await userDb.current?.setSetting(dbKey, value ? "1" : "0");
-        if (key === "alwaysOnTop") await getCurrentWindow().setAlwaysOnTop(value);
+        await db.setSetting(dbKey, value ? "1" : "0");
       } catch (e) {
+        setSettings((s) => ({ ...s, [key]: previous }));
         await error(`Réglage non enregistré : ${String(e)}`).catch(() => {});
         notify("Impossible d'enregistrer le réglage.");
+        return;
+      }
+      if (key === "alwaysOnTop") {
+        try {
+          await getCurrentWindow().setAlwaysOnTop(value);
+        } catch (e) {
+          await error(`Toujours au premier plan non appliqué : ${String(e)}`).catch(() => {});
+          notify("Impossible de changer le mode « toujours au premier plan ».");
+        }
       }
     },
     [notify],
@@ -140,4 +184,3 @@ export function useAppData(): AppData {
 
   return { status, error: err, gameDb, games, game, index, settings, setSetting, notifications, dismiss, selectGame };
 }
-

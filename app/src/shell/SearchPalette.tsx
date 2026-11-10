@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { search, type SearchEntry } from "../data/search";
-import { KIND_LABELS, KIND_ORDER } from "./Sidebar";
+import { KIND_LABELS, KIND_ORDER } from "./labels";
 
 export function SearchPalette({
   index,
@@ -16,8 +16,13 @@ export function SearchPalette({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
 
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    input.current?.focus();
+    return () => previous?.focus?.();
+  }, []);
 
   // Résultats regroupés par type, dans l'ordre d'affichage ; la sélection suit cet ordre.
   const groups = useMemo(() => {
@@ -29,12 +34,12 @@ export function SearchPalette({
   const flat = groups.flatMap((g) => g.entries);
 
   useEffect(() => setSelected(0), [query]);
+  useEffect(() => {
+    results.current?.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
+  }, [selected, groups]);
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelected((s) => Math.min(s + 1, flat.length - 1));
     } else if (e.key === "ArrowUp") {
@@ -50,7 +55,16 @@ export function SearchPalette({
   let position = 0;
   return (
     <div className="palette-backdrop" onMouseDown={onClose}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Recherche" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="palette" role="dialog"
+        aria-modal="true"
+        aria-label="Recherche"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            onClose();
+          }
+        }}
+        onMouseDown={(e) => e.stopPropagation()}>
         <input
           ref={input}
           data-testid="search-input"
@@ -59,7 +73,7 @@ export function SearchPalette({
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        <div className="palette-results">
+        <div className="palette-results" ref={results}>
           {groups.map((g) => (
             <div key={g.kind}>
               <h4>{KIND_LABELS[g.kind].full}</h4>

@@ -3,7 +3,7 @@ import { error } from "@tauri-apps/plugin-log";
 import { listEntities } from "../data/entities";
 import type { GameDb } from "../data/gameDb";
 import { normalize, type EntityKind } from "../data/search";
-import { KIND_LABELS } from "../shell/Sidebar";
+import { KIND_LABELS } from "../shell/labels";
 
 export function EntityList({
   db,
@@ -22,6 +22,7 @@ export function EntityList({
   useEffect(() => {
     let cancelled = false;
     setFilter("");
+    setRows([]);
     listEntities(db, kind, showHidden)
       .then((r) => {
         if (!cancelled) setRows(r);
