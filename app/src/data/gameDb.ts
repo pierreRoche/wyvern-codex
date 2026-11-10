@@ -1,7 +1,7 @@
 import type { OpenDb, Row } from "./executor";
 import type { FileOps } from "./fileOps";
 
-export const SUPPORTED_SCHEMA_VERSION = "2";
+export const SUPPORTED_SCHEMA_VERSION = "3";
 
 export class MissingGameDb extends Error {
   readonly path: string;
