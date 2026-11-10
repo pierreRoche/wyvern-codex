@@ -28,3 +28,14 @@ names_fr:
   - {table: items, name_en: Rathalos Lash, name_fr: Fouet Rathalos}
   - {table: items, name_en: Rathalos Shard, name_fr: Éclat Rathalos}
   - {table: weapons, name_en: Elite Blade, name_fr: Lame garde d'élite}
+drops_extra:            # Fatalis, rang HR, découpe du corps (Kiranico : premier objet à 62 %)
+  - {monster_en: Fatalis, rank: HR, condition: body_carve, percentage: 62}
+drop_ranks:
+  - {quest_en: Wasteland Warrior, monster_en: Desert Seltas, drop_rank: G}
+  - {quest_en: "Advanced: Deep Trouble", monster_en: Teostra, drop_rank: HR}
+condition_labels:
+  - {condition: break_head, condition_fr: Blesser tête}
+hitzones_extra:
+  - {monster_en: Fatalis, part_en: Head, field: thunder, value: 5}
+  - {monster_en: Fatalis, part_en: Head, field: ice, value: 10}
+  - {monster_en: Zinogre, part_en: Tail, field: ice, value: 5}

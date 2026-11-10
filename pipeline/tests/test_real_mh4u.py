@@ -7,9 +7,16 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 DB = ROOT / "data" / "mh4u.game.db"
 GOLDEN = yaml.safe_load((Path(__file__).parent / "golden" / "mh4u.yaml").read_text(encoding="utf-8"))
-CORRECTIONS = yaml.safe_load((ROOT / "pipeline" / "corrections" / "mh4u.yaml").read_text(encoding="utf-8"))
 
-pytestmark = [pytest.mark.real, pytest.mark.skipif(not DB.exists(), reason="data/mh4u.game.db non générée")]
+pytestmark = pytest.mark.real
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _require_db(request):
+    if not DB.exists():
+        if "real" in (request.config.getoption("-m") or ""):
+            pytest.fail("data/mh4u.game.db absente alors que -m real est demandé : lancer le build")
+        pytest.skip("data/mh4u.game.db non générée")
 
 
 @pytest.fixture(scope="module")
@@ -71,31 +78,26 @@ def test_names_fr(db, g):
 
 
 @pytest.mark.parametrize("table, expected", [
-    ("monsters", 106), ("quests", 569), ("weapons", 2324), ("armor", 3087), ("decorations", 289),
+    ("monsters", 106), ("quests", 509), ("weapons", 2324), ("armor", 3087), ("decorations", 289),
     ("items", 7324), ("monster_drops", 4336), ("quest_rewards", 10300), ("monster_hitzones", 986),
+    ("gathering_points", 7419),
 ])
 def test_coverage_matches_source(db, table, expected):
     assert db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == expected
 
 
 def test_no_empty_french_name(db):
-    # Aucune exception hors quêtes : toutes les lignes doivent avoir un nom FR.
-    for table in ("items", "monsters", "weapons", "skills", "armor", "decorations", "locations"):
+    for table in ("items", "monsters", "weapons", "skills", "armor", "decorations", "locations", "quests"):
         assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE COALESCE(TRIM(name_fr), '') = ''").fetchone()[0] == 0
-    # Quêtes : seules celles déclarées dans missing_fr_allowed (corrections) peuvent être sans nom FR.
-    empty_fr = {row[0] for row in db.execute("SELECT id FROM quests WHERE COALESCE(TRIM(name_fr), '') = ''")}
-    assert empty_fr == set(CORRECTIONS["missing_fr_allowed"])
 
 
-def test_only_nameless_event_quests_lack_names(db):
-    assert db.execute("SELECT COUNT(*) FROM quests WHERE COALESCE(TRIM(name_en), '') = ''").fetchone()[0] == 60
-    assert db.execute("SELECT COUNT(*) FROM quests WHERE COALESCE(TRIM(name_en), '') = '' "
-                      "AND hub <> 'event'").fetchone()[0] == 0
+def test_no_quest_without_english_name(db):
+    assert db.execute("SELECT COUNT(*) FROM quests WHERE COALESCE(TRIM(name_en), '') = ''").fetchone()[0] == 0
 
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "1"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "2"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -109,3 +111,97 @@ def test_no_non_numeric_cells_in_numeric_columns(db):
                 if n:
                     bad.append(f"{table}.{column}: {n}")
     assert bad == []
+
+
+@pytest.mark.parametrize("g", GOLDEN["drops_extra"], ids=lambda g: f"{g['monster_en']}-{g['rank']}-{g['condition']}")
+def test_drops_extra(db, g):
+    (pct,) = one(db, "SELECT MAX(d.percentage) FROM monster_drops d JOIN monsters m ON m.id = d.monster_id "
+                     "WHERE m.name_en = ? AND d.rank = ? AND d.condition = ?",
+                 g["monster_en"], g["rank"], g["condition"])
+    assert pct == g["percentage"]
+
+
+@pytest.mark.parametrize("g", GOLDEN["drop_ranks"], ids=lambda g: f"{g['quest_en']}-{g['monster_en']}")
+def test_drop_ranks(db, g):
+    (drop_rank,) = one(db, "SELECT qm.drop_rank FROM quest_monsters qm JOIN quests q ON q.id = qm.quest_id "
+                           "JOIN monsters m ON m.id = qm.monster_id WHERE q.name_en = ? AND m.name_en = ?",
+                       g["quest_en"], g["monster_en"])
+    assert drop_rank == g["drop_rank"]
+
+
+@pytest.mark.parametrize("g", GOLDEN["condition_labels"], ids=lambda g: g["condition"])
+def test_condition_labels(db, g):
+    labels = {r[0] for r in db.execute("SELECT DISTINCT condition_fr FROM monster_drops WHERE condition = ?",
+                                       (g["condition"],))}
+    assert g["condition_fr"] in labels
+
+
+@pytest.mark.parametrize("g", GOLDEN["hitzones_extra"], ids=lambda g: f"{g['monster_en']}-{g['part_en']}-{g['field']}")
+def test_hitzones_extra(db, g):
+    (value,) = one(db, f"SELECT h.{g['field']} FROM monster_hitzones h JOIN monsters m ON m.id = h.monster_id "
+                       "WHERE m.name_en = ? AND h.part_en = ? AND h.state = 'normal'", g["monster_en"], g["part_en"])
+    assert value == g["value"]
+
+
+def test_fatalis_all_normal_parts_corrected(db):
+    rows = db.execute("SELECT h.part_en, h.thunder, h.ice FROM monster_hitzones h JOIN monsters m "
+                      "ON m.id = h.monster_id WHERE m.name_en = 'Fatalis' AND h.state = 'normal'").fetchall()
+    assert len(rows) == 7
+    assert all((thunder, ice) == (5, 10) for _, thunder, ice in rows), rows
+
+
+def test_no_negative_hitzone_value(db):
+    columns = [r[1] for r in db.execute("PRAGMA table_info(monster_hitzones)") if r[2].upper() in ("INTEGER", "REAL")]
+    for column in columns:
+        (n,) = db.execute(f'SELECT COUNT(*) FROM monster_hitzones WHERE "{column}" < 0').fetchone()
+        assert n == 0, column
+
+
+@pytest.mark.parametrize("ghs_id", [1, 2, 3])
+def test_gathering_points_match_ghs(db, ghs_id):
+    ghs = sqlite3.connect(ROOT / "pipeline" / "sources" / "mh4u" / "mh4u.db")
+    try:
+        area, site, rank, item_id, percentage = ghs.execute(
+            "SELECT area, site, rank, item_id, percentage FROM gathering WHERE _id = ?", (ghs_id,)).fetchone()
+    finally:
+        ghs.close()
+    row = one(db, "SELECT area_fr, kind, rank, item_id, percentage FROM gathering_points WHERE id = ?",
+              f"mh4u:gathering:{ghs_id}")
+    assert row == (area, site.lower(), rank, f"mh4u:item:{item_id}", percentage)
+
+
+def test_no_zero_or_missing_drop(db):
+    assert db.execute("SELECT COUNT(*) FROM monster_drops WHERE percentage IS NULL OR percentage = 0").fetchone()[0] == 0
+
+
+def test_every_large_monster_in_a_quest_has_a_drop_rank(db):
+    assert db.execute("SELECT COUNT(*) FROM quest_monsters qm JOIN monsters m ON m.id = qm.monster_id "
+                      "WHERE m.size = 'large' AND qm.drop_rank IS NULL").fetchone()[0] == 0
+
+
+def test_jp_only_counted(db):
+    total = sum(db.execute(f"SELECT COUNT(*) FROM {t} WHERE jp_only = 1").fetchone()[0]
+                for t in ("items", "weapons", "armor", "decorations"))
+    assert total > 0
+
+
+def test_fallback_drop_rank_matches_kiranico_quest_rewards(db):
+    """Pour chaque quête Caravane ★6/★10 dont le rang de drop diffère : ses récompenses Kiranico contiennent au moins
+    un objet que le monstre donne au rang de drop calculé."""
+    from pipeline.importers.mh4u.pages import PAGES
+    from pipeline.kiranico.client import KiranicoClient
+    from pipeline.kiranico.parse import parse_js_vars, parse_quest_paths
+    client = KiranicoClient(ROOT / "pipeline" / "sources" / "mh4u" / "kiranico", offline=True)
+    rewards = {}
+    for hub, stars, path in parse_quest_paths(client.get(PAGES["quests_fr"])):
+        if hub == "caravane" and stars in (6, 10):
+            quest = parse_js_vars(client.get(path))["quest"]
+            rewards[f"mh4u:quest:{quest['id']}"] = {f"mh4u:item:{i['id']}" for i in quest["items"]}
+    rows = db.execute("SELECT qm.quest_id, qm.monster_id, qm.drop_rank FROM quest_monsters qm "
+                      "JOIN quests q ON q.id = qm.quest_id JOIN monsters m ON m.id = qm.monster_id "
+                      "WHERE m.size = 'large' AND qm.drop_rank <> q.rank").fetchall()
+    assert len(rows) == 17
+    for quest_id, monster_id, drop_rank in rows:
+        drops = {r[0] for r in db.execute("SELECT item_id FROM monster_drops WHERE monster_id = ? AND rank = ?",
+                                          (monster_id, drop_rank))}
+        assert rewards[quest_id] & drops, f"{quest_id} {monster_id} : aucune récompense au rang {drop_rank}"
