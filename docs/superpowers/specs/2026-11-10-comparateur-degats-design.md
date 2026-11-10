@@ -38,7 +38,7 @@ Contenu :
 
 Entrées : l'arme (type, attaque réelle, affinité, éléments avec drapeau éveil, barre de tranchant), la configuration (couleur de tranchant, option de mécanique, modificateurs cochés), les hitzones du monstre pour l'état choisi, les règles.
 
-1. **Modificateurs** (`modifierStack.ts`) : règles de cumul appliquées ; résultat : attaque réelle finale (multiplicateurs appliqués à l'attaque de base, puis additions — ordre à confirmer par la recherche), affinité, élément, niveaux de tranchant ; liste des modificateurs retenus et écartés avec la raison.
+1. **Modificateurs** (`modifierStack.ts`) : règles de cumul appliquées ; résultat : attaque réelle finale ((attaque de base + additions) × multiplicateurs, ordre du calculateur MH4U-Tool), multiplicateurs d'élément des talents plafonnés à ×1,2, affinité, élément, niveaux de tranchant ; liste des modificateurs retenus et écartés avec la raison.
 2. **Tranchant** : par défaut la meilleure couleur disponible (y compris les niveaux ajoutés par les talents) ; le joueur peut choisir une couleur plus basse ; une couleur absente de la barre est refusée. Arme sans tranchant connu : pas de multiplicateur, mention « tranchant inconnu ».
 3. **Élément** : un élément « éveil » ne compte qu'avec le talent Éveil ; une arme à deux éléments compte la moyenne des deux ; un « élément » de statut (poison, paralysie, sommeil, explosion) ne fait pas de dégâts élémentaires et est ignoré du calcul.
 4. **Par partie**, avec la valeur moyenne d'un coup du combo de référence :
