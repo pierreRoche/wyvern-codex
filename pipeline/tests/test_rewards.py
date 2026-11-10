@@ -3,7 +3,7 @@ import pytest
 from pipeline.crosscheck import crosscheck_rewards
 from pipeline.importers.mh4u.rewards import load_quest_rewards
 from pipeline.report import Report
-from pipeline.tests.conftest import _r
+from pipeline.tests.fixture_data import _r
 
 
 def one(conn, sql, *args):

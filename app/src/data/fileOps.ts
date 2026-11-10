@@ -1,0 +1,24 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export interface FileOps {
+  exists(path: string): Promise<boolean>;
+  listGameDbs(dir: string): Promise<string[]>;
+  quarantine(path: string): Promise<string>;
+  backup(path: string, suffix: string): Promise<string>;
+}
+
+export interface AppPaths {
+  dataDir: string;
+  userDir: string;
+}
+
+export const tauriFileOps: FileOps = {
+  exists: (path) => invoke<boolean>("file_exists", { path }),
+  listGameDbs: (dir) => invoke<string[]>("list_game_dbs", { dir }),
+  quarantine: (path) => invoke<string>("quarantine_file", { path }),
+  backup: (path, suffix) => invoke<string>("backup_file", { path, suffix }),
+};
+
+export function getAppPaths(): Promise<AppPaths> {
+  return invoke<AppPaths>("app_paths");
+}

@@ -1,0 +1,130 @@
+import type { OpenDb, SqlExecutor } from "./executor";
+import type { FileOps } from "./fileOps";
+
+export const SETTING_KEYS = {
+  lastGame: "last_game",
+  alwaysOnTop: "always_on_top",
+  showHidden: "show_hidden_content",
+} as const;
+
+export type Migration = string[];
+
+// Chaque instruction de migration doit être idempotente (rejouable après un échec partiel) :
+// le pool de connexions du plugin SQL empêche d'avoir une transaction fiable sur plusieurs instructions.
+export const MIGRATIONS: Migration[] = [
+  [
+    "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS progress (entity_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  ],
+];
+
+export interface UserDb {
+  getSetting(key: string): Promise<string | null>;
+  setSetting(key: string, value: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface OpenedUserDb {
+  db: UserDb;
+  recoveredFrom: string | null;
+  recoveryCause: string | null;
+  version: number;
+}
+
+type Checked = { ex: SqlExecutor; cause: null } | { ex: null; cause: string };
+
+class IntegrityError extends Error {}
+
+// Seule une corruption avérée justifie la mise en quarantaine : une base verrouillée, un refus
+// d'accès ou une erreur d'E/S ne doivent jamais écarter les données de progression.
+const CORRUPTION = /not a database|malformed|SQLITE_CORRUPT|SQLITE_NOTADB|file is encrypted/i;
+
+function isCorruption(e: unknown): boolean {
+  return e instanceof IntegrityError || CORRUPTION.test(e instanceof Error ? e.message : String(e));
+}
+
+async function openChecked(path: string, open: OpenDb, check: boolean): Promise<Checked> {
+  let ex: SqlExecutor | null = null;
+  try {
+    ex = await open(path);
+    if (check) {
+      const rows = await ex.select<Record<string, unknown>>("PRAGMA integrity_check");
+      const result = rows.length === 0 ? "aucun résultat" : String(Object.values(rows[0])[0]);
+      if (result !== "ok") throw new IntegrityError(`contrôle d'intégrité en échec : ${result}`);
+    }
+    return { ex, cause: null };
+  } catch (e) {
+    if (ex) await ex.close().catch(() => {});
+    if (!isCorruption(e)) throw e;
+    return { ex: null, cause: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export async function openUserDb(
+  path: string,
+  ops: FileOps,
+  open: OpenDb,
+  migrations: Migration[] = MIGRATIONS,
+): Promise<OpenedUserDb> {
+  let existed = await ops.exists(path);
+  let recoveredFrom: string | null = null;
+  const checked = await openChecked(path, open, existed);
+  let recoveryCause: string | null = null;
+  let db: SqlExecutor;
+  if (checked.ex) {
+    db = checked.ex;
+  } else {
+    recoveryCause = checked.cause;
+    recoveredFrom = await ops.quarantine(path);
+    existed = false;
+    db = await open(path);
+  }
+
+  try {
+    return await migrate(db, path, ops, migrations, existed, recoveredFrom, recoveryCause);
+  } catch (e) {
+    await db.close().catch(() => {});
+    throw e;
+  }
+}
+
+async function migrate(
+  db: SqlExecutor,
+  path: string,
+  ops: FileOps,
+  migrations: Migration[],
+  existed: boolean,
+  recoveredFrom: string | null,
+  recoveryCause: string | null,
+): Promise<OpenedUserDb> {
+  await db.execute(
+    "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
+  );
+  const rows = await db.select<{ v: number | null }>("SELECT MAX(version) AS v FROM schema_migrations");
+  const current = Number(rows[0]?.v ?? 0);
+
+  for (let v = current + 1; v <= migrations.length; v++) {
+    if (existed && v > 1) await ops.backup(path, String(v - 1));
+    for (const statement of migrations[v - 1]) await db.execute(statement);
+    await db.execute("INSERT INTO schema_migrations (version, applied_at) VALUES (?1, datetime('now'))", [v]);
+  }
+
+  return {
+    recoveredFrom,
+    recoveryCause,
+    version: Math.max(current, migrations.length),
+    db: {
+      async getSetting(key) {
+        const r = await db.select<{ value: string }>("SELECT value FROM settings WHERE key = ?1", [key]);
+        return r.length > 0 ? r[0].value : null;
+      },
+      async setSetting(key, value) {
+        await db.execute(
+          "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+          [key, value],
+        );
+      },
+      close: () => db.close(),
+    },
+  };
+}

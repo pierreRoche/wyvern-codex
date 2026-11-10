@@ -1,0 +1,21 @@
+import type { EntityKind } from "../data/search";
+import { KIND_LABELS, KIND_ORDER } from "./labels";
+
+export function Sidebar({ active, onSelect }: { active: EntityKind | null; onSelect: (k: EntityKind) => void }) {
+  return (
+    <nav className="sidebar" aria-label="Catégories">
+      {KIND_ORDER.map((k) => (
+        <button
+          key={k}
+          data-testid={`sidebar-${k}`}
+          className={k === active ? "active" : ""}
+          title={KIND_LABELS[k].full}
+          onClick={() => onSelect(k)}
+        >
+          <span className="full">{KIND_LABELS[k].full}</span>
+          <span className="short">{KIND_LABELS[k].short}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
