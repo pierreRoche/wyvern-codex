@@ -97,7 +97,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "2"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "3"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -265,3 +265,16 @@ def test_ghs_box_sources_counts(db):
 def test_reward_ids_are_stable_format(db):
     ids = [r[0] for r in db.execute("SELECT id FROM quest_rewards")]
     assert ids and all(i.startswith("mh4u:qreward:") and len(i.split(":")) >= 7 for i in ids)
+
+
+def test_body_carves_match_corrections(db):
+    raw = yaml.safe_load((ROOT / "pipeline" / "corrections" / "mh4u.yaml").read_text(encoding="utf-8"))
+    fixes = [f for f in raw["fixes"] if f["table"] == "monsters" and f["field"] == "body_carves"]
+    assert fixes, "aucune correction body_carves"
+    for f in fixes:
+        (value,) = one(db, "SELECT body_carves FROM monsters WHERE id = ?", f["id"])
+        assert value == f["value"]
+    (fatalis,) = one(db, "SELECT body_carves FROM monsters WHERE id = 'mh4u:monster:104'")
+    assert fatalis is not None and fatalis > 3
+    (others,) = one(db, "SELECT COUNT(*) FROM monsters WHERE body_carves IS NOT NULL")
+    assert others == len(fixes)

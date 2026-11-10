@@ -1,6 +1,6 @@
 # Lire les données `<jeu>.game.db`
 
-Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 2). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
+Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 3). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
 
 ## 1. Drops des monstres
 
@@ -20,6 +20,10 @@ GROUP BY item_id;
 - **Filtrer par `condition_kind`** pour regrouper les conditions : `carve` (découpes), `break` (parties brisées), `capture`, `shiny` (objets brillants), `reward` et `other`. `condition` est la clé technique (`body_carve`, `break_head`…), `condition_fr` le libellé affiché.
 - `quest_monsters.quantity` est le **nombre de lignes source** pour ce monstre, **pas un nombre de monstres fiable** (une soixantaine de quêtes ont un objectif « Hunt/Slay/Capture N … » avec N ≥ 2 dont le total de `quantity` est inférieur à N). Le texte de l'objectif (`goal_fr` / `goal_en`) fait foi pour le nombre à chasser ; la colonne peut aussi être `NULL`.
 - `quest_monsters.unstable = 1` signale un **intrus non garanti** : le monstre peut ne pas apparaître. À afficher comme tel.
+
+## 1 bis. Monstres
+
+- `monsters.body_carves` : nombre de découpes du corps. `NULL` = valeur par défaut du jeu (3 dans MH4U pour un gros monstre, 1 pour un petit). Seules les exceptions sont renseignées, depuis `pipeline/corrections/<jeu>.yaml` (source citée dans le commentaire de chaque correction).
 
 ## 2. Récompenses de quête
 

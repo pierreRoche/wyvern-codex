@@ -13,8 +13,19 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_2():
-    assert SCHEMA_VERSION == 2
+def test_schema_version_is_3():
+    assert SCHEMA_VERSION == 3
+
+
+def test_monsters_body_carves():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO monsters (id, name_fr, name_en, size) VALUES ('mh4u:monster:1', 'A', 'A', 'large')")
+    assert conn.execute("SELECT body_carves FROM monsters").fetchone()[0] is None
+    conn.execute("UPDATE monsters SET body_carves = 4")
+    assert conn.execute("SELECT body_carves FROM monsters").fetchone()[0] == 4
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE monsters SET body_carves = 0")
 
 
 def test_create_schema_creates_all_tables():
