@@ -69,9 +69,9 @@ export function useAppData(): AppData {
     setNotifications((n) => [...n, { id: nextId.current++, text }]);
   }, []);
 
-  const loadGame = useCallback(async (name: string): Promise<void> => {
+  const loadGame = useCallback(async (name: string): Promise<GameDb | null> => {
     const loaded = await loader.current.load(name);
-    if (!loaded) return; // dépassé par un changement de jeu plus récent
+    if (!loaded) return null; // dépassé par un changement de jeu plus récent
     const old = currentGameDb.current;
     currentGameDb.current = loaded.db;
     setGameDb(loaded.db);
@@ -83,6 +83,7 @@ export function useAppData(): AppData {
     } catch (e) {
       await error(`Dernier jeu non mémorisé : ${String(e)}`).catch(() => {});
     }
+    return loaded.db;
   }, []);
 
   useEffect(() => {
@@ -117,8 +118,15 @@ export function useAppData(): AppData {
         } catch (e) {
           await error(`Toujours au premier plan non appliqué : ${String(e)}`).catch(() => {});
         }
-        await loadGame(chosen);
-        if (!cancelled) setStatus("ready");
+        const loadedDb = await loadGame(chosen);
+        if (cancelled) {
+          // Le nettoyage a eu lieu pendant le chargement : refermer la base tout juste ouverte
+          // (seulement si c'est encore la nôtre : un second passage a pu en ouvrir une autre).
+          if (loadedDb && currentGameDb.current === loadedDb) currentGameDb.current = null;
+          await loadedDb?.close().catch(() => {});
+          return;
+        }
+        setStatus("ready");
       } catch (e) {
         if (cancelled) return;
         const ex = e instanceof Error ? e : new Error(String(e));

@@ -20,6 +20,7 @@ export function createGameLoader<D extends Closable, I>(
         index = await buildIndex(db);
       } catch (e) {
         await db.close().catch(() => {});
+        if (token !== seq) return null; // requête dépassée : pas d'erreur à signaler
         throw e;
       }
       if (token !== seq) {

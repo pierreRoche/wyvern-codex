@@ -1,0 +1,56 @@
+# Monster Hunter Appli
+
+Compagnon personnel de bureau pour Monster Hunter 4 Ultimate : fiches de monstres, armes, armures et objets, recherche rapide et suivi de progression. Voir la [feuille de route](docs/roadmap.md).
+
+## Prérequis
+
+- Python 3.12 ou plus récent
+- Node 22 ou plus récent (26 recommandé)
+- Rust (via rustup, chaîne MSVC) et les outils de compilation C++ de Visual Studio
+- WebView2 (déjà présent sur Windows 11)
+
+## Générer la base de jeu
+
+À la racine du dépôt :
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"
+.venv/Scripts/python -m pipeline fetch mh4u
+.venv/Scripts/python -m pipeline build mh4u --offline
+```
+
+Le fichier produit est `data/mh4u.game.db` (non versionné).
+
+## Lancer l'appli
+
+```bash
+cd app
+npm install
+npm run tauri dev
+```
+
+La première compilation prend quelques minutes.
+
+## Tests
+
+```bash
+.venv/Scripts/python -m pytest -q    # pipeline (racine)
+cd app
+npm test                             # tests unitaires (Vitest)
+npm run test:e2e                     # bout en bout (Playwright, compile l'appli en mode debug)
+```
+
+## Installateur
+
+```bash
+cd app
+npm run tauri build
+```
+
+Les installateurs sont produits dans `app/src-tauri/target/release/bundle/`. La base de jeu `data/mh4u.game.db` doit exister avant la compilation : elle est embarquée dans les ressources.
+
+## Où sont les fichiers
+
+- Progression, réglages et journaux : `%APPDATA%\MonsterHunterAppli`
+- Lecture des données de jeu : [`pipeline/schema/LIRE_LES_DONNEES.md`](pipeline/schema/LIRE_LES_DONNEES.md)

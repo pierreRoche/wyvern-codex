@@ -37,4 +37,24 @@ describe("createGameLoader", () => {
     expect(await first).toBeNull();
     expect(log).toEqual(["close a"]);
   });
+
+  it("une indexation en échec sur une requête déjà dépassée renvoie null sans rejeter", async () => {
+    const log: string[] = [];
+    const rejects: Record<string, (e: Error) => void> = {};
+    const loader = createGameLoader(
+      async (n) => fakeDb(n, log),
+      (db) =>
+        new Promise<string>((res, rej) => {
+          rejects[db.name] = db.name === "a" ? rej : () => res("ok");
+        }),
+    );
+    const first = loader.load("a");
+    const second = loader.load("b");
+    await new Promise((r) => setTimeout(r, 0));
+    rejects.a(new Error("boom"));
+    expect(await first).toBeNull();
+    rejects.b(new Error("inutilisé"));
+    expect((await second)?.index).toBe("ok");
+    expect(log).toEqual(["close a"]);
+  });
 });
