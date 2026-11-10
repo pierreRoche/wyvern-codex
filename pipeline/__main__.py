@@ -1,4 +1,4 @@
-"""CLI : python -m pipeline fetch|build <jeu> [--offline]"""
+"""CLI : python -m pipeline fetch|build <jeu> [--offline] ; python -m pipeline build-fixture <chemin>"""
 import argparse
 import sys
 from pathlib import Path
@@ -23,6 +23,14 @@ def make_importer(game: str, offline: bool):
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    raw = sys.argv[1:] if argv is None else argv
+    if raw[:1] == ["build-fixture"]:
+        fixture_parser = argparse.ArgumentParser(prog="python -m pipeline build-fixture")
+        fixture_parser.add_argument("path", type=Path)
+        from pipeline.fixture_db import build_fixture_db
+
+        build_fixture_db(fixture_parser.parse_args(raw[1:]).path)
+        return 0
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     parser.add_argument("command", choices=["fetch", "build"])
     parser.add_argument("game", choices=sorted(IMPORTERS))
