@@ -5,13 +5,13 @@ export interface SearchEntry { id: string; kind: EntityKind; nameFr: string; nam
 export interface SearchHit { entry: SearchEntry; score: number } // 0 exact, 1 début, 2 contient, 3 approché
 export const SEARCH_LIMIT = 50;
 
-/** Minuscules, sans accents ni ponctuation, espaces simples. */
+/** Minuscules, sans accents latins ni ponctuation, espaces simples ; garde les lettres et chiffres de toute écriture (les voyelles/dakuten japonais ne sont pas des accents latins et restent). */
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
-    .replace(/\p{M}+/gu, "")
+    .replace(/[̀-ͯ]+/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 

@@ -14,6 +14,12 @@ describe("normalize", () => {
   });
 });
 
+describe("normalize (écritures non latines)", () => {
+  it("conserve le japonais", () => {
+    expect(normalize("ホウマノツルギ")).toBe("ホウマノツルギ");
+  });
+});
+
 describe("editDistance", () => {
   it("calcule Levenshtein avec plafond", () => {
     expect(editDistance("rathlos", "rathalos", 2)).toBe(1);
@@ -69,12 +75,16 @@ describe("recherche sur la base de test", () => {
   });
 
   it("marque l'arme jp_only comme masquée et l'ignore sauf showHidden", () => {
-    // Son nom est en japonais : normalize() le réduit à "" donc aucune requête texte ne la trouve (voir rapport).
     const jp = index.find((e) => e.id === "mh4u:weapon:7000");
     expect(jp?.hidden).toBe(true);
     const synthetic: SearchEntry = { id: "x:weapon:1", kind: "weapon", nameFr: "Épée cachée", nameEn: "Hidden", hidden: true, key: normalize("Épée cachée") };
     expect(search([synthetic], "epee")).toEqual([]);
     expect(search([synthetic], "epee", { showHidden: true })).toHaveLength(1);
+  });
+
+  it("trouve l'arme japonaise seulement avec showHidden", () => {
+    expect(search(index, "ホウマノツルギ").some((h) => h.entry.id === "mh4u:weapon:7000")).toBe(false);
+    expect(search(index, "ホウマノツルギ", { showHidden: true }).some((h) => h.entry.id === "mh4u:weapon:7000")).toBe(true);
   });
 
   it("respecte limit et requête vide", () => {
