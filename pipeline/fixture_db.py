@@ -8,6 +8,7 @@ from pipeline.importers.mh4u.ghs import load_ghs
 from pipeline.importers.mh4u.mappings import Mh4uMappings
 from pipeline.importers.mh4u.rewards import load_quest_rewards
 from pipeline.report import Report
+from pipeline.rules import load_rules, validate_rules, write_rules
 from pipeline.schema import create_schema
 from pipeline.tests.fixture_data import make_fr_names, make_kiranico_monsters, make_kiranico_quests
 
@@ -44,6 +45,13 @@ APP_STATEMENTS = [
     "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, "
     "quantity) VALUES ('mh4u:gathering:900', 'mh4u:location:1', 'Zone 3', 'Area 3', 'mine', 'Minage', 'HR', "
     "'mh4u:item:1', 10, 1)",
+    "INSERT INTO weapons (id, name_fr, name_en, weapon_type, attack, affinity, elements, sharpness, extra) VALUES "
+    "('mh4u:weapon:9000', 'Lames jumelles test', 'Twin test', 'dual_blades', 280, -10, "
+    "'[{\"type\": \"fire\", \"value\": 200, \"awaken\": false}, {\"type\": \"ice\", \"value\": 200, \"awaken\": false}]', "
+    "'{\"base\": [5, 5, 5, 5, 5, 0, 0], \"plus1\": [5, 5, 5, 5, 5, 5, 0]}', '{}'), "
+    "('mh4u:weapon:9001', 'Volto test', 'Blade test', 'charge_blade', 720, 10, "
+    "'[{\"type\": \"ice\", \"value\": 300, \"awaken\": true}]', "
+    "'{\"base\": [5, 5, 5, 5, 5, 0, 0], \"plus1\": [5, 5, 5, 5, 5, 5, 0]}', '{\"phial\": \"Element\"}')",
     "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, "
     "quantity) VALUES "
     "('mh4u:gathering:902', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 60, 1), "
@@ -71,6 +79,9 @@ def build_fixture_db(out: Path) -> None:
     load_kiranico_drops(conn, make_kiranico_monsters(), maps, report)
     compute_drop_ranks(conn, report)
     add_app_cases(conn)
+    rules = load_rules(PIPELINE_DIR / "tests" / "fixtures" / "rules_mini.yaml")
+    validate_rules(rules, conn, report)
+    write_rules(conn, rules, "mh4u")
     if report.errors:
         raise ValueError(f"Base de test invalide : {report.errors}")
     write_meta(conn, "mh4u", {"fixture": "ghs_mini"})

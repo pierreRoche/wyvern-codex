@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "3"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "4"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -35,4 +35,15 @@ def test_fixture_cas_appli(tmp_path):
     assert one("SELECT COUNT(*) FROM quest_rewards WHERE quest_id = 'mh4u:quest:1' AND slot = 'sub'") == 1
     assert one("SELECT COUNT(*) FROM monster_weakness WHERE monster_id = 'mh4u:monster:72'") == 2
     assert one("SELECT COUNT(*) FROM monster_drops WHERE condition_kind = 'capture'") == 1
+    conn.close()
+
+
+def test_fixture_regles_et_armes(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    assert conn.execute("SELECT COUNT(*) FROM motion_values WHERE is_reference = 1").fetchone()[0] == 2
+    assert conn.execute("SELECT COUNT(*) FROM modifiers").fetchone()[0] == 5
+    assert conn.execute("SELECT weapon_type FROM weapons WHERE id = 'mh4u:weapon:9000'").fetchone()[0] == "dual_blades"
+    assert conn.execute("SELECT extra FROM weapons WHERE id = 'mh4u:weapon:9001'").fetchone()[0] == '{"phial": "Element"}'
     conn.close()

@@ -97,7 +97,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "3"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "4"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
