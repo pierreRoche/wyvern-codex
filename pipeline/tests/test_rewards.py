@@ -29,6 +29,18 @@ def test_unidentifiable_page_falls_back_to_ghs(loaded, maps, ghs_conn, kiranico_
                      "AND source = 'ghs' AND ref = 'quest_rewards'") is not None
 
 
+def test_page_without_rewards_falls_back_to_ghs(loaded, maps, ghs_conn, kiranico_quests):
+    # page identifiée mais vide (pages /na des quêtes absentes de la version FR) : récompenses GHS reprises
+    conn, _ = loaded
+    conn.execute("DELETE FROM quest_rewards")
+    ghs_conn.execute("INSERT INTO quest_rewards VALUES (24, 3, 2, 'A', 100, 1)")
+    report = Report()
+    load_quest_rewards(conn, kiranico_quests, ghs_conn, maps, report)
+    assert conn.execute("SELECT slot, item_id, percentage FROM quest_rewards "
+                        "WHERE quest_id = 'mh4u:quest:3'").fetchall() == [("A", "mh4u:item:2", 100)]
+    assert any("mh4u:quest:3" in w for w in report.warnings)
+
+
 def test_non_numeric_ghs_reward_values_are_skipped_with_warning(loaded, maps, ghs_conn, kiranico_quests):
     # le schéma impose quantity/percentage NOT NULL : une valeur inutilisable écarte la ligne, avec avertissement
     conn, _ = loaded

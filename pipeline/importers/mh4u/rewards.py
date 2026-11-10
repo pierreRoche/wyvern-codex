@@ -1,4 +1,5 @@
-"""Récompenses de quête depuis Kiranico (source principale), repli GHS si la page n'est pas identifiable."""
+"""Récompenses de quête depuis Kiranico (source principale), repli GHS si la page n'est pas identifiable
+ou ne contient aucune récompense (pages /na des quêtes absentes de la version FR)."""
 import sqlite3
 
 from pipeline.report import Report
@@ -26,7 +27,7 @@ def load_quest_rewards(out: sqlite3.Connection, pages: dict[int, dict | None], g
     seen: dict[str, int] = {}
     for quest_id in sorted(imported):
         page = pages.get(quest_id)
-        if page is not None and page.get("id") == quest_id:
+        if page is not None and page.get("id") == quest_id and page.get("items"):
             for entry in page.get("items", []):
                 pivot = entry["pivot"]
                 slot = maps.reward_types.get(pivot["type"])
@@ -56,6 +57,6 @@ def load_quest_rewards(out: sqlite3.Connection, pages: dict[int, dict | None], g
         if rows:
             out.execute("INSERT OR IGNORE INTO sources (table_name, row_id, source, ref) VALUES (?, ?, 'ghs', ?)",
                         ("quests", f"{GAME}:quest:{quest_id}", "quest_rewards"))
-            report.warn(f"Récompenses reprises de GHS : {GAME}:quest:{quest_id} (page Kiranico non identifiable)",
+            report.warn(f"Récompenses reprises de GHS : {GAME}:quest:{quest_id} (page Kiranico non identifiable ou sans récompense)",
                         "Récompenses : repli GHS")
     out.commit()

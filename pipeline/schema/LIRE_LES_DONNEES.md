@@ -1,0 +1,58 @@
+# Lire les données `<jeu>.game.db`
+
+Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 2). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
+
+## 1. Drops des monstres
+
+Les tirages de butin d'un monstre sont dans `monster_drops` (`monster_id`, `rank`, `condition`, `condition_fr`, `condition_kind`, `item_id`, `percentage`, `quantity`).
+
+- **Le rang à utiliser est celui du drop, pas celui de la quête.** Pour savoir ce que donne un monstre dans une quête, joindre `quest_monsters.drop_rank = monster_drops.rank`, **jamais** `quests.rank`. Certaines quêtes (par exemple des quêtes de Caravane ★6/★10) donnent le butin d'un autre rang que le leur ; `drop_rank` est calculé par le pipeline pour cela. Il peut être `NULL` pour les petits monstres.
+- **Un tirage** est un triplet (monstre, rang, condition), par exemple `Rathalos / G / tail_carve`. Un tirage totalise **100 %**.
+- **Sommer les pourcentages.** Un même objet peut apparaître plusieurs fois dans un tirage avec des quantités différentes (lignes distinctes de `monster_drops`). La probabilité d'obtenir l'objet est donc `SUM(percentage)` regroupé par (`monster_id`, `rank`, `condition`, `item_id`), et non la valeur d'une seule ligne.
+
+```sql
+SELECT item_id, SUM(percentage)
+FROM monster_drops
+WHERE monster_id = ? AND rank = ? AND condition = ?
+GROUP BY item_id;
+```
+
+- **Filtrer par `condition_kind`** pour regrouper les conditions : `carve` (découpes), `break` (parties brisées), `capture`, `shiny` (objets brillants), `reward` et `other`. `condition` est la clé technique (`body_carve`, `break_head`…), `condition_fr` le libellé affiché.
+- `quest_monsters.quantity` est le **nombre de monstres** de ce type dans la quête (peut être `NULL` si inconnu).
+- `quest_monsters.unstable = 1` signale un **intrus non garanti** : le monstre peut ne pas apparaître. À afficher comme tel.
+
+## 2. Récompenses de quête
+
+`quest_rewards` (`quest_id`, `slot`, `item_id`, `percentage`, `quantity`). Les récompenses viennent des pages Kiranico ; pour les quêtes dont la page n'est pas identifiable ou ne contient aucune récompense (en particulier les quêtes absentes de la version française), elles sont reprises de GHS (traçabilité dans la table `sources`, `source = 'ghs'`, `ref = 'quest_rewards'`).
+
+- Trois boîtes (`slot`) : `A`, `B` et `sub` (récompense de sous-objectif).
+- Une boîte contient des **objets garantis** (`percentage = 100`) **et** un tirage aléatoire. La somme des pourcentages d'une boîte peut donc **dépasser 100** : c'est normal. Afficher séparément le garanti (`percentage = 100`) et l'aléatoire (`percentage < 100`).
+- Un même objet peut figurer plusieurs fois dans une boîte (par exemple un garanti à 100 % et une ligne aléatoire).
+- Quelques quêtes réelles n'ont aucune récompense dans aucune source (ex. `Research: Velocidrome`, `Research: Yian Kut-Ku`, `Gore Magala Drama`) : prévoir l'absence de lignes.
+
+## 3. Récolte
+
+`gathering_points` (`location_id`, `area_fr`, `area_en`, `kind`, `kind_fr`, `rank`, `item_id`, `percentage`, `quantity`).
+
+- Pour la récolte d'une quête, joindre `gathering_points.location_id = quests.location_id` **et** `gathering_points.rank = quests.rank`.
+- Ignorer les lignes dont `percentage` est vide (`NULL`) ou égal à 0.
+- Certaines zones n'ont **aucune donnée de récolte** : ne pas en déduire qu'il n'y a rien à récolter, afficher « données absentes ».
+
+## 4. Valeurs vides
+
+`NULL` signifie **inconnu**, jamais 0. L'afficher « — ». Ne jamais convertir en 0 dans un calcul d'affichage. Cas notables : les hitzones (`monster_hitzones`) de **Crimson Fatalis** et de **White Fatalis** (les variantes rouge et ancienne/blanche de Fatalis) sont toutes à `NULL` (valeurs inconnues de la source) alors que celles de Fatalis (noir) sont renseignées ; d'autres colonnes facultatives (`rarity`, `buy`, `sell`, `time_limit`, `fee`…) peuvent aussi être `NULL`.
+
+## 5. Éléments masqués par défaut
+
+- `jp_only = 1` (tables `items`, `weapons`, `armor`, `decorations`) : contenu présent seulement dans la version japonaise. À **masquer par défaut** dans l'appli (option pour les afficher).
+- `quests.not_in_fr = 1` : quête absente de la version française (nom français repris de l'anglais). À **masquer par défaut**.
+
+## 6. Vocabulaires
+
+Les valeurs fermées (`hub`, `category`, `rank`, `slot`, `condition_kind`, `gathering_kind`) sont définies dans `pipeline/mappings/<jeu>.yaml`, section `vocabularies` ; la validation du build échoue si une valeur sort de ce vocabulaire. Le fichier de mapping est la référence, pas ce document.
+
+## 7. Identifiants
+
+- Les identifiants sont des textes de la forme `<jeu>:<type>:<id source>` (ex. `mh4u:quest:180`, `mh4u:item:727`, `mh4u:monster:74`). Ils sont **stables d'un build à l'autre**.
+- Les données utilisateur de l'appli (favoris, inventaire, sets, notes…) ne doivent référencer que des **objets, monstres, quêtes et armes**.
+- Elles ne doivent **jamais** référencer des lignes de `monster_drops` ni de `quest_rewards` : leur identifiant dépend du contenu (par exemple `mh4u:qreward:<quête>:<boîte>:<objet>:<quantité>:<pourcentage>`, avec un suffixe `:2`, `:3`… en cas de doublon exact) et change si la source corrige une valeur.
