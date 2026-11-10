@@ -1,6 +1,7 @@
 from pipeline.crosscheck import crosscheck_rewards
 from pipeline.importers.mh4u.rewards import load_quest_rewards
 from pipeline.report import Report
+from pipeline.tests.conftest import _r
 
 
 def one(conn, sql, *args):
@@ -89,9 +90,9 @@ def test_duplicate_reward_gets_suffix(loaded, maps, ghs_conn, kiranico_quests):
 def test_reward_crosscheck_reports_differences(loaded):
     conn, _ = loaded
     report = Report()
-    crosscheck_rewards(conn, {"mh4u:quest:2": {("A", "mh4u:item:1", 1): 100, ("A", "mh4u:item:2", 1): 20,
+    crosscheck_rewards(conn, {"mh4u:quest:2": {("A", "mh4u:item:2", 1): 20, ("A", "mh4u:item:4", 1): 10,
                                                 ("sub", "mh4u:item:3", 2): 80}}, report)
-    assert any("mh4u:quest:2" in w and "sub" in w and "mh4u:item:1" in w for w in report.warnings)
+    assert any("mh4u:quest:2" in w and "A" in w and "mh4u:item:4" in w for w in report.warnings)
 
 
 def test_unknown_ghs_slot_in_fallback_is_an_error(loaded, maps, ghs_conn, kiranico_quests):
@@ -103,8 +104,7 @@ def test_unknown_ghs_slot_in_fallback_is_an_error(loaded, maps, ghs_conn, kirani
     assert any("« Z »" in e and "mh4u:quest:1" in e for e in report.errors)
 
 
-KIRANICO_Q2 = {("A", "mh4u:item:1", 1): 100, ("A", "mh4u:item:2", 1): 20,
-               ("sub", "mh4u:item:3", 2): 80, ("sub", "mh4u:item:1", 1): 100}
+KIRANICO_Q2 = {("A", "mh4u:item:2", 1): 20, ("sub", "mh4u:item:3", 2): 80}
 
 
 def test_reward_crosscheck_matching_entries_have_no_warning(loaded):
@@ -126,3 +126,97 @@ def test_reward_crosscheck_excludes_ghs_fallback_quests(loaded, maps, ghs_conn, 
     assert report.warnings == []
     total = conn.execute("SELECT COUNT(*) FROM quests").fetchone()[0]
     assert f"{total - 1} quêtes comparées, 0 divergence" in report.notes[0]
+
+
+def _reload(conn, ghs_conn, kiranico_quests, maps, ghs_rows):
+    """Recharge les récompenses de la quête 2 avec des lignes GHS données (_id, objet, emplacement, %, qté)."""
+    conn.execute("DELETE FROM quest_rewards")
+    conn.execute("DELETE FROM sources")
+    ghs_conn.execute("DELETE FROM quest_rewards WHERE quest_id = 2")
+    for i, (item, slot, pct, qty) in enumerate(ghs_rows, start=100):
+        ghs_conn.execute("INSERT INTO quest_rewards VALUES (?, 2, ?, ?, ?, ?)", (i, item, slot, pct, qty))
+    report = Report()
+    load_quest_rewards(conn, kiranico_quests, ghs_conn, maps, report)
+    return report
+
+
+def _rows(conn, slot):
+    return sorted(conn.execute("SELECT item_id, percentage, quantity FROM quest_rewards "
+                               "WHERE quest_id = 'mh4u:quest:2' AND slot = ?", (slot,)).fetchall())
+
+
+def _kiranico_a(kiranico_quests, randoms):
+    kiranico_quests[2]["items"] = [_r(1, "Éclat Rathalos", 100, "A")] + [
+        _r(i, f"Objet {i}", p, "A") for i, p in randoms]
+
+
+def test_kiranico_random_summing_100_is_kept(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 60), (3, 40)])
+    report = _reload(conn, ghs_conn, kiranico_quests, maps, [(1, "A", 100, 1), (2, "A", 50, 1), (4, "A", 50, 1)])
+    assert _rows(conn, "A") == [("mh4u:item:1", 100, 1), ("mh4u:item:2", 60, 1), ("mh4u:item:3", 40, 1)]
+    assert one(conn, "SELECT COUNT(*) FROM sources WHERE table_name = 'quest_rewards_box'")[0] == 0
+    assert not any("repris de GHS" in w for w in report.warnings)
+
+
+def test_incoherent_kiranico_random_is_replaced_by_coherent_ghs(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 62)])
+    report = _reload(conn, ghs_conn, kiranico_quests, maps, [(1, "A", 100, 1), (2, "A", 62, 1), (4, "A", 38, 1)])
+    # garanti Kiranico conservé, tirage GHS
+    assert _rows(conn, "A") == [("mh4u:item:1", 100, 1), ("mh4u:item:2", 62, 1), ("mh4u:item:4", 38, 1)]
+    assert one(conn, "SELECT ref FROM sources WHERE table_name = 'quest_rewards_box' AND "
+                     "row_id = 'mh4u:quest:2:A' AND source = 'ghs'") == ("random",)
+    cats = dict(zip(report.warnings, report.warning_categories))
+    assert cats["Tirage aléatoire repris de GHS : mh4u:quest:2 boîte A (Kiranico 62 %, GHS 100 %)"] == \
+        "Récompenses : tirage repris de GHS"
+
+
+def test_guaranteed_always_from_kiranico_even_if_ghs_differs(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 62)])
+    _reload(conn, ghs_conn, kiranico_quests, maps, [(5, "A", 100, 1), (2, "A", 60, 1), (4, "A", 40, 1)])
+    assert ("mh4u:item:1", 100, 1) in _rows(conn, "A") and ("mh4u:item:5", 100, 1) not in _rows(conn, "A")
+
+
+def test_both_incoherent_keeps_kiranico(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 62)])
+    report = _reload(conn, ghs_conn, kiranico_quests, maps, [(1, "A", 100, 1), (4, "A", 30, 1)])
+    assert _rows(conn, "A") == [("mh4u:item:1", 100, 1), ("mh4u:item:2", 62, 1)]
+    assert not any("repris de GHS" in w for w in report.warnings)
+
+
+def test_box_only_in_ghs_is_taken_when_coherent(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 100 - 40), (3, 40)])
+    report = _reload(conn, ghs_conn, kiranico_quests, maps,
+                     [(1, "A", 100, 1), (2, "A", 60, 1), (3, "A", 40, 1),
+                      (7, "B", 100, 1), (8, "B", 70, 1), (9, "B", 30, 1)])
+    assert _rows(conn, "B") == [("mh4u:item:7", 100, 1), ("mh4u:item:8", 70, 1), ("mh4u:item:9", 30, 1)]
+    assert one(conn, "SELECT ref FROM sources WHERE row_id = 'mh4u:quest:2:B'") == ("box",)
+    assert "Boîte reprise de GHS : mh4u:quest:2 boîte B" in report.warnings
+
+
+def test_box_only_in_ghs_ignored_when_incoherent(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 100)])
+    _reload(conn, ghs_conn, kiranico_quests, maps, [(7, "B", 100, 1), (8, "B", 70, 1)])
+    assert _rows(conn, "B") == []
+
+
+def test_reward_crosscheck_compares_only_random_rows(loaded):
+    conn, _ = loaded
+    report = Report()
+    # les garantis Kiranico (items 1 en A et en sub) sont absents côté GHS : ignoré ; l'aléatoire concorde
+    crosscheck_rewards(conn, {"mh4u:quest:2": {("A", "mh4u:item:2", 1): 20, ("sub", "mh4u:item:3", 2): 80}}, report)
+    assert report.warnings == []
+
+
+def test_reward_crosscheck_skips_boxes_taken_from_ghs(loaded):
+    conn, _ = loaded
+    conn.execute("INSERT INTO sources (table_name, row_id, source, ref) VALUES "
+                 "('quest_rewards_box', 'mh4u:quest:2:A', 'ghs', 'random')")
+    report = Report()
+    crosscheck_rewards(conn, {"mh4u:quest:2": {("A", "mh4u:item:2", 1): 5, ("sub", "mh4u:item:3", 2): 80}}, report)
+    assert report.warnings == []

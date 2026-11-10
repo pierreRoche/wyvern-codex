@@ -130,12 +130,12 @@ def test_quest_pages_handles_good_missing_and_unusable_pages(pipeline_dir, ghs_c
     assert importer._quest_pages(ghs_conn) == {1: {"id": 1, "items": []}, 2: None, 3: None, 4: None}
 
 
-def test_ghs_rewards_maps_slots_and_sums_duplicates(ghs_conn):
+def test_ghs_rewards_keeps_only_random_rows_maps_slots_and_sums_duplicates(ghs_conn):
     from pipeline.importers.mh4u.importer import _ghs_rewards
 
     ghs_conn.execute("INSERT INTO quest_rewards VALUES (10, 2, 1, 'A', 5, 1)")      # doublon de (A, item 1, ×1)
     ghs_conn.execute("INSERT INTO quest_rewards VALUES (11, 2, 4, 'B', '', 1)")      # pourcentage vide → 0
     ghs_conn.execute("INSERT INTO quest_rewards VALUES (12, 2, 5, 'Z', 10, 1)")      # emplacement inconnu ignoré
     assert _ghs_rewards(ghs_conn) == {"mh4u:quest:2": {
-        ("A", "mh4u:item:1", 1): 105, ("A", "mh4u:item:2", 1): 20,
+        ("A", "mh4u:item:1", 1): 5, ("A", "mh4u:item:2", 1): 20,
         ("sub", "mh4u:item:3", 2): 80, ("B", "mh4u:item:4", 1): 0}}

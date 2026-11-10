@@ -79,7 +79,7 @@ def test_names_fr(db, g):
 
 @pytest.mark.parametrize("table, expected", [
     ("monsters", 106), ("quests", 509), ("weapons", 2324), ("armor", 3087), ("decorations", 289),
-    ("items", 7324), ("monster_drops", 4336), ("quest_rewards", 11429), ("monster_hitzones", 986),
+    ("items", 7324), ("monster_drops", 4336), ("quest_rewards", 11807), ("monster_hitzones", 986),
     ("gathering_points", 7419),
 ])
 def test_coverage_matches_source(db, table, expected):

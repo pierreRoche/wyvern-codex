@@ -31,12 +31,12 @@ def _download(url: str) -> bytes:
 
 
 def _ghs_rewards(ghs: sqlite3.Connection) -> dict[str, dict[tuple[str, str, int], int]]:
-    """Récompenses GHS agrégées : quête → {(emplacement, objet, quantité): somme des pourcentages}."""
+    """Tirage aléatoire GHS (pourcentage < 100) agrégé : quête → {(emplacement, objet, quantité): somme des %}."""
     rewards: dict[str, dict[tuple[str, str, int], int]] = {}
     rows = ghs.execute("SELECT quest_id, reward_slot, item_id, stack_size, percentage FROM quest_rewards "
                        "ORDER BY _id").fetchall()
     for quest_id, slot, item_id, quantity, pct in rows:
-        if slot not in GHS_SLOTS:
+        if slot not in GHS_SLOTS or int(pct or 0) >= 100:
             continue
         pool = rewards.setdefault(f"mh4u:quest:{quest_id}", {})
         key = (GHS_SLOTS[slot], f"mh4u:item:{item_id}", quantity)

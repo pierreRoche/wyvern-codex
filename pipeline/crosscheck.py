@@ -93,10 +93,14 @@ def crosscheck_rewards(conn: sqlite3.Connection, ghs_rewards: dict[str, dict[tup
                        report: Report) -> None:
     fallback = {row_id for (row_id,) in conn.execute(
         "SELECT row_id FROM sources WHERE table_name = 'quests' AND source = 'ghs' AND ref = 'quest_rewards'")}
+    taken = {row_id for (row_id,) in conn.execute(
+        "SELECT row_id FROM sources WHERE table_name = 'quest_rewards_box' AND source = 'ghs'")}
     ours: dict[str, dict[tuple[str, str, int], int]] = {}
+    # seul le tirage aléatoire est comparé (les garantis viennent toujours de Kiranico) ;
+    # les boîtes reprises de GHS ne sont pas comparées à elles-mêmes
     for quest_id, slot, item_id, quantity, pct in conn.execute(
-            "SELECT quest_id, slot, item_id, quantity, percentage FROM quest_rewards"):
-        if quest_id in fallback:
+            "SELECT quest_id, slot, item_id, quantity, percentage FROM quest_rewards WHERE percentage < 100"):
+        if quest_id in fallback or f"{quest_id}:{slot}" in taken:
             continue
         pool = ours.setdefault(quest_id, {})
         key = (slot, item_id, quantity)
@@ -104,7 +108,7 @@ def crosscheck_rewards(conn: sqlite3.Connection, ghs_rewards: dict[str, dict[tup
     quests = {quest_id for (quest_id,) in conn.execute("SELECT id FROM quests")} - fallback
     checked = diffs = 0
     for quest_id in sorted(quests):
-        ghs = ghs_rewards.get(quest_id, {})
+        ghs = {key: pct for key, pct in ghs_rewards.get(quest_id, {}).items() if f"{quest_id}:{key[0]}" not in taken}
         kiranico = ours.get(quest_id, {})
         checked += 1
         for key in sorted(set(ghs) | set(kiranico)):
