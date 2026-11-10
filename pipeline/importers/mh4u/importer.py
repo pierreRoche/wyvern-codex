@@ -29,6 +29,20 @@ def _download(url: str) -> bytes:
         return resp.read()
 
 
+def _ghs_rewards(ghs: sqlite3.Connection) -> dict[str, dict[tuple[str, str, int], int]]:
+    """Récompenses GHS agrégées : quête → {(emplacement, objet, quantité): somme des pourcentages}."""
+    rewards: dict[str, dict[tuple[str, str, int], int]] = {}
+    rows = ghs.execute("SELECT quest_id, reward_slot, item_id, stack_size, percentage FROM quest_rewards "
+                       "ORDER BY _id").fetchall()
+    for quest_id, slot, item_id, quantity, pct in rows:
+        if slot not in GHS_SLOTS:
+            continue
+        pool = rewards.setdefault(f"mh4u:quest:{quest_id}", {})
+        key = (GHS_SLOTS[slot], f"mh4u:item:{item_id}", quantity)
+        pool[key] = pool.get(key, 0) + int(pct or 0)
+    return rewards
+
+
 class Mh4uImporter:
     game = "mh4u"
 
@@ -115,19 +129,11 @@ class Mh4uImporter:
             item = f"mh4u:item:{item_id}"
             pool[item] = pool.get(item, 0) + int(pct or 0)
         crosscheck_drops(conn, ghs_pools, report)
-        ghs_rewards: dict[str, dict[tuple[str, str, int], int]] = {}
         ghs = sqlite3.connect(self.ghs_path)
         try:
-            rows = ghs.execute("SELECT quest_id, reward_slot, item_id, stack_size, percentage FROM quest_rewards "
-                               "ORDER BY _id").fetchall()
+            ghs_rewards = _ghs_rewards(ghs)
         finally:
             ghs.close()
-        for quest_id, slot, item_id, quantity, pct in rows:
-            if slot not in GHS_SLOTS:
-                continue
-            pool = ghs_rewards.setdefault(f"mh4u:quest:{quest_id}", {})
-            key = (GHS_SLOTS[slot], f"mh4u:item:{item_id}", quantity)
-            pool[key] = pool.get(key, 0) + int(pct or 0)
         crosscheck_rewards(conn, ghs_rewards, report)
 
     def vocabularies(self) -> dict[str, list[str]]:

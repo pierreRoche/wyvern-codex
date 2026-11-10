@@ -97,3 +97,45 @@ def test_load_rejects_unexpected_ghs_fingerprint(pipeline_dir):
     importer.ghs_path.write_bytes(b"pas la bonne base")
     with pytest.raises(ValueError, match="Empreinte GHS inattendue"):
         importer.load(sqlite3.connect(":memory:"), Report())
+
+
+def _quest_importer(pipeline_dir, pages):
+    from pipeline.importers.mh4u.pages import PAGES
+    from pipeline.kiranico.client import KiranicoCacheMiss
+
+    paths = [f"/fr/mh4u/qu%C3%AAte/guilde/{n}/q{n}" for n in range(1, 5)]
+    listing = "".join(f'<a href="https://kiranico.com{p}">Q</a>' for p in paths)
+
+    class Client(FakeClient):
+        def get(self, path):
+            if path == PAGES["quests_fr"]:
+                return listing
+            page = pages[path]
+            if page is None:
+                raise KiranicoCacheMiss(path)
+            return page
+
+    return Mh4uImporter(pipeline_dir, Client()), paths
+
+
+def test_quest_pages_handles_good_missing_and_unusable_pages(pipeline_dir, ghs_conn):
+    p = "/fr/mh4u/qu%C3%AAte/guilde/{}/q{}"
+    pages = {
+        p.format(1, 1): '<script>js_vars = {"quest": {"id": 1, "items": []}};\n</script>',  # utilisable
+        p.format(2, 2): None,                                                                # absente du cache
+        p.format(3, 3): "<html>pas de js_vars</html>",                                       # ValueError
+        p.format(4, 4): '<script>js_vars = {"autre": {}};\n</script>',                       # sans clé « quest »
+    }
+    importer, _ = _quest_importer(pipeline_dir, pages)
+    assert importer._quest_pages(ghs_conn) == {1: {"id": 1, "items": []}, 2: None, 3: None, 4: None}
+
+
+def test_ghs_rewards_maps_slots_and_sums_duplicates(ghs_conn):
+    from pipeline.importers.mh4u.importer import _ghs_rewards
+
+    ghs_conn.execute("INSERT INTO quest_rewards VALUES (10, 2, 1, 'A', 5, 1)")      # doublon de (A, item 1, ×1)
+    ghs_conn.execute("INSERT INTO quest_rewards VALUES (11, 2, 4, 'B', '', 1)")      # pourcentage vide → 0
+    ghs_conn.execute("INSERT INTO quest_rewards VALUES (12, 2, 5, 'Z', 10, 1)")      # emplacement inconnu ignoré
+    assert _ghs_rewards(ghs_conn) == {"mh4u:quest:2": {
+        ("A", "mh4u:item:1", 1): 105, ("A", "mh4u:item:2", 1): 20,
+        ("sub", "mh4u:item:3", 2): 80, ("B", "mh4u:item:4", 1): 0}}

@@ -3,6 +3,7 @@ import sqlite3
 
 from pipeline.report import Report
 
+from .fields import to_int
 from .mappings import Mh4uMappings
 
 GAME = "mh4u"
@@ -41,7 +42,17 @@ def load_quest_rewards(out: sqlite3.Connection, pages: dict[int, dict | None], g
             if slot not in GHS_SLOTS:
                 report.error(f"Emplacement de récompense GHS inconnu « {slot} » ({GAME}:quest:{quest_id})")
                 continue
-            _insert(out, seen, quest_id, GHS_SLOTS[slot], item_id, quantity, percentage if percentage != "" else None)
+            try:
+                quantity, percentage = to_int(quantity), to_int(percentage)
+            except ValueError:
+                report.warn(f"Valeur numérique invalide, récompense ignorée : {GAME}:quest:{quest_id} objet {item_id} "
+                            f"(quantité « {quantity} », pourcentage « {percentage} »)", "Valeurs numériques invalides")
+                continue
+            if quantity is None or percentage is None:
+                report.warn(f"Récompense GHS sans quantité ou pourcentage, ignorée : {GAME}:quest:{quest_id} objet {item_id}",
+                            "Valeurs numériques invalides")
+                continue
+            _insert(out, seen, quest_id, GHS_SLOTS[slot], item_id, quantity, percentage)
         if rows:
             out.execute("INSERT OR IGNORE INTO sources (table_name, row_id, source, ref) VALUES (?, ?, 'ghs', ?)",
                         ("quests", f"{GAME}:quest:{quest_id}", "quest_rewards"))
