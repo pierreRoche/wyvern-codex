@@ -24,6 +24,7 @@ APP_DROPS = [
     ("mh4u:drop:72:HR:3:2:1", "mh4u:monster:72", "HR", "body_carve", "Dépecer", "carve", "mh4u:item:2", 30, 1),
     ("mh4u:drop:900:G:3:1:1", "mh4u:monster:900", "G", "body_carve", "Dépecer", "carve", "mh4u:item:1", 4, 1),
     ("mh4u:drop:1:LR:3:3:1", "mh4u:monster:1", "LR", "body_carve", "Dépecer", "carve", "mh4u:item:3", 30, 1),
+    ("mh4u:drop:72:HR:3:2:2", "mh4u:monster:72", "HR", "body_carve", "Dépecer", "carve", "mh4u:item:2", 10, 2),
 ]
 APP_STATEMENTS = [
     "INSERT INTO monsters (id, name_fr, name_en, size, body_carves) VALUES "

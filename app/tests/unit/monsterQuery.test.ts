@@ -38,7 +38,13 @@ describe("fiche monstre", () => {
     expect(g.groups.map((x) => x.kind)).toEqual(["body_carve", "tail_carve", "break", "capture"]);
     const carve = g.groups[0];
     expect(carve.lines.map((l) => [l.itemId, l.pct])).toEqual([["mh4u:item:2", 62], ["mh4u:item:1", 43]]);
-    expect(g.groups[2].lines[0]).toEqual({ itemId: "mh4u:item:3", itemName: "Minerai de fer (K)", pct: 60, quantity: 2 });
+    expect(g.groups[2].lines[0]).toEqual({ itemId: "mh4u:item:3", itemName: "Minerai de fer (K)", pct: 60, quantity: 2, minQuantity: 2 });
+  });
+
+  it("doublons de quantités différentes : une ligne, % additionné, fourchette de quantités", async () => {
+    const m = (await loadMonsterPage(db, "mh4u:monster:72"))!;
+    const hr = m.drops.find((d) => d.rank === "HR")!;
+    expect(hr.groups[0].lines).toEqual([{ itemId: "mh4u:item:2", itemName: "Fouet Rathalos", pct: 40, quantity: 2, minQuantity: 1 }]);
   });
 
   it("parties cassables, queue coupable, capturable", async () => {

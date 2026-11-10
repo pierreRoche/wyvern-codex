@@ -11,7 +11,11 @@ export type DamageType = "cut" | "impact" | "shot";
 
 export interface WeaknessRow { state: string; stateFr: string; values: Record<WeaknessKey, number | null> }
 export interface HitzoneRow { part: string; state: string; stateFr: string; values: Record<HitzoneKey, number | null> }
-export interface DropLine { itemId: string; itemName: string; pct: number | null; quantity: number }
+/**
+ * Une ligne de butin : un objet dans un rang et une condition, avec la somme des % des lignes source.
+ * quantity = quantité maximale, minQuantity = quantité minimale (égales quand la quantité ne varie pas).
+ */
+export interface DropLine { itemId: string; itemName: string; pct: number | null; quantity: number; minQuantity: number }
 export interface DropGroup { condition: string; conditionFr: string; kind: SourceKind; lines: DropLine[] }
 export interface RankDrops { rank: Rank; groups: DropGroup[] }
 export interface StatusRow {
@@ -61,10 +65,11 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
 
   const dropRows = await db.select<Raw>(
     `SELECT d.rank, d.condition, d.condition_fr, d.condition_kind, d.item_id, i.name_fr AS item_name,
-            CASE WHEN COUNT(d.percentage) < COUNT(*) THEN NULL ELSE SUM(d.percentage) END AS pct, d.quantity
+            CASE WHEN COUNT(d.percentage) < COUNT(*) THEN NULL ELSE SUM(d.percentage) END AS pct,
+            MAX(d.quantity) AS quantity, MIN(d.quantity) AS min_quantity
      FROM monster_drops d JOIN items i ON i.id = d.item_id
      WHERE d.monster_id = ?1
-     GROUP BY d.rank, d.condition, d.item_id, d.quantity`,
+     GROUP BY d.rank, d.condition, d.item_id`,
     [id],
   );
   const drops: RankDrops[] = [];
@@ -79,7 +84,10 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
         g = { condition, conditionFr: str(r.condition_fr, condition), kind: sourceKindOf(condition, str(r.condition_kind)), lines: [] };
         groups.set(condition, g);
       }
-      g.lines.push({ itemId: str(r.item_id), itemName: str(r.item_name), pct: num(r.pct), quantity: Number(r.quantity) });
+      g.lines.push({
+        itemId: str(r.item_id), itemName: str(r.item_name), pct: num(r.pct),
+        quantity: Number(r.quantity), minQuantity: Number(r.min_quantity),
+      });
     }
     const sorted = [...groups.values()].sort(
       (a, b) => conditionOrder(a.kind) - conditionOrder(b.kind) || a.conditionFr.localeCompare(b.conditionFr, "fr"),
