@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from pathlib import Path
 
@@ -278,3 +279,35 @@ def test_body_carves_match_corrections(db):
     assert fatalis is not None and fatalis > 3
     (others,) = one(db, "SELECT COUNT(*) FROM monsters WHERE body_carves IS NOT NULL")
     assert others == len(fixes)
+
+
+MELEE = ("great_sword", "long_sword", "sword_and_shield", "dual_blades", "hammer", "hunting_horn",
+         "lance", "gunlance", "switch_axe", "charge_blade", "insect_glaive")
+
+
+def test_regles_combos_de_reference(db):
+    refs = {r[0] for r in db.execute("SELECT weapon_type FROM motion_values WHERE is_reference = 1")}
+    assert set(MELEE) <= refs
+
+
+def test_regles_tranchant_toutes_armes_de_corps_a_corps(db):
+    rows = db.execute("SELECT id, sharpness FROM weapons WHERE weapon_type IN (%s) AND sharpness IS NOT NULL"
+                      % ",".join("?" * len(MELEE)), MELEE).fetchall()
+    assert rows
+    for wid, sharp in rows:
+        bar = json.loads(sharp)
+        assert len(bar["base"]) == 7 and len(bar["plus1"]) == 7, wid
+
+
+def test_regles_sources(db):
+    for table in ("rules_constants", "motion_values", "modifiers", "weapon_options"):
+        (empty,) = one(db, f"SELECT COUNT(*) FROM {table} WHERE TRIM(ref) = ''")
+        assert empty == 0, table
+
+
+def test_regles_modificateurs_cles(db):
+    ids = {r[0] for r in db.execute("SELECT id FROM modifiers")}
+    for mid in ("mh4u:modifier:attack_up_s", "mh4u:modifier:critical_eye_1", "mh4u:modifier:weakness_exploit",
+                "mh4u:modifier:awaken", "mh4u:modifier:sharpness_plus_1", "mh4u:modifier:demondrug",
+                "mh4u:modifier:mega_demondrug"):
+        assert mid in ids, mid
