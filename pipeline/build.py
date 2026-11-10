@@ -11,7 +11,7 @@ from pipeline.schema import SCHEMA_VERSION, create_schema
 from pipeline.validate import validate
 
 ROW_COUNT_TABLES = ("items", "monsters", "monster_hitzones", "monster_drops", "quests", "quest_rewards", "weapons",
-                    "weapon_recipes", "skills", "armor", "decorations")
+                    "weapon_recipes", "skills", "armor", "decorations", "gathering_points")
 
 
 def write_meta(conn: sqlite3.Connection, game: str, source_versions: dict[str, str],
@@ -64,7 +64,8 @@ def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> 
             importer.load(conn, report)
             corrections = load_corrections(Path(pipeline_dir) / "corrections" / f"{importer.game}.yaml")
             apply_corrections(conn, corrections, report)
-            validate(conn, corrections.missing_fr_allowed, report)
+            validate(conn, corrections.missing_fr_allowed, report,
+                     vocabularies=getattr(importer, "vocabularies", dict)())
             if report.ok:
                 importer.crosscheck(conn, report)
             conn.commit()

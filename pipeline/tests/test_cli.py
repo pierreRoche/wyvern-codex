@@ -1,3 +1,4 @@
+import hashlib
 import pytest
 
 from pipeline.__main__ import main
@@ -47,6 +48,14 @@ def test_offline_cache_miss_is_reported_cleanly(tmp_path, monkeypatch, capsys):
         raise KiranicoCacheMiss("page absente du cache")
 
     monkeypatch.setattr(imp, "collect_fr_names", miss)
+    original_load = imp.Mh4uMappings.load.__func__
+
+    def load_with_empty_db_sha1(cls, path):
+        maps = original_load(cls, path)
+        maps.ghs_sha1 = hashlib.sha1(b"").hexdigest()
+        return maps
+
+    monkeypatch.setattr(imp.Mh4uMappings, "load", classmethod(load_with_empty_db_sha1))
     assert cli.main(["build", "mh4u", "--offline"]) == 1
     out = capsys.readouterr().out
     assert "KiranicoCacheMiss" in out

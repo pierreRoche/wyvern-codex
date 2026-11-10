@@ -23,7 +23,8 @@ CREATE TABLE monster_damage (_id INTEGER PRIMARY KEY, monster_id INTEGER, body_p
 INSERT INTO monster_damage VALUES
   (507, 72, 'Head', 65, 65, 55, 0, 10, 10, 15, 20, 100),
   (508, 72, 'Head (Enraged)', 70, 70, 60, 0, 10, 10, 15, 20, 100),
-  (511, 72, 'Tail', 45, 40, 25, 0, 5, 5, 10, 20, -1);
+  (511, 72, 'Tail', 45, 40, 25, 0, 5, 5, 10, 20, -1),
+  (512, 72, 'Wing', 30, -1, -1, -1, -1, -1, -1, -1, -1);
 
 CREATE TABLE monster_status (_id INTEGER PRIMARY KEY, monster_id INTEGER, status TEXT, initial INTEGER,
   increase INTEGER, max INTEGER, duration INTEGER, damage INTEGER);
@@ -100,3 +101,12 @@ INSERT INTO decorations VALUES (1572, 1);
 CREATE TABLE item_to_skill_tree (_id INTEGER PRIMARY KEY, item_id INTEGER, skill_tree_id INTEGER,
   point_value INTEGER);
 INSERT INTO item_to_skill_tree VALUES (1, 1914, 1, 2), (2, 1572, 1, 1), (3, 3, 1, 9);
+
+INSERT INTO items VALUES (7000, 'ホウマノツルギ', 'ホウマノツルギ', 'Weapon', 3, 0, 0, '');
+INSERT INTO weapons VALUES
+  (7000, 0, 'Charge Blade', 1000, NULL, 200, NULL, '', NULL, '', NULL, '', NULL, 0,
+   '', '', '', '', 'Impact', '', '', '', '', '', '', '', '', 0, 0);
+INSERT INTO quests VALUES (4, '', '', 'Event', 'Normal', 10, 2, 50, 0, 0, 0, NULL, NULL, NULL);
+CREATE TABLE gathering (_id INTEGER PRIMARY KEY, item_id INTEGER, location_id INTEGER, area TEXT, site TEXT,
+  rank TEXT, quantity INTEGER, percentage INTEGER);
+INSERT INTO gathering VALUES (1, 3, 1, 'Area 3', 'Mine', 'LR', 1, 36), (2, 5, 1, 'Camp', 'Gather', 'HR', 2, '');

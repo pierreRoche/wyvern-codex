@@ -46,3 +46,33 @@ def test_status(maps):
 def test_weapon_types_cover_14_types(maps):
     assert len(maps.weapon_types) == 14
     assert maps.weapon_types["Charge Blade"].kiranico_fr == "voltohache"
+
+
+def test_vocabularies_loaded(maps):
+    assert maps.vocabularies["rank"] == ["LR", "HR", "G"]
+
+
+def test_kiranico_method_uses_kiranico_label_when_present(maps):
+    assert maps.method(48, "Blesser tête") == ("break_head", "break", "Blesser tête")
+
+
+def test_kiranico_method_falls_back_to_yaml_label(maps):
+    assert maps.method(591, "") == ("break_eye", "break", "Blesser œil")
+
+
+def test_unknown_kiranico_method_is_none(maps):
+    assert maps.method(9999, "x") is None
+
+
+def test_all_method_kinds_are_in_vocabulary(maps):
+    assert {m.kind for m in maps.kiranico_methods.values()} <= set(maps.vocabularies["condition_kind"])
+    assert len(maps.kiranico_methods) == 52
+
+
+def test_gathering_area(maps):
+    assert maps.gathering_area("Area 10") == "Zone 10"
+    assert maps.gathering_area("Camp") == "Camp"
+
+
+def test_ghs_sha1_is_pinned(maps):
+    assert len(maps.ghs_sha1) == 40

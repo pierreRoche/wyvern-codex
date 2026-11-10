@@ -48,3 +48,10 @@ def parse_link_list(html: str, section: str) -> list[tuple[str, str]]:
         + r'/([^"/]+)"[^>]*>([^<]+)<'
     )
     return [(slug, clean_text(text)) for slug, text in pattern.findall(html)]
+
+
+_QUEST_PATH = re.compile(r'href="https://kiranico\.com(/fr/mh4u/qu%C3%AAte/([a-z]+)/(\d+)/[^"]+)"')
+
+
+def parse_quest_paths(html: str) -> list[tuple[str, int, str]]:
+    return [(hub, int(stars), path) for path, hub, stars in _QUEST_PATH.findall(html)]

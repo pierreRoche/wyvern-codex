@@ -13,6 +13,9 @@ class FakeImporter:
         self.broken = broken
         self.crosschecked = False
 
+    def vocabularies(self):
+        return {"rank": ["LR", "HR", "G"]}
+
     def load(self, conn, report):
         conn.execute("INSERT INTO locations VALUES ('test:location:1', 'Forêt', 'Forest')")
         conn.execute("INSERT INTO monsters (id, name_fr, name_en, size) VALUES ('test:monster:1', 'Rathalos', 'Rathalos', 'large')")

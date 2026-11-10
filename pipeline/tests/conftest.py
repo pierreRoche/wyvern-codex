@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from pipeline.importers.mh4u.drops import compute_drop_ranks, load_kiranico_drops
 from pipeline.importers.mh4u.ghs import load_ghs
 from pipeline.importers.mh4u.mappings import Mh4uMappings
 from pipeline.importers.mh4u.names import FrNames
@@ -40,17 +41,37 @@ def fr_names() -> FrNames:
             QuestRow("caravane", 1, "Quête du steak", "Livrer 1 steak à point"),
             QuestRow("guilde", 8, "Seigneur du ciel", "Chasser un Rathalos"),
             QuestRow("evenement", 10, None, None),
+            QuestRow("evenement", 10, None, None),
         ],
         monster_pages={"rathalos": "rathalos"},
     )
 
 
+def _k(item_id, name, pct, rank_id, method_id, label, qty=1):
+    return {"id": item_id, "local_name": name,
+            "pivot": {"item_id": item_id, "quantity": qty, "percentage": pct, "rank_id": rank_id,
+                      "monsteritemmethod_id": method_id, "monsteritemmethod": {"id": method_id, "local_name": label}}}
+
+
 @pytest.fixture
-def loaded(ghs_conn, fr_names, maps):
+def kiranico_monsters() -> list[dict]:
+    return [{"id": 72, "local_name": "Rathalos", "items": [
+        _k(1, "Éclat Rathalos", 38, 3, 3, "Dépecer"),
+        _k(2, "Fouet Rathalos", 62, 3, 3, "Dépecer"),
+        _k(2, "Fouet Rathalos", 48, 3, 124, "Dépecer queue"),
+        _k(1, "Éclat Rathalos", 52, 3, 124, "Dépecer queue"),
+        _k(3, "Minerai de fer (K)", 60, 3, 48, "Blesser tête", qty=2),
+    ]}]
+
+
+@pytest.fixture
+def loaded(ghs_conn, fr_names, maps, kiranico_monsters):
     """Base au schéma commun remplie depuis la mini base GHS : (conn, report)."""
     out = sqlite3.connect(":memory:")
     create_schema(out)
     report = Report()
     load_ghs(ghs_conn, out, fr_names, maps, report)
+    load_kiranico_drops(out, kiranico_monsters, maps, report)
+    compute_drop_ranks(out, report)
     yield out, report
     out.close()

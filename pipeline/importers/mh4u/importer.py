@@ -7,15 +7,16 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
-from pipeline.crosscheck import crosscheck_hitzones, crosscheck_weapons
-from pipeline.kiranico.parse import parse_js_vars
+from pipeline.crosscheck import crosscheck_drops, crosscheck_hitzones, crosscheck_weapons
+from pipeline.kiranico.parse import parse_js_vars, parse_quest_paths
 from pipeline.report import Report
 from pipeline.text import norm_key
 
+from .drops import compute_drop_ranks, load_kiranico_drops
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
-from .pages import monster_page_fr
+from .pages import PAGES, monster_page_fr
 
 GHS_URL = ("https://raw.githubusercontent.com/gatheringhallstudios/MonsterHunter4UDatabase/master/"
            "app/src/main/assets/databases/mh4u.db.zip")
@@ -37,40 +38,71 @@ class Mh4uImporter:
         self.ghs_path = self.sources_dir / "mh4u.db"
         self.maps = Mh4uMappings.load(self.pipeline_dir / "mappings" / "mh4u.yaml")
         self._fr: FrNames | None = None
+        self._kiranico_monsters: list[dict] | None = None
 
     def fetch(self) -> None:
         self.sources_dir.mkdir(parents=True, exist_ok=True)
         if not self.ghs_path.exists():
             with zipfile.ZipFile(io.BytesIO(self._download(GHS_URL))) as archive:
                 self.ghs_path.write_bytes(archive.read("mh4u.db"))
+        actual = hashlib.sha1(self.ghs_path.read_bytes()).hexdigest()
+        print(f"Base GHS : sha1 {actual}")
         names = collect_fr_names(self.client, self.maps, Report())
         for slug in names.monster_pages.values():
             self.client.get(monster_page_fr(slug))
+        for hub, stars, path in parse_quest_paths(self.client.get(PAGES["quests_fr"])):
+            if hub == "caravane" and stars in (6, 10):
+                self.client.get(path)
 
     def load(self, conn: sqlite3.Connection, report: Report) -> None:
         if not self.ghs_path.exists():
             raise FileNotFoundError(f"{self.ghs_path} absent : lancer « python -m pipeline fetch mh4u »")
+        actual = hashlib.sha1(self.ghs_path.read_bytes()).hexdigest()
+        if actual != self.maps.ghs_sha1:
+            raise ValueError(f"Empreinte GHS inattendue : {actual} (attendu {self.maps.ghs_sha1}). La base source a "
+                             "changé : vérifier les corrections et valeurs de référence, puis mettre à jour ghs_sha1.")
         self._fr = collect_fr_names(self.client, self.maps, report)
         ghs = sqlite3.connect(self.ghs_path)
         try:
             load_ghs(ghs, conn, self._fr, self.maps, report)
         finally:
             ghs.close()
+        monsters = []
+        for slug in self._fr.monster_pages.values():
+            js_vars = parse_js_vars(self.client.get(monster_page_fr(slug)))
+            if "monster" in js_vars:
+                monsters.append(js_vars["monster"])
+            else:
+                report.error(f"Page Kiranico du monstre « {slug} » sans données « monster »")
+        self._kiranico_monsters = monsters
+        load_kiranico_drops(conn, monsters, self.maps, report)
+        compute_drop_ranks(conn, report)
 
     def crosscheck(self, conn: sqlite3.Connection, report: Report) -> None:
         if self._fr is None:
             raise RuntimeError("load() doit être appelé avant crosscheck()")
         crosscheck_weapons(conn, self._fr.weapons, report)
         monsters = {}
-        for (name_en,) in conn.execute("SELECT name_en FROM monsters WHERE size = 'large'"):
-            slug = self._fr.monster_pages.get(norm_key(name_en))
-            if slug:
-                js_vars = parse_js_vars(self.client.get(monster_page_fr(slug)))
-                if not js_vars or "monster" not in js_vars:
-                    report.warn(f"Page Kiranico de {name_en} sans données « monster » : recoupement ignoré")
-                    continue
-                monsters[norm_key(name_en)] = js_vars["monster"]
+        for monster in self._kiranico_monsters or []:
+            row = conn.execute("SELECT name_en FROM monsters WHERE id = ?", (f"mh4u:monster:{monster['id']}",)).fetchone()
+            if row:
+                monsters[norm_key(row[0])] = monster
         crosscheck_hitzones(conn, monsters, report)
+        ghs_pools: dict[tuple[str, str, str], dict[str, int]] = {}
+        ghs = sqlite3.connect(self.ghs_path)
+        try:
+            rows = ghs.execute("SELECT monster_id, rank, condition, item_id, percentage FROM hunting_rewards").fetchall()
+        finally:
+            ghs.close()
+        for monster_id, rank, condition, item_id, pct in rows:
+            key = (f"mh4u:monster:{monster_id}", rank, self.maps.condition(condition)[0])
+            pool = ghs_pools.setdefault(key, {})
+            item = f"mh4u:item:{item_id}"
+            pool[item] = pool.get(item, 0) + int(pct or 0)
+        crosscheck_drops(conn, ghs_pools, report)
+
+    def vocabularies(self) -> dict[str, list[str]]:
+        return self.maps.vocabularies
 
     def source_versions(self) -> dict[str, str]:
         return {

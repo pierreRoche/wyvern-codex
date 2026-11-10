@@ -1,5 +1,6 @@
 """Conversion de la base GHS MH4U vers le schéma commun."""
 import json
+import re
 import sqlite3
 
 from pipeline.report import Report
@@ -10,11 +11,16 @@ from .mappings import Mh4uMappings
 from .names import FrNames
 
 GAME = "mh4u"
+JP = re.compile(r"[぀-ヿ一-鿿]")
 HUB_SLUGS = {"caravane": "Caravan", "guilde": "Guild", "evenement": "Event"}
 HUB_CODES = {"Caravan": "caravan", "Guild": "guild", "Event": "event"}
 CATEGORY_CODES = {"Normal": "normal", "Key": "key", "Urgent": "urgent"}
 SLOT_CODES = {"A": "A", "B": "B", "Sub": "sub"}
 RECIPE_KINDS = {"Create": "create", "Create A": "create_a", "Create B": "create_b", "Improve": "upgrade"}
+
+
+def is_jp(text: str) -> bool:
+    return bool(text and JP.search(text))
 
 
 def sid(kind: str, n) -> str:
@@ -27,6 +33,9 @@ class _Loader:
         self.ghs, self.out, self.fr, self.maps, self.report = ghs, out, fr, maps, report
         self.fallbacks: list[str] = []
         self._fallback_keys: set[str] = set()
+        self.excluded_quests: set[int] = set()
+        self.jp_counts: dict[str, int] = {}
+        self.jp_weapons: set[int] = set()
 
     # --- helpers -------------------------------------------------------------
     def source(self, table: str, row_id: str, source: str, ref: str) -> None:
@@ -63,12 +72,19 @@ class _Loader:
         try:
             return to_int(value)
         except ValueError:
-            self.report.warn(f"Valeur numérique invalide ignorée : {table} {row_id} {field} = « {value} »")
+            self.report.warn(f"Valeur numérique invalide ignorée : {table} {row_id} {field} = « {value} »", "Valeurs numériques invalides")
             return None
 
     def ints(self, table: str, row_id: str, **fields) -> dict:
         """Applique `int_field` à chaque champ numérique : {champ: entier ou None}."""
         return {field: self.int_field(table, row_id, field, value) for field, value in fields.items()}
+
+    def count_jp(self, table: str) -> None:
+        self.jp_counts[table] = self.jp_counts.get(table, 0) + 1
+
+    def warn_jp_summary(self) -> None:
+        for table, n in self.jp_counts.items():
+            self.report.warn(f"{n} {table} marqués jp_only", "Contenu japonais")
 
     def insert(self, table: str, row: dict) -> None:
         cols = ", ".join(f'"{c}"' for c in row)
@@ -86,9 +102,13 @@ class _Loader:
         rows = self.ghs.execute("SELECT _id, name, name_fr, type, rarity, buy, sell, description FROM items")
         for _id, name, name_fr, type_, rarity, buy, sell, description in rows:
             row_id = sid("item", _id)
+            name_fr_final = self.name_fr("items", row_id, name, name_fr, self.fr.items.get(norm_key(name)))
+            jp_only = is_jp(name_fr_final)
+            if jp_only:
+                self.count_jp("items")
             self.insert("items", {
                 "id": row_id,
-                "name_fr": self.name_fr("items", row_id, name, name_fr, self.fr.items.get(norm_key(name))),
+                "name_fr": name_fr_final, "jp_only": int(jp_only),
                 "name_en": name, "type": type_ or "Other",
                 **self.ints("items", row_id, rarity=rarity, buy=buy, sell=sell),
                 "description_fr": None, "description_en": description or None,
@@ -104,19 +124,22 @@ class _Loader:
             })
 
     def hitzones(self) -> None:
-        rows = self.ghs.execute("SELECT _id, monster_id, body_part, cut, impact, shot, fire, water, thunder, ice, "
-                                "dragon, ko FROM monster_damage")
-        for _id, monster_id, body_part, cut, impact, shot, fire, water, thunder, ice, dragon, ko in rows:
+        cols = ("cut", "impact", "shot", "fire", "water", "thunder", "ice", "dragon", "ko")
+        rows = self.ghs.execute(f"SELECT _id, monster_id, body_part, {', '.join(cols)} FROM monster_damage")
+        unknown = 0
+        for _id, monster_id, body_part, *values in rows:
             part_en, part_fr, state, state_fr = self.maps.part(body_part)
             row_id = sid("hitzone", _id)
-            ko = self.int_field("monster_hitzones", row_id, "ko", ko)
+            zone = self.ints("monster_hitzones", row_id, **dict(zip(cols, values)))
+            unknown += sum(1 for v in zone.values() if v is not None and v < 0)
             self.insert("monster_hitzones", {
                 "id": row_id, "monster_id": sid("monster", monster_id),
                 "part_en": part_en, "part_fr": part_fr, "state": state, "state_fr": state_fr,
-                **self.ints("monster_hitzones", row_id, cut=cut, impact=impact, shot=shot, fire=fire, water=water,
-                            thunder=thunder, ice=ice, dragon=dragon),
-                "ko": ko if ko is not None and ko >= 0 else None,
+                # -1 = valeur inconnue dans GHS : stockée vide plutôt que comme une valeur
+                **{c: v if v is None or v >= 0 else None for c, v in zone.items()},
             })
+        if unknown:
+            self.report.note(f"{unknown} valeur(s) de hitzone inconnue(s) (-1 dans GHS) stockée(s) vides")
 
     def statuses(self) -> None:
         rows = self.ghs.execute("SELECT _id, monster_id, status, initial, increase, max, duration, damage "
@@ -136,22 +159,11 @@ class _Loader:
         rows = self.ghs.execute(f"SELECT _id, monster_id, state, {', '.join(cols)} FROM monster_weakness")
         for _id, monster_id, state, *values in rows:
             row_id = sid("weakness", _id)
+            state, state_fr = self.maps.state(state)
             self.insert("monster_weakness", {
                 "id": row_id, "monster_id": sid("monster", monster_id),
-                "state": self.maps.state(state)[0],
+                "state": state, "state_fr": state_fr,
                 **self.ints("monster_weakness", row_id, **dict(zip(cols, values))),
-            })
-
-    def drops(self) -> None:
-        rows = self.ghs.execute("SELECT _id, monster_id, rank, condition, item_id, percentage, stack_size "
-                                "FROM hunting_rewards")
-        for _id, monster_id, rank, condition, item_id, percentage, stack_size in rows:
-            code, label = self.maps.condition(condition)
-            row_id = sid("drop", _id)
-            self.insert("monster_drops", {
-                "id": row_id, "monster_id": sid("monster", monster_id), "rank": rank,
-                "condition": code, "condition_fr": label, "item_id": sid("item", item_id),
-                **self.ints("monster_drops", row_id, percentage=percentage, quantity=stack_size),
             })
 
     def quests(self) -> None:
@@ -165,9 +177,14 @@ class _Loader:
                 f"Liste des quêtes Kiranico FR non alignée avec la base GHS "
                 f"({len(kiranico_keys)} quêtes Kiranico, {len(ghs_keys)} GHS ; ordre lieu/étoiles différent)"
             )
+        links = {r[0] for r in self.ghs.execute("SELECT quest_id FROM monster_to_quest")}
+        links |= {r[0] for r in self.ghs.execute("SELECT quest_id FROM quest_rewards")}
         for index, (_id, name, goal, hub, type_, stars, location_id, time_limit, fee, reward, hrp,
                     sub_goal, sub_reward, sub_hrp) in enumerate(rows):
             row_id = sid("quest", _id)
+            if name == "" and goal == "" and _id not in links:
+                self.excluded_quests.add(_id)
+                continue
             hub_code = self.lookup("quests", _id, "Hub", HUB_CODES, hub)
             category = self.lookup("quests", _id, "Catégorie de quête", CATEGORY_CODES, type_)
             if hub_code is None or category is None:
@@ -188,15 +205,20 @@ class _Loader:
                 **self.ints("quests", row_id, time_limit=time_limit, fee=fee, reward_z=reward, hrp=hrp,
                             sub_reward_z=sub_reward, sub_hrp=sub_hrp),
             })
+        self.report.note(f"{len(self.excluded_quests)} quête(s) vide(s) exclue(s)")
 
     def quest_links(self) -> None:
         rows = self.ghs.execute("SELECT quest_id, monster_id, COUNT(*), MAX(unstable = 'yes') FROM monster_to_quest "
                                 "GROUP BY quest_id, monster_id")
         for quest_id, monster_id, count, unstable in rows:
+            if quest_id in self.excluded_quests:
+                continue
             self.insert("quest_monsters", {"quest_id": sid("quest", quest_id), "monster_id": sid("monster", monster_id),
                                            "quantity": count, "unstable": int(bool(unstable))})
         rows = self.ghs.execute("SELECT _id, quest_id, reward_slot, item_id, percentage, stack_size FROM quest_rewards")
         for _id, quest_id, slot, item_id, percentage, stack_size in rows:
+            if quest_id in self.excluded_quests:
+                continue
             slot_code = self.lookup("quest_rewards", _id, "Emplacement de récompense", SLOT_CODES, slot)
             if slot_code is None:
                 continue
@@ -207,6 +229,8 @@ class _Loader:
                 **self.ints("quest_rewards", row_id, percentage=percentage, quantity=stack_size),
             })
         for quest_id, prereq_id in self.ghs.execute("SELECT quest_id, prereq_id FROM quest_prereqs"):
+            if quest_id in self.excluded_quests or prereq_id in self.excluded_quests:
+                continue
             self.insert("quest_prereqs", {"quest_id": sid("quest", quest_id), "prereq_quest_id": sid("quest", prereq_id)})
 
     def weapons(self) -> None:
@@ -229,9 +253,14 @@ class _Loader:
             kiranico = self.fr.weapons.get((type_code, norm_key(name)))
             affinity_base, affinity_virus = parse_affinity(affinity)
             sharp = parse_sharpness(sharpness)
+            weapon_name_fr = self.name_fr("weapons", row_id, name, name_fr, kiranico["fr"] if kiranico else None)
+            jp_only = is_jp(weapon_name_fr)
+            if jp_only:
+                self.jp_weapons.add(_id)
+                self.report.warn(f"Contenu japonais : {row_id} « {weapon_name_fr} »", "Contenu japonais")
             self.insert("weapons", {
                 "id": row_id,
-                "name_fr": self.name_fr("weapons", row_id, name, name_fr, kiranico["fr"] if kiranico else None),
+                "name_fr": weapon_name_fr, "jp_only": int(jp_only),
                 "name_en": name, "weapon_type": type_code,
                 "parent_id": sid("weapon", parent_id) if parent_id else None,
                 **self.ints("weapons", row_id, rarity=rarity, attack=attack), "affinity": affinity_base,
@@ -251,6 +280,11 @@ class _Loader:
                     "affinity_virus": affinity_virus,
                 }), ensure_ascii=False),
             })
+        for parent_id, count in self.out.execute(
+                "SELECT p.id, COUNT(*) FROM weapons p JOIN weapons c ON c.parent_id = p.id "
+                "WHERE p.jp_only = 1 AND c.jp_only = 0 GROUP BY p.id"):
+            self.report.warn(f"Contenu japonais : {parent_id} est le parent de {count} arme(s) non japonaise(s)",
+                             "Contenu japonais")
         # Les armes existent aussi comme objets (recettes) : même nom FR.
         self.out.execute(
             "UPDATE items SET name_fr = (SELECT w.name_fr FROM weapons w "
@@ -297,8 +331,11 @@ class _Loader:
         for (_id, name, name_fr, rarity, slot, defense, max_defense, fire_res, water_res, thunder_res, ice_res,
              dragon_res, gender, hunter_type, num_slots) in rows:
             row_id = sid("armor", _id)
+            armor_name_fr = self.name_fr("armor", row_id, name, name_fr, self.fr.items.get(norm_key(name)))
+            if is_jp(armor_name_fr):
+                self.count_jp("armor")
             self.insert("armor", {
-                "id": row_id, "name_fr": self.name_fr("armor", row_id, name, name_fr, self.fr.items.get(norm_key(name))),
+                "id": row_id, "name_fr": armor_name_fr, "jp_only": int(is_jp(armor_name_fr)),
                 "name_en": name, "slot": slot,
                 **self.ints("armor", row_id, rarity=rarity, defense=defense, max_defense=max_defense,
                             fire_res=fire_res, water_res=water_res, thunder_res=thunder_res, ice_res=ice_res,
@@ -310,9 +347,12 @@ class _Loader:
                                 "FROM decorations d JOIN items i ON i._id = d._id")
         for _id, name, name_fr, rarity, num_slots in rows:
             row_id = sid("decoration", _id)
+            deco_name_fr = self.name_fr("decorations", row_id, name, name_fr, self.fr.items.get(norm_key(name)))
+            if is_jp(deco_name_fr):
+                self.count_jp("decorations")
             self.insert("decorations", {
                 "id": row_id,
-                "name_fr": self.name_fr("decorations", row_id, name, name_fr, self.fr.items.get(norm_key(name))),
+                "name_fr": deco_name_fr, "jp_only": int(is_jp(deco_name_fr)),
                 "name_en": name,
                 **self.ints("decorations", row_id, rarity=rarity, slots=num_slots),
             })
@@ -326,24 +366,45 @@ class _Loader:
             self.insert(table, {key: row_id, "skill_tree_id": sid("skilltree", tree_id),
                                 **self.ints(table, row_id, points=points)})
 
+    def gathering(self) -> None:
+        rows = self.ghs.execute("SELECT _id, item_id, location_id, area, site, rank, quantity, percentage "
+                                "FROM gathering")
+        for _id, item_id, location_id, area, site, rank, quantity, percentage in rows:
+            kind = self.lookup("gathering", _id, "Type de récolte", self.maps.gathering_kinds, site)
+            if kind is None:
+                continue
+            row_id = sid("gathering", _id)
+            self.insert("gathering_points", {
+                "id": row_id,
+                "location_id": sid("location", location_id),
+                "area_fr": self.maps.gathering_area(area),
+                "area_en": area,
+                "kind": kind["code"],
+                "kind_fr": kind["fr"],
+                "rank": rank,
+                "item_id": sid("item", item_id),
+                **self.ints("gathering_points", row_id, percentage=percentage, quantity=quantity),
+            })
+
     def run(self) -> None:
         self.locations()
         self.items()
+        self.gathering()
         self.monsters()
         self.hitzones()
         self.statuses()
         self.weaknesses()
-        self.drops()
         self.quests()
         self.quest_links()
         self.weapons()
         self.recipes()
         self.skills()
         self.armor_and_decorations()
+        self.warn_jp_summary()
         if self.fallbacks:
-            self.report.warn(f"{len(self.fallbacks)} nom(s) FR introuvable(s), nom anglais affiché :")
+            self.report.warn(f"{len(self.fallbacks)} nom(s) FR introuvable(s), nom anglais affiché :", "Noms FR manquants")
             for entry in self.fallbacks:
-                self.report.warn(f"Nom FR manquant : {entry}")
+                self.report.warn(f"Nom FR manquant : {entry}", "Noms FR manquants")
 
 
 def load_ghs(ghs: sqlite3.Connection, out: sqlite3.Connection, fr: FrNames, maps: Mh4uMappings,

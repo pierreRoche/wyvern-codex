@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 1.
+-- Schéma commun des bases <jeu>.game.db — version 2.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -18,7 +18,9 @@ CREATE TABLE items (
   buy INTEGER,
   sell INTEGER,
   description_fr TEXT,
-  description_en TEXT
+  description_en TEXT,
+  jp_only INTEGER NOT NULL DEFAULT 0,
+  extra TEXT NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE monsters (
@@ -53,6 +55,7 @@ CREATE TABLE monster_weakness (
   id TEXT PRIMARY KEY,
   monster_id TEXT NOT NULL REFERENCES monsters(id),
   state TEXT NOT NULL,
+  state_fr TEXT,
   fire INTEGER, water INTEGER, thunder INTEGER, ice INTEGER, dragon INTEGER,
   poison INTEGER, paralysis INTEGER, sleep INTEGER,
   pitfall_trap INTEGER, shock_trap INTEGER, flash_bomb INTEGER,
@@ -62,9 +65,10 @@ CREATE TABLE monster_weakness (
 CREATE TABLE monster_drops (
   id TEXT PRIMARY KEY,
   monster_id TEXT NOT NULL REFERENCES monsters(id),
-  rank TEXT NOT NULL CHECK (rank IN ('LR', 'HR', 'G')),
+  rank TEXT NOT NULL,
   condition TEXT NOT NULL,
   condition_fr TEXT,
+  condition_kind TEXT,
   item_id TEXT NOT NULL REFERENCES items(id),
   percentage INTEGER,
   quantity INTEGER NOT NULL
@@ -74,16 +78,17 @@ CREATE TABLE quests (
   id TEXT PRIMARY KEY,
   name_fr TEXT NOT NULL,
   name_en TEXT NOT NULL,
-  hub TEXT NOT NULL CHECK (hub IN ('caravan', 'guild', 'event')),
-  category TEXT NOT NULL CHECK (category IN ('normal', 'key', 'urgent')),
-  rank TEXT NOT NULL CHECK (rank IN ('LR', 'HR', 'G')),
+  hub TEXT NOT NULL,
+  category TEXT NOT NULL,
+  rank TEXT NOT NULL,
   stars INTEGER NOT NULL,
   location_id TEXT NOT NULL REFERENCES locations(id),
   goal_fr TEXT,
   goal_en TEXT NOT NULL,
   sub_goal_en TEXT,
   time_limit INTEGER, fee INTEGER, reward_z INTEGER, hrp INTEGER,
-  sub_reward_z INTEGER, sub_hrp INTEGER
+  sub_reward_z INTEGER, sub_hrp INTEGER,
+  extra TEXT NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE quest_monsters (
@@ -91,13 +96,14 @@ CREATE TABLE quest_monsters (
   monster_id TEXT NOT NULL REFERENCES monsters(id),
   quantity INTEGER,
   unstable INTEGER NOT NULL DEFAULT 0,
+  drop_rank TEXT,
   PRIMARY KEY (quest_id, monster_id)
 );
 
 CREATE TABLE quest_rewards (
   id TEXT PRIMARY KEY,
   quest_id TEXT NOT NULL REFERENCES quests(id),
-  slot TEXT NOT NULL CHECK (slot IN ('A', 'B', 'sub')),
+  slot TEXT NOT NULL,
   item_id TEXT NOT NULL REFERENCES items(id),
   percentage INTEGER NOT NULL,
   quantity INTEGER NOT NULL
@@ -125,6 +131,7 @@ CREATE TABLE weapons (
   creation_cost INTEGER,
   upgrade_cost INTEGER,
   is_final INTEGER NOT NULL DEFAULT 0,
+  jp_only INTEGER NOT NULL DEFAULT 0,
   extra TEXT NOT NULL DEFAULT '{}'
 );
 
@@ -161,7 +168,8 @@ CREATE TABLE armor (
   defense INTEGER, max_defense INTEGER,
   fire_res INTEGER, water_res INTEGER, thunder_res INTEGER, ice_res INTEGER, dragon_res INTEGER,
   gender TEXT, hunter_type TEXT,
-  slots INTEGER NOT NULL DEFAULT 0
+  slots INTEGER NOT NULL DEFAULT 0,
+  jp_only INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE armor_skills (
@@ -176,7 +184,8 @@ CREATE TABLE decorations (
   name_fr TEXT NOT NULL,
   name_en TEXT NOT NULL,
   rarity INTEGER,
-  slots INTEGER NOT NULL
+  slots INTEGER NOT NULL,
+  jp_only INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE decoration_skills (
@@ -184,6 +193,19 @@ CREATE TABLE decoration_skills (
   skill_tree_id TEXT NOT NULL REFERENCES skill_trees(id),
   points INTEGER NOT NULL,
   PRIMARY KEY (decoration_id, skill_tree_id)
+);
+
+CREATE TABLE gathering_points (
+  id TEXT PRIMARY KEY,
+  location_id TEXT NOT NULL REFERENCES locations(id),
+  area_fr TEXT NOT NULL,
+  area_en TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  kind_fr TEXT,
+  rank TEXT NOT NULL,
+  item_id TEXT NOT NULL REFERENCES items(id),
+  percentage INTEGER,
+  quantity INTEGER
 );
 
 -- Données de calcul : forme fixée ici, contenu défini par le sous-projet 2.
@@ -226,3 +248,4 @@ CREATE INDEX idx_weapons_parent ON weapons(parent_id);
 CREATE INDEX idx_weapons_type ON weapons(weapon_type);
 CREATE INDEX idx_hitzones_monster ON monster_hitzones(monster_id);
 CREATE INDEX idx_recipes_weapon ON weapon_recipes(weapon_id);
+CREATE INDEX idx_gathering_item ON gathering_points(item_id);

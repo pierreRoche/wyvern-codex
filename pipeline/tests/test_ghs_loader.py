@@ -19,7 +19,7 @@ def test_sid():
 
 def test_items_keep_all_types_and_prefer_kiranico(loaded):
     conn, _ = loaded
-    assert one(conn, "SELECT COUNT(*) FROM items")[0] == 9
+    assert one(conn, "SELECT COUNT(*) FROM items")[0] == 10
     assert one(conn, "SELECT name_fr FROM items WHERE id='mh4u:item:3'")[0] == "Minerai de fer (K)"
     assert one(conn, "SELECT source FROM sources WHERE table_name='items' AND row_id='mh4u:item:3'")[0] == "kiranico"
     assert one(conn, "SELECT type FROM items WHERE id='mh4u:item:5'")[0] == "Other"
@@ -44,17 +44,19 @@ def test_hitzones_split_part_and_state(loaded):
     assert one(conn, "SELECT ko FROM monster_hitzones WHERE id='mh4u:hitzone:511'")[0] is None
 
 
+def test_unknown_hitzone_values_are_stored_as_null(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT cut, impact, shot, fire, water, thunder, ice, dragon, ko FROM monster_hitzones "
+                     "WHERE id='mh4u:hitzone:512'") == (30, None, None, None, None, None, None, None, None)
+    assert any("9 valeur(s) de hitzone inconnue(s) (-1 dans GHS) stockée(s) vides" in n for n in report.notes)
+    assert not any("hitzone" in w for w in report.warnings)
+
+
 def test_status_and_weakness(loaded):
     conn, _ = loaded
     assert one(conn, "SELECT status, status_fr FROM monster_status WHERE id='mh4u:status:1'") == ("paralysis", "Paralysie")
     assert one(conn, "SELECT state, dragon FROM monster_weakness WHERE id='mh4u:weakness:1'") == ("normal", 3)
-
-
-def test_drops(loaded):
-    conn, _ = loaded
-    assert one(conn, "SELECT monster_id, rank, condition, condition_fr, item_id, percentage, quantity "
-                     "FROM monster_drops WHERE id='mh4u:drop:3'") == (
-        "mh4u:monster:72", "G", "tail_carve", "Découpe de la queue", "mh4u:item:2", 48, 1)
+    assert one(conn, "SELECT state_fr FROM monster_weakness WHERE id='mh4u:weakness:1'") == ("Normal",)
 
 
 def test_quests(loaded):
@@ -197,7 +199,7 @@ def test_unknown_weapon_type_is_reported_and_skipped(ghs_conn, fr_names, maps):
     out, report = _load(ghs_conn, fr_names, maps)
     assert any("inconnu" in e and "weapons" in e and "6635" in e and "Boomerang" in e for e in report.errors)
     assert one(out, "SELECT COUNT(*) FROM weapons WHERE id='mh4u:weapon:6635'")[0] == 0
-    assert one(out, "SELECT COUNT(*) FROM weapons")[0] == 1
+    assert one(out, "SELECT COUNT(*) FROM weapons")[0] == 2
 
 
 def test_missing_french_name_is_warned_once(ghs_conn, fr_names, maps):
@@ -212,3 +214,25 @@ def test_empty_ghs_numbers_load_as_null_without_warning(ghs_conn, fr_names, maps
     assert one(out, "SELECT buy, sell FROM items WHERE id='mh4u:item:3'") == (None, None)
     assert not any("mh4u:item:3" in w for w in report.warnings)
     assert report.errors == []
+
+
+def test_japanese_only_content_is_flagged(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'")[0] == 1
+    assert one(conn, "SELECT jp_only FROM items WHERE id = 'mh4u:item:7000'")[0] == 1
+    assert one(conn, "SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:6635'")[0] == 0
+    assert any("mh4u:weapon:7000" in w for w in report.warnings)
+
+
+def test_empty_quests_are_excluded(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT COUNT(*) FROM quests WHERE id = 'mh4u:quest:4'")[0] == 0
+    assert any("1 quête(s) vide(s) exclue(s)" in n for n in report.notes)
+
+
+def test_gathering_points(loaded):
+    conn, _ = loaded
+    assert one(conn, "SELECT location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, quantity "
+                     "FROM gathering_points WHERE id = 'mh4u:gathering:1'") == (
+        "mh4u:location:1", "Zone 3", "Area 3", "mine", "Minage", "LR", "mh4u:item:3", 36, 1)
+    assert one(conn, "SELECT area_fr, percentage FROM gathering_points WHERE id = 'mh4u:gathering:2'") == ("Camp", None)

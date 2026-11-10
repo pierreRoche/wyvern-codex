@@ -10,8 +10,16 @@ REQUIRED_LABELS = (  # (table, colonne obligatoire, colonne affichée dans le me
     ("monster_hitzones", "state_fr", "state"),
     ("monster_drops", "condition_fr", "condition"),
     ("monster_status", "status_fr", "status"),
+    ("monster_weakness", "state_fr", "state"),
+    ("gathering_points", "kind_fr", "kind"),
 )
-PERCENT_TABLES = ("monster_drops", "quest_rewards")
+VOCABULARY_COLUMNS = (  # (table, colonne, vocabulaire)
+    ("quests", "hub", "hub"), ("quests", "category", "category"), ("quests", "rank", "rank"),
+    ("monster_drops", "rank", "rank"), ("monster_drops", "condition_kind", "condition_kind"),
+    ("quest_monsters", "drop_rank", "rank"), ("quest_rewards", "slot", "slot"),
+    ("gathering_points", "rank", "rank"), ("gathering_points", "kind", "gathering_kind"),
+)
+PERCENT_TABLES = ("monster_drops", "quest_rewards", "gathering_points")
 
 
 def _foreign_keys(conn: sqlite3.Connection, report: Report) -> None:
@@ -36,6 +44,18 @@ def _labels(conn: sqlite3.Connection, report: Report) -> None:
             f"SELECT DISTINCT {shown} FROM {table} WHERE COALESCE(TRIM({column}), '') = ''"
         ):
             report.error(f"Libellé FR manquant : {table}.{column} pour « {value} » (à ajouter dans mappings)")
+
+
+def _vocabularies(conn: sqlite3.Connection, vocabularies: dict[str, list[str]], report: Report) -> None:
+    for table, column, vocab in VOCABULARY_COLUMNS:
+        allowed = vocabularies.get(vocab)
+        if allowed is None:
+            continue
+        marks = ", ".join("?" for _ in allowed)
+        rows = conn.execute(f'SELECT DISTINCT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL '
+                            f'AND "{column}" NOT IN ({marks})', allowed)
+        for (value,) in rows:
+            report.error(f"Valeur hors vocabulaire « {value} » : {table}.{column} (attendu : {', '.join(allowed)})")
 
 
 def _missing_drop_percentages(conn: sqlite3.Connection, report: Report) -> None:
@@ -90,7 +110,7 @@ def _drop_sums(conn: sqlite3.Connection, report: Report) -> None:
         "GROUP BY monster_id, rank, condition HAVING ABS(SUM(percentage) - 100) > 1"
     )
     for monster_id, rank, condition, total in rows:
-        report.warn(f"Somme des % ≠ 100 : {monster_id} {rank} {condition} = {total}")
+        report.warn(f"Somme des % ≠ 100 : {monster_id} {rank} {condition} = {total}", "Sommes des tirages")
 
 
 def _untranslated(conn: sqlite3.Connection, report: Report) -> None:
@@ -100,10 +120,12 @@ def _untranslated(conn: sqlite3.Connection, report: Report) -> None:
             report.note(f"{table} : {count or 0}/{total} noms FR identiques au nom anglais")
 
 
-def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Report) -> None:
+def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Report,
+             vocabularies: dict[str, list[str]] | None = None) -> None:
     _foreign_keys(conn, report)
     _names(conn, allowed_missing_fr, report)
     _labels(conn, report)
+    _vocabularies(conn, vocabularies or {}, report)
     _missing_drop_percentages(conn, report)
     _percentages(conn, report)
     _column_types(conn, report)

@@ -43,7 +43,7 @@ Rendre la base MH4U fiable pour la recherche de matériaux (sous-projet 1), et s
 - **Source** : `js_vars.monster.items[]` de chaque page `/fr/mh4u/monstre/<slug>` (106 pages, déjà en cache). Chaque entrée porte `local_name` (nom FR de l'objet), `pivot.rank_id` (1 = `LR`, 2 = `HR`, 3 = `G`), `pivot.monsteritemmethod_id`, `pivot.monsteritemmethod.local_name`, `pivot.percentage` et `pivot.quantity`.
 - **Correspondance des objets** : par nom FR normalisé, comparé à `items.name_fr`, en cherchant d'abord parmi les objets qui ne sont ni des armes, ni des armures, ni des joyaux (les armures existent en double, épéiste et artilleur). Un objet introuvable ou ambigu est une **erreur** (résolution dans `mappings/mh4u.yaml`, section `item_aliases`).
 - **Correspondance des monstres** : via `monster_pages`, déjà construit en 0a (nom EN → slug FR).
-- **Conditions** : une nouvelle section `kiranico_methods` dans `mappings/mh4u.yaml` associe à chaque `monsteritemmethod_id` un `code` (ex. `carve_body`), un `kind` (`carve`, `break`, `capture`, `shiny`, `reward`, `other`) et un `fr` de repli. Le libellé FR affiché est celui de Kiranico s'il n'est pas vide, sinon le `fr` de repli. Un `method_id` absent de la table est une erreur. Les 47 méthodes observées dans le cache doivent toutes y figurer.
+- **Conditions** : une nouvelle section `kiranico_methods` dans `mappings/mh4u.yaml` associe à chaque `monsteritemmethod_id` un `code` (ex. `carve_body`), un `kind` (`carve`, `break`, `capture`, `shiny`, `reward`, `other`) et un `fr` de repli. Le libellé FR affiché est celui de Kiranico s'il n'est pas vide, sinon le `fr` de repli. Un `method_id` absent de la table est une erreur. Les 52 méthodes observées dans le cache doivent toutes y figurer.
 - **Identifiant stable** : `mh4u:drop:<slug monstre>:<rang>:<method_id>:<item id>`. Il ne dépend plus des `_id` GHS.
 - **Corrections obsolètes** : les 4 corrections de pourcentages Gogmazios (identifiants GHS) sont supprimées, car Kiranico fournit les valeurs.
 - **Vérification croisée** : pour chaque tirage (monstre, rang, condition), on compare l'ensemble objet → % avec GHS. Les écarts sont des avertissements, pour 10 % des tirages tirés de façon déterministe, plus tous ceux dont la somme GHS est 0 ou ≠ 100.
@@ -71,7 +71,7 @@ Rendre la base MH4U fiable pour la recherche de matériaux (sous-projet 1), et s
 
 - Référence de comparaison : la base GHS de MH Generations Ultimate (`MHGenDatabase`, `mhgu.db`). Pour ces monstres, MHGU reprend les hitzones élémentaires de MH4U.
 - Corrections explicites dans `corrections/mh4u.yaml` (champs `thunder` et `ice`), avec leur justification :
-  - **Fatalis**, 5 parties (Face, Neck, Chest, Head, Wing) : foudre 5, glace 10 (valeurs Kiranico). MHGU donne foudre 5 et glace 10 sur toutes les parties de Fatalis.
+  - **Fatalis**, toutes ses parties (Face, Neck, Chest, Head, Back/Tail, Back Legs, Wing) : foudre 5, glace 10 (valeurs Kiranico). MHGU donne foudre 5 et glace 10 sur toutes les parties de Fatalis.
 - Pas de correction (on garde GHS), décision tracée par un commentaire YAML :
   - **Diablos, Diablos noir** : MHGU donne pattes glace 8 / foudre 5, et queue glace 15 / foudre 10, comme GHS.
   - **Zinogre** queue : MHGU donne glace 5, comme GHS. La faiblesse à la glace est portée par le bout de la queue.
