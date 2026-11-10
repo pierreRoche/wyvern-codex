@@ -40,14 +40,13 @@ constants:
       MH4U-Tool, damagecalculator.cpp (« modifiers["specialAttack"]/10 ») — https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp ;
       モンスターハンター大辞典 « システム/ダメージ計算式 » (valeur affichée ÷ 10, MH4 hors exceptions) — https://wikiwiki.jp/nenaiko/システム/ダメージ計算式
   weakness_exploit:
-    value: {threshold: 45, affinity: 40}
-    estimate: true
+    value: {threshold: 45, hitzone_add: 5}
     ref: >-
-      Seuil 45 lu : モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) : « 肉質45以上の部位の肉質値を+5する » —
-      https://wikiwiki.jp/nenaiko/スキル/痛撃 (même mécanique dans MH4U-Tool : hitzone ≥ 0.44 → +0.05).
-      Dans MH4U, Point faible ajoute +5 à la hitzone (et non +50 % d'affinité comme dans MHP3/MHX). Le moteur
-      ne modélise qu'un bonus d'affinité : 40 % est l'équivalent approché pour une hitzone de 50
-      ((50+5)/50 = 1,10 = 1 + 0,40 × 0,25) ; approximation, sous-estime sur hitzone 45, surestime au-delà de 50.
+      モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) : « 肉質45以上の部位の肉質値を+5する » —
+      https://wikiwiki.jp/nenaiko/スキル/痛撃 ; même mécanique dans MH4U-Tool, damagecalculator.cpp
+      (calculate_raw_hitzone : hitzone ≥ 0.44 et weaknessExploit → +0.05) —
+      https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp.
+      Dans MH4U, Point faible ajoute +5 à la hitzone brute (et non +50 % d'affinité comme dans MHP3/MHX).
 
 combos:
   # Grande épée
