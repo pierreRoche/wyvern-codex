@@ -1,0 +1,193 @@
+// app/src/domain/dropChance.ts
+import type { Assumptions } from "./assumptions";
+
+export type SourceKind =
+  | "body_carve" | "tail_carve" | "other_carve" | "break" | "capture" | "shiny" | "other" | "reward" | "gathering";
+export type Box = "A" | "B" | "sub";
+
+export interface ChanceSource {
+  kind: SourceKind;
+  /** Libellé affiché : « Dépecer », « Blesser tête », « Boîte A », « Zone 3 · Minage »… */
+  label: string;
+  /** Monstre d'origine ; null pour une récompense de quête ou une récolte. */
+  monsterId: string | null;
+  /** % par tirage (0–100), doublons déjà additionnés ; null = inconnu. */
+  pct: number | null;
+  /** Exemplaires obtenus quand le tirage réussit (moyenne si plusieurs quantités). */
+  quantity: number;
+  /** Récompense garantie (100 %). */
+  guaranteed: boolean;
+  box: Box | null;
+}
+
+export interface ChanceMonster {
+  id: string;
+  name: string;
+  capturable: boolean;
+  /** Découpes du corps propres au monstre ; null = hypothèse par défaut. */
+  bodyCarves: number | null;
+  /** Intrus non garanti. */
+  unstable: boolean;
+}
+
+export interface QuestChanceInput {
+  monsters: ChanceMonster[];
+  sources: ChanceSource[];
+  hasSubGoal: boolean;
+}
+
+export type Scenario = "kill" | "capture";
+export interface SourceResult { source: ChanceSource; draws: number; chance: number; expected: number }
+export type TipKind = "capture" | "kill" | "break" | "sub" | "meal";
+export interface Tip { kind: TipKind; text: string; gainPts: number }
+
+export interface QuestChance {
+  scenario: Scenario;
+  chance: number;
+  otherChance: number | null;
+  expected: number;
+  meanQuests: number | null;
+  questsFor90: number | null;
+  sources: SourceResult[];
+  intruderSources: SourceResult[];
+  unknownSources: ChanceSource[];
+  tips: Tip[];
+}
+
+const MEAL_KINDS: SourceKind[] = ["body_carve", "tail_carve"];
+
+export function atLeastOne(p: number, n: number): number {
+  return n <= 0 ? 0 : 1 - Math.pow(1 - p, n);
+}
+
+export function combine(chances: number[]): number {
+  return 1 - chances.reduce((acc, c) => acc * (1 - c), 1);
+}
+
+export function drawsFor(source: ChanceSource, monster: ChanceMonster | undefined, a: Assumptions): number {
+  switch (source.kind) {
+    case "body_carve":
+      return monster?.bodyCarves ?? a.bodyCarves;
+    case "tail_carve":
+      return a.tailCarves;
+    case "other_carve":
+      return a.otherCarves;
+    case "break":
+      return a.breaks;
+    case "capture":
+      return a.captures;
+    case "shiny":
+      return a.shiny;
+    case "other":
+      return a.other;
+    case "reward":
+      return a.boxLines;
+    case "gathering":
+      return a.gathering;
+  }
+}
+
+/** Nombre de quêtes pour atteindre `target` de chances d'avoir au moins un exemplaire. */
+export function questsFor(chance: number, target: number): number | null {
+  if (chance <= 0) return null;
+  if (chance >= 1) return 1;
+  return Math.max(1, Math.ceil(Math.log(1 - target) / Math.log(1 - chance) - 1e-9));
+}
+
+function mealRate(a: Assumptions): number {
+  if (a.meal === "carver") return a.carverRate / 100;
+  if (a.meal === "carver_plus") return a.carverPlusRate / 100;
+  return 0;
+}
+
+function evalSource(source: ChanceSource, monster: ChanceMonster | undefined, a: Assumptions): SourceResult {
+  if (source.guaranteed) return { source, draws: 1, chance: 1, expected: source.quantity };
+  const draws = drawsFor(source, monster, a);
+  const p = (source.pct ?? 0) / 100;
+  const q = MEAL_KINDS.includes(source.kind) ? mealRate(a) : 0;
+  const chance = (1 - q) * atLeastOne(p, draws) + q * atLeastOne(p, draws + 1);
+  return { source, draws, chance, expected: (draws + q) * p * source.quantity };
+}
+
+function inScenario(source: ChanceSource, monster: ChanceMonster | undefined, scenario: Scenario): boolean {
+  if (!monster) return true; // récompense ou récolte : présente dans les deux scénarios
+  if (scenario === "kill" || !monster.capturable) return source.kind !== "capture";
+  return source.kind !== "body_carve" && source.kind !== "other_carve";
+}
+
+interface Evaluated { chance: number; expected: number; results: SourceResult[] }
+
+function evaluate(sources: ChanceSource[], monsters: Map<string, ChanceMonster>, a: Assumptions, scenario: Scenario): Evaluated {
+  const results = sources
+    .filter((s) => inScenario(s, s.monsterId ? monsters.get(s.monsterId) : undefined, scenario))
+    .map((s) => evalSource(s, s.monsterId ? monsters.get(s.monsterId) : undefined, a));
+  return {
+    chance: combine(results.map((r) => r.chance)),
+    expected: results.reduce((acc, r) => acc + r.expected, 0),
+    results,
+  };
+}
+
+const pts = (x: number): number => Math.round(x * 100);
+
+export function computeQuestChance(input: QuestChanceInput, a: Assumptions): QuestChance {
+  const monsters = new Map(input.monsters.map((m) => [m.id, m]));
+  const main: ChanceSource[] = [];
+  const intruders: ChanceSource[] = [];
+  const unknownSources: ChanceSource[] = [];
+  for (const s of input.sources) {
+    if (s.box === "sub" && !input.hasSubGoal) continue;
+    if (!s.guaranteed && s.pct === null) {
+      unknownSources.push(s);
+      continue;
+    }
+    const m = s.monsterId ? monsters.get(s.monsterId) : undefined;
+    (m?.unstable ? intruders : main).push(s);
+  }
+
+  const kill = evaluate(main, monsters, a, "kill");
+  const canCapture = input.monsters.some((m) => !m.unstable && m.capturable);
+  const capture = canCapture ? evaluate(main, monsters, a, "capture") : null;
+  const scenario: Scenario = capture && capture.chance > kill.chance ? "capture" : "kill";
+  const best = scenario === "capture" && capture ? capture : kill;
+  const other = capture ? (scenario === "capture" ? kill : capture) : null;
+
+  const tips: Tip[] = [];
+  if (other) {
+    const gain = pts(best.chance - other.chance);
+    if (gain >= 1) {
+      tips.push(
+        scenario === "capture"
+          ? { kind: "capture", text: `Capture plutôt que de tuer (+${gain} pts)`, gainPts: gain }
+          : { kind: "kill", text: `Tue plutôt que de capturer (+${gain} pts)`, gainPts: gain },
+      );
+    }
+  }
+  for (const r of best.results) {
+    if (r.source.kind !== "break") continue;
+    const without = combine(best.results.filter((x) => x !== r).map((x) => x.chance));
+    const gain = pts(best.chance - without);
+    if (gain >= 1) tips.push({ kind: "break", text: `${r.source.label} (+${gain} pts)`, gainPts: gain });
+  }
+  if (best.results.some((r) => r.source.box === "sub" && r.source.guaranteed)) {
+    tips.push({ kind: "sub", text: "Objectif secondaire : garanti", gainPts: 0 });
+  }
+  if (a.meal === "none" && best.results.some((r) => MEAL_KINDS.includes(r.source.kind))) {
+    const withMeal = evaluate(main, monsters, { ...a, meal: "carver_plus" }, scenario);
+    const gain = pts(withMeal.chance - best.chance);
+    if (gain >= 1) tips.push({ kind: "meal", text: `Félyne dépeceur+ : +${gain} pts`, gainPts: gain });
+  }
+
+  return {
+    scenario,
+    chance: best.chance,
+    otherChance: other ? other.chance : null,
+    expected: best.expected,
+    meanQuests: best.chance > 0 ? 1 / best.chance : null,
+    questsFor90: questsFor(best.chance, 0.9),
+    sources: best.results,
+    intruderSources: evaluate(intruders, monsters, a, "kill").results,
+    unknownSources,
+    tips,
+  };
+}
