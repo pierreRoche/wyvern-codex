@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import { error } from "@tauri-apps/plugin-log";
+import { kindOfId, loadEntity, type EntityView } from "../data/entities";
+import type { GameDb } from "../data/gameDb";
+
+export function EntityPage({ db, id, onOpen }: { db: GameDb; id: string; onOpen: (id: string) => void }) {
+  const [view, setView] = useState<EntityView | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    setView(undefined);
+    loadEntity(db, id)
+      .then((v) => {
+        if (!cancelled) setView(v);
+      })
+      .catch((e) => {
+        void error(`Fiche impossible (${id}) : ${String(e)}`).catch(() => {});
+        if (!cancelled) setView(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, id]);
+
+  if (view === undefined) return <p>Chargement…</p>;
+  if (view === null) return <p>Fiche introuvable.</p>;
+
+  return (
+    <article className="entity-page">
+      <h2 data-testid="entity-name">{view.nameFr}</h2>
+      <p className="subtitle">{view.nameEn}</p>
+      <table className="fields">
+        <tbody>
+          {view.fields.map(([k, v]) => (
+            <tr key={k}>
+              <th>{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {view.sections.map((s) => (
+        <section key={s.title} data-testid={`section-${s.title}`}>
+          <h3>{s.title}</h3>
+          {s.rows.length === 0 ? (
+            <p className="empty">Aucun</p>
+          ) : (
+            <ul>
+              {s.rows.map((r, i) => (
+                <li key={`${r.id ?? "x"}-${i}`}>
+                  {r.id !== null && kindOfId(r.id) !== null ? (
+                    <button data-testid="entity-link" onClick={() => onOpen(r.id as string)}>
+                      {r.label}
+                    </button>
+                  ) : (
+                    <span>{r.label}</span>
+                  )}
+                  {r.detail ? <span className="detail"> — {r.detail}</span> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </article>
+  );
+}
