@@ -1,4 +1,4 @@
-from pipeline.importers.mh4u.drops import compute_drop_ranks, load_kiranico_drops
+from pipeline.importers.mh4u.drops import apply_quest_monster_additions, compute_drop_ranks, load_kiranico_drops
 from pipeline.report import Report
 
 DROP = "mh4u:drop:72:G:124:2:1"
@@ -69,3 +69,23 @@ def test_drop_rank_null_and_warning_for_large_monster_without_drops(loaded):
     compute_drop_ranks(conn, report)
     assert one(conn, "SELECT drop_rank FROM quest_monsters WHERE quest_id = 'mh4u:quest:2'")[0] is None
     assert any("mh4u:quest:2" in w and "mh4u:monster:72" in w for w in report.warnings)
+
+
+def test_quest_monster_addition_inserts_link(loaded):
+    conn, _ = loaded
+    report = Report()
+    apply_quest_monster_additions(conn, [{"quest_id": "mh4u:quest:1", "monster_id": "mh4u:monster:72",
+                                          "quantity": 1, "comment": "objectif"}], report)
+    assert report.errors == []
+    assert one(conn, "SELECT quantity, unstable FROM quest_monsters WHERE quest_id = 'mh4u:quest:1'") == (1, 0)
+
+
+def test_quest_monster_addition_errors(loaded):
+    conn, _ = loaded
+    report = Report()
+    apply_quest_monster_additions(conn, [
+        {"quest_id": "mh4u:quest:999", "monster_id": "mh4u:monster:72", "quantity": 1, "comment": ""},
+        {"quest_id": "mh4u:quest:2", "monster_id": "mh4u:monster:72", "quantity": 1, "comment": ""},
+    ], report)
+    assert any("mh4u:quest:999" in e for e in report.errors)
+    assert any("déjà" in e and "mh4u:quest:2" in e for e in report.errors)

@@ -75,6 +75,15 @@ def test_quest_without_french_name_falls_back_to_english(loaded):
     assert any("Bonus: Something" in w for w in report.warnings)
 
 
+def test_quest_absent_from_french_version_is_flagged(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT not_in_fr, name_fr = name_en FROM quests WHERE id='mh4u:quest:3'") == (1, 1)
+    assert one(conn, "SELECT not_in_fr FROM quests WHERE id='mh4u:quest:2'")[0] == 0
+    pairs = list(zip(report.warnings, report.warning_categories))
+    assert any(c == "Quêtes absentes de la version FR" and "mh4u:quest:3" in w for w, c in pairs)
+    assert not any("Nom FR manquant" in w and "mh4u:quest:3" in w for w in report.warnings)
+
+
 def test_misaligned_quest_list_is_an_error(ghs_conn, fr_names, maps):
     fr_names.quests = [QuestRow("guilde", 1, "X", None)]
     out = sqlite3.connect(":memory:")
@@ -105,7 +114,7 @@ def test_quest_monsters_count_and_unstable(loaded):
 
 def test_quest_rewards_and_prereqs(loaded):
     conn, _ = loaded
-    assert one(conn, "SELECT slot, item_id, percentage, quantity FROM quest_rewards WHERE id='mh4u:qreward:3'") == (
+    assert one(conn, "SELECT slot, item_id, percentage, quantity FROM quest_rewards WHERE id='mh4u:qreward:2:sub:3:2:80'") == (
         "sub", "mh4u:item:3", 80, 2)
     assert one(conn, "SELECT prereq_quest_id FROM quest_prereqs WHERE quest_id='mh4u:quest:2'")[0] == "mh4u:quest:1"
 
@@ -185,14 +194,6 @@ def test_unknown_stars_is_reported_and_skipped(ghs_conn, fr_names, maps):
     assert one(out, "SELECT COUNT(*) FROM quests WHERE id='mh4u:quest:9'")[0] == 0
 
 
-def test_unknown_reward_slot_is_reported_and_skipped(ghs_conn, fr_names, maps):
-    ghs_conn.execute("INSERT INTO quest_rewards VALUES (9, 2, 1, 'Z', 10, 1)")
-    out, report = _load(ghs_conn, fr_names, maps)
-    assert any("inconnu" in e and "quest_rewards" in e and "Z" in e for e in report.errors)
-    assert one(out, "SELECT COUNT(*) FROM quest_rewards WHERE id='mh4u:qreward:9'")[0] == 0
-    assert one(out, "SELECT COUNT(*) FROM quest_rewards")[0] == 3
-
-
 def test_unknown_weapon_type_is_reported_and_skipped(ghs_conn, fr_names, maps):
     ghs_conn.execute("UPDATE weapons SET wtype = 'Boomerang' WHERE _id = 6635")
     ghs_conn.execute("DELETE FROM components WHERE created_item_id = 6635")
@@ -236,3 +237,15 @@ def test_gathering_points(loaded):
                      "FROM gathering_points WHERE id = 'mh4u:gathering:1'") == (
         "mh4u:location:1", "Zone 3", "Area 3", "mine", "Minage", "LR", "mh4u:item:3", 36, 1)
     assert one(conn, "SELECT area_fr, percentage FROM gathering_points WHERE id = 'mh4u:gathering:2'") == ("Camp", None)
+
+
+def test_empty_sub_goal_literals_become_null(ghs_conn, fr_names, maps):
+    # GHS écrit la chaîne littérale « None » (ou une chaîne vide) quand il n'y a pas de sous-objectif
+    ghs_conn.execute("UPDATE quests SET sub_goal = 'None' WHERE _id = 1")
+    ghs_conn.execute("UPDATE quests SET sub_goal = '  ' WHERE _id = 3")
+    out = sqlite3.connect(":memory:")
+    create_schema(out)
+    load_ghs(ghs_conn, out, fr_names, maps, Report())
+    assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:1'")[0] is None
+    assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:3'")[0] is None
+    assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:2'")[0] == "Break the head"

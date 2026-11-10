@@ -26,6 +26,7 @@ class Fix:
 class Corrections:
     missing_fr_allowed: set[str] = field(default_factory=set)
     fixes: list[Fix] = field(default_factory=list)
+    quest_monster_additions: list[dict] = field(default_factory=list)
 
 
 def load_corrections(path: Path) -> Corrections:
@@ -42,6 +43,7 @@ def load_corrections(path: Path) -> Corrections:
     return Corrections(
         missing_fr_allowed=set(raw.get("missing_fr_allowed") or []),
         fixes=fixes,
+        quest_monster_additions=list(raw.get("quest_monster_additions") or []),
     )
 
 

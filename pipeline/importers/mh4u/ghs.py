@@ -15,7 +15,6 @@ JP = re.compile(r"[぀-ヿ一-鿿]")
 HUB_SLUGS = {"caravane": "Caravan", "guilde": "Guild", "evenement": "Event"}
 HUB_CODES = {"Caravan": "caravan", "Guild": "guild", "Event": "event"}
 CATEGORY_CODES = {"Normal": "normal", "Key": "key", "Urgent": "urgent"}
-SLOT_CODES = {"A": "A", "B": "B", "Sub": "sub"}
 RECIPE_KINDS = {"Create": "create", "Create A": "create_a", "Create B": "create_b", "Improve": "upgrade"}
 
 
@@ -195,13 +194,22 @@ class _Loader:
                 self.report.error(f"Rang de quête inconnu pour {hub} {stars}★ (quests {_id})")
                 continue
             kiranico = self.fr.quests[index] if aligned else None
+            sub_goal_en = None if (sub_goal or "").strip() in ("", "None") else sub_goal  # « None » littéral = pas de sous-objectif
+            not_in_fr = kiranico is not None and kiranico.name is None
+            if not_in_fr:
+                quest_name_fr = name
+                self.source("quests", row_id, "fallback_en", "name_fr")
+                self.report.warn(f"Quête absente de la version FR : {row_id} « {name} »",
+                                 "Quêtes absentes de la version FR")
+            else:
+                quest_name_fr = self.name_fr("quests", row_id, name, None, kiranico.name if kiranico else None)
             self.insert("quests", {
-                "id": row_id,
-                "name_fr": self.name_fr("quests", row_id, name, None, kiranico.name if kiranico else None),
+                "id": row_id, "not_in_fr": int(not_in_fr),
+                "name_fr": quest_name_fr,
                 "name_en": name, "hub": hub_code, "category": category,
                 "rank": rank, **self.ints("quests", row_id, stars=stars),
                 "location_id": sid("location", location_id),
-                "goal_fr": kiranico.goal if kiranico else None, "goal_en": goal, "sub_goal_en": sub_goal,
+                "goal_fr": kiranico.goal if kiranico else None, "goal_en": goal, "sub_goal_en": sub_goal_en,
                 **self.ints("quests", row_id, time_limit=time_limit, fee=fee, reward_z=reward, hrp=hrp,
                             sub_reward_z=sub_reward, sub_hrp=sub_hrp),
             })
@@ -215,19 +223,6 @@ class _Loader:
                 continue
             self.insert("quest_monsters", {"quest_id": sid("quest", quest_id), "monster_id": sid("monster", monster_id),
                                            "quantity": count, "unstable": int(bool(unstable))})
-        rows = self.ghs.execute("SELECT _id, quest_id, reward_slot, item_id, percentage, stack_size FROM quest_rewards")
-        for _id, quest_id, slot, item_id, percentage, stack_size in rows:
-            if quest_id in self.excluded_quests:
-                continue
-            slot_code = self.lookup("quest_rewards", _id, "Emplacement de récompense", SLOT_CODES, slot)
-            if slot_code is None:
-                continue
-            row_id = sid("qreward", _id)
-            self.insert("quest_rewards", {
-                "id": row_id, "quest_id": sid("quest", quest_id), "slot": slot_code,
-                "item_id": sid("item", item_id),
-                **self.ints("quest_rewards", row_id, percentage=percentage, quantity=stack_size),
-            })
         for quest_id, prereq_id in self.ghs.execute("SELECT quest_id, prereq_id FROM quest_prereqs"):
             if quest_id in self.excluded_quests or prereq_id in self.excluded_quests:
                 continue

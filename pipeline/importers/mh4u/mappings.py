@@ -35,6 +35,7 @@ class Mh4uMappings:
     part_atoms: dict[str, str]
     states: dict[str, dict[str, str]]
     conditions: dict[str, str]
+    reward_types: dict[str, str]
     statuses: dict[str, dict[str, str]]
     gathering_kinds: dict[str, dict[str, str]]
     weapon_types: dict[str, WeaponType]
@@ -50,6 +51,7 @@ class Mh4uMappings:
             part_atoms=raw["part_atoms"],
             states=raw["states"],
             conditions=raw["conditions"],
+            reward_types=raw["reward_types"],
             statuses=raw["statuses"],
             gathering_kinds=raw["gathering_kinds"],
             weapon_types={en: WeaponType(**v) for en, v in raw["weapon_types"].items()},

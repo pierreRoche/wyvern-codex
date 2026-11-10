@@ -57,3 +57,21 @@ def compute_drop_ranks(out: sqlite3.Connection, report: Report) -> None:
         out.execute("UPDATE quest_monsters SET drop_rank = ? WHERE quest_id = ? AND monster_id = ?",
                     (drop_rank, quest_id, monster_id))
     out.commit()
+
+
+def apply_quest_monster_additions(out: sqlite3.Connection, additions: list[dict], report: Report) -> None:
+    for entry in additions:
+        quest_id, monster_id = entry["quest_id"], entry["monster_id"]
+        if out.execute("SELECT 1 FROM quests WHERE id = ?", (quest_id,)).fetchone() is None or \
+                out.execute("SELECT 1 FROM monsters WHERE id = ?", (monster_id,)).fetchone() is None:
+            report.error(f"Ajout de monstre invalide : quête ou monstre inconnu ({quest_id}, {monster_id})")
+            continue
+        if out.execute("SELECT 1 FROM quest_monsters WHERE quest_id = ? AND monster_id = ?",
+                       (quest_id, monster_id)).fetchone() is not None:
+            report.error(f"Ajout de monstre inutile : lien déjà présent ({quest_id}, {monster_id})")
+            continue
+        out.execute("INSERT INTO quest_monsters (quest_id, monster_id, quantity, unstable) VALUES (?, ?, ?, 0)",
+                    (quest_id, monster_id, entry.get("quantity", 1)))
+        out.execute("INSERT OR IGNORE INTO sources (table_name, row_id, source, ref) VALUES (?, ?, 'manual', ?)",
+                    ("quest_monsters", f"{quest_id}|{monster_id}", entry.get("comment", "")))
+    out.commit()

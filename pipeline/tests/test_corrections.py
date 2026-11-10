@@ -15,6 +15,18 @@ def test_load_corrections(tmp_path):
     corrections = load_corrections(path)
     assert corrections.missing_fr_allowed == {"mh4u:quest:3"}
     assert corrections.fixes == [Fix("monster_drops", "mh4u:drop:72:G:124:2:1", "percentage", 50, "test")]
+    assert corrections.quest_monster_additions == []
+
+
+def test_load_quest_monster_additions(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text(
+        "quest_monster_additions:\n"
+        "  - {quest_id: 'mh4u:quest:1', monster_id: 'mh4u:monster:72', quantity: 1, comment: test}\n",
+        encoding="utf-8",
+    )
+    assert load_corrections(path).quest_monster_additions == [
+        {"quest_id": "mh4u:quest:1", "monster_id": "mh4u:monster:72", "quantity": 1, "comment": "test"}]
 
 
 def test_missing_file_gives_empty_corrections(tmp_path):

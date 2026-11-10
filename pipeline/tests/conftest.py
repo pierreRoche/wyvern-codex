@@ -7,6 +7,7 @@ from pipeline.importers.mh4u.drops import compute_drop_ranks, load_kiranico_drop
 from pipeline.importers.mh4u.ghs import load_ghs
 from pipeline.importers.mh4u.mappings import Mh4uMappings
 from pipeline.importers.mh4u.names import FrNames
+from pipeline.importers.mh4u.rewards import load_quest_rewards
 from pipeline.kiranico.parse import QuestRow
 from pipeline.report import Report
 from pipeline.schema import create_schema
@@ -64,13 +65,31 @@ def kiranico_monsters() -> list[dict]:
     ]}]
 
 
+def _r(item_id, name, pct, type_, qty=1, quest_id=2):
+    return {"id": item_id, "local_name": name,
+            "pivot": {"quest_id": quest_id, "item_id": item_id, "quantity": qty, "percentage": pct, "type": type_}}
+
+
 @pytest.fixture
-def loaded(ghs_conn, fr_names, maps, kiranico_monsters):
+def kiranico_quests() -> dict[int, dict | None]:
+    return {
+        1: None,  # page non identifiable → repli GHS
+        2: {"id": 2, "monsters": [], "items": [
+            _r(1, "Éclat Rathalos", 100, "A"), _r(2, "Fouet Rathalos", 20, "A"),
+            _r(3, "Minerai de fer (K)", 80, "C", qty=2), _r(1, "Éclat Rathalos", 100, "C"),
+        ]},
+        3: {"id": 3, "monsters": [], "items": []},
+    }
+
+
+@pytest.fixture
+def loaded(ghs_conn, fr_names, maps, kiranico_monsters, kiranico_quests):
     """Base au schéma commun remplie depuis la mini base GHS : (conn, report)."""
     out = sqlite3.connect(":memory:")
     create_schema(out)
     report = Report()
     load_ghs(ghs_conn, out, fr_names, maps, report)
+    load_quest_rewards(out, kiranico_quests, ghs_conn, maps, report)
     load_kiranico_drops(out, kiranico_monsters, maps, report)
     compute_drop_ranks(out, report)
     yield out, report

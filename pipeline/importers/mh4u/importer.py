@@ -7,16 +7,19 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
-from pipeline.crosscheck import crosscheck_drops, crosscheck_hitzones, crosscheck_weapons
+from pipeline.corrections import load_corrections
+from pipeline.crosscheck import crosscheck_drops, crosscheck_hitzones, crosscheck_rewards, crosscheck_weapons
+from pipeline.kiranico.client import KiranicoCacheMiss
 from pipeline.kiranico.parse import parse_js_vars, parse_quest_paths
 from pipeline.report import Report
 from pipeline.text import norm_key
 
-from .drops import compute_drop_ranks, load_kiranico_drops
+from .drops import apply_quest_monster_additions, compute_drop_ranks, load_kiranico_drops
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
 from .pages import PAGES, monster_page_fr
+from .rewards import GHS_SLOTS, load_quest_rewards
 
 GHS_URL = ("https://raw.githubusercontent.com/gatheringhallstudios/MonsterHunter4UDatabase/master/"
            "app/src/main/assets/databases/mh4u.db.zip")
@@ -25,6 +28,20 @@ GHS_URL = ("https://raw.githubusercontent.com/gatheringhallstudios/MonsterHunter
 def _download(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=60) as resp:
         return resp.read()
+
+
+def _ghs_rewards(ghs: sqlite3.Connection) -> dict[str, dict[tuple[str, str, int], int]]:
+    """Tirage aléatoire GHS (pourcentage < 100) agrégé : quête → {(emplacement, objet, quantité): somme des %}."""
+    rewards: dict[str, dict[tuple[str, str, int], int]] = {}
+    rows = ghs.execute("SELECT quest_id, reward_slot, item_id, stack_size, percentage FROM quest_rewards "
+                       "ORDER BY _id").fetchall()
+    for quest_id, slot, item_id, quantity, pct in rows:
+        if slot not in GHS_SLOTS or int(pct or 0) >= 100:
+            continue
+        pool = rewards.setdefault(f"mh4u:quest:{quest_id}", {})
+        key = (GHS_SLOTS[slot], f"mh4u:item:{item_id}", quantity)
+        pool[key] = pool.get(key, 0) + int(pct or 0)
+    return rewards
 
 
 class Mh4uImporter:
@@ -50,9 +67,9 @@ class Mh4uImporter:
         names = collect_fr_names(self.client, self.maps, Report())
         for slug in names.monster_pages.values():
             self.client.get(monster_page_fr(slug))
-        for hub, stars, path in parse_quest_paths(self.client.get(PAGES["quests_fr"])):
-            if hub == "caravane" and stars in (6, 10):
-                self.client.get(path)
+        paths = [path for _, _, path in parse_quest_paths(self.client.get(PAGES["quests_fr"]))]
+        for path in dict.fromkeys(paths):
+            self.client.get(path)
 
     def load(self, conn: sqlite3.Connection, report: Report) -> None:
         if not self.ghs_path.exists():
@@ -65,6 +82,7 @@ class Mh4uImporter:
         ghs = sqlite3.connect(self.ghs_path)
         try:
             load_ghs(ghs, conn, self._fr, self.maps, report)
+            load_quest_rewards(conn, self._quest_pages(ghs), ghs, self.maps, report)
         finally:
             ghs.close()
         monsters = []
@@ -76,7 +94,21 @@ class Mh4uImporter:
                 report.error(f"Page Kiranico du monstre « {slug} » sans données « monster »")
         self._kiranico_monsters = monsters
         load_kiranico_drops(conn, monsters, self.maps, report)
+        additions = load_corrections(self.pipeline_dir / "corrections" / "mh4u.yaml").quest_monster_additions
+        apply_quest_monster_additions(conn, additions, report)
         compute_drop_ranks(conn, report)
+
+    def _quest_pages(self, ghs: sqlite3.Connection) -> dict[int, dict | None]:
+        """_id GHS de la quête → objet « quest » de sa page Kiranico (None si page absente ou inutilisable)."""
+        ids = [row[0] for row in ghs.execute("SELECT _id FROM quests ORDER BY _id")]
+        paths = [path for _, _, path in parse_quest_paths(self.client.get(PAGES["quests_fr"]))]
+        pages: dict[int, dict | None] = {}
+        for quest_id, path in zip(ids, paths):
+            try:
+                pages[quest_id] = parse_js_vars(self.client.get(path)).get("quest")
+            except (KiranicoCacheMiss, ValueError):
+                pages[quest_id] = None
+        return pages
 
     def crosscheck(self, conn: sqlite3.Connection, report: Report) -> None:
         if self._fr is None:
@@ -100,6 +132,12 @@ class Mh4uImporter:
             item = f"mh4u:item:{item_id}"
             pool[item] = pool.get(item, 0) + int(pct or 0)
         crosscheck_drops(conn, ghs_pools, report)
+        ghs = sqlite3.connect(self.ghs_path)
+        try:
+            ghs_rewards = _ghs_rewards(ghs)
+        finally:
+            ghs.close()
+        crosscheck_rewards(conn, ghs_rewards, report)
 
     def vocabularies(self) -> dict[str, list[str]]:
         return self.maps.vocabularies

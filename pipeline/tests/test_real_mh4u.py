@@ -79,7 +79,7 @@ def test_names_fr(db, g):
 
 @pytest.mark.parametrize("table, expected", [
     ("monsters", 106), ("quests", 509), ("weapons", 2324), ("armor", 3087), ("decorations", 289),
-    ("items", 7324), ("monster_drops", 4336), ("quest_rewards", 10300), ("monster_hitzones", 986),
+    ("items", 7324), ("monster_drops", 4336), ("quest_rewards", 11807), ("monster_hitzones", 986),
     ("gathering_points", 7419),
 ])
 def test_coverage_matches_source(db, table, expected):
@@ -205,3 +205,63 @@ def test_fallback_drop_rank_matches_kiranico_quest_rewards(db):
         drops = {r[0] for r in db.execute("SELECT item_id FROM monster_drops WHERE monster_id = ? AND rank = ?",
                                           (monster_id, drop_rank))}
         assert rewards[quest_id] & drops, f"{quest_id} {monster_id} : aucune récompense au rang {drop_rank}"
+
+
+def test_duel_with_the_devil_sub_box_has_guaranteed_item(db):
+    assert db.execute("SELECT percentage FROM quest_rewards WHERE quest_id = 'mh4u:quest:180' AND slot = 'sub' "
+                      "AND item_id = 'mh4u:item:727' AND percentage = 100").fetchone() is not None
+
+
+def test_completed_quests_have_monster_and_rewards(db):
+    for quest_id, monster_id in (("mh4u:quest:524", "mh4u:monster:74"), ("mh4u:quest:525", "mh4u:monster:71")):
+        assert db.execute("SELECT drop_rank FROM quest_monsters WHERE quest_id = ? AND monster_id = ?",
+                          (quest_id, monster_id)).fetchone()[0] is not None
+        assert db.execute("SELECT COUNT(*) FROM quest_rewards WHERE quest_id = ?", (quest_id,)).fetchone()[0] > 0
+
+
+def test_not_in_fr_quests(db):
+    ids = {r[0] for r in db.execute("SELECT id FROM quests WHERE not_in_fr = 1")}
+    assert ids == {f"mh4u:quest:{n}" for n in (514, 515, 516, 517, 521, 522, 552, 553, 561, 712, 713, 714)}
+
+
+# Quêtes réelles sans aucune récompense dans les deux sources (page Kiranico vide ou d'une autre quête, et aucune
+# ligne dans GHS), vérifié au build du 2026-11-10 : exceptions connues, rien n'est inventé.
+QUESTS_WITHOUT_REWARDS = {
+    "mh4u:quest:26",   # Research: Velocidrome (page Kiranico vide, GHS vide)
+    "mh4u:quest:27",   # Research: Yian Kut-Ku (idem)
+    "mh4u:quest:47",   # « ??? » (idem)
+    "mh4u:quest:59",   # Gore Magala Drama (idem)
+    "mh4u:quest:561",  # The Silver King's Slumber (page /na associée à une autre quête, GHS vide)
+}
+
+
+def test_no_quest_without_rewards(db):
+    ids = {r[0] for r in db.execute("SELECT id FROM quests WHERE id NOT IN (SELECT quest_id FROM quest_rewards)")}
+    assert ids == QUESTS_WITHOUT_REWARDS
+
+
+# Quêtes dont les récompenses viennent entièrement de GHS (sources : quests / ghs / quest_rewards) : les 11 quêtes
+# absentes de la version FR dont la page Kiranico est /na (la 561 n'a aucune ligne GHS, donc aucun repli), plus la 345
+# qui partage sa page avec la 334 (id de page différent).
+GHS_FALLBACK_QUESTS = {f"mh4u:quest:{n}" for n in (345, 514, 515, 516, 517, 521, 522, 552, 553, 712, 713, 714)}
+
+
+def test_ghs_fallback_quests(db):
+    ids = {r[0] for r in db.execute("SELECT row_id FROM sources WHERE table_name = 'quests' AND source = 'ghs' "
+                                    "AND ref = 'quest_rewards'")}
+    assert ids == GHS_FALLBACK_QUESTS
+    assert "mh4u:quest:561" not in ids
+    for quest_id in sorted(ids - QUESTS_WITHOUT_REWARDS):
+        assert db.execute("SELECT COUNT(*) FROM quest_rewards WHERE quest_id = ?", (quest_id,)).fetchone()[0] > 0, quest_id
+
+
+def test_ghs_box_sources_counts(db):
+    """Garde-fou de régression (build du 2026-11-10) : boîtes dont le tirage ou l'ensemble vient de GHS."""
+    counts = dict(db.execute("SELECT ref, COUNT(*) FROM sources WHERE table_name = 'quest_rewards_box' "
+                             "AND source = 'ghs' GROUP BY ref"))
+    assert counts == {"random": 30, "box": 20}
+
+
+def test_reward_ids_are_stable_format(db):
+    ids = [r[0] for r in db.execute("SELECT id FROM quest_rewards")]
+    assert ids and all(i.startswith("mh4u:qreward:") and len(i.split(":")) >= 7 for i in ids)

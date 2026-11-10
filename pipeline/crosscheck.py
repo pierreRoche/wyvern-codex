@@ -87,3 +87,42 @@ def crosscheck_drops(conn: sqlite3.Connection, ghs_pools: dict[tuple[str, str, s
                 report.warn(f"Divergence drop {' / '.join(key)} / {item_id} : GHS {ghs.get(item_id)} / "
                             f"Kiranico {kiranico.get(item_id)}", "Vérification croisée : drops")
     report.note(f"Vérif. croisée drops : {checked} tirages comparés, {_plural(diffs, 'divergence')}")
+
+
+def crosscheck_rewards(conn: sqlite3.Connection, ghs_rewards: dict[str, dict[tuple[str, str, int], int]],
+                       report: Report) -> None:
+    fallback = {row_id for (row_id,) in conn.execute(
+        "SELECT row_id FROM sources WHERE table_name = 'quests' AND source = 'ghs' AND ref = 'quest_rewards'")}
+    taken = {row_id for (row_id,) in conn.execute(
+        "SELECT row_id FROM sources WHERE table_name = 'quest_rewards_box' AND source = 'ghs'")}
+    ours: dict[str, dict[tuple[str, str, int], int]] = {}
+    # seul le tirage aléatoire est comparé (les garantis viennent toujours de Kiranico) ;
+    # les boîtes reprises de GHS ne sont pas comparées à elles-mêmes
+    for quest_id, slot, item_id, quantity, pct in conn.execute(
+            "SELECT quest_id, slot, item_id, quantity, percentage FROM quest_rewards WHERE percentage < 100"):
+        if quest_id in fallback or f"{quest_id}:{slot}" in taken:
+            continue
+        pool = ours.setdefault(quest_id, {})
+        key = (slot, item_id, quantity)
+        pool[key] = pool.get(key, 0) + (pct or 0)
+    quests = {quest_id for (quest_id,) in conn.execute("SELECT id FROM quests")} - fallback
+    checked = diffs = no_ghs_draw = 0
+    for quest_id in sorted(quests):
+        ghs_all = {key: pct for key, pct in ghs_rewards.get(quest_id, {}).items() if f"{quest_id}:{key[0]}" not in taken}
+        kiranico_all = ours.get(quest_id, {})
+        checked += 1
+        # une boîte n'est comparée que si les deux sources ont un tirage aléatoire
+        both = {key[0] for key in ghs_all} & {key[0] for key in kiranico_all}
+        no_ghs_draw += len({key[0] for key in kiranico_all} - {key[0] for key in ghs_all})
+        ghs = {key: pct for key, pct in ghs_all.items() if key[0] in both}
+        kiranico = {key: pct for key, pct in kiranico_all.items() if key[0] in both}
+        for key in sorted(set(ghs) | set(kiranico)):
+            if ghs.get(key) != kiranico.get(key):
+                diffs += 1
+                slot, item_id, quantity = key
+                report.warn(f"Divergence récompense {quest_id} / {slot} / {item_id} ×{quantity} : "
+                            f"GHS {ghs.get(key)} / Kiranico {kiranico.get(key)}",
+                            "Vérification croisée : récompenses")
+    report.note(f"Vérif. croisée récompenses : {checked} quêtes comparées, {_plural(diffs, 'divergence')}")
+    if no_ghs_draw:
+        report.note(f"{no_ghs_draw} boîtes sans tirage GHS (non comparées)")

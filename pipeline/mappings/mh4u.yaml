@@ -75,6 +75,11 @@ states:                 # états des hitzones et des faiblesses
   Wind Barriered: {code: wind_barrier, fr: Barrière de vent}
   Without Hide: {code: hideless, fr: Sans carapace}
 
+reward_types:            # pivot.type des récompenses Kiranico → boîte du schéma
+  A: A
+  B: B
+  C: sub
+
 conditions:             # conditions d'obtention des drops de monstres
   Body Carve: Découpe du corps
   Body Carve (Apparent Death): Découpe du corps (mort apparente)
