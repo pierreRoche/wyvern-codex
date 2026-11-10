@@ -32,10 +32,42 @@ test("matériau → fiche objet → Alt+← revient au monstre", async () => {
   const app = await launch();
   try {
     await openRathalos(app.page);
-    await app.page.getByTestId("section-Drops").getByTestId("entity-link").first().click();
+    await app.page.getByTestId("tab-drops").click();
+    await app.page.getByTestId("drop-group").first().getByTestId("entity-link").first().click();
     await expect(app.page.getByTestId("entity-name")).not.toHaveText("Rathalos");
     await app.page.keyboard.press("Alt+ArrowLeft");
     await expect(app.page.getByTestId("entity-name")).toHaveText("Rathalos");
+  } finally {
+    await app.close();
+  }
+});
+
+test("fiche monstre : faiblesses, rangs, hitzones, objets et statuts", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openRathalos(page);
+    await expect(page.getByTestId("monster-page")).toBeVisible();
+    await expect(page.getByTestId("weakness-dragon")).toBeVisible();
+    await expect(page.getByTestId("not-capturable")).toHaveCount(0);
+    await page.getByTestId("tab-drops").click();
+    await expect(page.getByTestId("rank-LR")).toBeVisible();
+    await page.getByTestId("rank-LR").click();
+    await expect(page.getByTestId("drop-group").first()).toBeVisible();
+    await page.getByTestId("tab-hitzones").click();
+    await expect(page.getByTestId("hitzones")).toBeVisible();
+    await expect(page.getByTestId("best-type").first()).toBeVisible();
+    expect(await page.locator(".grid .best").count()).toBeGreaterThan(0);
+    await page.getByTestId("tab-items").click();
+    await expect(page.getByTestId("item-pitfall_trap")).toBeVisible();
+    await page.getByTestId("tab-drops").click();
+
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("fatalis");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText(/Fatalis/);
+    await expect(page.getByTestId("not-capturable")).toBeVisible();
+    await expect(page.getByTestId("drop-group").filter({ hasText: "×9" }).first()).toBeVisible();
   } finally {
     await app.close();
   }

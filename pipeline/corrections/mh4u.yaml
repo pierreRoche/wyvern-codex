@@ -24,6 +24,11 @@ fixes:
   - {table: monster_hitzones, id: "mh4u:hitzone:954", field: ice, value: 10, comment: "Fatalis Back Legs : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:955", field: thunder, value: 5, comment: "Fatalis Wing : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:955", field: ice, value: 10, comment: "Fatalis Wing : Kiranico + MHGU"}
+  # Nombre de découpes du corps (défaut 3, non écrit). Source par monstre dans le commentaire.
+  - {table: monsters, id: "mh4u:monster:96", field: body_carves, value: 8, comment: "Dah'ren Mohran : 8 découpes selon résumé de recherche GameFAQs (fil MH4U), non vérifié ; retenu par le joueur le 2026-11-10"}
+  - {table: monsters, id: "mh4u:monster:104", field: body_carves, value: 9, comment: "Fatalis : 9 découpes selon résumé de recherche Fandom « Fatalis Carves » / GameFAQs, non vérifié ; retenu par le joueur le 2026-11-10"}
+  - {table: monsters, id: "mh4u:monster:105", field: body_carves, value: 9, comment: "Crimson Fatalis : 9 découpes selon résumé de recherche Fandom « Fatalis Carves » / GameFAQs, non vérifié ; retenu par le joueur le 2026-11-10"}
+  - {table: monsters, id: "mh4u:monster:106", field: body_carves, value: 9, comment: "White Fatalis : 9 découpes selon résumé de recherche Fandom « Fatalis Carves » / GameFAQs, non vérifié ; retenu par le joueur le 2026-11-10"}
 
 quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiranico, déduits de l'objectif
   - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}

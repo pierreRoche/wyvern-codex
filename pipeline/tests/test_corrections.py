@@ -1,7 +1,10 @@
+import sqlite3
+
 import pytest
 
 from pipeline.corrections import Corrections, Fix, apply_corrections, load_corrections
 from pipeline.report import Report
+from pipeline.schema import create_schema
 
 
 def test_load_corrections(tmp_path):
@@ -90,3 +93,13 @@ def test_incomplete_fix_entry_raises_value_error(tmp_path):
     with pytest.raises(ValueError, match="Correction incomplète") as info:
         load_corrections(path)
     assert "value" in str(info.value) and str(path) in str(info.value)
+
+
+def test_correction_body_carves():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO monsters (id, name_fr, name_en, size) VALUES ('mh4u:monster:104', 'Fatalis', 'Fatalis', 'large')")
+    report = Report()
+    apply_corrections(conn, Corrections(fixes=[Fix("monsters", "mh4u:monster:104", "body_carves", 4, "test")]), report)
+    assert report.errors == []
+    assert conn.execute("SELECT body_carves FROM monsters").fetchone()[0] == 4

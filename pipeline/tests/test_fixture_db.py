@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "2"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "3"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -19,3 +19,20 @@ def test_commande_build_fixture(tmp_path):
     out = tmp_path / "c.db"
     assert main(["build-fixture", str(out)]) == 0
     assert out.exists()
+
+
+def test_fixture_cas_appli(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    one = lambda sql: conn.execute(sql).fetchone()[0]
+    assert one("SELECT SUM(percentage) FROM monster_drops WHERE monster_id = 'mh4u:monster:72' AND rank = 'G' "
+               "AND condition = 'body_carve' AND item_id = 'mh4u:item:1'") == 43
+    assert one("SELECT body_carves FROM monsters WHERE id = 'mh4u:monster:900'") == 4
+    assert one("SELECT drop_rank FROM quest_monsters WHERE quest_id = 'mh4u:quest:5' AND monster_id = 'mh4u:monster:900'") == "G"
+    assert one("SELECT rank FROM quests WHERE id = 'mh4u:quest:5'") == "HR"
+    assert one("SELECT unstable FROM quest_monsters WHERE quest_id = 'mh4u:quest:5' AND monster_id = 'mh4u:monster:72'") == 1
+    assert one("SELECT COUNT(*) FROM quest_rewards WHERE quest_id = 'mh4u:quest:1' AND slot = 'sub'") == 1
+    assert one("SELECT COUNT(*) FROM monster_weakness WHERE monster_id = 'mh4u:monster:72'") == 2
+    assert one("SELECT COUNT(*) FROM monster_drops WHERE condition_kind = 'capture'") == 1
+    conn.close()

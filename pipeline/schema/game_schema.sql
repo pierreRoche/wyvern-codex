@@ -28,6 +28,7 @@ CREATE TABLE monsters (
   name_fr TEXT NOT NULL,
   name_en TEXT NOT NULL,
   size TEXT NOT NULL CHECK (size IN ('large', 'small')),
+  body_carves INTEGER CHECK (body_carves IS NULL OR body_carves BETWEEN 1 AND 10),
   extra TEXT NOT NULL DEFAULT '{}'
 );
 

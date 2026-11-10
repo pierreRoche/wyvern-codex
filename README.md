@@ -49,6 +49,8 @@ npm run test:e2e                     # bout en bout (Playwright, compile l'appli
 
 Les tests de bout en bout ont besoin de la vraie base de jeu : exécuter d'abord l'étape « Générer la base de jeu ».
 
+`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v3, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
+
 Variables d'environnement utiles (tests et débogage) :
 
 - `MHAPP_DATA_DIR` : dossier contenant les `*.game.db` (remplace les ressources embarquées).

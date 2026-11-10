@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { error } from "@tauri-apps/plugin-log";
+import type { GameSettingsStore } from "../data/userDb";
+
+/**
+ * Réglage JSON propre au jeu : chargé à chaque changement de jeu, enregistré à chaque modification.
+ * Une valeur illisible est remplacée par les défauts (renvoyés par `parse`) et signalée une fois.
+ */
+export function useGameJson<T>(
+  store: GameSettingsStore | null,
+  key: string,
+  parse: (raw: string | null) => { value: T; error: boolean },
+  fallback: T,
+  notify: (text: string) => void,
+): [T, (value: T) => void] {
+  const [value, setValue] = useState<T>(fallback);
+  // `parse` et `fallback` toujours à jour sans relancer le chargement.
+  const parseRef = useRef(parse);
+  const fallbackRef = useRef(fallback);
+  const notifyRef = useRef(notify);
+  parseRef.current = parse;
+  fallbackRef.current = fallback;
+  notifyRef.current = notify;
+  // Jeu/clé pour lesquels la valeur courante est chargée (null : chargement en cours).
+  // Tant que ce n'est pas le cas, `update` est ignoré : on ne doit pas écrire dans la base
+  // du nouveau jeu une valeur dérivée de l'ancien, ni laisser le chargement écraser un choix.
+  const loadedRef = useRef<{ store: GameSettingsStore; key: string } | null>(null);
+
+  useEffect(() => {
+    loadedRef.current = null;
+    setValue(fallbackRef.current);
+    if (!store) return;
+    let cancelled = false;
+    const markLoaded = () => {
+      loadedRef.current = { store, key };
+    };
+    store
+      .get(key)
+      .then((raw) => {
+        if (cancelled) return;
+        const parsed = parseRef.current(raw);
+        setValue(parsed.value);
+        markLoaded();
+        if (parsed.error) notifyRef.current("Réglages illisibles : valeurs par défaut rétablies pour les valeurs en cause.");
+      })
+      .catch(async (e) => {
+        if (!cancelled) markLoaded();
+        await error(`Lecture du réglage ${key} impossible : ${String(e)}`).catch(() => {});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [store, key]);
+
+  const update = useCallback(
+    (next: T) => {
+      if (!store) {
+        setValue(next);
+        return;
+      }
+      const loaded = loadedRef.current;
+      if (!loaded || loaded.store !== store || loaded.key !== key) return;
+      setValue(next);
+      store.set(key, JSON.stringify(next)).catch(async (e) => {
+        await error(`Réglage ${key} non enregistré : ${String(e)}`).catch(() => {});
+        notify("Impossible d'enregistrer le réglage.");
+      });
+    },
+    [store, key, notify],
+  );
+
+  return [value, update];
+}

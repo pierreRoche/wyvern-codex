@@ -196,3 +196,18 @@ Une carte par quête, triée par chance décroissante puis par étoiles croissan
 - **Pipeline** (pytest) : colonne `body_carves`, application des corrections, `schema_version = 3`, validation.
 - **Vraie base** (tests marqués, sautés si la base est absente) : le Rubis Rathalos a des sources en rang G ; Fatalis n'a pas de scénario capture ; Rathalos a des drops dans plusieurs rangs.
 - **E2E** (Playwright via WebView2) : ouvrir une fiche monstre et changer d'onglet et de rang ; ouvrir un objet, filtrer, réinitialiser ; filtres retrouvés après redémarrage ; modifier une hypothèse et voir le % changer.
+
+## Écarts d'implémentation
+
+- **`body_carves` des monstres à découpes multiples** : Fatalis, Fatalis rouge et Fatalis ancien (`mh4u:monster:104`, `105`, `106`) = 9 ; Dah'ren Mohran (`mh4u:monster:96`) = 8. Sources : résumés de recherche non vérifiés (Fandom « Fatalis Carves », GameFAQs), valeurs choisies par le joueur le 2026-11-10. Les autres candidats n'ont pas été recherchés : valeur par défaut 3.
+- **Fiche monstre, doublons** : les doublons d'un même objet et d'une même condition avec des quantités différentes forment une seule ligne, avec le % additionné et une fourchette de quantité ×min–max (`DropLine.minQuantity`), sur décision du joueur.
+- **`useGameJson`** ignore les changements tant que les réglages du jeu courant ne sont pas chargés, pour ne jamais écrire les réglages d'un jeu dans un autre.
+- **Schéma « 3 »** : `app/scripts/prepare-game-db.mjs` et le test e2e des erreurs (`errors.spec.ts`) passent au schéma `"3"`.
+- **Test e2e supplémentaire** : un test de la fiche monstre a été ajouté à `navigation.spec.ts` lors de la Task 9, en plus de ceux de `encyclopedia.spec.ts`.
+- **Bornes du panneau des hypothèses** : la section 5 indique 0 à 10 pour tous les champs numériques, mais « Découpes du corps » va de 1 à 10.
+- **Récolte** : une ligne de `gathering_points` = un point de récolte avec son propre tirage ; les % de lignes différentes ne sont jamais additionnés (sinon > 100 %). Une carte par ligne, libellé suffixé « (point N) » quand zone et type sont identiques ; les lignes à 0 % sont ignorées, celles à % inconnu conservées.
+- **Bornage des chances** : dans `dropChance.ts`, le % par tirage et le taux du Félyne sont bornés à [0, 1], pour qu'aucune chance ne sorte de [0, 1].
+- **Fiche monstre, petits monstres** : les découpes du corps affichent ×1 pour un petit monstre (×3 par défaut seulement pour un grand monstre).
+- **Quantités moyennes** : `formatCount` affiche « < 0,1 » pour une valeur non nulle inférieure à 0,05 au lieu de « 0 ».
+- **Fiche objet** : « Cet objet ne s'obtient pas en quête » s'affiche quand aucune quête ne peut le donner, même tous filtres levés (ex. boîte secondaire sur des quêtes sans sous-objectif).
+- **Réglages** : ils utilisent la table `settings` existante, avec des clés préfixées par le jeu (comme déjà indiqué dans la spec).

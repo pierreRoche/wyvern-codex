@@ -2221,12 +2221,12 @@ export function DropsTab({ data, onOpen }: { data: MonsterPageData; onOpen: (id:
           <table className="grid">
             <tbody>
               {g.lines.map((l) => (
-                <tr key={`${l.itemId}-${l.quantity}`}>
+                <tr key={l.itemId}>
                   <td>
                     <button data-testid="entity-link" onClick={() => onOpen(l.itemId)}>
                       {l.itemName}
                     </button>
-                    {l.quantity > 1 ? ` ×${l.quantity}` : ""}
+                    {l.minQuantity !== l.quantity ? ` ×${l.minQuantity}–${l.quantity}` : l.quantity > 1 ? ` ×${l.quantity}` : ""}
                   </td>
                   <td className="num">{l.pct === null ? "—" : formatPct(l.pct)}</td>
                 </tr>

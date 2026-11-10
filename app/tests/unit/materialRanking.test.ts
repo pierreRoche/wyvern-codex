@@ -1,0 +1,60 @@
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { openGameDb, type GameDb } from "../../src/data/gameDb";
+import { loadMaterialSources } from "../../src/data/queries/materialSources";
+import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
+import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
+import { rankQuests } from "../../src/domain/materialRanking";
+import { openNodeDb } from "../support/nodeExecutor";
+import { nodeFileOps } from "../support/nodeFileOps";
+
+const FIXTURE = join(import.meta.dirname, "..", "fixtures", "test.game.db");
+
+describe("classement des quêtes", () => {
+  let db: GameDb;
+  beforeAll(async () => {
+    db = await openGameDb(FIXTURE, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+  });
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("Éclat Rathalos : quêtes classées, quête 1 (seule une boîte secondaire sans objet secondaire) retirée", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:1"))!;
+    const ranked = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
+    expect(ranked.map((r) => r.quest.id)).toEqual(["mh4u:quest:2", "mh4u:quest:5"]);
+    expect(ranked[0].result.chance).toBe(1); // boîte A garantie
+    expect(ranked[1].result.intruderSources).toHaveLength(2);
+  });
+
+  it("le contenu non FR apparaît si demandé", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:1"))!;
+    const ranked = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS);
+    expect(ranked.map((r) => r.quest.id)).toContain("mh4u:quest:3");
+  });
+
+  it("tri : chance décroissante puis étoiles croissantes", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:3"))!;
+    const ranked = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
+    const chances = ranked.map((r) => r.result.chance);
+    expect(chances).toEqual([...chances].sort((a, b) => b - a));
+  });
+
+  it("récolte : chance bornée à 1 et égale à la formule produit", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:3"))!;
+    const r = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS).find((x) => x.quest.id === "mh4u:quest:1")!;
+    expect(r.result.chance).toBeLessThanOrEqual(1);
+    const g = DEFAULT_ASSUMPTIONS.gathering;
+    const per = [0.36, 0.6, 0.7].map((p) => 1 - Math.pow(1 - p, g));
+    const carve = 1 - Math.pow(1 - 0.3, 1);
+    const expected = 1 - [carve, ...per].reduce((acc, c) => acc * (1 - c), 1);
+    expect(r.result.chance).toBeCloseTo(expected, 10);
+  });
+
+  it("une hypothèse modifiée change la chance", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:3"))!;
+    const base = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS).find((r) => r.quest.id === "mh4u:quest:1")!;
+    const more = rankQuests(s.quests, DEFAULT_FILTERS, { ...DEFAULT_ASSUMPTIONS, gathering: 5 }).find((r) => r.quest.id === "mh4u:quest:1")!;
+    expect(more.result.chance).toBeGreaterThan(base.result.chance);
+  });
+});
