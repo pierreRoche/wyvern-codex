@@ -24,3 +24,7 @@ fixes:
   - {table: monster_hitzones, id: "mh4u:hitzone:954", field: ice, value: 10, comment: "Fatalis Back Legs : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:955", field: thunder, value: 5, comment: "Fatalis Wing : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:955", field: ice, value: 10, comment: "Fatalis Wing : Kiranico + MHGU"}
+
+quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiranico, déduits de l'objectif
+  - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}
+  - {quest_id: "mh4u:quest:525", monster_id: "mh4u:monster:71", quantity: 1, comment: "Royal Restoration : « Hunt a Gold Rathian »"}

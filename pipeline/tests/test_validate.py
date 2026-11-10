@@ -48,6 +48,13 @@ def test_quest_without_reward_is_a_warning(loaded):
     assert report.errors == []
 
 
+def test_hunting_goal_without_monster_is_a_warning(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE quests SET goal_en = 'Hunt a Rathalos' WHERE id = 'mh4u:quest:1'")
+    report = run(conn)
+    assert any("objectif" in w.lower() and "mh4u:quest:1" in w for w in report.warnings)
+
+
 def test_weapon_tree_cycle_is_an_error(loaded):
     conn, _ = loaded
     conn.execute("UPDATE weapons SET parent_id = 'mh4u:weapon:6635' WHERE id = 'mh4u:weapon:6634'")

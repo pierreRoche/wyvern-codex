@@ -119,6 +119,13 @@ def _quests_without_reward(conn: sqlite3.Connection, report: Report) -> None:
         report.warn(f"Quête sans récompense : {quest_id} « {name_en} »", "Quêtes sans récompense")
 
 
+def _hunting_goals_without_monster(conn: sqlite3.Connection, report: Report) -> None:
+    for quest_id, goal_en in conn.execute(
+            "SELECT id, goal_en FROM quests WHERE (goal_en LIKE 'Hunt%' OR goal_en LIKE 'Slay%' "
+            "OR goal_en LIKE 'Capture%') AND id NOT IN (SELECT quest_id FROM quest_monsters) ORDER BY id"):
+        report.warn(f"Objectif de chasse sans monstre : {quest_id} « {goal_en} »", "Quêtes sans monstre")
+
+
 def _untranslated(conn: sqlite3.Connection, report: Report) -> None:
     for table in DISPLAYED_TABLES:
         count, total = conn.execute(f"SELECT SUM(name_fr = name_en), COUNT(*) FROM {table}").fetchone()
@@ -138,4 +145,5 @@ def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Rep
     _weapon_tree(conn, report)
     _drop_sums(conn, report)
     _quests_without_reward(conn, report)
+    _hunting_goals_without_monster(conn, report)
     _untranslated(conn, report)

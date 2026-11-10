@@ -194,9 +194,17 @@ class _Loader:
                 self.report.error(f"Rang de quête inconnu pour {hub} {stars}★ (quests {_id})")
                 continue
             kiranico = self.fr.quests[index] if aligned else None
+            not_in_fr = kiranico is not None and kiranico.name is None
+            if not_in_fr:
+                quest_name_fr = name
+                self.source("quests", row_id, "fallback_en", "name_fr")
+                self.report.warn(f"Quête absente de la version FR : {row_id} « {name} »",
+                                 "Quêtes absentes de la version FR")
+            else:
+                quest_name_fr = self.name_fr("quests", row_id, name, None, kiranico.name if kiranico else None)
             self.insert("quests", {
-                "id": row_id,
-                "name_fr": self.name_fr("quests", row_id, name, None, kiranico.name if kiranico else None),
+                "id": row_id, "not_in_fr": int(not_in_fr),
+                "name_fr": quest_name_fr,
                 "name_en": name, "hub": hub_code, "category": category,
                 "rank": rank, **self.ints("quests", row_id, stars=stars),
                 "location_id": sid("location", location_id),

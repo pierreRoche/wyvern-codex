@@ -75,6 +75,15 @@ def test_quest_without_french_name_falls_back_to_english(loaded):
     assert any("Bonus: Something" in w for w in report.warnings)
 
 
+def test_quest_absent_from_french_version_is_flagged(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT not_in_fr, name_fr = name_en FROM quests WHERE id='mh4u:quest:3'") == (1, 1)
+    assert one(conn, "SELECT not_in_fr FROM quests WHERE id='mh4u:quest:2'")[0] == 0
+    pairs = list(zip(report.warnings, report.warning_categories))
+    assert any(c == "Quêtes absentes de la version FR" and "mh4u:quest:3" in w for w, c in pairs)
+    assert not any("Nom FR manquant" in w and "mh4u:quest:3" in w for w in report.warnings)
+
+
 def test_misaligned_quest_list_is_an_error(ghs_conn, fr_names, maps):
     fr_names.quests = [QuestRow("guilde", 1, "X", None)]
     out = sqlite3.connect(":memory:")

@@ -7,13 +7,14 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
+from pipeline.corrections import load_corrections
 from pipeline.crosscheck import crosscheck_drops, crosscheck_hitzones, crosscheck_rewards, crosscheck_weapons
 from pipeline.kiranico.client import KiranicoCacheMiss
 from pipeline.kiranico.parse import parse_js_vars, parse_quest_paths
 from pipeline.report import Report
 from pipeline.text import norm_key
 
-from .drops import compute_drop_ranks, load_kiranico_drops
+from .drops import apply_quest_monster_additions, compute_drop_ranks, load_kiranico_drops
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
@@ -93,6 +94,8 @@ class Mh4uImporter:
                 report.error(f"Page Kiranico du monstre « {slug} » sans données « monster »")
         self._kiranico_monsters = monsters
         load_kiranico_drops(conn, monsters, self.maps, report)
+        additions = load_corrections(self.pipeline_dir / "corrections" / "mh4u.yaml").quest_monster_additions
+        apply_quest_monster_additions(conn, additions, report)
         compute_drop_ranks(conn, report)
 
     def _quest_pages(self, ghs: sqlite3.Connection) -> dict[int, dict | None]:

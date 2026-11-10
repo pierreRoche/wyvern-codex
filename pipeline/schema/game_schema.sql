@@ -88,7 +88,8 @@ CREATE TABLE quests (
   sub_goal_en TEXT,
   time_limit INTEGER, fee INTEGER, reward_z INTEGER, hrp INTEGER,
   sub_reward_z INTEGER, sub_hrp INTEGER,
-  extra TEXT NOT NULL DEFAULT '{}'
+  extra TEXT NOT NULL DEFAULT '{}',
+  not_in_fr INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE quest_monsters (
