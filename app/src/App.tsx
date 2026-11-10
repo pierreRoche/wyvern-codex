@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { EntityList } from "./modules/EntityList";
-import { EntityPage } from "./modules/EntityPage";
+import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
 import { ErrorScreen } from "./shell/ErrorScreen";
 import { GameSelector } from "./shell/GameSelector";
@@ -50,7 +50,7 @@ function App() {
   let content;
   if (data.status === "error" && data.error) content = <ErrorScreen error={data.error} />;
   else if (data.status === "loading" || !data.gameDb) content = <p>Chargement…</p>;
-  else if (route.view === "entity") content = <EntityPage db={data.gameDb} id={route.id} onOpen={openEntity} />;
+  else if (route.view === "entity") content = renderEntityPage({ db: data.gameDb, id: route.id, onOpen: openEntity });
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
