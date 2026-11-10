@@ -1,5 +1,6 @@
 # Correspondances MH4U : rangs, traductions FR des libellés absents des sources.
 # Les traductions sont modifiables ici sans toucher au code.
+ghs_sha1: 462a97adcf034f428f5fa416fbb82a01fee01288   # empreinte attendue de la base GHS (mise à jour volontaire)
 
 vocabularies:            # valeurs autorisées, contrôlées par la validation (erreur sinon)
   hub: [caravan, guild, event]

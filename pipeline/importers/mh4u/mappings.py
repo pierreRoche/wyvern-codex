@@ -40,6 +40,7 @@ class Mh4uMappings:
     weapon_types: dict[str, WeaponType]
     vocabularies: dict[str, list[str]]
     kiranico_methods: dict[int, KiranicoMethod]
+    ghs_sha1: str
 
     @classmethod
     def load(cls, path: Path) -> "Mh4uMappings":
@@ -54,6 +55,7 @@ class Mh4uMappings:
             weapon_types={en: WeaponType(**v) for en, v in raw["weapon_types"].items()},
             vocabularies=raw["vocabularies"],
             kiranico_methods={int(k): KiranicoMethod(**v) for k, v in raw["kiranico_methods"].items()},
+            ghs_sha1=raw["ghs_sha1"],
         )
 
     def method(self, method_id: int, label_fr: str) -> tuple[str, str, str] | None:

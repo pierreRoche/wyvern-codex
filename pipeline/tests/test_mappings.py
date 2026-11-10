@@ -72,3 +72,7 @@ def test_all_method_kinds_are_in_vocabulary(maps):
 def test_gathering_area(maps):
     assert maps.gathering_area("Area 10") == "Zone 10"
     assert maps.gathering_area("Camp") == "Camp"
+
+
+def test_ghs_sha1_is_pinned(maps):
+    assert len(maps.ghs_sha1) == 40

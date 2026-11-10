@@ -89,3 +89,11 @@ def test_fetch_downloads_caravan_star_6_and_10_quest_pages(pipeline_dir):
     quest_paths = [p for p in requested if "/qu%C3%AAte/" in p]
     assert quest_paths == ["/fr/mh4u/qu%C3%AAte/caravane/6/q-caravane-6",
                            "/fr/mh4u/qu%C3%AAte/caravane/10/q-caravane-10"]
+
+
+def test_load_rejects_unexpected_ghs_fingerprint(pipeline_dir):
+    importer = Mh4uImporter(pipeline_dir, FakeClient(), download=lambda url: b"")
+    importer.sources_dir.mkdir(parents=True)
+    importer.ghs_path.write_bytes(b"pas la bonne base")
+    with pytest.raises(ValueError, match="Empreinte GHS inattendue"):
+        importer.load(sqlite3.connect(":memory:"), Report())

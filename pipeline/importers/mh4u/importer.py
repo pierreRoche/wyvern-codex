@@ -45,6 +45,8 @@ class Mh4uImporter:
         if not self.ghs_path.exists():
             with zipfile.ZipFile(io.BytesIO(self._download(GHS_URL))) as archive:
                 self.ghs_path.write_bytes(archive.read("mh4u.db"))
+        actual = hashlib.sha1(self.ghs_path.read_bytes()).hexdigest()
+        print(f"Base GHS : sha1 {actual}")
         names = collect_fr_names(self.client, self.maps, Report())
         for slug in names.monster_pages.values():
             self.client.get(monster_page_fr(slug))
@@ -55,6 +57,10 @@ class Mh4uImporter:
     def load(self, conn: sqlite3.Connection, report: Report) -> None:
         if not self.ghs_path.exists():
             raise FileNotFoundError(f"{self.ghs_path} absent : lancer « python -m pipeline fetch mh4u »")
+        actual = hashlib.sha1(self.ghs_path.read_bytes()).hexdigest()
+        if actual != self.maps.ghs_sha1:
+            raise ValueError(f"Empreinte GHS inattendue : {actual} (attendu {self.maps.ghs_sha1}). La base source a "
+                             "changé : vérifier les corrections et valeurs de référence, puis mettre à jour ghs_sha1.")
         self._fr = collect_fr_names(self.client, self.maps, report)
         ghs = sqlite3.connect(self.ghs_path)
         try:
