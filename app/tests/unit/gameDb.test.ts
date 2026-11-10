@@ -1,10 +1,10 @@
-import { copyFileSync, mkdtempSync } from "node:fs";
+import { copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { IncompatibleGameDb, MissingGameDb, openGameDb } from "../../src/data/gameDb";
-import { openNodeDb } from "../support/nodeExecutor";
+import { openNodeDb, type SpyExecutor } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
 const FIXTURE = join(import.meta.dirname, "..", "fixtures", "test.game.db");
@@ -34,5 +34,39 @@ describe("openGameDb", () => {
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
     expect(error.expected).toBe("2");
+  });
+
+  it("ferme la base quand le schéma est incompatible", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mh-")), "v1.game.db");
+    copyFileSync(FIXTURE, path);
+    const raw = new DatabaseSync(path);
+    raw.prepare("UPDATE meta SET value = '1' WHERE key = 'schema_version'").run();
+    raw.close();
+    const opened: SpyExecutor[] = [];
+    const closed: number[] = [];
+    const open = async (p: string) => {
+      const ex = openNodeDb(p);
+      const close = ex.close;
+      ex.close = async () => { closed.push(1); await close(); };
+      opened.push(ex);
+      return ex;
+    };
+    await expect(openGameDb(path, nodeFileOps, open)).rejects.toBeInstanceOf(IncompatibleGameDb);
+    expect(opened).toHaveLength(1);
+    expect(closed).toHaveLength(1);
+  });
+
+  it("ferme la base quand la lecture de meta échoue", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mh-")), "corrompue.game.db");
+    writeFileSync(path, "pas une base sqlite");
+    const closed: number[] = [];
+    const open = async (p: string) => {
+      const ex = openNodeDb(p);
+      const close = ex.close;
+      ex.close = async () => { closed.push(1); await close(); };
+      return ex;
+    };
+    await expect(openGameDb(path, nodeFileOps, open)).rejects.toThrow();
+    expect(closed).toHaveLength(1);
   });
 });

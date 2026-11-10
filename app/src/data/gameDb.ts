@@ -32,7 +32,13 @@ export interface GameDb {
 export async function openGameDb(path: string, ops: FileOps, open: OpenDb): Promise<GameDb> {
   if (!(await ops.exists(path))) throw new MissingGameDb(path);
   const db = await open(path);
-  const rows = await db.select<{ key: string; value: string }>("SELECT key, value FROM meta");
+  let rows: { key: string; value: string }[];
+  try {
+    rows = await db.select<{ key: string; value: string }>("SELECT key, value FROM meta");
+  } catch (e) {
+    await db.close().catch(() => {});
+    throw e;
+  }
   const meta = new Map(rows.map((r) => [r.key, r.value]));
   const found = meta.get("schema_version") ?? null;
   if (found !== SUPPORTED_SCHEMA_VERSION) {

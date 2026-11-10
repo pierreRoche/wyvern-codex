@@ -6,6 +6,7 @@ export const nodeFileOps: FileOps = {
     return existsSync(path);
   },
   async listGameDbs(dir) {
+    if (!existsSync(dir)) return [];
     return readdirSync(dir).filter((n) => n.endsWith(".game.db")).sort();
   },
   async quarantine(path) {
