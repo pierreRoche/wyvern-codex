@@ -64,8 +64,7 @@ describe("openUserDb", () => {
     writeFileSync(path, "pas une base sqlite");
     const { db, recoveredFrom, recoveryCause } = await openUserDb(path, nodeFileOps, openNode);
     expect(recoveredFrom).not.toBeNull();
-    expect(recoveryCause).toEqual(expect.any(String));
-    expect(recoveryCause).not.toBe("");
+    expect(recoveryCause).toMatch(/not a database|intégrité/i);
     expect(await nodeFileOps.exists(recoveredFrom as string)).toBe(true);
     await db.setSetting("last_game", "mh4u");
     expect(await db.getSetting("last_game")).toBe("mh4u");
@@ -123,11 +122,19 @@ describe("openUserDb", () => {
     await first.db.close();
     const bad = [MIGRATIONS[0], ["CREATE TABLE ok (x INTEGER)", "THIS IS NOT SQL"]];
     await expect(openUserDb(path, nodeFileOps, openNode, bad)).rejects.toThrow();
+    const checkBackup = () => {
+      const bak = readFileSync(`${path}.bak-1`).toString("latin1");
+      expect(bak).not.toContain("ok2");
+      expect(bak).not.toContain("TABLE ok");
+      expect(bak).toContain("mh4u");
+    };
+    checkBackup();
     const fixed = [MIGRATIONS[0], ["CREATE TABLE IF NOT EXISTS ok (x INTEGER)", "CREATE TABLE IF NOT EXISTS ok2 (y INTEGER)"]];
     const second = await openUserDb(path, nodeFileOps, openNode, fixed);
     expect(second.version).toBe(2);
     expect(await second.db.getSetting("last_game")).toBe("mh4u");
     await second.db.close();
+    checkBackup();
   });
 });
 

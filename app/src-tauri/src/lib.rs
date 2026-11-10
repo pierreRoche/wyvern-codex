@@ -52,7 +52,8 @@ fn quarantine_file(path: String) -> Result<String, String> {
     for suffix in ["-journal", "-wal", "-shm"] {
         let side = format!("{path}{suffix}");
         if Path::new(&side).is_file() {
-            std::fs::rename(&side, format!("{target}{suffix}")).map_err(|e| e.to_string())?;
+            // Au mieux : une erreur ici ne doit pas faire échouer la commande, le fichier principal étant déjà déplacé.
+            let _ = std::fs::rename(&side, format!("{target}{suffix}"));
         }
     }
     Ok(target)
@@ -61,6 +62,11 @@ fn quarantine_file(path: String) -> Result<String, String> {
 #[tauri::command]
 fn backup_file(path: String, suffix: String) -> Result<String, String> {
     let target = format!("{path}.bak-{suffix}");
+    // Ne jamais écraser une sauvegarde existante : après un échec partiel de migration,
+    // elle reste la copie saine d'avant migration.
+    if Path::new(&target).exists() {
+        return Ok(target);
+    }
     std::fs::copy(&path, &target).map_err(|e| e.to_string())?;
     Ok(target)
 }

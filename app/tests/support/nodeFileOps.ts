@@ -19,6 +19,8 @@ export const nodeFileOps: FileOps = {
   },
   async backup(path, suffix) {
     const target = `${path}.bak-${suffix}`;
+    // Ne jamais écraser une sauvegarde existante (copie d'avant migration).
+    if (existsSync(target)) return target;
     copyFileSync(path, target);
     return target;
   },
