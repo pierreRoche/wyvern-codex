@@ -10,6 +10,7 @@ export function normalize(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[̀-ͯ]+/g, "")
+    .normalize("NFC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
