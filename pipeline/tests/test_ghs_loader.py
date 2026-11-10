@@ -44,6 +44,14 @@ def test_hitzones_split_part_and_state(loaded):
     assert one(conn, "SELECT ko FROM monster_hitzones WHERE id='mh4u:hitzone:511'")[0] is None
 
 
+def test_unknown_hitzone_values_are_stored_as_null(loaded):
+    conn, report = loaded
+    assert one(conn, "SELECT cut, impact, shot, fire, water, thunder, ice, dragon, ko FROM monster_hitzones "
+                     "WHERE id='mh4u:hitzone:512'") == (30, None, None, None, None, None, None, None, None)
+    assert any("9 valeur(s) de hitzone inconnue(s) (-1 dans GHS) stockée(s) vides" in n for n in report.notes)
+    assert not any("hitzone" in w for w in report.warnings)
+
+
 def test_status_and_weakness(loaded):
     conn, _ = loaded
     assert one(conn, "SELECT status, status_fr FROM monster_status WHERE id='mh4u:status:1'") == ("paralysis", "Paralysie")

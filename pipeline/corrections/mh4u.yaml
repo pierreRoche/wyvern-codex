@@ -18,7 +18,9 @@ fixes:
   - {table: monster_hitzones, id: "mh4u:hitzone:950", field: ice, value: 10, comment: "Fatalis Chest : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:951", field: thunder, value: 5, comment: "Fatalis Head : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:951", field: ice, value: 10, comment: "Fatalis Head : Kiranico + MHGU"}
-  - {table: monster_hitzones, id: "mh4u:hitzone:955", field: thunder, value: 5, comment: "Fatalis Wing : Kiranico + MHGU"}
-  - {table: monster_hitzones, id: "mh4u:hitzone:955", field: ice, value: 10, comment: "Fatalis Wing : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:952", field: thunder, value: 5, comment: "Fatalis Back/Tail : Kiranico + MHGU"}
   - {table: monster_hitzones, id: "mh4u:hitzone:952", field: ice, value: 10, comment: "Fatalis Back/Tail : Kiranico + MHGU"}
+  - {table: monster_hitzones, id: "mh4u:hitzone:954", field: thunder, value: 5, comment: "Fatalis Back Legs : Kiranico + MHGU"}
+  - {table: monster_hitzones, id: "mh4u:hitzone:954", field: ice, value: 10, comment: "Fatalis Back Legs : Kiranico + MHGU"}
+  - {table: monster_hitzones, id: "mh4u:hitzone:955", field: thunder, value: 5, comment: "Fatalis Wing : Kiranico + MHGU"}
+  - {table: monster_hitzones, id: "mh4u:hitzone:955", field: ice, value: 10, comment: "Fatalis Wing : Kiranico + MHGU"}

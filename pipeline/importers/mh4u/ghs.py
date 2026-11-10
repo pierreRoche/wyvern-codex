@@ -124,19 +124,22 @@ class _Loader:
             })
 
     def hitzones(self) -> None:
-        rows = self.ghs.execute("SELECT _id, monster_id, body_part, cut, impact, shot, fire, water, thunder, ice, "
-                                "dragon, ko FROM monster_damage")
-        for _id, monster_id, body_part, cut, impact, shot, fire, water, thunder, ice, dragon, ko in rows:
+        cols = ("cut", "impact", "shot", "fire", "water", "thunder", "ice", "dragon", "ko")
+        rows = self.ghs.execute(f"SELECT _id, monster_id, body_part, {', '.join(cols)} FROM monster_damage")
+        unknown = 0
+        for _id, monster_id, body_part, *values in rows:
             part_en, part_fr, state, state_fr = self.maps.part(body_part)
             row_id = sid("hitzone", _id)
-            ko = self.int_field("monster_hitzones", row_id, "ko", ko)
+            zone = self.ints("monster_hitzones", row_id, **dict(zip(cols, values)))
+            unknown += sum(1 for v in zone.values() if v is not None and v < 0)
             self.insert("monster_hitzones", {
                 "id": row_id, "monster_id": sid("monster", monster_id),
                 "part_en": part_en, "part_fr": part_fr, "state": state, "state_fr": state_fr,
-                **self.ints("monster_hitzones", row_id, cut=cut, impact=impact, shot=shot, fire=fire, water=water,
-                            thunder=thunder, ice=ice, dragon=dragon),
-                "ko": ko if ko is not None and ko >= 0 else None,
+                # -1 = valeur inconnue dans GHS : stockée vide plutôt que comme une valeur
+                **{c: v if v is None or v >= 0 else None for c, v in zone.items()},
             })
+        if unknown:
+            self.report.note(f"{unknown} valeur(s) de hitzone inconnue(s) (-1 dans GHS) stockée(s) vides")
 
     def statuses(self) -> None:
         rows = self.ghs.execute("SELECT _id, monster_id, status, initial, increase, max, duration, damage "

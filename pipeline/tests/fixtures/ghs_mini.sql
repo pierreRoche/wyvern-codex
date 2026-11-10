@@ -23,7 +23,8 @@ CREATE TABLE monster_damage (_id INTEGER PRIMARY KEY, monster_id INTEGER, body_p
 INSERT INTO monster_damage VALUES
   (507, 72, 'Head', 65, 65, 55, 0, 10, 10, 15, 20, 100),
   (508, 72, 'Head (Enraged)', 70, 70, 60, 0, 10, 10, 15, 20, 100),
-  (511, 72, 'Tail', 45, 40, 25, 0, 5, 5, 10, 20, -1);
+  (511, 72, 'Tail', 45, 40, 25, 0, 5, 5, 10, 20, -1),
+  (512, 72, 'Wing', 30, -1, -1, -1, -1, -1, -1, -1, -1);
 
 CREATE TABLE monster_status (_id INTEGER PRIMARY KEY, monster_id INTEGER, status TEXT, initial INTEGER,
   increase INTEGER, max INTEGER, duration INTEGER, damage INTEGER);

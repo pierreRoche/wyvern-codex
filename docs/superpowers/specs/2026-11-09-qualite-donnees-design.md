@@ -71,7 +71,7 @@ Rendre la base MH4U fiable pour la recherche de matériaux (sous-projet 1), et s
 
 - Référence de comparaison : la base GHS de MH Generations Ultimate (`MHGenDatabase`, `mhgu.db`). Pour ces monstres, MHGU reprend les hitzones élémentaires de MH4U.
 - Corrections explicites dans `corrections/mh4u.yaml` (champs `thunder` et `ice`), avec leur justification :
-  - **Fatalis**, 6 parties (Face, Neck, Chest, Head, Back/Tail, Wing) : foudre 5, glace 10 (valeurs Kiranico). MHGU donne foudre 5 et glace 10 sur toutes les parties de Fatalis.
+  - **Fatalis**, toutes ses parties (Face, Neck, Chest, Head, Back/Tail, Back Legs, Wing) : foudre 5, glace 10 (valeurs Kiranico). MHGU donne foudre 5 et glace 10 sur toutes les parties de Fatalis.
 - Pas de correction (on garde GHS), décision tracée par un commentaire YAML :
   - **Diablos, Diablos noir** : MHGU donne pattes glace 8 / foudre 5, et queue glace 15 / foudre 10, comme GHS.
   - **Zinogre** queue : MHGU donne glace 5, comme GHS. La faiblesse à la glace est portée par le bout de la queue.
