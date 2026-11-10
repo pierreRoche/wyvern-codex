@@ -34,7 +34,7 @@ export function DropsTab({ data, onOpen }: { data: MonsterPageData; onOpen: (id:
         <section key={g.condition} className="drop-group" data-testid="drop-group">
           <h3>
             {g.conditionFr}
-            {g.kind === "body_carve" ? ` (×${data.bodyCarves ?? 3})` : ""}
+            {g.kind === "body_carve" ? ` (×${data.bodyCarves ?? (data.large ? 3 : 1)})` : ""}
           </h3>
           <table className="grid">
             <tbody>

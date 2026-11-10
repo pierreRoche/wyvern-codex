@@ -23,7 +23,7 @@ export interface StatusRow {
   initial: number | null; increase: number | null; max: number | null; duration: number | null; damage: number | null;
 }
 export interface MonsterPageData {
-  id: string; nameFr: string; nameEn: string; bodyCarves: number | null;
+  id: string; nameFr: string; nameEn: string; bodyCarves: number | null; large: boolean;
   weaknesses: WeaknessRow[]; hitzones: HitzoneRow[]; drops: RankDrops[]; statuses: StatusRow[];
   breakableParts: string[]; tailCuttable: boolean; capturable: boolean;
 }
@@ -46,7 +46,7 @@ function pick<K extends string>(row: Raw, keys: K[]): Record<K, number | null> {
 }
 
 export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageData | null> {
-  const rows = await db.select<Raw>("SELECT id, name_fr, name_en, body_carves FROM monsters WHERE id = ?1", [id]);
+  const rows = await db.select<Raw>("SELECT id, name_fr, name_en, size, body_carves FROM monsters WHERE id = ?1", [id]);
   const m = rows[0];
   if (!m) return null;
 
@@ -110,7 +110,7 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
     .sort((a, b) => a.localeCompare(b, "fr"));
 
   return {
-    id: str(m.id), nameFr: str(m.name_fr), nameEn: str(m.name_en), bodyCarves: num(m.body_carves),
+    id: str(m.id), nameFr: str(m.name_fr), nameEn: str(m.name_en), bodyCarves: num(m.body_carves), large: m.size === "large",
     weaknesses, hitzones, drops, statuses, breakableParts,
     tailCuttable: dropRows.some((r) => r.condition === "tail_carve"),
     capturable: dropRows.some((r) => r.condition_kind === "capture"),

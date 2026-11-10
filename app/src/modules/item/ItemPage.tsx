@@ -50,6 +50,11 @@ export function ItemPage(p: ItemPageProps) {
     [data, p.filters, p.assumptions],
   );
 
+  const obtainable = useMemo(
+    () => (data ? rankQuests(data.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, p.assumptions).length > 0 : false),
+    [data, p.assumptions],
+  );
+
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null) return <p>Fiche introuvable.</p>;
   const item = data.item;
@@ -71,7 +76,7 @@ export function ItemPage(p: ItemPageProps) {
       <section data-testid="where-to-get">
         <h3>Où l'obtenir</h3>
         <FilterBar filters={p.filters} onChange={p.onFilters} onAssumptions={p.onOpenAssumptions} />
-        {data.quests.length === 0 ? (
+        {!obtainable ? (
           <p className="empty" data-testid="no-source">Cet objet ne s'obtient pas en quête.</p>
         ) : ranked.length === 0 ? (
           <p className="empty" data-testid="no-match">

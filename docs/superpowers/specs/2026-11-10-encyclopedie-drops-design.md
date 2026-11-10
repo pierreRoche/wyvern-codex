@@ -205,4 +205,9 @@ Une carte par quête, triée par chance décroissante puis par étoiles croissan
 - **Schéma « 3 »** : `app/scripts/prepare-game-db.mjs` et le test e2e des erreurs (`errors.spec.ts`) passent au schéma `"3"`.
 - **Test e2e supplémentaire** : un test de la fiche monstre a été ajouté à `navigation.spec.ts` lors de la Task 9, en plus de ceux de `encyclopedia.spec.ts`.
 - **Bornes du panneau des hypothèses** : la section 5 indique 0 à 10 pour tous les champs numériques, mais « Découpes du corps » va de 1 à 10.
+- **Récolte** : une ligne de `gathering_points` = un point de récolte avec son propre tirage ; les % de lignes différentes ne sont jamais additionnés (sinon > 100 %). Une carte par ligne, libellé suffixé « (point N) » quand zone et type sont identiques ; les lignes à 0 % sont ignorées, celles à % inconnu conservées.
+- **Bornage des chances** : dans `dropChance.ts`, le % par tirage et le taux du Félyne sont bornés à [0, 1], pour qu'aucune chance ne sorte de [0, 1].
+- **Fiche monstre, petits monstres** : les découpes du corps affichent ×1 pour un petit monstre (×3 par défaut seulement pour un grand monstre).
+- **Quantités moyennes** : `formatCount` affiche « < 0,1 » pour une valeur non nulle inférieure à 0,05 au lieu de « 0 ».
+- **Fiche objet** : « Cet objet ne s'obtient pas en quête » s'affiche quand aucune quête ne peut le donner, même tous filtres levés (ex. boîte secondaire sur des quêtes sans sous-objectif).
 - **Réglages** : ils utilisent la table `settings` existante, avec des clés préfixées par le jeu (comme déjà indiqué dans la spec).

@@ -40,6 +40,17 @@ describe("classement des quêtes", () => {
     expect(chances).toEqual([...chances].sort((a, b) => b - a));
   });
 
+  it("récolte : chance bornée à 1 et égale à la formule produit", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:3"))!;
+    const r = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS).find((x) => x.quest.id === "mh4u:quest:1")!;
+    expect(r.result.chance).toBeLessThanOrEqual(1);
+    const g = DEFAULT_ASSUMPTIONS.gathering;
+    const per = [0.36, 0.6, 0.7].map((p) => 1 - Math.pow(1 - p, g));
+    const carve = 1 - Math.pow(1 - 0.3, 1);
+    const expected = 1 - [carve, ...per].reduce((acc, c) => acc * (1 - c), 1);
+    expect(r.result.chance).toBeCloseTo(expected, 10);
+  });
+
   it("une hypothèse modifiée change la chance", async () => {
     const s = (await loadMaterialSources(db, "mh4u:item:3"))!;
     const base = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS).find((r) => r.quest.id === "mh4u:quest:1")!;

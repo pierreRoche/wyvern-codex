@@ -63,7 +63,20 @@ describe("sources d'un objet", () => {
   it("petit monstre : 1 découpe, pas gros", async () => {
     const q = (await loadMaterialSources(db, "mh4u:item:3"))!.quests.find((x) => x.id === "mh4u:quest:1")!;
     expect(q.monsters).toEqual([{ id: "mh4u:monster:1", name: "Konchu", capturable: false, bodyCarves: 1, unstable: false, large: false, dropRank: "LR" }]);
-    expect(q.sources.map((s) => [s.kind, s.pct]).sort()).toEqual([["body_carve", 30], ["gathering", 36]]);
+    expect(q.sources.map((s) => [s.kind, s.pct]).sort()).toEqual([["body_carve", 30], ["gathering", 36], ["gathering", 60], ["gathering", 70]]);
+  });
+
+  it("récolte : une ligne = un point de récolte, jamais de % additionnés", async () => {
+    const q = (await loadMaterialSources(db, "mh4u:item:3"))!.quests.find((x) => x.id === "mh4u:quest:1")!;
+    const g = q.sources.filter((s) => s.kind === "gathering").map((s) => [s.label, s.pct]).sort();
+    expect(g).toEqual([["Zone 3 · Minage", 36], ["Zone 5 · Minage (point 1)", 60], ["Zone 5 · Minage (point 2)", 70]]);
+  });
+
+  it("récolte à 0 % ignorée, % inconnu conservé", async () => {
+    const s2 = (await loadMaterialSources(db, "mh4u:item:2"))!;
+    expect(s2.quests.flatMap((q) => q.sources).filter((s) => s.kind === "gathering")).toEqual([]);
+    const s5 = (await loadMaterialSources(db, "mh4u:item:5"))!;
+    expect(s5.quests.flatMap((q) => q.sources).filter((s) => s.kind === "gathering")).toHaveLength(1);
   });
 
   it("récolte à % inconnu", async () => {

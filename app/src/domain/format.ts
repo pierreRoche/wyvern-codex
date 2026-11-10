@@ -15,5 +15,6 @@ export function formatPct(pct: number): string {
 }
 
 export function formatCount(x: number): string {
+  if (x > 0 && x < 0.05) return "< 0,1";
   return nf(1).format(x);
 }

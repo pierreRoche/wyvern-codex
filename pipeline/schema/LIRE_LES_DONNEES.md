@@ -46,6 +46,7 @@ GROUP BY item_id;
 `gathering_points` (`location_id`, `area_fr`, `area_en`, `kind`, `kind_fr`, `rank`, `item_id`, `percentage`, `quantity`).
 
 - Pour la récolte d'une quête, joindre `gathering_points.location_id = quests.location_id` **et** `gathering_points.rank = quests.rank`.
+- **Chaque ligne de `gathering_points` est un point de récolte distinct, avec son propre tirage** (aucun identifiant de point n'existe dans GHS). Ne jamais additionner les pourcentages de lignes différentes (même zone et même type compris) : la somme peut dépasser 100 %.
 - Ignorer les lignes dont `percentage` est vide (`NULL`) ou égal à 0.
 - Certaines zones n'ont **aucune donnée de récolte** : ne pas en déduire qu'il n'y a rien à récolter, afficher « données absentes ».
 

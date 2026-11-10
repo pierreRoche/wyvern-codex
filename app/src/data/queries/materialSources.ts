@@ -29,7 +29,8 @@ const QS = `WITH qs AS (
             WHERE qm.quest_id = q.id AND d.item_id = ?1)
     OR EXISTS (SELECT 1 FROM quest_rewards r WHERE r.quest_id = q.id AND r.item_id = ?1)
     OR EXISTS (SELECT 1 FROM gathering_points g
-               WHERE g.location_id = q.location_id AND g.rank = q.rank AND g.item_id = ?1))`;
+               WHERE g.location_id = q.location_id AND g.rank = q.rank AND g.item_id = ?1
+                 AND (g.percentage IS NULL OR g.percentage > 0)))`;
 
 // % additionné (NULL si une ligne a un % inconnu) et quantité moyenne pondérée par le %.
 const PCT = (t: string) => `CASE WHEN COUNT(${t}.percentage) < COUNT(*) THEN NULL ELSE SUM(${t}.percentage) END AS pct,
@@ -117,17 +118,28 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   }
 
   const gatherRows = await db.select<Raw>(
-    `${QS} SELECT q.id AS quest_id, g.area_fr, g.area_en, g.kind, g.kind_fr, ${PCT("g")}
+    `${QS} SELECT q.id AS quest_id, g.id, g.area_fr, g.area_en, g.kind, g.kind_fr, g.percentage AS pct, g.quantity AS max_qty
      FROM quests q JOIN qs ON qs.id = q.id
      JOIN gathering_points g ON g.location_id = q.location_id AND g.rank = q.rank
-     WHERE g.item_id = ?1
-     GROUP BY q.id, g.area_en, g.kind`,
+     WHERE g.item_id = ?1 AND (g.percentage IS NULL OR g.percentage > 0)
+     ORDER BY q.id, g.area_en, g.kind, g.id`,
     [itemId],
   );
+  // Une ligne = un point de récolte avec son propre tirage : jamais de % additionnés entre lignes.
+  const labelCount = new Map<string, number>();
+  const labelOf = (r: Raw): string => `${str(r.area_fr, str(r.area_en))} · ${str(r.kind_fr, str(r.kind))}`;
   for (const r of gatherRows) {
+    const key = `${str(r.quest_id)}|${labelOf(r)}`;
+    labelCount.set(key, (labelCount.get(key) ?? 0) + 1);
+  }
+  const labelSeen = new Map<string, number>();
+  for (const r of gatherRows) {
+    const key = `${str(r.quest_id)}|${labelOf(r)}`;
+    const n = (labelSeen.get(key) ?? 0) + 1;
+    labelSeen.set(key, n);
     quests.get(str(r.quest_id))?.sources.push({
-      kind: "gathering", label: `${str(r.area_fr, str(r.area_en))} · ${str(r.kind_fr, str(r.kind))}`, monsterId: null,
-      pct: num(r.pct), quantity: quantityOf(r), guaranteed: false, box: null,
+      kind: "gathering", label: (labelCount.get(key) ?? 1) > 1 ? `${labelOf(r)} (point ${n})` : labelOf(r),
+      monsterId: null, pct: num(r.pct), quantity: quantityOf(r), guaranteed: false, box: null,
     });
   }
 

@@ -94,16 +94,18 @@ export function questsFor(chance: number, target: number): number | null {
   return Math.max(1, Math.ceil(Math.log(1 - target) / Math.log(1 - chance) - 1e-9));
 }
 
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+
 function mealRate(a: Assumptions): number {
-  if (a.meal === "carver") return a.carverRate / 100;
-  if (a.meal === "carver_plus") return a.carverPlusRate / 100;
+  if (a.meal === "carver") return clamp01(a.carverRate / 100);
+  if (a.meal === "carver_plus") return clamp01(a.carverPlusRate / 100);
   return 0;
 }
 
 function evalSource(source: ChanceSource, monster: ChanceMonster | undefined, a: Assumptions): SourceResult {
   if (source.guaranteed) return { source, draws: 1, chance: 1, expected: source.quantity };
   const draws = drawsFor(source, monster, a);
-  const p = (source.pct ?? 0) / 100;
+  const p = clamp01((source.pct ?? 0) / 100);
   const q = MEAL_KINDS.includes(source.kind) ? mealRate(a) : 0;
   const chance = (1 - q) * atLeastOne(p, draws) + q * atLeastOne(p, draws + 1);
   return { source, draws, chance, expected: (draws + q) * p * source.quantity };

@@ -13,6 +13,21 @@ function src(kind: ChanceSource["kind"], pct: number | null, extra: Partial<Chan
   return { kind, label: kind, monsterId: "m:72", pct, quantity: 1, guaranteed: false, box: null, ...extra };
 }
 
+describe("bornes", () => {
+  it("un % > 100 ne donne jamais une chance > 1", () => {
+    const r = computeQuestChance({ monsters: [ratha], sources: [src("break", 150)], hasSubGoal: false }, A);
+    expect(r.chance).toBe(1);
+    expect(r.sources[0].chance).toBe(1);
+  });
+  it("un taux de Félyne > 100 % compte pour 1", () => {
+    const input = { monsters: [ratha], sources: [src("body_carve", 10)], hasSubGoal: false };
+    const a150 = computeQuestChance(input, { ...A, meal: "carver", carverRate: 150 });
+    const a100 = computeQuestChance(input, { ...A, meal: "carver", carverRate: 100 });
+    expect(a150.chance).toBeCloseTo(a100.chance, 12);
+    expect(a150.chance).toBeLessThanOrEqual(1);
+  });
+});
+
 describe("formules de base", () => {
   it("au moins un succès en n tirages", () => {
     expect(atLeastOne(0.38, 3)).toBeCloseTo(0.761672, 6);

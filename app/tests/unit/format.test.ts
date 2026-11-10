@@ -16,5 +16,8 @@ describe("formats", () => {
     expect(formatCount(3.2258)).toBe("3,2");
     expect(formatCount(0.4)).toBe("0,4");
     expect(formatCount(7)).toBe("7");
+    expect(formatCount(0.03)).toBe("< 0,1");
+    expect(formatCount(0.05)).toBe("0,1");
+    expect(formatCount(0)).toBe("0");
   });
 });

@@ -21,6 +21,11 @@ describe("fiche monstre", () => {
     expect(await loadMonsterPage(db, "mh4u:monster:999")).toBeNull();
   });
 
+  it("taille : petit monstre ou grand monstre", async () => {
+    expect((await loadMonsterPage(db, "mh4u:monster:1"))!.large).toBe(false);
+    expect((await loadMonsterPage(db, "mh4u:monster:72"))!.large).toBe(true);
+  });
+
   it("identité, faiblesses par phase (normale d'abord)", async () => {
     const m = (await loadMonsterPage(db, "mh4u:monster:72"))!;
     expect(m.nameFr).toBe("Rathalos");

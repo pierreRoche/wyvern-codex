@@ -44,6 +44,11 @@ APP_STATEMENTS = [
     "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, "
     "quantity) VALUES ('mh4u:gathering:900', 'mh4u:location:1', 'Zone 3', 'Area 3', 'mine', 'Minage', 'HR', "
     "'mh4u:item:1', 10, 1)",
+    "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, "
+    "quantity) VALUES "
+    "('mh4u:gathering:902', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 60, 1), "
+    "('mh4u:gathering:903', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 70, 1), "
+    "('mh4u:gathering:904', 'mh4u:location:2', 'Zone 1', 'Area 1', 'mine', 'Minage', 'G', 'mh4u:item:2', 0, 1)",
 ]
 
 
