@@ -194,6 +194,7 @@ class _Loader:
                 self.report.error(f"Rang de quête inconnu pour {hub} {stars}★ (quests {_id})")
                 continue
             kiranico = self.fr.quests[index] if aligned else None
+            sub_goal_en = None if (sub_goal or "").strip() in ("", "None") else sub_goal  # « None » littéral = pas de sous-objectif
             not_in_fr = kiranico is not None and kiranico.name is None
             if not_in_fr:
                 quest_name_fr = name
@@ -208,7 +209,7 @@ class _Loader:
                 "name_en": name, "hub": hub_code, "category": category,
                 "rank": rank, **self.ints("quests", row_id, stars=stars),
                 "location_id": sid("location", location_id),
-                "goal_fr": kiranico.goal if kiranico else None, "goal_en": goal, "sub_goal_en": sub_goal,
+                "goal_fr": kiranico.goal if kiranico else None, "goal_en": goal, "sub_goal_en": sub_goal_en,
                 **self.ints("quests", row_id, time_limit=time_limit, fee=fee, reward_z=reward, hrp=hrp,
                             sub_reward_z=sub_reward, sub_hrp=sub_hrp),
             })

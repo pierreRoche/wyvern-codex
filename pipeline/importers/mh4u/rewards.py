@@ -105,6 +105,16 @@ def load_quest_rewards(out: sqlite3.Connection, pages: dict[int, dict | None], g
                 _mark_ghs(out, quest_id, slot, "box")
                 report.warn(f"Boîte reprise de GHS : {GAME}:quest:{quest_id} boîte {slot}",
                             "Récompenses : tirage repris de GHS")
+            # garantis GHS jamais repris (absents de Kiranico, boîte non reprise) : signalés, données inchangées
+            kept = {(row[0], row[1], row[2]) for row in kiranico if (row[3] or 0) >= 100}
+            for slot in whole:
+                kept |= {(slot, i, q) for _, i, q, p in ghs_box[slot] if p >= 100}
+            reported: set[tuple] = set()
+            for slot, item_id, quantity, percentage in ghs_rows:
+                if percentage >= 100 and (slot, item_id, quantity) not in kept and (slot, item_id, quantity) not in reported:
+                    reported.add((slot, item_id, quantity))
+                    report.warn(f"Objet garanti dans GHS absent de Kiranico : {GAME}:quest:{quest_id} boîte {slot} "
+                                f"objet {GAME}:item:{item_id} ×{quantity}", "Récompenses : garantis GHS absents de Kiranico")
             for slot, message in pending:
                 if slot in replaced or slot in whole:
                     report.warn(message, "Valeurs numériques invalides")

@@ -240,6 +240,28 @@ def test_no_quest_without_rewards(db):
     assert ids == QUESTS_WITHOUT_REWARDS
 
 
+# Quêtes dont les récompenses viennent entièrement de GHS (sources : quests / ghs / quest_rewards) : les 11 quêtes
+# absentes de la version FR dont la page Kiranico est /na (la 561 n'a aucune ligne GHS, donc aucun repli), plus la 345
+# qui partage sa page avec la 334 (id de page différent).
+GHS_FALLBACK_QUESTS = {f"mh4u:quest:{n}" for n in (345, 514, 515, 516, 517, 521, 522, 552, 553, 712, 713, 714)}
+
+
+def test_ghs_fallback_quests(db):
+    ids = {r[0] for r in db.execute("SELECT row_id FROM sources WHERE table_name = 'quests' AND source = 'ghs' "
+                                    "AND ref = 'quest_rewards'")}
+    assert ids == GHS_FALLBACK_QUESTS
+    assert "mh4u:quest:561" not in ids
+    for quest_id in sorted(ids - QUESTS_WITHOUT_REWARDS):
+        assert db.execute("SELECT COUNT(*) FROM quest_rewards WHERE quest_id = ?", (quest_id,)).fetchone()[0] > 0, quest_id
+
+
+def test_ghs_box_sources_counts(db):
+    """Garde-fou de régression (build du 2026-11-10) : boîtes dont le tirage ou l'ensemble vient de GHS."""
+    counts = dict(db.execute("SELECT ref, COUNT(*) FROM sources WHERE table_name = 'quest_rewards_box' "
+                             "AND source = 'ghs' GROUP BY ref"))
+    assert counts == {"random": 30, "box": 20}
+
+
 def test_reward_ids_are_stable_format(db):
     ids = [r[0] for r in db.execute("SELECT id FROM quest_rewards")]
     assert ids and all(i.startswith("mh4u:qreward:") and len(i.split(":")) >= 7 for i in ids)

@@ -106,11 +106,16 @@ def crosscheck_rewards(conn: sqlite3.Connection, ghs_rewards: dict[str, dict[tup
         key = (slot, item_id, quantity)
         pool[key] = pool.get(key, 0) + (pct or 0)
     quests = {quest_id for (quest_id,) in conn.execute("SELECT id FROM quests")} - fallback
-    checked = diffs = 0
+    checked = diffs = no_ghs_draw = 0
     for quest_id in sorted(quests):
-        ghs = {key: pct for key, pct in ghs_rewards.get(quest_id, {}).items() if f"{quest_id}:{key[0]}" not in taken}
-        kiranico = ours.get(quest_id, {})
+        ghs_all = {key: pct for key, pct in ghs_rewards.get(quest_id, {}).items() if f"{quest_id}:{key[0]}" not in taken}
+        kiranico_all = ours.get(quest_id, {})
         checked += 1
+        # une boîte n'est comparée que si les deux sources ont un tirage aléatoire
+        both = {key[0] for key in ghs_all} & {key[0] for key in kiranico_all}
+        no_ghs_draw += len({key[0] for key in kiranico_all} - {key[0] for key in ghs_all})
+        ghs = {key: pct for key, pct in ghs_all.items() if key[0] in both}
+        kiranico = {key: pct for key, pct in kiranico_all.items() if key[0] in both}
         for key in sorted(set(ghs) | set(kiranico)):
             if ghs.get(key) != kiranico.get(key):
                 diffs += 1
@@ -119,3 +124,5 @@ def crosscheck_rewards(conn: sqlite3.Connection, ghs_rewards: dict[str, dict[tup
                             f"GHS {ghs.get(key)} / Kiranico {kiranico.get(key)}",
                             "Vérification croisée : récompenses")
     report.note(f"Vérif. croisée récompenses : {checked} quêtes comparées, {_plural(diffs, 'divergence')}")
+    if no_ghs_draw:
+        report.note(f"{no_ghs_draw} boîtes sans tirage GHS (non comparées)")

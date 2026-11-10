@@ -18,7 +18,7 @@ GROUP BY item_id;
 ```
 
 - **Filtrer par `condition_kind`** pour regrouper les conditions : `carve` (découpes), `break` (parties brisées), `capture`, `shiny` (objets brillants), `reward` et `other`. `condition` est la clé technique (`body_carve`, `break_head`…), `condition_fr` le libellé affiché.
-- `quest_monsters.quantity` est le **nombre de monstres** de ce type dans la quête (peut être `NULL` si inconnu).
+- `quest_monsters.quantity` est le **nombre de lignes source** pour ce monstre, **pas un nombre de monstres fiable** (57 quêtes ont un objectif « Hunt 2 X » avec moins de lignes). Le texte de l'objectif (`goal_fr` / `goal_en`) fait foi pour le nombre à chasser ; la colonne peut aussi être `NULL`.
 - `quest_monsters.unstable = 1` signale un **intrus non garanti** : le monstre peut ne pas apparaître. À afficher comme tel.
 
 ## 2. Récompenses de quête
@@ -26,11 +26,16 @@ GROUP BY item_id;
 `quest_rewards` (`quest_id`, `slot`, `item_id`, `percentage`, `quantity`). Les récompenses viennent des pages Kiranico ; pour les quêtes dont la page n'est pas identifiable ou ne contient aucune récompense (en particulier les quêtes absentes de la version française), elles sont reprises de GHS (traçabilité dans la table `sources`, `source = 'ghs'`, `ref = 'quest_rewards'`).
 
 - **Choix de la source, boîte par boîte** : les objets garantis (`percentage = 100`) viennent toujours de Kiranico (la sous-quête donne bien un objet garanti, absent de GHS). Le tirage aléatoire (`percentage < 100`) d'une boîte doit totaliser 100 % : il vient de Kiranico s'il totalise 100 % (à 1 près) ou si celui de GHS ne totalise pas 100 % non plus ; sinon (Kiranico ≠ 100 % et GHS = 100 %), le tirage de cette boîte est repris de GHS. Une boîte absente de Kiranico est reprise entièrement de GHS si son tirage totalise 100 %. Ces reprises sont tracées dans `sources` (`table_name = 'quest_rewards_box'`, `row_id = 'mh4u:quest:<id>:<boîte>'`, `source = 'ghs'`, `ref = 'random'` ou `'box'`).
-- **Limite** : ce critère de 100 % ne détecte pas toutes les erreurs. Une boîte peut contenir une erreur de copie qui garde une somme de 100 % (par exemple la boîte B de la quête 123 ressemble à une copie de la boîte A sur Kiranico) ; ces cas ne sont pas corrigés. À l'inverse, une dizaine de boîtes gardent un tirage aléatoire dont la somme n'est pas 100 %, parce que ni Kiranico ni GHS n'est cohérent pour elles (par exemple 260/B, 427/A, 442/A, 701/A au build du 2026-11-10). L'appli ne doit donc pas supposer qu'un tirage fait toujours 100 %.
-- Trois boîtes (`slot`) : `A`, `B` et `sub` (récompense de sous-objectif).
+- **Limite** : ce critère de 100 % ne détecte pas toutes les erreurs. Une boîte peut contenir une erreur de copie qui garde une somme de 100 % (par exemple la boîte B de la quête 123 ressemble à une copie de la boîte A sur Kiranico) ; ces cas ne sont pas corrigés. À l'inverse, une dizaine de boîtes gardent un tirage aléatoire dont la somme n'est pas 100 %, parce que ni Kiranico ni GHS n'est cohérent pour elles (par exemple 260/B, 427/A, 442/A, 701/A au build du 2026-11-10). L'appli ne doit donc pas supposer qu'un tirage fait toujours 100 %. Enfin, une dizaine d'objets garantis présents seulement dans GHS (par exemple le Gold Guild Ticket des quêtes 523, 528 et 544) ne sont pas repris : ils sont listés dans le rapport de build (catégorie « Récompenses : garantis GHS absents de Kiranico »).
+- Trois boîtes (`slot`) : `A`, `B` et `sub` (récompense de sous-objectif). La boîte `sub` existe sur certaines quêtes sans sous-objectif (par exemple les quêtes 3 à 16 et 530) : ne l'afficher que si la quête a un sous-objectif (`quests.sub_goal_en` non `NULL`).
 - Une boîte contient des **objets garantis** (`percentage = 100`) **et** un tirage aléatoire. La somme des pourcentages d'une boîte peut donc **dépasser 100** : c'est normal. Afficher séparément le garanti (`percentage = 100`) et l'aléatoire (`percentage < 100`).
 - Un même objet peut figurer plusieurs fois dans une boîte (par exemple un garanti à 100 % et une ligne aléatoire).
 - Quelques quêtes réelles n'ont aucune récompense dans aucune source (ex. `Research: Velocidrome`, `Research: Yian Kut-Ku`, `Gore Magala Drama`) : prévoir l'absence de lignes.
+
+## 2 bis. Langues, repli et traçabilité
+
+- **Langues / repli** : `quests.goal_fr` peut être `NULL` → afficher `goal_en`. Il n'existe pas de `sub_goal_fr` (seulement `sub_goal_en`). Les quêtes `not_in_fr = 1` affichent le nom anglais (`name_fr` reprend `name_en`). `quests.sub_goal_en` vaut `NULL` quand la quête n'a pas de sous-objectif (la chaîne « None » ou vide de GHS est normalisée en `NULL`).
+- **`sources`** : table de traçabilité (`table_name`, `row_id`, `source`, `ref`). Les reprises de GHS y figurent avec `source = 'ghs'` : `table_name = 'quests'`, `ref = 'quest_rewards'` pour les récompenses reprises pour toute la quête, et le pseudo-nom de table `quest_rewards_box` (`row_id = 'mh4u:quest:<id>:<boîte>'`, `ref = 'random'` pour un tirage, `'box'` pour une boîte entière) pour les reprises boîte par boîte.
 
 ## 3. Récolte
 
@@ -56,5 +61,5 @@ Les valeurs fermées (`hub`, `category`, `rank`, `slot`, `condition_kind`, `gath
 ## 7. Identifiants
 
 - Les identifiants sont des textes de la forme `<jeu>:<type>:<id source>` (ex. `mh4u:quest:180`, `mh4u:item:727`, `mh4u:monster:74`). Ils sont **stables d'un build à l'autre**.
-- Les données utilisateur de l'appli (favoris, inventaire, sets, notes…) ne doivent référencer que des **objets, monstres, quêtes et armes**.
-- Elles ne doivent **jamais** référencer des lignes de `monster_drops` ni de `quest_rewards` : leur identifiant dépend du contenu (par exemple `mh4u:qreward:<quête>:<boîte>:<objet>:<quantité>:<pourcentage>`, avec un suffixe `:2`, `:3`… en cas de doublon exact) et change si la source corrige une valeur.
+- Les données utilisateur de l'appli (favoris, inventaire, sets, notes…) ne doivent référencer que des entités : **objets, monstres, quêtes, armes, armures, décorations, compétences et arbres de compétences** (`items`, `monsters`, `quests`, `weapons`, `armor`, `decorations`, `skills`, `skill_trees`).
+- Elles ne doivent **jamais** référencer des lignes de `monster_drops` ni de `quest_rewards` (identifiants de drops et de récompenses) : leur identifiant dépend du contenu (par exemple `mh4u:qreward:<quête>:<boîte>:<objet>:<quantité>:<pourcentage>`, avec un suffixe `:2`, `:3`… en cas de doublon exact) et change si la source corrige une valeur.

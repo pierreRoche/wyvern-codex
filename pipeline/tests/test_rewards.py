@@ -1,3 +1,5 @@
+import pytest
+
 from pipeline.crosscheck import crosscheck_rewards
 from pipeline.importers.mh4u.rewards import load_quest_rewards
 from pipeline.report import Report
@@ -220,3 +222,48 @@ def test_reward_crosscheck_skips_boxes_taken_from_ghs(loaded):
     report = Report()
     crosscheck_rewards(conn, {"mh4u:quest:2": {("A", "mh4u:item:2", 1): 5, ("sub", "mh4u:item:3", 2): 80}}, report)
     assert report.warnings == []
+
+
+GHS_ONLY_CATEGORY = "Récompenses : garantis GHS absents de Kiranico"
+
+
+def test_guaranteed_ghs_only_row_is_warned_not_imported(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 60), (3, 40)])
+    report = _reload(conn, ghs_conn, kiranico_quests, maps,
+                     [(1, "A", 100, 1), (5, "A", 100, 2), (2, "A", 60, 1), (3, "A", 40, 1)])
+    assert all(i != "mh4u:item:5" for i, _, _ in _rows(conn, "A"))  # données inchangées
+    pairs = list(zip(report.warnings, report.warning_categories))
+    expected = "Objet garanti dans GHS absent de Kiranico : mh4u:quest:2 boîte A objet mh4u:item:5 ×2"
+    assert (expected, GHS_ONLY_CATEGORY) in pairs
+    assert sum(c == GHS_ONLY_CATEGORY for _, c in pairs) == 1  # l'objet 1 est garanti des deux côtés
+
+
+def test_no_guaranteed_warning_for_whole_quest_fallback(loaded, maps, ghs_conn, kiranico_quests):
+    conn, _ = loaded
+    _reload(conn, ghs_conn, kiranico_quests, maps, [(1, "A", 100, 1)])
+    kiranico_quests[2] = None
+    conn.execute("DELETE FROM quest_rewards")
+    report = Report()
+    load_quest_rewards(conn, kiranico_quests, ghs_conn, maps, report)
+    assert GHS_ONLY_CATEGORY not in report.warning_categories
+
+
+@pytest.mark.parametrize("kiranico_sum, ghs_sum, replaced", [(99, 100, False), (101, 100, False), (98, 100, True)])
+def test_per_box_rule_boundary(loaded, maps, ghs_conn, kiranico_quests, kiranico_sum, ghs_sum, replaced):
+    conn, _ = loaded
+    _kiranico_a(kiranico_quests, [(2, 60), (3, kiranico_sum - 60)])
+    _reload(conn, ghs_conn, kiranico_quests, maps,
+            [(1, "A", 100, 1), (2, "A", ghs_sum - 40, 1), (4, "A", 40, 1)])
+    got = {i: p for i, p, _ in _rows(conn, "A") if p < 100}
+    assert got == ({"mh4u:item:2": 60, "mh4u:item:4": 40} if replaced
+                   else {"mh4u:item:2": 60, "mh4u:item:3": kiranico_sum - 60})
+
+
+def test_reward_crosscheck_boxes_without_ghs_draw_are_counted_not_compared(loaded):
+    conn, _ = loaded
+    report = Report()
+    # GHS sans tirage aléatoire en A (Kiranico en a un) : boîte non comparée, résumée par une note
+    crosscheck_rewards(conn, {"mh4u:quest:2": {("sub", "mh4u:item:3", 2): 80}}, report)
+    assert report.warnings == []
+    assert "1 boîtes sans tirage GHS (non comparées)" in report.notes

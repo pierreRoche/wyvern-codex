@@ -237,3 +237,15 @@ def test_gathering_points(loaded):
                      "FROM gathering_points WHERE id = 'mh4u:gathering:1'") == (
         "mh4u:location:1", "Zone 3", "Area 3", "mine", "Minage", "LR", "mh4u:item:3", 36, 1)
     assert one(conn, "SELECT area_fr, percentage FROM gathering_points WHERE id = 'mh4u:gathering:2'") == ("Camp", None)
+
+
+def test_empty_sub_goal_literals_become_null(ghs_conn, fr_names, maps):
+    # GHS écrit la chaîne littérale « None » (ou une chaîne vide) quand il n'y a pas de sous-objectif
+    ghs_conn.execute("UPDATE quests SET sub_goal = 'None' WHERE _id = 1")
+    ghs_conn.execute("UPDATE quests SET sub_goal = '  ' WHERE _id = 3")
+    out = sqlite3.connect(":memory:")
+    create_schema(out)
+    load_ghs(ghs_conn, out, fr_names, maps, Report())
+    assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:1'")[0] is None
+    assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:3'")[0] is None
+    assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:2'")[0] == "Break the head"
