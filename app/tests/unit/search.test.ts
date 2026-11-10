@@ -14,6 +14,13 @@ describe("normalize", () => {
   });
 });
 
+describe("normalize (ligatures)", () => {
+  it("déplie œ et æ", () => {
+    expect(normalize("Opération Cœur de lion")).toBe("operation coeur de lion");
+    expect(normalize("ŒUF Æther")).toBe("oeuf aether");
+  });
+});
+
 describe("normalize (écritures non latines)", () => {
   it("conserve le japonais", () => {
     expect(normalize("ホウマノツルギ")).toBe("ホウマノツルギ");

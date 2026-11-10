@@ -5,11 +5,15 @@ export interface SearchEntry { id: string; kind: EntityKind; nameFr: string; nam
 export interface SearchHit { entry: SearchEntry; score: number } // 0 exact, 1 début, 2 contient, 3 approché
 export const SEARCH_LIMIT = 50;
 
-/** Minuscules, sans accents latins ni ponctuation, espaces simples ; garde les lettres et chiffres de toute écriture (les voyelles/dakuten japonais ne sont pas des accents latins et restent). */
+/** Minuscules, sans accents latins ni ponctuation, ligatures œ/æ dépliées, espaces simples ; garde les lettres et chiffres de toute écriture (les marques dakuten/handakuten japonaises sont recomposées avec leur kana et ne sont pas retirées). */
 export function normalize(text: string): string {
   return text
+    .replace(/œ/g, "oe")
+    .replace(/Œ/g, "OE")
+    .replace(/æ/g, "ae")
+    .replace(/Æ/g, "AE")
     .normalize("NFD")
-    .replace(/[̀-ͯ]+/g, "")
+    .replace(/[\u0300-\u036f]+/g, "")
     .normalize("NFC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
