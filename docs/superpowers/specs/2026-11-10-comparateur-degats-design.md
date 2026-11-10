@@ -7,11 +7,11 @@ Contrat des données : `pipeline/schema/LIRE_LES_DONNEES.md`.
 
 Répondre à la question du joueur : « avec telle arme, tels talents et tels bonus, combien de dégâts je fais en moyenne sur chaque partie de ce monstre ? », pour comparer de 1 à 4 configurations côte à côte.
 
-Cas d'usage de référence : contre un Tetsucabra féroce (faible à la glace et à la foudre), comparer une volto hache glace moins puissante (Casca Daora : 648 d'attaque affichée, glace 310, +5 % d'affinité) à une volto hache eau plus puissante (Galvanisecte : 792 d'attaque affichée), avec leur tranchant, leur fiole et les mêmes talents.
+Cas d'usage de référence : contre un Tetsucabra féroce (faible à la glace et à la foudre), comparer une volto-hache glace moins puissante (Casca Daora : 648 d'attaque affichée, glace 310, +5 % d'affinité, fiole Impact) à une volto-hache eau plus puissante (Galvanisecte : 792 d'attaque affichée, eau 300, fiole Élément), avec leur tranchant, leur fiole et les mêmes talents.
 
 ## Périmètre
 
-- **Dans ce sous-projet** : les 11 types d'armes de corps à corps (grande épée, longue épée, épée et bouclier, lames doubles, marteau, corne de chasse, lance, lancecanon, volto hache, lame chargée, insecto-glaive), avec leur mécanique principale ; un **combo de référence** par type d'arme ; talents, objets, repas et talents Félyne en cases à cocher ; monstre + état ; configurations nommées.
+- **Dans ce sous-projet** : les 11 types d'armes de corps à corps (grande épée, longue épée, épée et bouclier, lames doubles, marteau, corne de chasse, lance, lancecanon, morpho-hache, volto-hache, insecto-glaive) — noms de la version française : la volto-hache est la lame chargée (`charge_blade`), la morpho-hache est la `switch_axe`, avec leur mécanique principale ; un **combo de référence** par type d'arme ; talents, objets, repas et talents Félyne en cases à cocher ; monstre + état ; configurations nommées.
 - **Hors périmètre** (roadmap) : arcs et fusarbalètes ; choix du coup exact parmi tous les coups ; multiplicateur de défense de la quête ; remplissage des talents depuis un build d'armure (sous-projet 6 : il remplira les cases d'une configuration).
 
 ## 1. Données de règles (pipeline)
@@ -21,11 +21,11 @@ Fichier versionné `pipeline/rules/mh4u.yaml`, chargé et validé par un nouveau
 Contenu :
 
 - **Constantes** (`rules_constants`) :
-  - multiplicateur d'affichage par type d'arme (attaque affichée = attaque réelle × multiplicateur ; ex. volto hache 5,4) ; élément affiché = élément réel × 10 ;
+  - multiplicateur d'affichage par type d'arme (attaque affichée = attaque réelle × multiplicateur ; ex. volto-hache 3,6, morpho-hache 5,4) ; élément affiché = élément réel × 10 ;
   - multiplicateurs de tranchant brut et élément pour chaque couleur (rouge, orange, jaune, vert, bleu, blanc, violet) ;
   - bonus de coup critique (+25 %) et malus d'affinité négative (−25 %) ;
   - seuil de hitzone d'Exploitation des faiblesses.
-- **Mécaniques d'armes** (options de configuration) : fiole de volto hache (selon le type de fiole de l'arme), fiole de lame chargée, extrait rouge de l'insecto-glaive, jauge de la longue épée, obus de la lancecanon (dégâts fixes). Chaque option a un libellé FR, les types d'armes concernés, une condition éventuelle sur l'arme (type de fiole, type d'obus) et un effet chiffré.
+- **Mécaniques d'armes** (options de configuration) : fiole de morpho-hache (selon le type de fiole de l'arme), fiole de volto-hache (Impact ou Élément), extrait rouge de l'insecto-glaive, jauge de la longue épée, obus de la lancecanon (dégâts fixes). Chaque option a un libellé FR, les types d'armes concernés, une condition éventuelle sur l'arme (type de fiole, type d'obus) et un effet chiffré.
 - **Combos de référence** (`motion_values`) : un combo par type d'arme de corps à corps (nom FR, valeur de chaque coup, type de dégâts tranchant ou contondant par coup). Le format accepte déjà la liste complète des coups (étape « coup exact » ultérieure).
 - **Modificateurs** (`modifiers`) : talents, objets (Démoniaque, Méga démoniaque, Charme et Griffe de puissance, Graine de puissance, Poudre démoniaque…), repas (Attaque +), talents Félyne liés aux dégâts. Chaque modificateur a :
   - un **effet** (addition d'attaque réelle, multiplicateur d'attaque, affinité, multiplicateur ou addition d'élément, niveaux de tranchant, éveil) ;
@@ -38,9 +38,9 @@ Contenu :
 
 Entrées : l'arme (type, attaque réelle, affinité, éléments avec drapeau éveil, barre de tranchant), la configuration (couleur de tranchant, option de mécanique, modificateurs cochés), les hitzones du monstre pour l'état choisi, les règles.
 
-1. **Modificateurs** (`modifierStack.ts`) : règles de cumul appliquées ; résultat : attaque réelle finale (additions puis multiplications, dans l'ordre du jeu), affinité, élément, niveaux de tranchant ; liste des modificateurs retenus et écartés avec la raison.
+1. **Modificateurs** (`modifierStack.ts`) : règles de cumul appliquées ; résultat : attaque réelle finale (multiplicateurs appliqués à l'attaque de base, puis additions — ordre à confirmer par la recherche), affinité, élément, niveaux de tranchant ; liste des modificateurs retenus et écartés avec la raison.
 2. **Tranchant** : par défaut la meilleure couleur disponible (y compris les niveaux ajoutés par les talents) ; le joueur peut choisir une couleur plus basse ; une couleur absente de la barre est refusée. Arme sans tranchant connu : pas de multiplicateur, mention « tranchant inconnu ».
-3. **Élément** : un élément « éveil » ne compte qu'avec le talent Éveil ; une arme à deux éléments compte la moyenne des deux.
+3. **Élément** : un élément « éveil » ne compte qu'avec le talent Éveil ; une arme à deux éléments compte la moyenne des deux ; un « élément » de statut (poison, paralysie, sommeil, explosion) ne fait pas de dégâts élémentaires et est ignoré du calcul.
 4. **Par partie**, avec la valeur moyenne d'un coup du combo de référence :
    - brut = attaque × valeur du coup × tranchant brut × (1 + affinité effective × 0,25 si positive, ou × −0,25 si négative) × hitzone du type de dégâts ÷ 100, l'affinité effective incluant Exploitation des faiblesses quand la hitzone atteint le seuil ;
    - élément = élément × tranchant élément × hitzone élémentaire ÷ 100 × multiplicateur de la mécanique éventuelle ;
