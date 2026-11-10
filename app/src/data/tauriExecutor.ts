@@ -1,7 +1,7 @@
 import Database from "@tauri-apps/plugin-sql";
-import type { OpenDb } from "./executor";
+import { createRefCountedOpen } from "./refCountedOpen";
 
-export const openTauri: OpenDb = async (path) => {
+export const openTauri = createRefCountedOpen(async (path) => {
   const db = await Database.load(`sqlite:${path}`);
   return {
     select: (sql, params = []) => db.select(sql, params),
@@ -12,4 +12,4 @@ export const openTauri: OpenDb = async (path) => {
       await db.close();
     },
   };
-};
+});
