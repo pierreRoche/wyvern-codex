@@ -32,9 +32,11 @@ export function ConfigColumn(p: ConfigColumnProps) {
   const current = p.weapons.find((w) => w.id === c.weaponId);
   const [text, setText] = useState(current?.label ?? "");
   // La liste des armes arrive après le premier rendu : afficher le nom dès qu'elle est là.
+  // On ne resynchronise que si l'arme de la configuration change ou si la liste arrive.
+  const listLoaded = p.weapons.length > 0;
   useEffect(() => {
-    if (current) setText(current.label);
-  }, [current?.label]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (listLoaded) setText(current?.label ?? "");
+  }, [c.weaponId, listLoaded, current?.label]); // eslint-disable-line react-hooks/exhaustive-deps
   const [saveName, setSaveName] = useState<string | null>(null);
   const plus = p.result && p.result.ok ? p.result.applied.some((m) => (m.effects.sharpness_plus ?? 0) >= 1) : false;
   const colors = p.weapon ? availableSharpness(p.weapon, plus) : [];
@@ -54,6 +56,7 @@ export function ConfigColumn(p: ConfigColumnProps) {
           setText(e.target.value);
           const w = p.weapons.find((x) => x.label === e.target.value);
           if (w) p.onChange({ ...c, weaponId: w.id, sharpness: null, optionId: null });
+          else if (e.target.value === "" && c.weaponId) p.onChange({ ...c, weaponId: null, sharpness: null, optionId: null });
         }}
       />
       <datalist id={listId}>

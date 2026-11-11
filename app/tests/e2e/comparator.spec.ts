@@ -73,3 +73,18 @@ test("fiche monstre → « Comparer sur ce monstre »", async () => {
     await app.close();
   }
 });
+
+test("comparateur : vider le champ arme retire l'arme de la configuration", async () => {
+  const app = await launch();
+  try {
+    await setup(app.page);
+    const weapon = app.page.getByTestId("config-weapon").first();
+    await weapon.fill("");
+    await expect(weapon).toHaveValue("");
+    await expect(app.page.getByTestId("results-table")).toHaveCount(0);
+    await expect(app.page.getByText("Choisir un monstre et au moins une arme")).toBeVisible();
+    await expect(app.page.getByTestId("config-sharpness-0")).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});

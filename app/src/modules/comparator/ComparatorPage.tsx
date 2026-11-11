@@ -31,6 +31,8 @@ export function ComparatorPage(p: ComparatorPageProps) {
   const [monster, setMonster] = useState<MonsterPageData | null>(null);
   const [weaponStats, setWeaponStats] = useState<Record<string, WeaponStats | null>>({});
   const [monsterText, setMonsterText] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [monsterFailed, setMonsterFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +45,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
       })
       .catch((e) => {
         void error(`Comparateur : chargement impossible : ${String(e)}`).catch(() => {});
-        if (!cancelled) setRules(null);
+        if (!cancelled) setLoadFailed(true);
       });
     return () => {
       cancelled = true;
@@ -57,15 +59,17 @@ export function ComparatorPage(p: ComparatorPageProps) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!p.state.monsterId) {
-      setMonster(null);
-      return;
-    }
+    setMonster(null);
+    setMonsterFailed(false);
+    if (!p.state.monsterId) return;
     loadMonsterPage(p.db, p.state.monsterId)
       .then((m) => {
         if (!cancelled) setMonster(m);
       })
-      .catch((e) => void error(`Comparateur : monstre illisible : ${String(e)}`).catch(() => {}));
+      .catch((e) => {
+        void error(`Comparateur : monstre illisible : ${String(e)}`).catch(() => {});
+        if (!cancelled) setMonsterFailed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -76,11 +80,17 @@ export function ComparatorPage(p: ComparatorPageProps) {
     let cancelled = false;
     const missing = weaponIds.filter((id) => !(id in weaponStats));
     if (missing.length === 0) return;
-    Promise.all(missing.map((id) => loadWeapon(p.db, id).then((w) => [id, w] as const)))
-      .then((pairs) => {
-        if (!cancelled) setWeaponStats((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
-      })
-      .catch((e) => void error(`Comparateur : arme illisible : ${String(e)}`).catch(() => {}));
+    for (const id of missing) {
+      loadWeapon(p.db, id)
+        .then((w) => [id, w] as const)
+        .catch((e) => {
+          void error(`Comparateur : arme illisible : ${String(e)}`).catch(() => {});
+          return [id, null] as const;
+        })
+        .then(([wid, w]) => {
+          if (!cancelled) setWeaponStats((prev) => ({ ...prev, [wid]: w }));
+        });
+    }
     return () => {
       cancelled = true;
     };
@@ -101,6 +111,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
     return computeDamage(w, { sharpness: c.sharpness, optionId: c.optionId, modifierIds: c.modifierIds }, parts, rules);
   });
 
+  if (loadFailed) return <p className="empty" data-testid="comparator-error">Chargement du comparateur impossible.</p>;
   if (rules === undefined) return <p>Chargement…</p>;
   if (rules === null) return <p className="empty">Règles de dégâts absentes de la base de jeu : reconstruire la base avec le pipeline.</p>;
 
@@ -132,6 +143,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
           Ajouter une configuration
         </button>
       </div>
+      {monsterFailed ? <p className="warn" data-testid="comparator-error">Monstre illisible.</p> : null}
       {monster && parts.length === 0 ? <p className="empty">Hitzones inconnues pour ce monstre.</p> : null}
       <div className="config-columns">
         {p.state.configs.map((c, i) => (

@@ -23,17 +23,19 @@ export function ResultsTable({ configs, results }: { configs: DamageConfig[]; re
       <tbody>
         {rows.map((row) => {
           const values = results.map((r) => (r && r.ok ? (row.index < 0 ? r.average.total : r.parts[row.index]?.total ?? null) : null));
-          const best = Math.max(...values.filter((v): v is number => v !== null));
+          const present = values.filter((v): v is number => v !== null);
+          const best = Math.max(...present);
+          const multi = present.length > 1;
           const open = configs.find((c) => detail === `${row.index}:${c.id}`);
           return (
-            <Fragment key={row.name}>
+            <Fragment key={row.index}>
               <tr className={row.index < 0 ? "average" : ""}>
                 <td>{row.name}</td>
                 {configs.map((c, ci) => {
                   const r = results[ci];
                   if (!r || !r.ok) return <td key={c.id} className="num">—</td>;
                   const p = row.index < 0 ? r.average : r.parts[row.index];
-                  const isBest = values.filter((v) => v !== null).length > 1 && p.total === best;
+                  const isBest = multi && p.total === best;
                   return (
                     <td key={c.id} className={isBest ? "num best" : "num"} data-testid={isBest ? "result-best" : "result-cell"}
                       onClick={() => setDetail(detail === `${row.index}:${c.id}` ? null : `${row.index}:${c.id}`)}>
