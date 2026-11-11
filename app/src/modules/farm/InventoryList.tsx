@@ -21,7 +21,7 @@ function Row({ line, onSet, onOpen }: { line: NeedLine; onSet: (itemId: string, 
   return (
     <li className={`farm-line ${line.missing === 0 ? "complete" : ""}`} data-testid="farm-line" data-id={line.itemId} data-need={line.need}>
       <button data-testid="entity-link" onClick={() => onOpen(line.itemId)}>{line.itemName}</button>
-      <input data-testid="farm-qty" className={invalid ? "invalid" : ""} aria-invalid={invalid} inputMode="decimal" value={text}
+      <input data-testid="farm-qty" aria-label={`Quantité possédée : ${line.itemName}`} className={invalid ? "invalid" : ""} aria-invalid={invalid} inputMode="decimal" value={text}
         onChange={(e) => setText(e.target.value)} onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") commit((e.target as HTMLInputElement).value); }} />
       <span> / {line.need}</span>

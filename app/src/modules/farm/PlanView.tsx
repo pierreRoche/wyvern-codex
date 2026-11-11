@@ -1,34 +1,49 @@
 import { formatChance, formatCount } from "../../domain/format";
-import type { FarmPlan } from "../../domain/farmPlan";
+import { MAX_STEPS, type FarmPlan, type UnreachableGroups } from "../../domain/farmPlan";
 import { HUB_LABELS, RANK_LABELS, type Hub, type Rank } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
 
-export function PlanView({ plan, names, perItem, onOpen, onReset }: {
-  plan: FarmPlan; names: Map<string, string>; perItem: Map<string, RankedQuest[]>; onOpen: (id: string) => void; onReset: () => void;
+/** Gains moyens plus petits que ce seuil : non affichés dans la ligne d'étape. */
+const MIN_SHOWN_GAIN = 0.1;
+
+export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset }: {
+  plan: FarmPlan; unreachable: UnreachableGroups; names: Map<string, string>; perItem: Map<string, RankedQuest[]>;
+  onOpen: (id: string) => void; onReset: () => void;
 }) {
+  const nameOf = (id: string) => names.get(id) ?? id;
+  const quests = (n: number) => `${n} ${n > 1 ? "quêtes" : "quête"}`;
   return (
     <section data-testid="farm-plan">
       <h3>Plan conseillé</h3>
-      <ol className="farm-steps">
-        {plan.steps.map((s, i) => (
-          <li key={`${s.quest.id}-${i}`} className="farm-step" data-testid="farm-step">
-            <button data-testid="entity-link" onClick={() => onOpen(s.quest.id)}>{s.quest.name}</button>
-            <span className="meta"> · {HUB_LABELS[s.quest.hub as Hub] ?? s.quest.hub} ★{s.quest.stars} · {RANK_LABELS[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
-            <b> × {s.runs} {s.runs > 1 ? "passages" : "passage"}</b>
-            {s.scenario === "capture" ? <span className="tips"> · capture conseillée</span> : null}
-            <div className="meta">
-              {s.gains.map((g) => (
-                <span key={g.itemId} className={s.completed.includes(g.itemId) ? "done" : ""}>≈ {formatCount(g.expected)} {g.itemName} </span>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p data-testid="farm-total">Total ≈ {plan.totalRuns} {plan.totalRuns > 1 ? "quêtes" : "quête"}</p>
-      {plan.truncated ? <p className="warn" data-testid="farm-truncated">Plan tronqué à 30 étapes.</p> : null}
-      {plan.unreachable.length ? (
-        <p className="warn" data-testid="farm-unreachable">
-          Introuvables avec ces filtres : {plan.unreachable.map((id) => names.get(id) ?? id).join(", ")}.{" "}
+      {plan.steps.length ? (
+        <>
+          <ol className="farm-steps">
+            {plan.steps.map((s, i) => (
+              <li key={`${s.quest.id}-${i}`} className="farm-step" data-testid="farm-step">
+                <button data-testid="entity-link" onClick={() => onOpen(s.quest.id)}>{s.quest.name}</button>
+                <span className="meta"> · {HUB_LABELS[s.quest.hub as Hub] ?? s.quest.hub} ★{s.quest.stars} · {RANK_LABELS[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
+                <b> × {s.runs} {s.runs > 1 ? "passages" : "passage"}</b>
+                {s.scenario === "capture" ? <span className="tips"> · capture conseillée</span> : null}
+                <div className="meta">
+                  {s.gains.filter((g) => g.expected >= MIN_SHOWN_GAIN).map((g) => (
+                    <span key={g.itemId} className={s.completed.includes(g.itemId) ? "done" : ""}>≈ {formatCount(g.expected)} {g.itemName} </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p data-testid="farm-total" data-runs={plan.totalRuns}>{plan.truncated ? `Total : au moins ${quests(plan.totalRuns)}` : `Total ≈ ${quests(plan.totalRuns)}`}</p>
+        </>
+      ) : null}
+      {plan.truncated ? <p className="warn" data-testid="farm-truncated">Plan tronqué à {MAX_STEPS} étapes.</p> : null}
+      {unreachable.notInQuest.length ? (
+        <p className="warn" data-testid="farm-unreachable-quest">
+          Introuvables en quête : {unreachable.notInQuest.map((id) => `${nameOf(id)}${unreachable.notInFrOnly.includes(id) ? " (contenu hors version FR)" : ""}`).join(", ")}.
+        </p>
+      ) : null}
+      {unreachable.filtered.length ? (
+        <p className="warn" data-testid="farm-unreachable-filtered">
+          Exclus par les filtres : {unreachable.filtered.map(nameOf).join(", ")}.{" "}
           <button className="link" onClick={onReset}>Réinitialiser les filtres</button>
         </p>
       ) : null}

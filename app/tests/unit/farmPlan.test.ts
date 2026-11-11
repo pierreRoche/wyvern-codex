@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
-import { buildFarmOptions, MAX_STEPS, planFarm, type FarmQuestOption } from "../../src/domain/farmPlan";
+import { buildFarmOptions, classifyUnreachable, MAX_STEPS, planFarm, type FarmQuestOption } from "../../src/domain/farmPlan";
+import type { MaterialQuest } from "../../src/data/queries/materialSources";
 import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
@@ -50,6 +51,45 @@ describe("plan de farm", () => {
     const p = planFarm(targets, options);
     expect(p.steps).toHaveLength(MAX_STEPS);
     expect(p.truncated).toBe(true);
+  });
+  it("étapes consécutives sur la même quête et le même scénario fusionnées", () => {
+    // Q seule : A complété en 1 passage, B en 3 → une seule étape de 3 passages.
+    const p = planFarm([t("A", 1), t("B", 3)], [opt("Q", { A: 1, B: 1 })]);
+    expect(p.steps).toHaveLength(1);
+    expect(p.steps[0]).toMatchObject({ runs: 3, completed: ["A", "B"] });
+    expect(p.steps[0].gains).toEqual([{ itemId: "A", itemName: "A", expected: 1 }, { itemId: "B", itemName: "B", expected: 3 }]);
+    expect(p.totalRuns).toBe(3);
+  });
+  it("la fusion ne compte pas comme une nouvelle étape pour le garde-fou", () => {
+    const targets = Array.from({ length: MAX_STEPS + 5 }, (_, i) => t(`I${i}`, i + 1));
+    const p = planFarm(targets, [opt("Q", Object.fromEntries(targets.map((x) => [x.itemId, 1])))]);
+    expect(p.steps).toHaveLength(1);
+    expect(p.steps[0].runs).toBe(MAX_STEPS + 5);
+    expect(p.truncated).toBe(false);
+  });
+  it("plan tronqué : les introuvables sont quand même listés", () => {
+    const targets = Array.from({ length: MAX_STEPS + 2 }, (_, i) => t(`I${i}`, 1));
+    const options = targets.map((x) => opt(`Q${x.itemId}`, { [x.itemId]: 1 }));
+    const p = planFarm([...targets, t("Z", 1)], options);
+    expect(p.truncated).toBe(true);
+    expect(p.unreachable).toEqual(["Z"]);
+  });
+});
+
+describe("introuvables : en quête ou exclus par les filtres", () => {
+  const quest = (id: string, notInFr = false, hub: "guild" | "caravan" = "guild"): MaterialQuest => ({
+    id, name: id, hub, rank: "LR", stars: 1, location: null, notInFr, hasSubGoal: false, monsters: [],
+    sources: [{ kind: "reward", label: "Boîte A", monsterId: null, pct: 100, quantity: 1, guaranteed: true, box: "A" }],
+  });
+  it("sépare ce que les filtres par défaut rendraient trouvable du reste", () => {
+    const sources = new Map<string, MaterialQuest[]>([
+      ["F", [quest("q1", false, "caravan")]], // exclu par un filtre « guilde seulement »
+      ["N", []], // aucune quête
+      ["J", [quest("q2", true)]], // seulement du contenu hors version FR
+    ]);
+    expect(classifyUnreachable(["F", "N", "J"], sources, DEFAULT_ASSUMPTIONS)).toEqual({
+      filtered: ["F"], notInQuest: ["N", "J"], notInFrOnly: ["J"],
+    });
   });
 });
 

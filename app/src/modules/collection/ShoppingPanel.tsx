@@ -24,7 +24,8 @@ export function ShoppingPanel({ list, goalNames, onOpen, onClose, onOpenFarm }: 
         ) : null}
         <div className="panel-actions">
           {onOpenFarm ? <button data-testid="open-farm" onClick={onOpenFarm}>Ouvrir le plan de farm</button> : null}
-          <button data-testid="shopping-close" onClick={onClose}>Fermer</button></div>
+          <button data-testid="shopping-close" onClick={onClose}>Fermer</button>
+        </div>
       </aside>
     </div>
   );
