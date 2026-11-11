@@ -13,6 +13,7 @@ export const WEAPON_TYPE_LABELS: Record<string, string> = {
   great_sword: "Grande épée", long_sword: "Épée longue", sword_and_shield: "Épée et bouclier", dual_blades: "Lames doubles",
   hammer: "Marteau", hunting_horn: "Corne de chasse", lance: "Lance", gunlance: "Lancecanon", switch_axe: "Morpho-hache",
   charge_blade: "Volto-hache", insect_glaive: "Insectoglaive",
+  bow: "Arc", light_bowgun: "Fusarbalète léger", heavy_bowgun: "Fusarbalète lourd",
 };
 export interface WeaponListEntry { id: string; nameFr: string; type: string; label: string }
 
