@@ -64,8 +64,8 @@ export function CollectionPage(p: CollectionPageProps) {
     <article className="collection-page" data-testid="collection-page">
       <h2>Collection</h2>
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={p.tab === "weapons"} data-testid="collection-tab-weapons" onClick={() => p.onTab("weapons")}>Armes</button>
-        <button role="tab" aria-selected={p.tab === "armor"} data-testid="collection-tab-armor" onClick={() => p.onTab("armor")}>Armures</button>
+        <button role="tab" aria-selected={p.tab === "weapons"} data-testid="collection-tab-weapons" onClick={() => { if (p.tab !== "weapons") p.onTab("weapons"); }}>Armes</button>
+        <button role="tab" aria-selected={p.tab === "armor"} data-testid="collection-tab-armor" onClick={() => { if (p.tab !== "armor") p.onTab("armor"); }}>Armures</button>
       </div>
       <button data-testid="open-shopping" onClick={() => setShoppingOpen(true)}>Liste de courses</button>
       {p.tab === "weapons" ? (

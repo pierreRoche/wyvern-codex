@@ -22,17 +22,29 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
   const [type, setType] = useState(focused?.type ?? lastType);
   const [selected, setSelected] = useState<string | null>(focused?.id ?? null);
   const [search, setSearch] = useState("");
+  const [scrollReq, setScrollReq] = useState<{ id: string; n: number } | null>(focused ? { id: focused.id, n: 1 } : null);
   const scroller = useRef<HTMLDivElement>(null);
   const stats = useMemo(() => weaponStats(data.weapons, progress, showHidden), [data, progress, showHidden]);
   const shown = useMemo(() => data.weapons.filter((w) => w.type === type && (showHidden || !w.jpOnly)), [data, type, showHidden]);
-  const trees = useMemo(() => layoutTrees(shown), [shown]);
+  const trees = useMemo(() => layoutTrees(shown).map((t) => ({ ...t, index: new Map(t.nodes.map((n) => [n.id, n])) })), [shown]);
   const visible = useMemo(() => data.weapons.filter((w) => showHidden || !w.jpOnly), [data, showHidden]);
 
+  const visibleIds = useMemo(() => new Set(visible.map((w) => w.id)), [visible]);
+  const effective = selected && visibleIds.has(selected) ? selected : null;
+
+  // Centre l'arbre uniquement sur une demande explicite (recherche, « Voir dans l'arbre »).
   useEffect(() => {
-    if (!selected) return;
-    const el = scroller.current?.querySelector(`[data-id="${CSS.escape(selected)}"]`);
-    el?.scrollIntoView({ block: "center", inline: "center" });
-  }, [selected, type]);
+    if (!scrollReq) return;
+    const box = scroller.current;
+    const el = box?.querySelector<HTMLElement>(`[data-id="${CSS.escape(scrollReq.id)}"]`);
+    if (!box || !el) return;
+    const b = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    box.scrollTo({
+      left: Math.max(0, box.scrollLeft + (r.left - b.left) - (box.clientWidth - r.width) / 2),
+      top: Math.max(0, box.scrollTop + (r.top - b.top) - (box.clientHeight - r.height) / 2),
+    });
+  }, [scrollReq]);
 
   const choose = (t: string) => {
     lastType = t;
@@ -57,6 +69,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
             lastType = w.type;
             setType(w.type);
             setSelected(w.id);
+            setScrollReq((r) => ({ id: w.id, n: (r?.n ?? 0) + 1 }));
           }
         }} />
       <datalist id="forge-weapons">{visible.map((w) => <option key={w.id} value={w.nameFr} />)}</datalist>
@@ -67,8 +80,9 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
               style={{ width: t.cols * (NODE_W + GAP_X), height: t.rows * (NODE_H + GAP_Y) }}>
               <svg className="forge-edges" width={t.cols * (NODE_W + GAP_X)} height={t.rows * (NODE_H + GAP_Y)}>
                 {t.edges.map((e) => {
-                  const a = t.nodes.find((n) => n.id === e.from)!;
-                  const b = t.nodes.find((n) => n.id === e.to)!;
+                  const a = t.index.get(e.from);
+                  const b = t.index.get(e.to);
+                  if (!a || !b) return null;
                   const x1 = a.col * (NODE_W + GAP_X) + NODE_W;
                   const y1 = a.row * (NODE_H + GAP_Y) + NODE_H / 2;
                   const x2 = b.col * (NODE_W + GAP_X);
@@ -81,7 +95,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
                 const state = progress.get(n.id) ?? "";
                 return (
                   <button key={n.id} data-testid="forge-node" data-id={n.id}
-                    className={`forge-node ${state} ${selected === n.id ? "selected" : ""}`}
+                    className={`forge-node ${state} ${effective === n.id ? "selected" : ""}`}
                     style={{ left: n.col * (NODE_W + GAP_X), top: n.row * (NODE_H + GAP_Y), width: NODE_W, height: NODE_H }}
                     onClick={() => setSelected(n.id)}>
                     <span className="forge-name">{state === "forged" ? "✓ " : state === "goal" ? "★ " : ""}{w.nameFr}</span>
@@ -92,8 +106,8 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
             </div>
           ))}
         </div>
-        {selected && byId.get(selected) ? (
-          <WeaponDetail weapon={byId.get(selected)!} weapons={byId} recipes={data.weaponRecipes} progress={progress} onProgress={onProgress} onOpen={onOpen} />
+        {effective && byId.get(effective) ? (
+          <WeaponDetail weapon={byId.get(effective)!} weapons={byId} recipes={data.weaponRecipes} progress={progress} onProgress={onProgress} onOpen={onOpen} />
         ) : null}
       </div>
     </div>
