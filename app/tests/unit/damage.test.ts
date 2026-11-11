@@ -90,10 +90,27 @@ describe("moteur de dégâts", () => {
     expect(r.parts[0].affinity).toBe(0);
     expect(r.parts[1].raw).toBeCloseTo(200 * 0.25 * 1.2 * 0.4);
   });
-  it("multiplicateurs puis additions sur l'attaque", () => {
+  it("additions puis multiplicateurs sur l'attaque", () => {
     const r = ok(computeDamage(cb(), input({ modifierIds: ["atk", "mult"] }), [HEAD], RULES));
-    expect(r.attack).toBeCloseTo(250);
-    expect(r.parts[0].raw).toBeCloseTo(48.75);
+    expect(r.attack).toBeCloseTo(252);
+    expect(r.parts[0].raw).toBeCloseTo(49.14);
+  });
+  it("modificateur coché en double : appliqué une seule fois", () => {
+    const r = ok(computeDamage(cb(), input({ modifierIds: ["atk", "atk"] }), [HEAD], RULES));
+    expect(r.attack).toBeCloseTo(210);
+  });
+  it("plafond élémentaire : modificateurs plafonnés, option par-dessus", () => {
+    const capped: DamageRules = {
+      ...RULES,
+      constants: { ...RULES.constants, elementMultCap: 1.2 },
+      modifiers: [...RULES.modifiers, m("e11", { element_mult: 1.1 }), m("e12", { element_mult: 1.2 })],
+    };
+    const w = cb({ elements: [{ type: "ice", value: 300, awaken: false }] });
+    const base = ok(computeDamage(w, input(), [HEAD], capped)).elements[0].value;
+    const two = ok(computeDamage(w, input({ modifierIds: ["e11", "e12"] }), [HEAD], capped)).elements[0].value;
+    expect(two).toBeCloseTo(base * 1.2);
+    const withOpt = ok(computeDamage(w, input({ modifierIds: ["e11", "e12"], optionId: "phial" }), [HEAD], capped)).elements[0].value;
+    expect(withOpt).toBeCloseTo(base * 1.2 * 1.3);
   });
   it("cumul : seul le Méga démoniaque compte", () => {
     const r = ok(computeDamage(cb(), input({ modifierIds: ["demon", "mega"] }), [HEAD], RULES));

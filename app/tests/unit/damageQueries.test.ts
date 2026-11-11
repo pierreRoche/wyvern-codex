@@ -23,6 +23,7 @@ describe("requêtes du comparateur", () => {
     expect(r.constants.displayMultiplier.charge_blade).toBe(3.6);
     expect(r.constants.sharpnessRaw).toHaveLength(7);
     expect(r.constants.weaknessExploit).toEqual({ threshold: 45, affinity: 50 });
+    expect(r.constants.elementMultCap).toBeUndefined();
     expect(r.constantsEstimate).toBe(false);
     const ref = r.combos.find((c) => c.weaponType === "charge_blade" && c.isReference)!;
     expect(ref).toMatchObject({ id: "mh4u:combo:charge_blade_sword", hits: [{ mv: 20, type: "cut" }, { mv: 30, type: "cut" }], elementMult: 1, estimate: false });

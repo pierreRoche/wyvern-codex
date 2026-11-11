@@ -25,7 +25,7 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   // Modificateurs cochés (inconnus signalés) puis règles de cumul.
   const byId = new Map(rules.modifiers.map((m) => [m.id, m]));
   const selected: ModifierDef[] = [];
-  for (const id of input.modifierIds) {
+  for (const id of [...new Set(input.modifierIds)]) {
     const def = byId.get(id);
     if (def) selected.push(def);
     else warnings.push(`Modificateur inconnu ignoré : ${id}.`);
@@ -49,8 +49,8 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
     : rules.combos.find((k) => k.weaponType === weapon.type && k.isReference);
   if (!combo) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
 
-  // Attaque : multiplicateurs sur l'attaque de base, puis additions.
-  const attack = (weapon.displayAttack / display) * product(effects.map((e) => e.attack_mult ?? 1)) + sum(effects.map((e) => e.attack_add ?? 0));
+  // Attaque (ordre MH4U-Tool) : (base + additions) × multiplicateurs.
+  const attack = (weapon.displayAttack / display + sum(effects.map((e) => e.attack_add ?? 0))) * product(effects.map((e) => e.attack_mult ?? 1));
   const affinity = weapon.affinity + sum(effects.map((e) => e.affinity_add ?? 0));
   const awaken = effects.some((e) => e.awaken);
   const weaknessExploit = effects.some((e) => e.weakness_exploit);
@@ -64,9 +64,13 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
       continue;
     }
     const mods = effects.filter((e) => appliesTo(e, el.type));
+    // Plafond sur le produit des modificateurs ; l'option s'applique par-dessus, sans plafond.
+    const modMult = product(applied.map((m) => m.effects).filter((e) => appliesTo(e, el.type)).map((e) => e.element_mult ?? 1));
+    const optMult = option && appliesTo(option.effects, el.type) ? (option.effects.element_mult ?? 1) : 1;
+    const mult = (c.elementMultCap === undefined ? modMult : Math.min(modMult, c.elementMultCap)) * optMult;
     elements.push({
       type: el.type,
-      value: (el.value / c.elementDivisor) * product(mods.map((e) => e.element_mult ?? 1)) + sum(mods.map((e) => e.element_add ?? 0)),
+      value: (el.value / c.elementDivisor) * mult + sum(mods.map((e) => e.element_add ?? 0)),
     });
   }
 

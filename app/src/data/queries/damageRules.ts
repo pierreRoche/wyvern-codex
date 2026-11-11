@@ -27,6 +27,7 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
     negativeCritMultiplier: Number(k.get("negative_crit_multiplier") ?? 0.75),
     elementDivisor: Number(k.get("element_divisor") ?? 10),
     weaknessExploit: (k.get("weakness_exploit") as DamageConstants["weaknessExploit"]) ?? { threshold: 45 },
+    elementMultCap: k.get("element_mult_cap") === undefined || k.get("element_mult_cap") === null ? undefined : Number(k.get("element_mult_cap")),
   };
   const combos: Combo[] = (await db.select<Raw>(
     'SELECT id, weapon_type, attack_fr, "values" AS hits, element_mult, is_reference, estimate FROM motion_values ORDER BY rowid',

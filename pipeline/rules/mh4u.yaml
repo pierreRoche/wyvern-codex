@@ -47,6 +47,12 @@ constants:
       (calculate_raw_hitzone : hitzone ≥ 0.44 et weaknessExploit → +0.05) —
       https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp.
       Dans MH4U, Point faible ajoute +5 à la hitzone brute (et non +50 % d'affinité comme dans MHP3/MHX).
+  element_mult_cap:
+    value: 1.2
+    ref: >-
+      MH4U-Tool, damagecalculator.cpp (produit des multiplicateurs d'élément des modificateurs plafonné à 1.2 ;
+      l'option de mécanique s'applique par-dessus) —
+      https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp
 
 combos:
   # Grande épée
@@ -185,7 +191,7 @@ modifiers:
      effects: {affinity_add: 30}, ref: "Kiranico, MH4U « Expert » : Critical God « Increases Affinity by 30% » — https://kiranico.com/en/mh4u/armor/skill/expert"}
   - {id: weakness_exploit, kind: skill, skill_id: "mh4u:skill:45", name_fr: "Point faible", group: weakness_exploit, rank: 1,
      effects: {weakness_exploit: true},
-     ref: "モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) — https://wikiwiki.jp/nenaiko/スキル/痛撃 (effet chiffré : constante weakness_exploit, estimation)"}
+     ref: "モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) — https://wikiwiki.jp/nenaiko/スキル/痛撃 (effet chiffré : constante weakness_exploit, sourcée)"}
   - {id: awaken, kind: skill, skill_id: "mh4u:skill:18", name_fr: "Réveil", group: awaken, rank: 1,
      effects: {awaken: true}, ref: "Kiranico, MH4U « Awaken » : libère l'élément latent — https://kiranico.com/en/mh4u/armor/skill/freeelemnt"}
   - {id: sharpness_plus_1, kind: skill, skill_id: "mh4u:skill:21", name_fr: "Tranchant +1", group: sharpness_plus, rank: 1,
@@ -258,13 +264,13 @@ modifiers:
      ref: "モンスターハンター大辞典 « スキル/無傷 » : フルチャージ 武器倍率+20 (MH3G～MHXX) — https://wikiwiki.jp/nenaiko/スキル/無傷"}
   - {id: adrenaline_2, kind: skill, skill_id: "mh4u:skill:105", name_fr: "Adrénaline +2 (santé ≤ 40 %)", group: adrenaline, rank: 1,
      effects: {attack_mult: 1.3}, estimate: true,
-     ref: "モンスターハンター大辞典 « スキル/底力 » : 火事場力 攻撃力1.3倍, santé ≤ 40 % (description « MH3以降 », MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/スキル/底力"}
+     ref: "モンスターハンター大辞典 « スキル/底力 » : 火事場力 攻撃力1.3倍, santé ≤ 40 % (description « MH3以降 », MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/スキル/底力 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: fortify_1, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (1 évanouissement)", group: fortify, rank: 1,
      effects: {attack_mult: 1.1}, estimate: true,
-     ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 1乙で1.1倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境"}
+     ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 1乙で1.1倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: fortify_2, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (2 évanouissements)", group: fortify, rank: 2,
      effects: {attack_mult: 1.2}, estimate: true,
-     ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 2乙で1.2倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境"}
+     ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 2乙で1.2倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Objets et repas. Repas et démoniaques partagent un groupe (pas de cumul jusqu'à MH4G).
   - {id: food_attack_s, kind: food, name_fr: "Repas : attaque (petit)", group: demondrug, rank: 1,
      effects: {attack_add: 3}, estimate: true,
@@ -295,7 +301,7 @@ options:
   # Morpho-hache (switch_axe)
   - {id: sa_power_phial, name_fr: "Épée, fiole de puissance", weapon_types: [switch_axe], condition: {phial: Power},
      effects: {attack_mult: 1.2},
-     ref: "モンスターハンター大辞典 « システム/ビン » : 強撃ビン MH3～MHXX モーション値1.2倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン"}
+     ref: "モンスターハンター大辞典 « システム/ビン » : 強撃ビン MH3～MHXX モーション値1.2倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: sa_element_phial, name_fr: "Épée, fiole élémentaire", weapon_types: [switch_axe], condition: {phial: Element},
      effects: {element_mult: 1.25},
      ref: "モンスターハンター大辞典 « システム/ビン » : 強属性ビン MHXXまでは1.25倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン"}
@@ -311,28 +317,28 @@ options:
      ref: "Combo : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons. Les explosions (強属性ビン : élément × 3 ; モンスターハンター大辞典 « システム/ビン », description générale — https://wikiwiki.jp/nenaiko/システム/ビン) ne sont pas comptées : dégâts sous-estimés."}
   - {id: cb_axe_charged_shield, name_fr: "Hache, décharges, bouclier chargé (explosions non comptées)", weapon_types: [charge_blade],
      effects: {combo: charge_blade_axe, attack_mult: 1.2}, estimate: true,
-     ref: "GamerGuides, MH4U « Charge Blade » : Elemental Boost = « 20% increase to all attacks in Axe Mode » — https://www.gamerguides.com/monster-hunter-4/equipment/weapons/charge-blade ; état ajouté dans MH4G (モンスターハンター大辞典 « 武器/チャージアックス »). Appliqué comme ×1,2 sur l'attaque brute ; explosions de fioles non comptées."}
+     ref: "GamerGuides, MH4U « Charge Blade » : Elemental Boost = « 20% increase to all attacks in Axe Mode » — https://www.gamerguides.com/monster-hunter-4/equipment/weapons/charge-blade ; état ajouté dans MH4G (モンスターハンター大辞典 « 武器/チャージアックス »). Appliqué comme ×1,2 sur l'attaque brute ; explosions de fioles non comptées. ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Insecto-glaive
   - {id: ig_red, name_fr: "Extrait rouge", weapon_types: [insect_glaive], effects: {combo: insect_glaive_red},
      ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 赤 = 攻撃モーションが変化する (pas de multiplicateur) — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; combo : Kiranico, MH4U Wiki « Weapons »"}
   - {id: ig_red_white, name_fr: "Extraits rouge + blanc", weapon_types: [insect_glaive],
      effects: {combo: insect_glaive_red, attack_mult: 1.2},
-     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 【赤+白】 攻撃力が1.2倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍"}
+     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 【赤+白】 攻撃力が1.2倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: ig_triple, name_fr: "Extraits rouge + blanc + orange", weapon_types: [insect_glaive],
      effects: {combo: insect_glaive_red, attack_mult: 1.25},
-     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : トリプルアップ 攻撃力1.25倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍"}
+     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : トリプルアップ 攻撃力1.25倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Épée longue : aura (couleur) et jauge pleine (clignotante)
   - {id: ls_aura_white, name_fr: "Jauge blanche", weapon_types: [long_sword], effects: {attack_mult: 1.05},
-     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 白 1.05倍 (390 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : white 5%"}
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 白 1.05倍 (390 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : white 5% ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: ls_aura_yellow, name_fr: "Jauge jaune", weapon_types: [long_sword], effects: {attack_mult: 1.1},
-     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 黄 1.1倍 (270 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : yellow 10%"}
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 黄 1.1倍 (270 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : yellow 10% ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: ls_aura_red, name_fr: "Jauge rouge", weapon_types: [long_sword], effects: {attack_mult: 1.3},
-     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 赤 1.3倍 (120 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : red 30% — https://www.gamerguides.com/monster-hunter-4/guide/equipment/weapons/long-sword"}
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 赤 1.3倍 (120 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : red 30% — https://www.gamerguides.com/monster-hunter-4/guide/equipment/weapons/long-sword ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: ls_gauge_full, name_fr: "Jauge pleine (clignotante)", weapon_types: [long_sword], effects: {attack_mult: 1.125},
-     ref: "モンスターハンター大辞典 « システム/練気ゲージ » : 練気ゲージ明滅中 斬れ味補正1.125倍 (MHP2以降 ; appliqué au brut) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ"}
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ » : 練気ゲージ明滅中 斬れ味補正1.125倍 (MHP2以降 ; appliqué au brut) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   - {id: ls_aura_red_gauge_full, name_fr: "Jauge rouge + jauge pleine", weapon_types: [long_sword], effects: {attack_mult: 1.4625},
      estimate: true,
-     ref: "Produit déduit 1,3 × 1,125 (cumul supposé de l'aura rouge et de la jauge clignotante) : モンスターハンター大辞典 « システム/練気ゲージ » — https://wikiwiki.jp/nenaiko/システム/練気ゲージ"}
+     ref: "Produit déduit 1,3 × 1,125 (cumul supposé de l'aura rouge et de la jauge clignotante) : モンスターハンター大辞典 « システム/練気ゲージ » — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Lancecanon : obus (dégâts fixes = puissance + feu, Kiranico ; hitzones ignorées)
   - id: gl_shelling
     name_fr: "Combo avec obus (un obus par coup)"
