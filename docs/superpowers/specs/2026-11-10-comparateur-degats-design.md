@@ -78,3 +78,18 @@ Entrées : l'arme (type, attaque réelle, affinité, éléments avec drapeau év
 - **Requêtes** : sur la base de test, enrichie d'une arme à fiole et d'une arme à deux éléments.
 - **Vraie base** : les 11 types de corps à corps ont un combo ; le tranchant se décode pour toutes les armes de corps à corps.
 - **De bout en bout** : choisir un monstre et deux armes et voir le tableau ; dupliquer une configuration ; enregistrer puis recharger une configuration nommée ; comparaison retrouvée après redémarrage.
+
+## Écarts d'implémentation
+
+Constatés pendant la réalisation (détails dans les rapports de tâche) :
+
+- **Exploitation des faiblesses** : dans MH4U, c'est un bonus de +5 de hitzone sur une partie dont la valeur est ≥ 45, et non un bonus d'affinité (constante `weakness_exploit` = `{threshold: 45, hitzone_add: 5}`).
+- **Ordre de calcul de l'attaque**, d'après MH4U-Tool : (valeur affichée ÷ multiplicateur de l'arme + somme des `attack_add`) × produit des `attack_mult`.
+- **Plafond élémentaire** : le produit des multiplicateurs d'élément des modificateurs est plafonné à ×1,2 (constante `element_mult_cap`) ; le multiplicateur de fiole s'applique par-dessus.
+- **Valeurs corrigées par la recherche** : Œil critique +2 / +3 = 15 % / 20 % d'affinité ; jauge rouge de l'épée longue ×1,3 ; Démoniaque +5 et Méga-démoniaque +7 ; les repas d'attaque sont dans le groupe `demondrug` (pas de cumul avec les potions).
+- **Correction de données** : la barre de tranchant +1 de l'Emperor's Speech (mh4u:weapon:7324) avait 8 valeurs ; corrigée dans `pipeline/corrections/mh4u.yaml` d'après Kiranico.
+- **Valeurs en estimation** : 16 (11 modificateurs, 5 options) : Pouvoir latent 1–2, Adrénaline, Fortifiant 1–2, repas d'attaque petit/moyen/grand, Charme et Griffe de puissance, Graine de force, jauge rouge + jauge pleine de l'épée longue, obus du lancecanon, trois options de la volto-hache (fiole Impact, fiole Élément, bouclier chargé).
+- **Modificateurs écartés faute de source chiffrée** : Poudre démoniaque, talents des Félyns.
+- **Mécaniques non modélisées** : explosions de fioles de la volto-hache (options marquées estimation, dégâts sous-estimés), Artillerie.
+- **Enregistrement** : champ de nom intégré à la colonne (et non une boîte de dialogue).
+- **Modificateurs inconnus** : l'avertissement s'affiche dans la colonne de la configuration, à la place d'une notification.

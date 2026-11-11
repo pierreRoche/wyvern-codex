@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
+import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
+import { loadWeapon, MELEE_TYPES, partHitzones } from "../../src/data/queries/weapon";
+import { computeDamage } from "../../src/domain/damage";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { rankQuests } from "../../src/domain/materialRanking";
@@ -42,5 +45,28 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(m.drops.map((d) => d.rank)).toEqual(["LR", "HR", "G"]);
     expect(m.weaknesses.length).toBeGreaterThan(0);
     expect(m.breakableParts.length).toBeGreaterThan(0);
+  });
+
+  it("comparateur : Casca Daora contre Galvanisecte sur le Tetsucabra féroce", async () => {
+    const rules = (await loadDamageRules(db))!;
+    const monster = (await loadMonsterPage(db, "mh4u:monster:51"))!;
+    const parts = partHitzones(monster.hitzones, "normal");
+    const casca = (await loadWeapon(db, "mh4u:weapon:6705"))!;
+    const galva = (await loadWeapon(db, "mh4u:weapon:6695"))!;
+    const input = { sharpness: null, optionId: null, modifierIds: [] };
+    const a = computeDamage(casca, input, parts, rules);
+    const b = computeDamage(galva, input, parts, rules);
+    if (!a.ok || !b.ok) throw new Error("calcul impossible");
+    expect(a.attack).toBeCloseTo(648 / 3.6);
+    expect(b.attack).toBeCloseTo(792 / 3.6);
+    const head = parts.findIndex((p) => p.part === "Tête");
+    // Glace 30 sur la tête contre eau 10 : la part élémentaire de la Casca Daora est plus forte.
+    expect(a.parts[head].element).toBeGreaterThan(b.parts[head].element);
+    expect(a.parts[head].total).toBeGreaterThan(0);
+  });
+
+  it("comparateur : un combo de référence par type de corps à corps", async () => {
+    const rules = (await loadDamageRules(db))!;
+    for (const t of MELEE_TYPES) expect(rules.combos.some((c) => c.weaponType === t && c.isReference)).toBe(true);
   });
 });
