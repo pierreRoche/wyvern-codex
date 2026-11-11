@@ -133,6 +133,8 @@ async function migrate(
 export const GAME_SETTING_KEYS = {
   assumptions: "dropChance.assumptions",
   filters: "materialSearch.filters",
+  comparison: "damage.comparison",
+  namedConfigs: "damage.namedConfigs",
 } as const;
 
 export interface GameSettingsStore {
