@@ -130,6 +130,11 @@ describe("moteur de dégâts", () => {
     expect(r.parts[0].element).toBeCloseTo(((20 * 1.0625 * 0.1) + (20 * 1.0625 * 0.2)) / 2 * 0.7);
     expect(r.estimate).toBe(true);
   });
+  it("élément + statut (lames doubles) : le dégât d'élément est partagé entre les deux emplacements", () => {
+    const db: WeaponStats = { id: "d", nameFr: "Casseurs", type: "dual_blades", displayAttack: 280, affinity: 0, elements: [{ type: "fire", value: 410, awaken: false }, { type: "poison", value: 210, awaken: false }], sharpness: { base: [5, 5, 5, 5, 5, 0, 0], plus1: [5, 5, 5, 5, 5, 5, 0] }, phial: null, shellingType: null };
+    const r = ok(computeDamage(db, input(), [hz("P", 50, 20, 30)], RULES));
+    expect(r.parts[0].element).toBeCloseTo((41 * 1.0625 * 0.3) / 2 * 0.7);
+  });
   it("élément de statut ignoré", () => {
     const r = ok(computeDamage(cb({ elements: [{ type: "paralysis", value: 300, awaken: false }] }), input(), [HEAD], RULES));
     expect(r.parts[0].element).toBe(0);

@@ -85,6 +85,9 @@ export function ConfigColumn(p: ConfigColumnProps) {
           {options.map((o) => <option key={o.id} value={o.id}>{o.nameFr}</option>)}
         </select>
       ) : null}
+      {p.weapon?.type === "switch_axe" && !c.optionId && options.some((o) => o.condition.phial !== undefined) ? (
+        <p className="meta" data-testid="config-hint">Morpho-hache : la fiole s'applique en mode épée — choisir l'option de fiole.</p>
+      ) : null}
       {KIND_ORDER.map((kind) => {
         const mods = p.rules.modifiers.filter((m) => m.kind === kind);
         if (mods.length === 0) return null;

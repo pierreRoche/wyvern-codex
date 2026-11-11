@@ -111,8 +111,9 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
     });
     const firstZone = p.values[combo.hits[0].type] ?? 0;
     const partAffinity = affinity + (weaknessExploit && firstZone >= c.weaknessExploit.threshold ? (c.weaknessExploit.affinity ?? 0) : 0);
+    // Moyenne sur tous les emplacements d'élément (statut compris : les lames doubles alternent les éléments à chaque coup).
     const element = elements.length
-      ? (sum(elements.map((el) => el.value * sharpElem * ((p.values[el.type as keyof typeof p.values] ?? 0) / 100))) / elements.length) * combo.elementMult
+      ? (sum(elements.map((el) => el.value * sharpElem * ((p.values[el.type as keyof typeof p.values] ?? 0) / 100))) / weapon.elements.length) * combo.elementMult
       : 0;
     const raw = sum(raws) / raws.length;
     return { part: p.part, raw, element, fixed, total: raw + element + fixed, affinity: partAffinity };

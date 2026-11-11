@@ -88,3 +88,16 @@ test("comparateur : vider le champ arme retire l'arme de la configuration", asyn
     await app.close();
   }
 });
+
+test("comparateur : morpho-hache sans option de fiole, indication affichée", async () => {
+  const app = await launch();
+  try {
+    await app.page.getByTestId("sidebar-comparator").click();
+    await app.page.getByTestId("config-weapon").first().fill("Hache en os · Morpho-hache");
+    await expect(app.page.getByTestId("config-hint")).toBeVisible();
+    await app.page.getByTestId("config-option").selectOption({ index: 1 });
+    await expect(app.page.getByTestId("config-hint")).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});

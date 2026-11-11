@@ -196,7 +196,7 @@ modifiers:
      effects: {awaken: true}, ref: "Kiranico, MH4U « Awaken » : libère l'élément latent — https://kiranico.com/en/mh4u/armor/skill/freeelemnt"}
   - {id: sharpness_plus_1, kind: skill, skill_id: "mh4u:skill:21", name_fr: "Tranchant +1", group: sharpness_plus, rank: 1,
      effects: {sharpness_plus: 1}, ref: "Kiranico, MH4U « Sharpness +1 » : « Increases your weapon's Sharpness » — https://kiranico.com/en/mh4u/armor/skill/handicraft"}
-  # Élémentaire + : ×1,1, cumulable avec l'attaque élémentaire (multiplicateur total plafonné à ×1,2 en jeu : plafond non modélisé)
+  # Élémentaire + : ×1,1, cumulable avec l'attaque élémentaire (multiplicateur total plafonné à ×1,2 en jeu : modélisé par la constante element_mult_cap)
   - {id: element_atk_up, kind: skill, skill_id: "mh4u:skill:172", name_fr: "Élémentaire +", group: element_up, rank: 1,
      effects: {element_mult: 1.1},
      ref: "モンスターハンター大辞典 « スキル/属性攻撃 » : 属性攻撃強化 1.1倍, cumulable avec ○属性攻撃強化 en MH4(G), plafond ×1,2 au total — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
@@ -317,7 +317,7 @@ options:
      ref: "Combo : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons. Les explosions (強属性ビン : élément × 3 ; モンスターハンター大辞典 « システム/ビン », description générale — https://wikiwiki.jp/nenaiko/システム/ビン) ne sont pas comptées : dégâts sous-estimés."}
   - {id: cb_axe_charged_shield, name_fr: "Hache, décharges, bouclier chargé (explosions non comptées)", weapon_types: [charge_blade],
      effects: {combo: charge_blade_axe, attack_mult: 1.2}, estimate: true,
-     ref: "GamerGuides, MH4U « Charge Blade » : Elemental Boost = « 20% increase to all attacks in Axe Mode » — https://www.gamerguides.com/monster-hunter-4/equipment/weapons/charge-blade ; état ajouté dans MH4G (モンスターハンター大辞典 « 武器/チャージアックス »). Appliqué comme ×1,2 sur l'attaque brute ; explosions de fioles non comptées. ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+     ref: "GamerGuides, MH4U « Charge Blade » : Elemental Boost = « 20% increase to all attacks in Axe Mode » — https://www.gamerguides.com/monster-hunter-4/equipment/weapons/charge-blade ; état ajouté dans MH4G (モンスターハンター大辞典 « 武器/チャージアックス »). Appliqué comme ×1,2 sur l'attaque brute ; explosions de fioles non comptées ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Insecto-glaive
   - {id: ig_red, name_fr: "Extrait rouge", weapon_types: [insect_glaive], effects: {combo: insect_glaive_red},
      ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 赤 = 攻撃モーションが変化する (pas de multiplicateur) — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; combo : Kiranico, MH4U Wiki « Weapons »"}

@@ -62,7 +62,15 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const head = parts.findIndex((p) => p.part === "Tête");
     // Glace 30 sur la tête contre eau 10 : la part élémentaire de la Casca Daora est plus forte.
     expect(a.parts[head].element).toBeGreaterThan(b.parts[head].element);
-    expect(a.parts[head].total).toBeGreaterThan(0);
+    expect(head).toBeGreaterThanOrEqual(0);
+    // Valeurs calculées à la main (Tête, tranchant maximal, combo de référence).
+    expect(a.parts[head].raw).toBeCloseTo(28.77, 2);
+    expect(a.parts[head].element).toBeCloseTo(10.46, 2);
+    expect(a.parts[head].total).toBeCloseTo(39.23, 2);
+    expect(b.parts[head].raw).toBeCloseTo(31.57, 2);
+    expect(b.parts[head].element).toBeCloseTo(3.19, 2);
+    expect(b.parts[head].total).toBeCloseTo(34.76, 2);
+    expect(rules.constants.elementMultCap).toBe(1.2);
   });
 
   it("comparateur : un combo de référence par type de corps à corps", async () => {

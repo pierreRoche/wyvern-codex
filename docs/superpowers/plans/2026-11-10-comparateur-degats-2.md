@@ -69,6 +69,8 @@ Clés d'effets autorisées : `attack_add`, `attack_mult`, `affinity_add`, `eleme
 
 ## Formules du moteur (référence)
 
+Cette section fait foi : les extraits de code plus bas peuvent montrer l'ancien ordre de calcul de l'attaque (remplacé).
+
 - Attaque réelle = (attaque affichée ÷ `display_multiplier[type]` + somme des `attack_add`) × produit des `attack_mult` (modificateurs retenus et option). Ordre confirmé par le calculateur MH4U-Tool (correctif après la Task 2). Le produit des `element_mult` des **modificateurs** est plafonné par la constante optionnelle `element_mult_cap` (MH4U : 1,2) ; le multiplicateur d'une option n'est pas plafonné.
 - Affinité = affinité de l'arme + somme des `affinity_add`. Point faible (un modificateur avec `weakness_exploit`) : pour un coup dont la hitzone brute (tranchant/contondant) est ≥ `threshold`, la hitzone gagne `weakness_exploit.hitzone_add` (MH4U : +5) et l'affinité gagne `weakness_exploit.affinity` (absent dans MH4U) ; les deux clés sont optionnelles.
 - Facteur critique = `1 + min(aff, 100) / 100 × (crit_multiplier − 1)` si aff ≥ 0, sinon `1 − min(−aff, 100) / 100 × (1 − negative_crit_multiplier)`.
