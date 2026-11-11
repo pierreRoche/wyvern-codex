@@ -1,4 +1,5 @@
 import type { OpenDb, SqlExecutor } from "./executor";
+import type { ProgressState } from "../domain/forgeTypes";
 import type { FileOps } from "./fileOps";
 
 export const SETTING_KEYS = {
@@ -18,7 +19,12 @@ export const MIGRATIONS: Migration[] = [
   ],
 ];
 
-export interface UserDb {
+export interface ProgressStore {
+  getAllProgress(): Promise<Map<string, ProgressState>>;
+  setProgress(entityId: string, state: ProgressState | null): Promise<void>;
+}
+
+export interface UserDb extends ProgressStore {
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
   close(): Promise<void>;
@@ -122,6 +128,21 @@ async function migrate(
         await db.execute(
           "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
           [key, value],
+        );
+      },
+      async getAllProgress() {
+        const rows = await db.select<{ entity_id: string; state: string }>("SELECT entity_id, state FROM progress");
+        return new Map(rows.filter((r) => r.state === "forged" || r.state === "goal").map((r) => [r.entity_id, r.state as ProgressState]));
+      },
+      async setProgress(entityId, state) {
+        if (state === null) {
+          await db.execute("DELETE FROM progress WHERE entity_id = ?1", [entityId]);
+          return;
+        }
+        await db.execute(
+          "INSERT INTO progress (entity_id, state, updated_at) VALUES (?1, ?2, datetime('now')) " +
+            "ON CONFLICT(entity_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at",
+          [entityId, state],
         );
       },
       close: () => db.close(),
