@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ASSUMPTIONS as A } from "../../src/domain/assumptions";
 import {
-  atLeastOne, combine, computeQuestChance, drawsFor, questsFor,
+  atLeastOne, combine, computeQuestChance, drawsFor, expectedByScenario, questsFor,
   type ChanceMonster, type ChanceSource,
 } from "../../src/domain/dropChance";
 
@@ -180,5 +180,19 @@ describe("computeQuestChance", () => {
     }, A);
     expect(r.chance).toBeCloseTo(combine([0.271, atLeastOne(0.2, 3)]));
     expect(r.expected).toBeCloseTo(0.3 + 1.2);
+  });
+});
+
+describe("espérance par scénario", () => {
+  it("tuer et capturer ; monstre non capturable : capture null ; intrus et sub sans objectif exclus", () => {
+    const r = expectedByScenario({ monsters: [ratha], sources: [src("body_carve", 10), src("capture", 20)], hasSubGoal: false }, A);
+    expect(r.kill).toBeCloseTo(0.3);
+    expect(r.capture).toBeCloseTo(0.4);
+    expect(expectedByScenario({ monsters: [fatalis], sources: [src("body_carve", 10, { monsterId: "m:104" })], hasSubGoal: false }, A))
+      .toEqual({ kill: expect.closeTo(0.4) as unknown as number, capture: null });
+    const intrus = { ...ratha, unstable: true };
+    expect(expectedByScenario({ monsters: [intrus], sources: [src("body_carve", 10)], hasSubGoal: false }, A).kill).toBe(0);
+    const sub = src("reward", 100, { monsterId: null, guaranteed: true, box: "sub" });
+    expect(expectedByScenario({ monsters: [], sources: [sub], hasSubGoal: false }, A).kill).toBe(0);
   });
 });

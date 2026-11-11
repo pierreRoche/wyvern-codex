@@ -130,9 +130,7 @@ function evaluate(sources: ChanceSource[], monsters: Map<string, ChanceMonster>,
   };
 }
 
-const pts = (x: number): number => Math.round(x * 100);
-
-export function computeQuestChance(input: QuestChanceInput, a: Assumptions): QuestChance {
+function splitSources(input: QuestChanceInput) {
   const monsters = new Map(input.monsters.map((m) => [m.id, m]));
   const main: ChanceSource[] = [];
   const intruders: ChanceSource[] = [];
@@ -146,6 +144,21 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions): Que
     const m = s.monsterId ? monsters.get(s.monsterId) : undefined;
     (m?.unstable ? intruders : main).push(s);
   }
+  return { monsters, main, intruders, unknownSources };
+}
+
+/** Espérance d'exemplaires par passage en scénario « tuer » et « capturer » (null si aucun monstre capturable). */
+export function expectedByScenario(input: QuestChanceInput, a: Assumptions): { kill: number; capture: number | null } {
+  const { monsters, main } = splitSources(input);
+  const kill = evaluate(main, monsters, a, "kill").expected;
+  const canCapture = input.monsters.some((m) => !m.unstable && m.capturable);
+  return { kill, capture: canCapture ? evaluate(main, monsters, a, "capture").expected : null };
+}
+
+const pts = (x: number): number => Math.round(x * 100);
+
+export function computeQuestChance(input: QuestChanceInput, a: Assumptions): QuestChance {
+  const { monsters, main, intruders, unknownSources } = splitSources(input);
 
   const kill = evaluate(main, monsters, a, "kill");
   const canCapture = input.monsters.some((m) => !m.unstable && m.capturable);
