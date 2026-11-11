@@ -76,7 +76,7 @@ Cette section fait foi : les extraits de code plus bas peuvent montrer l'ancien 
 - Facteur critique = `1 + min(aff, 100) / 100 × (crit_multiplier − 1)` si aff ≥ 0, sinon `1 − min(−aff, 100) / 100 × (1 − negative_crit_multiplier)`.
 - Élément (par élément de dégâts `fire, water, thunder, ice, dragon` ; les statuts sont ignorés ; un élément `awaken` n'est actif qu'avec un effet `awaken`) = valeur ÷ `element_divisor` × produit des `element_mult` applicables + somme des `element_add` applicables.
 - Tranchant : barre `plus1` si somme des `sharpness_plus` ≥ 1, sinon `base` ; couleur maximale = dernier indice de valeur > 0 ; couleur choisie (ou maximale) qui doit avoir une valeur > 0 ; arme sans barre : multiplicateurs 1 et avertissement.
-- Pour une partie : brut d'un coup = attaque × mv/100 × tranchant brut × facteur critique × hitzone[type du coup]/100 ; brut = moyenne des coups du combo ; élément = moyenne sur les éléments actifs de (élément × tranchant élément × hitzone élémentaire/100) × `element_mult` du combo ; dégâts fixes = `fixed_damage_table[shelling_type] × fixed_share` ; total = brut + élément + fixes. Une hitzone `NULL` vaut 0.
+- Pour une partie : brut d'un coup = attaque × mv/100 × tranchant brut × facteur critique × hitzone[type du coup]/100 ; brut = moyenne des coups du combo ; élément = somme sur les éléments actifs, divisée par le nombre d'emplacements d'élément de l'arme (statut compris), de (élément × tranchant élément × hitzone élémentaire/100) × `element_mult` du combo ; dégâts fixes = `fixed_damage_table[shelling_type] × fixed_share` ; total = brut + élément + fixes. Une hitzone `NULL` vaut 0.
 
 ---
 
