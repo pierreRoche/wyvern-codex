@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pipeline.corrections import apply_corrections, load_corrections
 from pipeline.report import Report
+from pipeline.rules import load_rules, validate_rules, write_rules
 from pipeline.schema import SCHEMA_VERSION, create_schema
 from pipeline.validate import validate
 
@@ -64,6 +65,10 @@ def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> 
             importer.load(conn, report)
             corrections = load_corrections(Path(pipeline_dir) / "corrections" / f"{importer.game}.yaml")
             apply_corrections(conn, corrections, report)
+            rules = load_rules(Path(pipeline_dir) / "rules" / f"{importer.game}.yaml")
+            if rules is not None:
+                validate_rules(rules, conn, report)
+                write_rules(conn, rules, importer.game)
             validate(conn, corrections.missing_fr_allowed, report,
                      vocabularies=getattr(importer, "vocabularies", dict)())
             if report.ok:

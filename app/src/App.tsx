@@ -13,9 +13,13 @@ import { useGameJson } from "./state/useGameJson";
 import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
+import { ComparatorPage } from "./modules/comparator/ComparatorPage";
+import { DEFAULT_COMPARATOR, parseComparator, parseNamedConfigs, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
+
+const NO_NAMED: NamedConfig[] = [];
 
 function App() {
   const data = useAppData();
@@ -26,6 +30,10 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify);
   const [filters, setFilters] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify);
+  const [comparator, setComparator] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparator, DEFAULT_COMPARATOR, data.notify);
+  const [namedConfigs, setNamedConfigs] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -33,6 +41,8 @@ function App() {
     setHistory((h) => push(h, { view: "entity", id }));
   }, []);
   const openList = useCallback((kind: EntityKind) => setHistory((h) => push(h, { view: "list", kind })), []);
+
+  const openComparator = useCallback(() => setHistory((h) => push(h, { view: "comparator" })), []);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -67,7 +77,14 @@ function App() {
   else if (route.view === "entity") content = renderEntityPage({
       db: data.gameDb, id: route.id, onOpen: openEntity, assumptions, filters,
       onFilters: setFilters, onOpenAssumptions: () => setAssumptionsOpen(true),
+      onCompareMonster: (monsterId) => {
+        setComparator({ ...comparator, monsterId, state: "normal" });
+        openComparator();
+      },
     });
+  else if (route.view === "comparator")
+    content = <ComparatorPage db={data.gameDb} showHidden={data.settings.showHidden} state={comparator}
+      onState={setComparator} named={namedConfigs} onNamed={setNamedConfigs} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
@@ -97,7 +114,8 @@ function App() {
         </label>
       </header>
       <div className="body">
-        <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)} />
+        <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)}
+          onComparator={openComparator} comparatorActive={route.view === "comparator"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />

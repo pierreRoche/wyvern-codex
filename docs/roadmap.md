@@ -20,7 +20,7 @@ Chaque sous-projet suit son propre cycle : spec → plan → implémentation (TD
 |---|---|---|---|---|
 | 0 | **Fondations** | Schéma de données multi-jeux, pipeline d'import MH4U, stockage local, shell de l'appli, recherche globale, base utilisateur | — | ✅ Terminé (0a pipeline, 0c qualité, 0d quêtes, 0b appli) |
 | 1 | **Encyclopédie + recherche de drops** | Fiches monstres complètes ; matériau → quêtes classées par chance d'obtention ; filtres (lieu Guilde/Caravane/Événement, catégorie, rang…) | 0 | ✅ Terminé (spec et plan 2026-11-10) |
-| 2 | **Comparateur de dégâts** | Armes de corps à corps : monstre + état + 1 à 4 configurations (arme, tranchant, mécanique, talents, objets, repas) → dégâts moyens par partie ; configurations nommées | 0 | Spécifié (docs/superpowers/specs/2026-11-10-comparateur-degats-design.md) |
+| 2 | **Comparateur de dégâts** | Armes de corps à corps : monstre + état + 1 à 4 configurations (arme, tranchant, mécanique, talents, objets, repas) → dégâts moyens par partie ; configurations nommées | 0 | ✅ Terminé (spec et plan 2026-11-10) |
 | 3 | **Arbres de forge + collection** | Arbres par catégorie d'arme, case « forgée » à cocher, progression en % | 0 | À spécifier |
 | 4 | **Suivi de farm** | Objectif → matériaux manquants → meilleures quêtes | 1, 3 | À spécifier |
 | 5 | **Progression** | Quêtes clés pour changer de rang, déblocage des quêtes cachées | 0, 1 | À spécifier |

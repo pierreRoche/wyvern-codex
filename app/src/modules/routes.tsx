@@ -15,13 +15,14 @@ export interface EntityPageContext {
   filters: MaterialFilters;
   onFilters: (f: MaterialFilters) => void;
   onOpenAssumptions: () => void;
+  onCompareMonster: (monsterId: string) => void;
 }
 
 /** Page riche selon le type d'entité ; page générique pour les autres types. */
 export function renderEntityPage(ctx: EntityPageContext): ReactNode {
   switch (kindOfId(ctx.id)) {
     case "monster":
-      return <MonsterPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />;
+      return <MonsterPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} onCompare={ctx.onCompareMonster} />;
     case "item":
       return <ItemPage key={ctx.id} {...ctx} />;
     default:

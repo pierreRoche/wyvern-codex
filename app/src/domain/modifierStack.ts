@@ -1,0 +1,26 @@
+// app/src/domain/modifierStack.ts
+import type { ModifierDef, RejectedModifier, WeaponOption, WeaponStats } from "./damageTypes";
+
+/** Dans chaque groupe de cumul, seul le modificateur de rang le plus élevé s'applique (à égalité : le premier). */
+export function stackModifiers(selected: ModifierDef[]): { applied: ModifierDef[]; rejected: RejectedModifier[] } {
+  const winners = new Map<string, ModifierDef>();
+  for (const m of selected) {
+    const current = winners.get(m.group);
+    if (!current || m.rank > current.rank) winners.set(m.group, m);
+  }
+  const applied: ModifierDef[] = [];
+  const rejected: RejectedModifier[] = [];
+  for (const m of selected) {
+    const winner = winners.get(m.group)!;
+    if (winner === m) applied.push(m);
+    else rejected.push({ modifier: m, reason: `${winner.nameFr} plus fort (même groupe)` });
+  }
+  return { applied, rejected };
+}
+
+export function optionApplies(option: WeaponOption, weapon: WeaponStats): boolean {
+  if (!option.weaponTypes.includes(weapon.type)) return false;
+  if (option.condition.phial !== undefined && option.condition.phial !== weapon.phial) return false;
+  if (option.condition.shelling_type !== undefined && !(weapon.shellingType ?? "").startsWith(option.condition.shelling_type)) return false;
+  return true;
+}

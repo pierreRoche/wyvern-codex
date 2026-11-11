@@ -210,7 +210,7 @@ CREATE TABLE gathering_points (
   quantity INTEGER
 );
 
--- Données de calcul : forme fixée ici, contenu défini par le sous-projet 2.
+-- Règles de calcul des dégâts (contenu : pipeline/rules/<jeu>.yaml).
 CREATE TABLE motion_values (
   id TEXT PRIMARY KEY,
   weapon_type TEXT NOT NULL,
@@ -219,17 +219,40 @@ CREATE TABLE motion_values (
   "values" TEXT NOT NULL,
   damage_type TEXT NOT NULL,
   element_mult REAL,
-  extra TEXT NOT NULL DEFAULT '{}'
+  extra TEXT NOT NULL DEFAULT '{}',
+  is_reference INTEGER NOT NULL DEFAULT 0,
+  estimate INTEGER NOT NULL DEFAULT 0,
+  ref TEXT NOT NULL DEFAULT ''
 );
 
-CREATE TABLE rules_constants (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE rules_constants (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  estimate INTEGER NOT NULL DEFAULT 0,
+  ref TEXT NOT NULL DEFAULT ''
+);
 
 CREATE TABLE modifiers (
   id TEXT PRIMARY KEY,
   source_kind TEXT NOT NULL CHECK (source_kind IN ('skill', 'item', 'food', 'felyne', 'other')),
   source_id TEXT,
   name_fr TEXT NOT NULL,
-  effects TEXT NOT NULL
+  effects TEXT NOT NULL,
+  stack_group TEXT NOT NULL,
+  stack_rank INTEGER NOT NULL DEFAULT 0,
+  estimate INTEGER NOT NULL DEFAULT 0,
+  ref TEXT NOT NULL DEFAULT ''
+);
+
+-- Mécaniques d'armes (fioles, extraits, jauge, obus) proposées comme option d'une configuration.
+CREATE TABLE weapon_options (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  weapon_types TEXT NOT NULL,
+  condition TEXT NOT NULL DEFAULT '{}',
+  effects TEXT NOT NULL,
+  estimate INTEGER NOT NULL DEFAULT 0,
+  ref TEXT NOT NULL DEFAULT ''
 );
 
 -- Provenance des données qui ne viennent pas de la source par défaut (GHS).

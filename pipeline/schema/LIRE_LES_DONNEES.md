@@ -1,6 +1,6 @@
 # Lire les données `<jeu>.game.db`
 
-Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 3). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
+Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 4). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
 
 ## 1. Drops des monstres
 
@@ -68,3 +68,18 @@ Les valeurs fermées (`hub`, `category`, `rank`, `slot`, `condition_kind`, `gath
 - Les identifiants sont des textes de la forme `<jeu>:<type>:<id source>` (ex. `mh4u:quest:180`, `mh4u:item:727`, `mh4u:monster:74`). Ils sont **stables d'un build à l'autre**.
 - Les données utilisateur de l'appli (favoris, inventaire, sets, notes…) ne doivent référencer que des entités : **objets, monstres, quêtes, armes, armures, décorations, compétences et arbres de compétences** (`items`, `monsters`, `quests`, `weapons`, `armor`, `decorations`, `skills`, `skill_trees`).
 - Elles ne doivent **jamais** référencer des lignes de `monster_drops` ni de `quest_rewards` (identifiants de drops et de récompenses) : leur identifiant dépend du contenu (par exemple `mh4u:qreward:<quête>:<boîte>:<objet>:<quantité>:<pourcentage>`, avec un suffixe `:2`, `:3`… en cas de doublon exact) et change si la source corrige une valeur.
+
+## 8. Règles de dégâts
+
+Les règles de calcul des dégâts (corps à corps uniquement) viennent de `pipeline/rules/<jeu>.yaml`, validées puis écrites par le build. Chaque valeur a une source (`ref`) ; une valeur non confirmée a `estimate = 1` et doit être affichée avec un badge « estimation ».
+
+- `rules_constants(key, value JSON, estimate, ref)` : `display_multiplier` (par type d'arme), `sharpness_raw` et `sharpness_element` (7 valeurs, rouge → violet), `crit_multiplier`, `negative_crit_multiplier`, `element_divisor`, `weakness_exploit` (`{threshold, hitzone_add}` en MH4U, `affinity` optionnel), et la constante optionnelle `element_mult_cap` (plafond du produit des `element_mult` des modificateurs ; MH4U : 1,2).
+- `motion_values` (id `<jeu>:combo:<id>`) : un combo ; `"values"` = liste JSON des coups `{mv, type}` (`type` = `cut` ou `impact`), `damage_type` = type commun des coups ou `mixed`, `element_mult`, `is_reference` (un combo de référence par type d'arme présent), `estimate`, `ref`.
+- `modifiers` (id `<jeu>:modifier:<id>`) : `source_kind` (`skill`, `item`, `food`, `felyne`, `other`), `source_id` (identifiant du talent pour `skill`), `name_fr`, `effects` JSON, `stack_group` et `stack_rank` (au sein d'un groupe, seul le rang le plus élevé s'applique), `estimate`, `ref`.
+- `weapon_options` (id `<jeu>:option:<id>`) : mécaniques d'armes (fioles, extraits, jauge, obus) ; `name_fr`, `weapon_types` JSON, `condition` JSON, `effects` JSON, `estimate`, `ref`.
+
+Clés d'effets autorisées : `attack_add`, `attack_mult`, `affinity_add`, `element_add`, `element_mult`, `element_types` (liste d'éléments auxquels s'appliquent `element_add` et `element_mult` ; absent = tous), `sharpness_plus`, `awaken`, `weakness_exploit`, `combo` (option : combo utilisé à la place du combo de référence), `fixed_damage_table` (option : dégâts fixes par type d'obus, ex. `{"Normal 4": 30}`), `fixed_share` (option : part des coups qui déclenchent les dégâts fixes).
+
+Conditions d'option : `phial` (comparé à `weapons.extra.phial`) et `shelling_type` (préfixe comparé à `weapons.extra.shelling_type`, ex. `Normal`).
+
+Sans fichier de règles pour un jeu, ces tables restent vides.

@@ -38,6 +38,14 @@ npm run tauri dev
 
 La première compilation prend quelques minutes. Si `cargo` est introuvable dans Git Bash : `export PATH="$HOME/.cargo/bin:$PATH"` (ou ouvrir un nouveau terminal après l'installation de rustup).
 
+## Comparateur de dégâts
+
+Accès : entrée « Comparateur » de la barre latérale, ou bouton « Comparer sur ce monstre » sur une fiche monstre. On choisit un monstre et son état, puis 1 à 4 configurations (arme de corps à corps, tranchant, mécanique, talents, objets, repas) ; le tableau donne les dégâts moyens par partie, avec la meilleure case en évidence et un détail du calcul. Les configurations peuvent être enregistrées sous un nom et rechargées ; la dernière comparaison est retrouvée au redémarrage.
+
+Limites (rappelées sous le tableau) : dégâts par coup moyen du combo de référence, hors défense de quête, sans recharge de tranchant ; arcs et fusarbalètes exclus. Les valeurs non confirmées portent un badge « estimation ».
+
+Corriger un chiffre : modifier `pipeline/rules/mh4u.yaml` (chaque valeur a sa source), puis reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`.
+
 ## Tests
 
 ```bash

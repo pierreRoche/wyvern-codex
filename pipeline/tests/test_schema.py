@@ -9,12 +9,12 @@ EXPECTED_TABLES = {
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
     "quest_prereqs", "weapons", "weapon_recipes", "skill_trees", "skills", "armor",
     "armor_skills", "decorations", "decoration_skills", "motion_values",
-    "rules_constants", "modifiers", "sources", "gathering_points",
+    "rules_constants", "modifiers", "weapon_options", "sources", "gathering_points",
 }
 
 
-def test_schema_version_is_3():
-    assert SCHEMA_VERSION == 3
+def test_schema_version_is_4():
+    assert SCHEMA_VERSION == 4
 
 
 def test_monsters_body_carves():

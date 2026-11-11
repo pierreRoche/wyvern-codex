@@ -33,7 +33,7 @@ describe("openGameDb", () => {
     const error = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p)).catch((e) => e);
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
-    expect(error.expected).toBe("3");
+    expect(error.expected).toBe("4");
   });
 
   it("ferme la base quand le schéma est incompatible", async () => {

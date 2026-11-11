@@ -3,6 +3,7 @@ import type { EntityKind } from "../data/search";
 export type Route =
   | { view: "list"; kind: EntityKind }
   | { view: "entity"; id: string }
+  | { view: "comparator" }
   | { view: "home" };
 
 export interface History {

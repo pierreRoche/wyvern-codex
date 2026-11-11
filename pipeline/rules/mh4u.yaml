@@ -1,0 +1,358 @@
+# Règles de calcul des dégâts — Monster Hunter 4 Ultimate (MH4U, = MH4G au Japon).
+# Chaque valeur a une source (ref). `estimate: true` = valeur non lue telle quelle pour MH4U/MH4G
+# (déduite, autre jeu, description générale de la série, ou approximation du modèle) : la raison est dans ref.
+#
+# Sources principales :
+#   [KIR-W]  Kiranico, MH4U Wiki « Weapons » (valeurs de mouvement, tranchant, obus) — https://kiranico.com/en/mh4u/wiki/weapons
+#   [KIR-S]  Kiranico, MH4U « Skills / Expert » — https://kiranico.com/en/mh4u/armor/skill/expert
+#   [TOOL]   eesandoval/MH4U-Tool, src/Sources/damagecalculator.cpp (calculateur MH4U) —
+#            https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp
+#   [NENAIKO] モンスターハンター大辞典 Wiki* (wikiwiki.jp/nenaiko), pages citées une à une (sections MH4(G)).
+#   [GG]     GamerGuides, Monster Hunter 4 Ultimate guide — https://www.gamerguides.com/monster-hunter-4/
+
+constants:
+  display_multiplier:
+    value: {great_sword: 4.8, long_sword: 3.3, sword_and_shield: 1.4, dual_blades: 1.4, hammer: 5.2,
+            hunting_horn: 5.2, lance: 2.3, gunlance: 2.3, switch_axe: 5.4, charge_blade: 3.6, insect_glaive: 3.1}
+    ref: >-
+      Kiranico MH4U, données des armes (champ weapontype.modifier : gs 4.8, ls 3.3, s 1.4, db 1.4, h 5.2, hh 5.2,
+      l 2.3, gl 2.3, sa 5.4, cb 3.6, ig 3.1), pages d'armes https://kiranico.com/en/mh4u/weapon/… (copies dans
+      pipeline/sources/mh4u/kiranico) ; concordant avec MH4U-Tool, damagecalculator.cpp (weapon_modifier) —
+      https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp, sauf la grande épée
+      (4.2 dans ce code, erroné : les 202 attaques de grande épée de la base sont des multiples de 4.8).
+  sharpness_raw:
+    value: [0.5, 0.75, 1.0, 1.05, 1.2, 1.32, 1.45]
+    ref: "Kiranico, MH4U Wiki « Weapons », tableau Sharpness (Raw) — https://kiranico.com/en/mh4u/wiki/weapons"
+  sharpness_element:
+    value: [0.25, 0.5, 0.75, 1.0, 1.0625, 1.125, 1.2]
+    ref: "Kiranico, MH4U Wiki « Weapons », tableau Sharpness (Element) — https://kiranico.com/en/mh4u/wiki/weapons"
+  crit_multiplier:
+    value: 1.25
+    ref: >-
+      MH4U-Tool, damagecalculator.cpp (« 1 + 0.25 * affinity ») — https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp ;
+      モンスターハンター大辞典 « スキル/達人 » (会心率+10% ≈ +2.5 % de dégâts) — https://wikiwiki.jp/nenaiko/スキル/達人
+  negative_crit_multiplier:
+    value: 0.75
+    ref: "モンスターハンター大辞典 « システム/会心率 » : バッドクリティカル 0.75倍 (MHP2以降) — https://wikiwiki.jp/nenaiko/システム/会心率"
+  element_divisor:
+    value: 10
+    ref: >-
+      MH4U-Tool, damagecalculator.cpp (« modifiers["specialAttack"]/10 ») — https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp ;
+      モンスターハンター大辞典 « システム/ダメージ計算式 » (valeur affichée ÷ 10, MH4 hors exceptions) — https://wikiwiki.jp/nenaiko/システム/ダメージ計算式
+  weakness_exploit:
+    value: {threshold: 45, hitzone_add: 5}
+    ref: >-
+      モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) : « 肉質45以上の部位の肉質値を+5する » —
+      https://wikiwiki.jp/nenaiko/スキル/痛撃 ; même mécanique dans MH4U-Tool, damagecalculator.cpp
+      (calculate_raw_hitzone : hitzone ≥ 0.44 et weaknessExploit → +0.05) —
+      https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp.
+      Dans MH4U, Point faible ajoute +5 à la hitzone brute (et non +50 % d'affinité comme dans MHP3/MHX).
+  element_mult_cap:
+    value: 1.2
+    ref: >-
+      MH4U-Tool, damagecalculator.cpp (produit des multiplicateurs d'élément des modificateurs plafonné à 1.2 ;
+      l'option de mécanique s'applique par-dessus) —
+      https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp
+
+combos:
+  # Grande épée
+  - id: great_sword_basic
+    weapon_type: great_sword
+    reference: true
+    name_fr: "Frappe verticale, coup latéral, coup ascendant (sans charge)"
+    name_en: "Overhead Slash, Side Slash, Rising Slash (uncharged)"
+    hits: [{mv: 48, type: cut}, {mv: 36, type: cut}, {mv: 46, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Overhead Slash 48, Side Slash 36, Rising Slash 46) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Épée longue
+  - id: long_sword_basic
+    weapon_type: long_sword
+    reference: true
+    name_fr: "Coup vertical, estoc, coup ascendant"
+    name_en: "Overhead Slash, Thrust, Rising Slash"
+    hits: [{mv: 23, type: cut}, {mv: 14, type: cut}, {mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Overhead Slash 23, Thrust 14, Rising Slash 18) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Épée et bouclier
+  - id: sword_and_shield_basic
+    weapon_type: sword_and_shield
+    reference: true
+    name_fr: "Coup avant, taille, coup latéral, revers, coup circulaire"
+    name_en: "Forward Slash, Chop, Lateral Slash, Return Stroke, Roundslash"
+    hits: [{mv: 18, type: cut}, {mv: 13, type: cut}, {mv: 21, type: cut}, {mv: 19, type: cut}, {mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Forward Slash 18, Chop 13, Lateral Slash 21, Return Stroke 19, Roundslash 24) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Lames doubles
+  - id: dual_blades_basic
+    weapon_type: dual_blades
+    reference: true
+    name_fr: "Double taille, revers double, taille circulaire (hors mode démon)"
+    name_en: "Double Slash, Double Slash Return Stroke, Circle Slash (normal mode)"
+    hits: [{mv: 10, type: cut}, {mv: 13, type: cut}, {mv: 10, type: cut}, {mv: 12, type: cut},
+           {mv: 12, type: cut}, {mv: 14, type: cut}, {mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Double Slash 10, 13 ; Double Slash Return Stroke 10, 12 ; Circle Slash 12, 14+14) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Marteau
+  - id: hammer_basic
+    weapon_type: hammer
+    reference: true
+    name_fr: "Frappe au sol, frappe répétée, frappe ascendante"
+    name_en: "Ground Smash, Repeat Ground Smash, Upswing"
+    hits: [{mv: 42, type: impact}, {mv: 20, type: impact}, {mv: 90, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Ground Smash 42, Repeat Ground Smash 20, Upswing 90) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Corne de chasse
+  - id: hunting_horn_basic
+    weapon_type: hunting_horn
+    reference: true
+    name_fr: "Frappes gauche et droite"
+    name_en: "Left and Right Slams"
+    hits: [{mv: 30, type: impact}, {mv: 30, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Left) 30, Slam (Right) 30) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Lance
+  - id: lance_basic
+    weapon_type: lance
+    reference: true
+    name_fr: "Trois estocs moyens"
+    name_en: "Mid Thrust 1, 2, 3"
+    hits: [{mv: 27, type: cut}, {mv: 20, type: cut}, {mv: 27, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Mid Thrust 1 27, Mid Thrust 2 20, Mid Thrust 3 27) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Lancecanon
+  - id: gunlance_basic
+    weapon_type: gunlance
+    reference: true
+    name_fr: "Estoc, estoc, coup ascendant (sans obus)"
+    name_en: "Mid Thrust, Mid Thrust, Rising Slash (no shelling)"
+    hits: [{mv: 24, type: cut}, {mv: 24, type: cut}, {mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Mid Thrust 24, Rising Slash 28) — https://kiranico.com/en/mh4u/wiki/weapons"
+  - id: gunlance_shelling
+    weapon_type: gunlance
+    name_fr: "Estoc, obus, estoc, obus, coup ascendant, obus"
+    name_en: "Thrust, shell, Thrust, shell, Rising Slash, shell"
+    hits: [{mv: 24, type: cut}, {mv: 24, type: cut}, {mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Mid Thrust 24, Rising Slash 28) ; un obus après chaque coup (dégâts fixes portés par l'option) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Morpho-hache (switch_axe) : référence en mode épée
+  - id: switch_axe_sword
+    weapon_type: switch_axe
+    reference: true
+    name_fr: "Épée : coup vertical, coup ascendant, double taille"
+    name_en: "Sword: Overhead Slash, Rising Slash, Double Slash"
+    hits: [{mv: 30, type: cut}, {mv: 25, type: cut}, {mv: 28, type: cut}, {mv: 36, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Overhead Slash 30, Rising Slash 25, Double Slash 28, 36) — https://kiranico.com/en/mh4u/wiki/weapons"
+  - id: switch_axe_axe
+    weapon_type: switch_axe
+    name_fr: "Hache : coup vertical, coup ascendant"
+    name_en: "Axe: Overhead Slash, Rising Slash"
+    hits: [{mv: 40, type: cut}, {mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Overhead Slash 40, Rising Slash 28) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Volto-hache (charge_blade) : référence en mode épée
+  - id: charge_blade_sword
+    weapon_type: charge_blade
+    reference: true
+    name_fr: "Épée : coup avant, revers, coup circulaire"
+    name_en: "Sword: Forward Slash, Return Stroke, Roundslash"
+    hits: [{mv: 22, type: cut}, {mv: 17, type: cut}, {mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Forward Slash 22, Return Stroke 17, Roundslash 30) — https://kiranico.com/en/mh4u/wiki/weapons"
+  - id: charge_blade_axe
+    weapon_type: charge_blade
+    name_fr: "Hache : libération d'élément 1, 2 et libération amplifiée (hors explosions de fioles)"
+    name_en: "Axe: Element Discharge 1, 2, Amped Element Discharge (phial explosions excluded)"
+    hits: [{mv: 26, type: cut}, {mv: 18, type: cut}, {mv: 80, type: cut}, {mv: 90, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Element Discharge 1 26 ; Element Discharge 2 18, 80 ; Amped Element Discharge 90) — https://kiranico.com/en/mh4u/wiki/weapons"
+  # Insecto-glaive
+  - id: insect_glaive_basic
+    weapon_type: insect_glaive
+    reference: true
+    name_fr: "Coup ascendant, double taille (sans extrait)"
+    name_en: "Rising Slash, Double Slash (no extract)"
+    hits: [{mv: 26, type: cut}, {mv: 20, type: cut}, {mv: 18, type: cut}, {mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Rising Slash 26, 20 ; Double Slash 18, 24) — https://kiranico.com/en/mh4u/wiki/weapons"
+  - id: insect_glaive_red
+    weapon_type: insect_glaive
+    name_fr: "Coup ascendant, double taille (extrait rouge)"
+    name_en: "Rising Slash, Double Slash (red extract)"
+    hits: [{mv: 28, type: cut}, {mv: 16, type: cut}, {mv: 18, type: cut}, {mv: 16, type: cut},
+           {mv: 14, type: cut}, {mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Rising Slash (Attack up) 28, 16, 18 ; Double Slash (Attack up) 16, 14, 28) — https://kiranico.com/en/mh4u/wiki/weapons"
+
+modifiers:
+  # Talent Attaque (アタック) : MH4(G) 武器倍率 +10/+15/+20/+25
+  - {id: attack_up_s, kind: skill, skill_id: "mh4u:skill:50", name_fr: "Attaque +1", group: attack_skill, rank: 1,
+     effects: {attack_add: 10}, ref: "モンスターハンター大辞典 « スキル/攻撃 », section MH4(G) : 【小】+10 — https://wikiwiki.jp/nenaiko/スキル/攻撃"}
+  - {id: attack_up_m, kind: skill, skill_id: "mh4u:skill:49", name_fr: "Attaque +2", group: attack_skill, rank: 2,
+     effects: {attack_add: 15}, ref: "モンスターハンター大辞典 « スキル/攻撃 », section MH4(G) : 【中】+15 — https://wikiwiki.jp/nenaiko/スキル/攻撃"}
+  - {id: attack_up_l, kind: skill, skill_id: "mh4u:skill:48", name_fr: "Attaque +3", group: attack_skill, rank: 3,
+     effects: {attack_add: 20}, ref: "モンスターハンター大辞典 « スキル/攻撃 », section MH4(G) : 【大】+20 — https://wikiwiki.jp/nenaiko/スキル/攻撃"}
+  - {id: attack_up_xl, kind: skill, skill_id: "mh4u:skill:47", name_fr: "Attaque +4", group: attack_skill, rank: 4,
+     effects: {attack_add: 25}, ref: "モンスターハンター大辞典 « スキル/攻撃 », section MH4(G) : 【超】+25 — https://wikiwiki.jp/nenaiko/スキル/攻撃"}
+  # Talent Expert : Œil critique 10/15/20 %, Vision critique 30 %
+  - {id: critical_eye_1, kind: skill, skill_id: "mh4u:skill:80", name_fr: "Œil critique +1", group: expert, rank: 1,
+     effects: {affinity_add: 10}, ref: "Kiranico, MH4U « Expert » : « Increases Affinity by 10% » — https://kiranico.com/en/mh4u/armor/skill/expert"}
+  - {id: critical_eye_2, kind: skill, skill_id: "mh4u:skill:79", name_fr: "Œil critique +2", group: expert, rank: 2,
+     effects: {affinity_add: 15}, ref: "Kiranico, MH4U « Expert » : « Increases Affinity by 15% » — https://kiranico.com/en/mh4u/armor/skill/expert"}
+  - {id: critical_eye_3, kind: skill, skill_id: "mh4u:skill:78", name_fr: "Œil critique +3", group: expert, rank: 3,
+     effects: {affinity_add: 20}, ref: "Kiranico, MH4U « Expert » : « Increases Affinity by 20% » — https://kiranico.com/en/mh4u/armor/skill/expert"}
+  - {id: critical_god, kind: skill, skill_id: "mh4u:skill:76", name_fr: "Vision critique", group: expert, rank: 4,
+     effects: {affinity_add: 30}, ref: "Kiranico, MH4U « Expert » : Critical God « Increases Affinity by 30% » — https://kiranico.com/en/mh4u/armor/skill/expert"}
+  - {id: weakness_exploit, kind: skill, skill_id: "mh4u:skill:45", name_fr: "Point faible", group: weakness_exploit, rank: 1,
+     effects: {weakness_exploit: true},
+     ref: "モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) — https://wikiwiki.jp/nenaiko/スキル/痛撃 (effet chiffré : constante weakness_exploit, sourcée)"}
+  - {id: awaken, kind: skill, skill_id: "mh4u:skill:18", name_fr: "Réveil", group: awaken, rank: 1,
+     effects: {awaken: true}, ref: "Kiranico, MH4U « Awaken » : libère l'élément latent — https://kiranico.com/en/mh4u/armor/skill/freeelemnt"}
+  - {id: sharpness_plus_1, kind: skill, skill_id: "mh4u:skill:21", name_fr: "Tranchant +1", group: sharpness_plus, rank: 1,
+     effects: {sharpness_plus: 1}, ref: "Kiranico, MH4U « Sharpness +1 » : « Increases your weapon's Sharpness » — https://kiranico.com/en/mh4u/armor/skill/handicraft"}
+  # Élémentaire + : ×1,1, cumulable avec l'attaque élémentaire (multiplicateur total plafonné à ×1,2 en jeu : modélisé par la constante element_mult_cap)
+  - {id: element_atk_up, kind: skill, skill_id: "mh4u:skill:172", name_fr: "Élémentaire +", group: element_up, rank: 1,
+     effects: {element_mult: 1.1},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 » : 属性攻撃強化 1.1倍, cumulable avec ○属性攻撃強化 en MH4(G), plafond ×1,2 au total — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  # Attaque élémentaire +1/+2/+3 : ×1,05 +40, ×1,1 +60, ×1,15 +90 (valeurs affichées → +4/+6/+9 en élément réel)
+  - {id: fire_atk_1, kind: skill, skill_id: "mh4u:skill:154", name_fr: "Attaque Feu +1", group: fire_atk, rank: 1,
+     effects: {element_mult: 1.05, element_add: 4, element_types: [fire]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +1 = 1.05倍 puis +40 (affiché, soit +4 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: fire_atk_2, kind: skill, skill_id: "mh4u:skill:153", name_fr: "Attaque Feu +2", group: fire_atk, rank: 2,
+     effects: {element_mult: 1.1, element_add: 6, element_types: [fire]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +2 = 1.1倍 puis +60 (affiché, soit +6 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: fire_atk_3, kind: skill, skill_id: "mh4u:skill:152", name_fr: "Attaque Feu +3", group: fire_atk, rank: 3,
+     effects: {element_mult: 1.15, element_add: 9, element_types: [fire]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +3 = 1.15倍 puis +90 (affiché, soit +9 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: water_atk_1, kind: skill, skill_id: "mh4u:skill:158", name_fr: "Attaque Eau +1", group: water_atk, rank: 1,
+     effects: {element_mult: 1.05, element_add: 4, element_types: [water]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +1 = 1.05倍 puis +40 (affiché, soit +4 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: water_atk_2, kind: skill, skill_id: "mh4u:skill:157", name_fr: "Attaque Eau +2", group: water_atk, rank: 2,
+     effects: {element_mult: 1.1, element_add: 6, element_types: [water]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +2 = 1.1倍 puis +60 (affiché, soit +6 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: water_atk_3, kind: skill, skill_id: "mh4u:skill:156", name_fr: "Attaque Eau +3", group: water_atk, rank: 3,
+     effects: {element_mult: 1.15, element_add: 9, element_types: [water]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +3 = 1.15倍 puis +90 (affiché, soit +9 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: thunder_atk_1, kind: skill, skill_id: "mh4u:skill:162", name_fr: "Attaque Foudre +1", group: thunder_atk, rank: 1,
+     effects: {element_mult: 1.05, element_add: 4, element_types: [thunder]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +1 = 1.05倍 puis +40 (affiché, soit +4 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: thunder_atk_2, kind: skill, skill_id: "mh4u:skill:161", name_fr: "Attaque Foudre +2", group: thunder_atk, rank: 2,
+     effects: {element_mult: 1.1, element_add: 6, element_types: [thunder]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +2 = 1.1倍 puis +60 (affiché, soit +6 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: thunder_atk_3, kind: skill, skill_id: "mh4u:skill:160", name_fr: "Attaque Foudre +3", group: thunder_atk, rank: 3,
+     effects: {element_mult: 1.15, element_add: 9, element_types: [thunder]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +3 = 1.15倍 puis +90 (affiché, soit +9 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: ice_atk_1, kind: skill, skill_id: "mh4u:skill:166", name_fr: "Attaque Glace +1", group: ice_atk, rank: 1,
+     effects: {element_mult: 1.05, element_add: 4, element_types: [ice]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +1 = 1.05倍 puis +40 (affiché, soit +4 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: ice_atk_2, kind: skill, skill_id: "mh4u:skill:165", name_fr: "Attaque Glace +2", group: ice_atk, rank: 2,
+     effects: {element_mult: 1.1, element_add: 6, element_types: [ice]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +2 = 1.1倍 puis +60 (affiché, soit +6 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: ice_atk_3, kind: skill, skill_id: "mh4u:skill:164", name_fr: "Attaque Glace +3", group: ice_atk, rank: 3,
+     effects: {element_mult: 1.15, element_add: 9, element_types: [ice]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +3 = 1.15倍 puis +90 (affiché, soit +9 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: dragon_atk_1, kind: skill, skill_id: "mh4u:skill:170", name_fr: "Attaque Dragon +1", group: dragon_atk, rank: 1,
+     effects: {element_mult: 1.05, element_add: 4, element_types: [dragon]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +1 = 1.05倍 puis +40 (affiché, soit +4 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: dragon_atk_2, kind: skill, skill_id: "mh4u:skill:169", name_fr: "Attaque Dragon +2", group: dragon_atk, rank: 2,
+     effects: {element_mult: 1.1, element_add: 6, element_types: [dragon]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +2 = 1.1倍 puis +60 (affiché, soit +6 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  - {id: dragon_atk_3, kind: skill, skill_id: "mh4u:skill:168", name_fr: "Attaque Dragon +3", group: dragon_atk, rank: 3,
+     effects: {element_mult: 1.15, element_add: 9, element_types: [dragon]},
+     ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +3 = 1.15倍 puis +90 (affiché, soit +9 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
+  # Talents conditionnels
+  - {id: latent_power_1, kind: skill, skill_id: "mh4u:skill:38", name_fr: "Force latente +1 (déclenchée)", group: latent_power, rank: 1,
+     effects: {affinity_add: 30}, estimate: true,
+     ref: "モンスターハンター大辞典 « スキル/本気 » : 力の解放+1 会心率+30% (section MHP3/MH3G ; la section MH4(G) confirme un bonus d'affinité sans chiffre) — https://wikiwiki.jp/nenaiko/スキル/本気"}
+  - {id: latent_power_2, kind: skill, skill_id: "mh4u:skill:37", name_fr: "Force latente +2 (déclenchée)", group: latent_power, rank: 2,
+     effects: {affinity_add: 50}, estimate: true,
+     ref: "モンスターハンター大辞典 « スキル/本気 » : 力の解放+2 会心率+50% (section MHP3/MH3G ; la section MH4(G) confirme un bonus d'affinité sans chiffre) — https://wikiwiki.jp/nenaiko/スキル/本気"}
+  - {id: challenger_1, kind: skill, skill_id: "mh4u:skill:40", name_fr: "Challenger +1 (monstre enragé)", group: challenger, rank: 1,
+     effects: {attack_add: 10, affinity_add: 10},
+     ref: "モンスターハンター大辞典 « スキル/闘魂 », section MH3G～MH4G : 挑戦者+1 武器倍率+10, 会心率+10% — https://wikiwiki.jp/nenaiko/スキル/闘魂"}
+  - {id: challenger_2, kind: skill, skill_id: "mh4u:skill:39", name_fr: "Challenger +2 (monstre enragé)", group: challenger, rank: 2,
+     effects: {attack_add: 25, affinity_add: 20},
+     ref: "モンスターハンター大辞典 « スキル/闘魂 », section MH3G～MH4G : 挑戦者+2 武器倍率+25, 会心率+20% — https://wikiwiki.jp/nenaiko/スキル/闘魂"}
+  - {id: peak_performance, kind: skill, skill_id: "mh4u:skill:120", name_fr: "Perfection (santé pleine)", group: peak_performance, rank: 1,
+     effects: {attack_add: 20},
+     ref: "モンスターハンター大辞典 « スキル/無傷 » : フルチャージ 武器倍率+20 (MH3G～MHXX) — https://wikiwiki.jp/nenaiko/スキル/無傷"}
+  - {id: adrenaline_2, kind: skill, skill_id: "mh4u:skill:105", name_fr: "Adrénaline +2 (santé ≤ 40 %)", group: adrenaline, rank: 1,
+     effects: {attack_mult: 1.3}, estimate: true,
+     ref: "モンスターハンター大辞典 « スキル/底力 » : 火事場力 攻撃力1.3倍, santé ≤ 40 % (description « MH3以降 », MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/スキル/底力 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: fortify_1, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (1 évanouissement)", group: fortify, rank: 1,
+     effects: {attack_mult: 1.1}, estimate: true,
+     ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 1乙で1.1倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: fortify_2, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (2 évanouissements)", group: fortify, rank: 2,
+     effects: {attack_mult: 1.2}, estimate: true,
+     ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 2乙で1.2倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  # Objets et repas. Repas et démoniaques partagent un groupe (pas de cumul jusqu'à MH4G).
+  - {id: food_attack_s, kind: food, name_fr: "Repas : attaque (petit)", group: demondrug, rank: 1,
+     effects: {attack_add: 3}, estimate: true,
+     ref: "Valeur +3 non trouvée pour MH4U (connaissance générale) ; groupe partagé avec Démoniaque : モンスターハンター大辞典 « アイテム/鬼人薬 » (MH3G : même groupe que les repas ; « システム/食事 » : MH4(G) « 基本はMH3Gと同じ ») — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
+  - {id: demondrug, kind: item, name_fr: "Démoniaque", group: demondrug, rank: 2,
+     effects: {attack_add: 5},
+     ref: "モンスターハンター大辞典 « アイテム/鬼人薬 » : MHP3以降 鬼人薬 武器倍率+5 (la section MHX précise : comme la série 4) — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
+  - {id: food_attack_m, kind: food, name_fr: "Repas : attaque (moyen)", group: demondrug, rank: 2,
+     effects: {attack_add: 5}, estimate: true,
+     ref: "Valeur +5 non trouvée pour MH4U (connaissance générale) ; groupe partagé avec Démoniaque : モンスターハンター大辞典 « アイテム/鬼人薬 » — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
+  - {id: mega_demondrug, kind: item, name_fr: "Méga démoniaque", group: demondrug, rank: 3,
+     effects: {attack_add: 7},
+     ref: "モンスターハンター大辞典 « アイテム/鬼人薬 » : MHP3以降 鬼人薬グレート 武器倍率+7 (la section MHX précise : comme la série 4) — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
+  - {id: food_attack_l, kind: food, name_fr: "Repas : attaque (grand)", group: demondrug, rank: 3,
+     effects: {attack_add: 7}, estimate: true,
+     ref: "モンスターハンター大辞典 « アイテム/鬼人薬 », section MH3G : repas 攻撃力【大】+7, même groupe que le Démoniaque ; MH4(G) supposé identique (« システム/食事 » : 基本はMH3Gと同じ) — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
+  - {id: powercharm, kind: item, name_fr: "Charme de puissance", group: powercharm, rank: 1,
+     effects: {attack_add: 6}, estimate: true,
+     ref: "モンスターハンター大辞典 « アイテム/護符 » : 力の護符 武器倍率+6, cumulable avec 力の爪 (description générale, jeu non précisé) — https://wikiwiki.jp/nenaiko/アイテム/護符"}
+  - {id: powertalon, kind: item, name_fr: "Griffe de puissance", group: powertalon, rank: 1,
+     effects: {attack_add: 9}, estimate: true,
+     ref: "モンスターハンター大辞典 « アイテム/護符 » : 力の爪 武器倍率+9, cumulable avec 力の護符 (description générale, jeu non précisé) — https://wikiwiki.jp/nenaiko/アイテム/護符"}
+  - {id: might_seed, kind: item, name_fr: "Graine de puissance", group: might_seed, rank: 1,
+     effects: {attack_add: 10}, estimate: true,
+     ref: "モンスターハンター大辞典 « アイテム/怪力の種 » : 武器倍率が3分間+10, groupe distinct du Démoniaque (description générale, MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/アイテム/怪力の種"}
+
+options:
+  # Morpho-hache (switch_axe)
+  - {id: sa_power_phial, name_fr: "Épée, fiole de puissance", weapon_types: [switch_axe], condition: {phial: Power},
+     effects: {attack_mult: 1.2},
+     ref: "モンスターハンター大辞典 « システム/ビン » : 強撃ビン MH3～MHXX モーション値1.2倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: sa_element_phial, name_fr: "Épée, fiole élémentaire", weapon_types: [switch_axe], condition: {phial: Element},
+     effects: {element_mult: 1.25},
+     ref: "モンスターハンター大辞典 « システム/ビン » : 強属性ビン MHXXまでは1.25倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン"}
+  - {id: sa_axe_mode, name_fr: "Mode hache (sans effet de fiole)", weapon_types: [switch_axe],
+     effects: {combo: switch_axe_axe},
+     ref: "Combo de hache : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons ; fioles sans effet en mode hache : モンスターハンター大辞典 « システム/ビン » — https://wikiwiki.jp/nenaiko/システム/ビン"}
+  # Volto-hache (charge_blade) : explosions de fioles non modélisées
+  - {id: cb_axe_impact_phial, name_fr: "Hache, décharges, fiole Impact (explosions non comptées)", weapon_types: [charge_blade],
+     condition: {phial: Impact}, effects: {combo: charge_blade_axe}, estimate: true,
+     ref: "Combo : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons. Les explosions (榴弾ビン : dégâts fixes = attaque réelle × 0,05, × 0,1 en libération amplifiée ; モンスターハンター大辞典 « システム/ビン », description générale — https://wikiwiki.jp/nenaiko/システム/ビン) ne sont pas comptées : dégâts sous-estimés."}
+  - {id: cb_axe_element_phial, name_fr: "Hache, décharges, fiole Élément (explosions non comptées)", weapon_types: [charge_blade],
+     condition: {phial: Element}, effects: {combo: charge_blade_axe}, estimate: true,
+     ref: "Combo : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons. Les explosions (強属性ビン : élément × 3 ; モンスターハンター大辞典 « システム/ビン », description générale — https://wikiwiki.jp/nenaiko/システム/ビン) ne sont pas comptées : dégâts sous-estimés."}
+  - {id: cb_axe_charged_shield, name_fr: "Hache, décharges, bouclier chargé (explosions non comptées)", weapon_types: [charge_blade],
+     effects: {combo: charge_blade_axe, attack_mult: 1.2}, estimate: true,
+     ref: "GamerGuides, MH4U « Charge Blade » : Elemental Boost = « 20% increase to all attacks in Axe Mode » — https://www.gamerguides.com/monster-hunter-4/equipment/weapons/charge-blade ; état ajouté dans MH4G (モンスターハンター大辞典 « 武器/チャージアックス »). Appliqué comme ×1,2 sur l'attaque brute ; explosions de fioles non comptées ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  # Insecto-glaive
+  - {id: ig_red, name_fr: "Extrait rouge", weapon_types: [insect_glaive], effects: {combo: insect_glaive_red},
+     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 赤 = 攻撃モーションが変化する (pas de multiplicateur) — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; combo : Kiranico, MH4U Wiki « Weapons »"}
+  - {id: ig_red_white, name_fr: "Extraits rouge + blanc", weapon_types: [insect_glaive],
+     effects: {combo: insect_glaive_red, attack_mult: 1.2},
+     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 【赤+白】 攻撃力が1.2倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: ig_triple, name_fr: "Extraits rouge + blanc + orange", weapon_types: [insect_glaive],
+     effects: {combo: insect_glaive_red, attack_mult: 1.25},
+     ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : トリプルアップ 攻撃力1.25倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  # Épée longue : aura (couleur) et jauge pleine (clignotante)
+  - {id: ls_aura_white, name_fr: "Jauge blanche", weapon_types: [long_sword], effects: {attack_mult: 1.05},
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 白 1.05倍 (390 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : white 5% ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: ls_aura_yellow, name_fr: "Jauge jaune", weapon_types: [long_sword], effects: {attack_mult: 1.1},
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 黄 1.1倍 (270 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : yellow 10% ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: ls_aura_red, name_fr: "Jauge rouge", weapon_types: [long_sword], effects: {attack_mult: 1.3},
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 赤 1.3倍 (120 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : red 30% — https://www.gamerguides.com/monster-hunter-4/guide/equipment/weapons/long-sword ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: ls_gauge_full, name_fr: "Jauge pleine (clignotante)", weapon_types: [long_sword], effects: {attack_mult: 1.125},
+     ref: "モンスターハンター大辞典 « システム/練気ゲージ » : 練気ゲージ明滅中 斬れ味補正1.125倍 (MHP2以降 ; appliqué au brut) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  - {id: ls_aura_red_gauge_full, name_fr: "Jauge rouge + jauge pleine", weapon_types: [long_sword], effects: {attack_mult: 1.4625},
+     estimate: true,
+     ref: "Produit déduit 1,3 × 1,125 (cumul supposé de l'aura rouge et de la jauge clignotante) : モンスターハンター大辞典 « システム/練気ゲージ » — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
+  # Lancecanon : obus (dégâts fixes = puissance + feu, Kiranico ; hitzones ignorées)
+  - id: gl_shelling
+    name_fr: "Combo avec obus (un obus par coup)"
+    weapon_types: [gunlance]
+    effects:
+      combo: gunlance_shelling
+      fixed_share: 1.0
+      fixed_damage_table: {"Normal 1": 14, "Normal 2": 19, "Normal 3": 24, "Normal 4": 28, "Normal 5": 32,
+                           "Long 1": 24, "Long 2": 32, "Long 3": 42, "Long 4": 48, "Long 5": 56,
+                           "Wide 1": 26, "Wide 2": 38, "Wide 3": 50, "Wide 4": 55, "Wide 5": 60}
+    estimate: true
+    ref: >-
+      Kiranico, MH4U Wiki « Weapons », Gunlance Shelling (Power / Fire) : Normal 10/4, 14/5, 18/6, 21/7, 24/8 ;
+      Long 15/9, 21/11, 28/14, 32/16, 38/18 ; Spread (= Wide) 20/6, 30/8, 40/10, 44/11, 48/12 —
+      https://kiranico.com/en/mh4u/wiki/weapons. Estimation : la table additionne puissance et feu (part feu supposée
+      entière, résistance du monstre ignorée) ; obus insensibles aux hitzones (モンスターハンター大辞典 « アクション/砲撃 ») ;
+      talent Artillerie non modélisé.

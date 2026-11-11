@@ -38,11 +38,11 @@ Contenu :
 
 Entrées : l'arme (type, attaque réelle, affinité, éléments avec drapeau éveil, barre de tranchant), la configuration (couleur de tranchant, option de mécanique, modificateurs cochés), les hitzones du monstre pour l'état choisi, les règles.
 
-1. **Modificateurs** (`modifierStack.ts`) : règles de cumul appliquées ; résultat : attaque réelle finale (multiplicateurs appliqués à l'attaque de base, puis additions — ordre à confirmer par la recherche), affinité, élément, niveaux de tranchant ; liste des modificateurs retenus et écartés avec la raison.
+1. **Modificateurs** (`modifierStack.ts`) : règles de cumul appliquées ; résultat : attaque réelle finale ((attaque de base + additions) × multiplicateurs, ordre du calculateur MH4U-Tool), multiplicateurs d'élément des talents plafonnés à ×1,2, affinité, élément, niveaux de tranchant ; liste des modificateurs retenus et écartés avec la raison.
 2. **Tranchant** : par défaut la meilleure couleur disponible (y compris les niveaux ajoutés par les talents) ; le joueur peut choisir une couleur plus basse ; une couleur absente de la barre est refusée. Arme sans tranchant connu : pas de multiplicateur, mention « tranchant inconnu ».
 3. **Élément** : un élément « éveil » ne compte qu'avec le talent Éveil ; une arme à deux éléments compte la moyenne des deux ; un « élément » de statut (poison, paralysie, sommeil, explosion) ne fait pas de dégâts élémentaires et est ignoré du calcul.
 4. **Par partie**, avec la valeur moyenne d'un coup du combo de référence :
-   - brut = attaque × valeur du coup × tranchant brut × (1 + affinité effective × 0,25 si positive, ou × −0,25 si négative) × hitzone du type de dégâts ÷ 100, l'affinité effective incluant Exploitation des faiblesses quand la hitzone atteint le seuil ;
+   - brut = attaque × valeur du coup × tranchant brut × (1 + affinité effective × 0,25 si positive, ou × −0,25 si négative) × hitzone du type de dégâts ÷ 100, Point faible (Exploitation des faiblesses) ajoutant, dans MH4U, +5 à la hitzone brute quand elle atteint le seuil de 45 (et non de l'affinité comme dans les jeux suivants) ;
    - élément = élément × tranchant élément × hitzone élémentaire ÷ 100 × multiplicateur de la mécanique éventuelle ;
    - total = brut + élément ; les dégâts fixes (obus) s'ajoutent sans hitzone.
 5. **Sortie** : pour chaque partie, brut, élément, total, affinité effective ; plus le détail des modificateurs. Les dégâts sont **hors défense de quête**, « par coup moyen du combo de référence », sans recharge de tranchant simulée : ces limites sont affichées.
@@ -78,3 +78,19 @@ Entrées : l'arme (type, attaque réelle, affinité, éléments avec drapeau év
 - **Requêtes** : sur la base de test, enrichie d'une arme à fiole et d'une arme à deux éléments.
 - **Vraie base** : les 11 types de corps à corps ont un combo ; le tranchant se décode pour toutes les armes de corps à corps.
 - **De bout en bout** : choisir un monstre et deux armes et voir le tableau ; dupliquer une configuration ; enregistrer puis recharger une configuration nommée ; comparaison retrouvée après redémarrage.
+
+## Écarts d'implémentation
+
+Constatés pendant la réalisation (détails dans les rapports de tâche) :
+
+- **Exploitation des faiblesses** : dans MH4U, c'est un bonus de +5 de hitzone sur une partie dont la valeur est ≥ 45, et non un bonus d'affinité (constante `weakness_exploit` = `{threshold: 45, hitzone_add: 5}`).
+- **Ordre de calcul de l'attaque**, d'après MH4U-Tool : (valeur affichée ÷ multiplicateur de l'arme + somme des `attack_add`) × produit des `attack_mult`.
+- **Élément des armes à deux emplacements** : le dégât d'élément est la somme des éléments de dégâts divisée par le nombre d'emplacements de l'arme, statut compris (les lames doubles alternent les éléments d'un coup à l'autre ; ex. Casseurs Megiddo : feu 410 + poison).
+- **Plafond élémentaire** : le produit des multiplicateurs d'élément des modificateurs est plafonné à ×1,2 (constante `element_mult_cap`) ; le multiplicateur de fiole s'applique par-dessus.
+- **Valeurs corrigées par la recherche** : Œil critique +2 / +3 = 15 % / 20 % d'affinité ; jauge rouge de l'épée longue ×1,3 ; Démoniaque +5 et Méga-démoniaque +7 ; les repas d'attaque sont dans le groupe `demondrug` (pas de cumul avec les potions).
+- **Correction de données** : la barre de tranchant +1 de l'Emperor's Speech (mh4u:weapon:7324) avait 8 valeurs ; corrigée dans `pipeline/corrections/mh4u.yaml` d'après Kiranico.
+- **Valeurs en estimation** : 16 (11 modificateurs, 5 options) : Force latente 1–2, Adrénaline, Ténacité 1–2, repas d'attaque petit/moyen/grand, Charme et Griffe de puissance, Graine de puissance, jauge rouge + jauge pleine de l'épée longue, obus du lancecanon, trois options de la volto-hache (fiole Impact, fiole Élément, bouclier chargé).
+- **Modificateurs écartés faute de source chiffrée** : Poudre démoniaque, talents des Félyns.
+- **Mécaniques non modélisées** : explosions de fioles de la volto-hache (options marquées estimation, dégâts sous-estimés), Artillerie.
+- **Enregistrement** : champ de nom intégré à la colonne (et non une boîte de dialogue).
+- **Modificateurs inconnus** : l'avertissement s'affiche dans la colonne de la configuration, à la place d'une notification.

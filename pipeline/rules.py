@@ -1,0 +1,165 @@
+"""Règles de calcul des dégâts (pipeline/rules/<jeu>.yaml) : chargement, validation, écriture en base."""
+import json
+import sqlite3
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from pipeline.report import Report
+
+MELEE_TYPES = ("great_sword", "long_sword", "sword_and_shield", "dual_blades", "hammer", "hunting_horn",
+               "lance", "gunlance", "switch_axe", "charge_blade", "insect_glaive")
+CONSTANT_KEYS = ("display_multiplier", "sharpness_raw", "sharpness_element", "crit_multiplier",
+                 "negative_crit_multiplier", "element_divisor", "weakness_exploit")
+EFFECT_KEYS = {"attack_add", "attack_mult", "affinity_add", "element_add", "element_mult", "element_types",
+               "sharpness_plus", "awaken", "weakness_exploit", "combo", "fixed_damage_table", "fixed_share"}
+CONDITION_KEYS = {"phial", "shelling_type"}
+MODIFIER_KINDS = ("skill", "item", "food", "felyne", "other")
+HIT_TYPES = ("cut", "impact")
+
+
+@dataclass
+class Rules:
+    constants: dict = field(default_factory=dict)
+    combos: list = field(default_factory=list)
+    modifiers: list = field(default_factory=list)
+    options: list = field(default_factory=list)
+
+
+def load_rules(path: Path) -> Rules | None:
+    path = Path(path)
+    if not path.exists():
+        return None
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return Rules(constants=dict(raw.get("constants") or {}), combos=list(raw.get("combos") or []),
+                 modifiers=list(raw.get("modifiers") or []), options=list(raw.get("options") or []))
+
+
+def _has_ref(entry: dict) -> bool:
+    return isinstance(entry.get("ref"), str) and entry["ref"].strip() != ""
+
+
+def _check_effects(where: str, effects, combo_ids: set, report: Report) -> None:
+    if not isinstance(effects, dict):
+        report.error(f"Règles : {where} : effects doit être un dictionnaire")
+        return
+    for key in effects:
+        if key not in EFFECT_KEYS:
+            report.error(f"Règles : {where} : effet inconnu « {key} »")
+    if "combo" in effects and effects["combo"] not in combo_ids:
+        report.error(f"Règles : {where} : combo inconnu « {effects['combo']} »")
+
+
+def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> None:
+    for key in CONSTANT_KEYS:
+        entry = rules.constants.get(key)
+        if not isinstance(entry, dict) or "value" not in entry:
+            report.error(f"Règles : constante manquante « {key} »")
+        elif not _has_ref(entry):
+            report.error(f"Règles : constante « {key} » sans source (ref)")
+    for key in ("sharpness_raw", "sharpness_element"):
+        value = (rules.constants.get(key) or {}).get("value")
+        if value is not None and (not isinstance(value, list) or len(value) != 7):
+            report.error(f"Règles : « {key} » doit avoir 7 valeurs (rouge → violet)")
+
+    combo_ids: set = set()
+    references: dict = {}
+    for combo in rules.combos:
+        cid = combo.get("id")
+        if not cid or cid in combo_ids:
+            report.error(f"Règles : combo sans identifiant ou en double « {cid} »")
+            continue
+        combo_ids.add(cid)
+        if not _has_ref(combo):
+            report.error(f"Règles : combo « {cid} » sans source (ref)")
+        hits = combo.get("hits") or []
+        if not hits or any(not isinstance(h, dict) or not isinstance(h.get("mv"), (int, float))
+                           or h.get("type") not in HIT_TYPES for h in hits):
+            report.error(f"Règles : combo « {cid} » : coups invalides (mv numérique, type cut ou impact)")
+        if combo.get("reference"):
+            wtype = combo.get("weapon_type")
+            if wtype in references:
+                report.error(f"Règles : deux combos de référence pour « {wtype} »")
+            references[wtype] = cid
+
+    present = {r[0] for r in conn.execute("SELECT DISTINCT weapon_type FROM weapons")}
+    multipliers = (rules.constants.get("display_multiplier") or {}).get("value") or {}
+    for wtype in MELEE_TYPES:
+        if wtype not in present:
+            continue
+        if wtype not in references:
+            report.error(f"Règles : pas de combo de référence pour « {wtype} »")
+        if wtype not in multipliers:
+            report.error(f"Règles : pas de multiplicateur d'affichage pour « {wtype} »")
+
+    skills = {r[0] for r in conn.execute("SELECT id FROM skills")}
+    modifier_ids: set = set()
+    for mod in rules.modifiers:
+        mid = mod.get("id")
+        if not mid or mid in modifier_ids:
+            report.error(f"Règles : modificateur sans identifiant ou en double « {mid} »")
+            continue
+        modifier_ids.add(mid)
+        where = f"modificateur « {mid} »"
+        if mod.get("kind") not in MODIFIER_KINDS:
+            report.error(f"Règles : {where} : type inconnu « {mod.get('kind')} »")
+        if not mod.get("group") or not isinstance(mod.get("rank"), int):
+            report.error(f"Règles : {where} : group et rank (entier) obligatoires")
+        if mod.get("kind") == "skill" and mod.get("skill_id") not in skills:
+            report.error(f"Règles : {where} : talent inconnu « {mod.get('skill_id')} »")
+        _check_effects(where, mod.get("effects"), combo_ids, report)
+        if not _has_ref(mod):
+            report.error(f"Règles : {where} sans source (ref)")
+
+    option_ids: set = set()
+    for opt in rules.options:
+        oid = opt.get("id")
+        if not oid or oid in option_ids:
+            report.error(f"Règles : option sans identifiant ou en double « {oid} »")
+            continue
+        option_ids.add(oid)
+        where = f"option « {oid} »"
+        types = opt.get("weapon_types")
+        if not isinstance(types, list) or not types or any(t not in MELEE_TYPES for t in types):
+            report.error(f"Règles : {where} : weapon_types invalide {types}")
+        condition = opt.get("condition") or {}
+        if not isinstance(condition, dict) or any(k not in CONDITION_KEYS for k in condition):
+            report.error(f"Règles : {where} : condition invalide {condition}")
+        _check_effects(where, opt.get("effects"), combo_ids, report)
+        if not _has_ref(opt):
+            report.error(f"Règles : {where} sans source (ref)")
+
+
+def _flag(entry: dict) -> int:
+    return 1 if entry.get("estimate") else 0
+
+
+def write_rules(conn: sqlite3.Connection, rules: Rules, game: str) -> None:
+    for key, entry in rules.constants.items():
+        conn.execute("INSERT INTO rules_constants (key, value, estimate, ref) VALUES (?, ?, ?, ?)",
+                     (key, json.dumps(entry.get("value"), ensure_ascii=False), _flag(entry), entry.get("ref", "")))
+    for combo in rules.combos:
+        hits = combo.get("hits") or []
+        types = {h.get("type") for h in hits}
+        conn.execute(
+            'INSERT INTO motion_values (id, weapon_type, attack_fr, attack_en, "values", damage_type, element_mult, '
+            "is_reference, estimate, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (f"{game}:combo:{combo['id']}", combo.get("weapon_type"), combo.get("name_fr", ""), combo.get("name_en", ""),
+             json.dumps(hits, ensure_ascii=False), types.pop() if len(types) == 1 else "mixed",
+             combo.get("element_mult"), 1 if combo.get("reference") else 0, _flag(combo), combo.get("ref", "")))
+    for mod in rules.modifiers:
+        conn.execute(
+            "INSERT INTO modifiers (id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, estimate, ref) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (f"{game}:modifier:{mod['id']}", mod.get("kind"), mod.get("skill_id"), mod.get("name_fr", ""),
+             json.dumps(mod.get("effects") or {}, ensure_ascii=False), mod.get("group", ""), mod.get("rank", 0),
+             _flag(mod), mod.get("ref", "")))
+    for opt in rules.options:
+        conn.execute(
+            "INSERT INTO weapon_options (id, name_fr, weapon_types, condition, effects, estimate, ref) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (f"{game}:option:{opt['id']}", opt.get("name_fr", ""), json.dumps(opt.get("weapon_types") or []),
+             json.dumps(opt.get("condition") or {}, ensure_ascii=False),
+             json.dumps(opt.get("effects") or {}, ensure_ascii=False), _flag(opt), opt.get("ref", "")))
+    conn.commit()
