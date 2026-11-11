@@ -26,6 +26,7 @@ describe("stock du farm", () => {
     expect(parseMargin(null)).toEqual({ value: "careful", error: false });
     expect(parseMargin(JSON.stringify("large"))).toEqual({ value: "large", error: false });
     expect(parseMargin(JSON.stringify("énorme"))).toEqual({ value: "careful", error: true });
+    expect(parseMargin(JSON.stringify("toString"))).toEqual({ value: "careful", error: true });
     expect(GAME_SETTING_KEYS.inventory).toBe("farm.inventory");
     expect(GAME_SETTING_KEYS.margin).toBe("farm.margin");
   });

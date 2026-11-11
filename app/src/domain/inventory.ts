@@ -44,7 +44,7 @@ export function parseMargin(raw: string | null): { value: MarginId; error: boole
   if (raw === null) return { value: DEFAULT_MARGIN, error: false };
   try {
     const v = JSON.parse(raw);
-    if (typeof v === "string" && v in MARGINS) return { value: v as MarginId, error: false };
+    if (typeof v === "string" && Object.prototype.hasOwnProperty.call(MARGINS, v)) return { value: v as MarginId, error: false };
   } catch {
     // valeur illisible : défaut
   }
