@@ -4,7 +4,7 @@ import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
-import { rankQuests } from "../../src/domain/materialRanking";
+import { countAllQuests, rankQuests } from "../../src/domain/materialRanking";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -56,5 +56,10 @@ describe("classement des quêtes", () => {
     const base = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS).find((r) => r.quest.id === "mh4u:quest:1")!;
     const more = rankQuests(s.quests, DEFAULT_FILTERS, { ...DEFAULT_ASSUMPTIONS, gathering: 5 }).find((r) => r.quest.id === "mh4u:quest:1")!;
     expect(more.result.chance).toBeGreaterThan(base.result.chance);
+  });
+  it("compte toutes les quêtes possibles, filtres ouverts et contenu non FR compris", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:1"))!;
+    expect(rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS)).toHaveLength(2);
+    expect(countAllQuests(s.quests, DEFAULT_ASSUMPTIONS)).toBe(3);
   });
 });

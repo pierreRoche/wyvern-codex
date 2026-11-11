@@ -5,7 +5,7 @@ import type { GameDb } from "../../data/gameDb";
 import { loadMaterialSources, type MaterialSources } from "../../data/queries/materialSources";
 import type { Assumptions } from "../../domain/assumptions";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
-import { rankQuests } from "../../domain/materialRanking";
+import { countAllQuests, rankQuests } from "../../domain/materialRanking";
 import { FilterBar } from "./FilterBar";
 import { QuestCard } from "./QuestCard";
 
@@ -50,10 +50,15 @@ export function ItemPage(p: ItemPageProps) {
     [data, p.filters, p.assumptions],
   );
 
-  const obtainable = useMemo(
-    () => (data ? rankQuests(data.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, p.assumptions).length > 0 : false),
-    [data, p.assumptions],
-  );
+  const allCount = useMemo(() => (data ? countAllQuests(data.quests, p.assumptions) : 0), [data, p.assumptions]);
+  const obtainable = allCount > 0;
+  const hidden = Math.max(0, allCount - ranked.length);
+  const hiddenNote = hidden > 0 ? (
+    <p className="meta" data-testid="hidden-count">
+      {hidden === 1 ? "1 quête masquée" : `${hidden} quêtes masquées`} par les filtres actuels.{" "}
+      <button className="link" onClick={() => p.onFilters(DEFAULT_FILTERS)}>Réinitialiser</button>
+    </p>
+  ) : null;
 
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null) return <p>Fiche introuvable.</p>;
@@ -79,10 +84,10 @@ export function ItemPage(p: ItemPageProps) {
         {!obtainable ? (
           <p className="empty" data-testid="no-source">Cet objet ne s'obtient pas en quête.</p>
         ) : ranked.length === 0 ? (
-          <p className="empty" data-testid="no-match">
-            Aucune quête ne donne cet objet avec ces filtres.{" "}
-            <button className="link" onClick={() => p.onFilters(DEFAULT_FILTERS)}>Réinitialiser</button>
-          </p>
+          <>
+            <p className="empty" data-testid="no-match">Aucune quête ne donne cet objet avec ces filtres.</p>
+            {hiddenNote}
+          </>
         ) : (
           <>
             {ranked.slice(0, limit).map((r) => (
@@ -93,6 +98,7 @@ export function ItemPage(p: ItemPageProps) {
                 Afficher plus ({ranked.length - limit} restantes)
               </button>
             ) : null}
+            {hiddenNote}
           </>
         )}
       </section>

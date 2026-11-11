@@ -87,3 +87,19 @@ test("une hypothèse modifiée change le % affiché ; une saisie invalide est re
     await app.close();
   }
 });
+
+test("quêtes masquées par les filtres : compte affiché et réinitialisation", async () => {
+  const app = await launch();
+  try {
+    await open(app.page, "passe platinum", "Passe Platinum");
+    await expect(app.page.getByTestId("quest-card")).toHaveCount(1);
+    await expect(app.page.getByTestId("hidden-count")).toHaveCount(0);
+    await app.page.getByTestId("filter-hub-event").click();
+    await expect(app.page.getByTestId("no-match")).toBeVisible();
+    await expect(app.page.getByTestId("hidden-count")).toContainText("1 quête masquée");
+    await app.page.getByTestId("hidden-count").getByRole("button", { name: "Réinitialiser" }).click();
+    await expect(app.page.getByTestId("quest-card")).toHaveCount(1);
+  } finally {
+    await app.close();
+  }
+});
