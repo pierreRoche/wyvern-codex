@@ -31,6 +31,7 @@ test("farm : objectif → matériaux et plan ; stock saisi et arrondi ; mémoris
     await expect(app.page.getByTestId("farm-page")).toBeVisible();
     await expect(app.page.getByTestId("farm-goal-count")).toContainText("1 objectif");
     await expect(app.page.getByTestId("farm-step").first()).toBeVisible();
+    const totalBefore = Number(await app.page.getByTestId("farm-total").getAttribute("data-runs"));
     const line = app.page.getByTestId("farm-line").first();
     itemId = (await line.getAttribute("data-id"))!;
     const need = Number(await line.getAttribute("data-need"));
@@ -39,6 +40,10 @@ test("farm : objectif → matériaux et plan ; stock saisi et arrondi ; mémoris
     await qty.fill("2,6");
     await qty.press("Enter");
     await expect(app.page.locator(`[data-testid="farm-line"][data-id="${itemId}"] [data-testid="farm-qty"]`)).toHaveValue(expected);
+    // Stock saisi → plan plus court.
+    await expect.poll(async () => Number(await app.page.getByTestId("farm-total").getAttribute("data-runs"))).toBeLessThan(totalBefore);
+    await app.page.getByTestId("farm-margin").selectOption("large");
+    await expect(app.page.getByTestId("farm-margin")).toHaveValue("large");
     await app.page.getByTestId("farm-qty").first().fill("abc");
     await app.page.getByTestId("farm-qty").first().press("Enter");
     await expect(app.page.getByTestId("farm-qty").first()).toHaveAttribute("aria-invalid", "true");
@@ -49,6 +54,7 @@ test("farm : objectif → matériaux et plan ; stock saisi et arrondi ; mémoris
   try {
     await app.page.getByTestId("sidebar-farm").click();
     await expect(app.page.locator(`[data-testid="farm-line"][data-id="${itemId}"] [data-testid="farm-qty"]`)).toHaveValue(expected);
+    await expect(app.page.getByTestId("farm-margin")).toHaveValue("large");
   } finally {
     await app.close();
   }
@@ -65,9 +71,14 @@ test("farm : sans objectif ; accès depuis la liste de courses ; filtre 1 seul m
     await app.page.getByTestId("open-shopping").click();
     await app.page.getByTestId("open-farm").click();
     await expect(app.page.getByTestId("farm-plan")).toBeVisible();
+    await expect(app.page.getByTestId("farm-step").first()).toBeVisible();
+    const stepNames = () => app.page.locator('[data-testid="farm-step"] > [data-testid="entity-link"]').allTextContents();
+    const before = await stepNames();
     await app.page.getByTestId("filter-single-monster").click();
     await expect(app.page.getByTestId("filter-single-monster")).toHaveAttribute("aria-pressed", "true");
     await expect(app.page.getByTestId("farm-total")).toBeVisible();
+    // Le filtre « 1 seul monstre » change le plan de la Galvanisecte.
+    await expect.poll(stepNames).not.toEqual(before);
   } finally {
     await app.close();
   }

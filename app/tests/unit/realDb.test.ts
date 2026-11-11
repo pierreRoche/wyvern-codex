@@ -124,11 +124,20 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(shopping.goalCount).toBe(2);
     const lines = needLines(shopping.list.items, {});
     const sources = await loadFarmSources(db, lines.map((l) => l.itemId));
-    const plan = planFarm(farmTargets(lines, 1.5), buildFarmOptions(sources, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS));
+    const targets = farmTargets(lines, 1.5);
+    const options = buildFarmOptions(sources, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
+    const plan = planFarm(targets, options);
     expect(plan.steps.length).toBeGreaterThan(0);
     expect(plan.truncated).toBe(false);
     expect(plan.totalRuns).toBeGreaterThan(0);
     // Matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) : listés comme introuvables, sans erreur.
     for (const id of plan.unreachable) expect(lines.some((l) => l.itemId === id)).toBe(true);
+    // Chaque introuvable : aucune option ne le rapporte.
+    for (const id of plan.unreachable) expect(options.some((o) => id in o.expected)).toBe(false);
+    // Chaque autre cible est couverte par la somme des gains attendus.
+    for (const t of targets.filter((x) => !plan.unreachable.includes(x.itemId))) {
+      const total = plan.steps.flatMap((s) => s.gains).filter((g) => g.itemId === t.itemId).reduce((a, g) => a + g.expected, 0);
+      expect(total).toBeGreaterThanOrEqual(t.target - 1e-9);
+    }
   });
 });
