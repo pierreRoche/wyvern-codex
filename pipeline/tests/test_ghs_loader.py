@@ -257,3 +257,19 @@ def test_placeholder_42_is_untranslated_japanese_content(ghs_conn, fr_names, map
     out, report = _load(ghs_conn, fr_names, maps)
     assert one(out, "SELECT name_fr, jp_only FROM items WHERE id = 'mh4u:item:5'") == ("Nectar: Dragon++", 1)
     assert report.errors == []
+
+
+def test_recettes_communes(loaded):
+    conn, _ = loaded
+    rows = conn.execute("SELECT entity_id, kind, item_id, quantity FROM recipes ORDER BY entity_id, kind, item_id").fetchall()
+    # 6634 : création (Minerai ×5) ; 6635 : amélioration, l'arme parente 6634 est exclue ; 1914 : armure (Éclat ×3).
+    assert ("mh4u:weapon:6634", "create", "mh4u:item:3", 5) in rows
+    assert ("mh4u:weapon:6635", "upgrade", "mh4u:item:1", 2) in rows
+    assert not any(r[0] == "mh4u:weapon:6635" and r[2] == "mh4u:item:6634" for r in rows)
+    assert ("mh4u:armor:1914", "create", "mh4u:item:1", 3) in rows
+
+
+def test_cout_des_armures(ghs_conn, fr_names, maps):
+    ghs_conn.execute("UPDATE items SET buy = 4500 WHERE _id = 1914")
+    out, _ = _load(ghs_conn, fr_names, maps)
+    assert one(out, "SELECT creation_cost FROM armor WHERE id = 'mh4u:armor:1914'")[0] == 4500

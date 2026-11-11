@@ -1,6 +1,6 @@
 # Lire les données `<jeu>.game.db`
 
-Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 4). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
+Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 5). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
 
 ## 1. Drops des monstres
 
@@ -49,6 +49,13 @@ GROUP BY item_id;
 - **Chaque ligne de `gathering_points` est un point de récolte distinct, avec son propre tirage** (aucun identifiant de point n'existe dans GHS). Ne jamais additionner les pourcentages de lignes différentes (même zone et même type compris) : la somme peut dépasser 100 %.
 - Ignorer les lignes dont `percentage` est vide (`NULL`) ou égal à 0.
 - Certaines zones n'ont **aucune donnée de récolte** : ne pas en déduire qu'il n'y a rien à récolter, afficher « données absentes ».
+
+## 3 bis. Recettes et sets d'armure
+
+- `recipes` (`entity_id`, `kind`, `item_id`, `quantity`) : recettes de forge communes aux armes (`mh4u:weapon:…`) et aux armures (`mh4u:armor:…`) ; `kind` ∈ `create`, `upgrade`. Clé primaire `(entity_id, kind, item_id)`. Les armes gardent aussi leurs lignes dans `weapon_recipes`.
+- GHS liste l'**arme parente comme matériau** des recettes d'amélioration : `recipes` l'exclut (l'arbre se lit avec `weapons.parent_id`). Une arme peut avoir à la fois une recette `create` (forge directe) et `upgrade`.
+- `armor.creation_cost` : prix de forge de la pièce (`items.buy` GHS de l'objet de même numéro).
+- `armor_sets` (`id`, `name_fr`, `name_en`, `rank`, `hunter_type`, `rarity`) et `armor.set_id` : sets d'armure ; une pièce sans set a `set_id` NULL. Table remplie par la reconstruction de la base (sous-projet 3, Task 2).
 
 ## 4. Valeurs vides
 

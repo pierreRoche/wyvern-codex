@@ -305,6 +305,24 @@ class _Loader:
                 "item_id": sid("item", item_id),
                 **self.ints("weapon_recipes", row_id, quantity=quantity),
             })
+        # Table commune : recettes d'armes sans l'arme parente (listée comme matériau par GHS).
+        self.out.execute(
+            "INSERT INTO recipes (entity_id, kind, item_id, quantity) "
+            "SELECT r.weapon_id, r.kind, r.item_id, SUM(r.quantity) FROM weapon_recipes r "
+            "JOIN weapons w ON w.id = r.weapon_id "
+            "WHERE r.kind IN ('create', 'upgrade') "
+            "AND NOT (r.kind = 'upgrade' AND w.parent_id IS NOT NULL "
+            "         AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)) "
+            "GROUP BY r.weapon_id, r.kind, r.item_id")
+
+    def armor_recipes(self) -> None:
+        rows = self.ghs.execute(
+            "SELECT x.created_item_id, x.component_item_id, SUM(x.quantity) FROM components x "
+            "JOIN armor a ON a._id = x.created_item_id WHERE x.type = 'Create' "
+            "GROUP BY x.created_item_id, x.component_item_id")
+        for armor_id, item_id, quantity in rows:
+            self.out.execute("INSERT INTO recipes (entity_id, kind, item_id, quantity) VALUES (?, 'create', ?, ?)",
+                             (sid("armor", armor_id), sid("item", item_id), quantity))
 
     def skills(self) -> None:
         for _id, name, name_fr in self.ghs.execute("SELECT _id, name, name_fr FROM skill_trees"):
@@ -325,11 +343,11 @@ class _Loader:
     def armor_and_decorations(self) -> None:
         rows = self.ghs.execute(
             "SELECT a._id, i.name, i.name_fr, i.rarity, a.slot, a.defense, a.max_defense, a.fire_res, a.water_res, "
-            "a.thunder_res, a.ice_res, a.dragon_res, a.gender, a.hunter_type, a.num_slots "
+            "a.thunder_res, a.ice_res, a.dragon_res, a.gender, a.hunter_type, a.num_slots, i.buy "
             "FROM armor a JOIN items i ON i._id = a._id"
         )
         for (_id, name, name_fr, rarity, slot, defense, max_defense, fire_res, water_res, thunder_res, ice_res,
-             dragon_res, gender, hunter_type, num_slots) in rows:
+             dragon_res, gender, hunter_type, num_slots, buy) in rows:
             row_id = sid("armor", _id)
             armor_name_fr = self.name_fr("armor", row_id, name, name_fr, self.fr.items.get(norm_key(name)))
             if is_jp(armor_name_fr):
@@ -342,6 +360,7 @@ class _Loader:
                             dragon_res=dragon_res),
                 "gender": gender, "hunter_type": hunter_type,
                 "slots": self.int_field("armor", row_id, "slots", num_slots) or 0,
+                "creation_cost": self.int_field("armor", row_id, "creation_cost", buy),
             })
         rows = self.ghs.execute("SELECT d._id, i.name, i.name_fr, i.rarity, d.num_slots "
                                 "FROM decorations d JOIN items i ON i._id = d._id")
@@ -400,6 +419,7 @@ class _Loader:
         self.recipes()
         self.skills()
         self.armor_and_decorations()
+        self.armor_recipes()
         self.warn_jp_summary()
         if self.fallbacks:
             self.report.warn(f"{len(self.fallbacks)} nom(s) FR introuvable(s), nom anglais affiché :", "Noms FR manquants")
