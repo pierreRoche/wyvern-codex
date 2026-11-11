@@ -340,3 +340,25 @@ def test_recettes_armure_et_cout(db):
     (parent,) = one(db, "SELECT COUNT(*) FROM recipes r JOIN weapons w ON w.id = r.entity_id "
                         "WHERE r.kind = 'upgrade' AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)")
     assert parent == 0
+
+
+def test_aucune_recette_ne_liste_l_arme_parente(db):
+    # Aucun type de recette (create, upgrade…) ne contient l'arme parente comme matériau.
+    (n,) = one(db, "SELECT COUNT(*) FROM recipes r JOIN weapons w ON w.id = r.entity_id "
+                   "WHERE w.parent_id IS NOT NULL AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)")
+    assert n == 0
+
+
+def test_toute_arme_avec_parent_a_une_recette_d_amelioration(db):
+    # Exceptions mesurées sur la base réelle : aucune (les 21 améliorations rangées en « create » par GHS
+    # sont reclassées en « upgrade »). Toute nouvelle exception doit être documentée ici.
+    documented: set[str] = set()
+    missing = {r[0] for r in db.execute(
+        "SELECT w.id FROM weapons w WHERE w.parent_id IS NOT NULL AND NOT EXISTS "
+        "(SELECT 1 FROM recipes r WHERE r.entity_id = w.id AND r.kind = 'upgrade')")}
+    assert missing == documented
+
+
+def test_ameliorations_ghs_rangees_en_creation_reclassees(db):
+    assert one(db, "SELECT creation_cost, upgrade_cost FROM weapons WHERE id = 'mh4u:weapon:5003'") == (None, 850)
+    assert db.execute("SELECT COUNT(*) FROM recipes WHERE entity_id = 'mh4u:weapon:5003' AND kind = 'create'").fetchone()[0] == 0

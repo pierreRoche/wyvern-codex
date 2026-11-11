@@ -33,6 +33,13 @@ describe("chemin d'un objectif", () => {
   it("objectif déjà forgé : aucun pas", () => {
     expect(weaponPath("B", WEAPONS, RECIPES, progress([["B", "forged"]])).steps).toEqual([]);
   });
+  it("zenny inconnu : chemin incomplet", () => {
+    const unknown = new Map([w("A", null, 1000, null), w("B", "A", null, null)].map((x) => [x.id, x]));
+    expect(weaponPath("B", unknown, RECIPES, progress([["A", "forged"]])).complete).toBe(false);
+  });
+  it("objectif inconnu marqué forgé : jamais complet", () => {
+    expect(weaponPath("Z", WEAPONS, RECIPES, progress([["Z", "forged"]])).complete).toBe(false);
+  });
   it("recette manquante : chemin incomplet", () => {
     const noRecipe = new Map(RECIPES);
     noRecipe.delete("B");

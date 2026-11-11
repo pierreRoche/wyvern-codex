@@ -273,3 +273,17 @@ def test_cout_des_armures(ghs_conn, fr_names, maps):
     ghs_conn.execute("UPDATE items SET buy = 4500 WHERE _id = 1914")
     out, _ = _load(ghs_conn, fr_names, maps)
     assert one(out, "SELECT creation_cost FROM armor WHERE id = 'mh4u:armor:1914'")[0] == 4500
+
+
+def test_amelioration_stockee_comme_creation_par_ghs(ghs_conn, fr_names, maps):
+    # GHS stocke parfois l'amélioration en « Create » avec l'arme parente comme matériau et le prix dans creation_cost.
+    ghs_conn.execute("UPDATE components SET type = 'Create' WHERE created_item_id = 6635")
+    ghs_conn.execute("UPDATE weapons SET creation_cost = 2000, upgrade_cost = NULL WHERE _id = 6635")
+    out, report = _load(ghs_conn, fr_names, maps)
+    rows = out.execute("SELECT kind, item_id, quantity FROM recipes WHERE entity_id = 'mh4u:weapon:6635'").fetchall()
+    assert rows == [("upgrade", "mh4u:item:1", 2)]
+    assert one(out, "SELECT creation_cost, upgrade_cost FROM weapons WHERE id = 'mh4u:weapon:6635'") == (None, 2000)
+    # weapon_recipes reste fidèle à la source.
+    assert out.execute("SELECT kind FROM weapon_recipes WHERE weapon_id = 'mh4u:weapon:6635'").fetchall() == [("create",)] * 2
+    assert any("1 arme(s)" in w and "amélioration" in w for w in report.warnings)
+    assert "Recettes" in report.warning_categories

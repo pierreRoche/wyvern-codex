@@ -314,6 +314,24 @@ class _Loader:
             "AND NOT (r.kind = 'upgrade' AND w.parent_id IS NOT NULL "
             "         AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)) "
             "GROUP BY r.weapon_id, r.kind, r.item_id")
+        # GHS stocke parfois l'amélioration comme une « création » qui liste l'arme parente en matériau, avec le prix
+        # dans creation_cost : on la range en amélioration (sans la ligne de l'arme parente).
+        misfiled = [r[0] for r in self.out.execute(
+            "SELECT DISTINCT r.entity_id FROM recipes r JOIN weapons w ON w.id = r.entity_id "
+            "WHERE r.kind = 'create' AND w.parent_id IS NOT NULL "
+            "AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)")]
+        for weapon_id in misfiled:
+            self.out.execute(
+                "DELETE FROM recipes WHERE entity_id = ?1 AND kind = 'create' "
+                "AND item_id = 'mh4u:item:' || substr((SELECT parent_id FROM weapons WHERE id = ?1), 13)",
+                (weapon_id,))
+            self.out.execute("UPDATE recipes SET kind = 'upgrade' WHERE entity_id = ?1 AND kind = 'create'",
+                             (weapon_id,))
+            self.out.execute("UPDATE weapons SET upgrade_cost = creation_cost, creation_cost = NULL "
+                             "WHERE id = ?1 AND upgrade_cost IS NULL", (weapon_id,))
+        if misfiled:
+            self.report.warn(f"{len(misfiled)} arme(s) dont l'amélioration est stockée comme création par GHS "
+                             f"(arme parente listée en matériau) : rangées en amélioration", "Recettes")
 
     def armor_recipes(self) -> None:
         rows = self.ghs.execute(

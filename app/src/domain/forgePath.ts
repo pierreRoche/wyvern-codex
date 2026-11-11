@@ -15,7 +15,7 @@ function lineage(goalId: string, weapons: ReadonlyMap<string, ForgeWeapon>): For
 
 export function weaponPath(goalId: string, weapons: ReadonlyMap<string, ForgeWeapon>, recipes: ReadonlyMap<string, Recipes>, progress: ProgressMap): ForgePath {
   const line = lineage(goalId, weapons);
-  if (progress.get(goalId) === "forged") return { goalId, startFrom: goalId, steps: [], complete: true };
+  if (progress.get(goalId) === "forged") return { goalId, startFrom: goalId, steps: [], complete: line.length > 0 };
   const upgrade = (w: ForgeWeapon): PathStep => ({ entityId: w.id, kind: "upgrade", items: recipes.get(w.id)?.upgrade ?? [], zenny: w.upgradeCost });
   const create = (w: ForgeWeapon): PathStep => ({ entityId: w.id, kind: "create", items: recipes.get(w.id)?.create ?? [], zenny: w.creationCost });
 
@@ -30,7 +30,7 @@ export function weaponPath(goalId: string, weapons: ReadonlyMap<string, ForgeWea
     const start = creatable >= 0 ? creatable : line.length - 1;
     steps = start >= 0 ? [create(line[start]), ...line.slice(0, start).reverse().map(upgrade)] : [];
   }
-  return { goalId, startFrom, steps, complete: steps.every((s) => s.items.length > 0) && line.length > 0 };
+  return { goalId, startFrom, steps, complete: steps.every((s) => s.items.length > 0 && s.zenny !== null) && line.length > 0 };
 }
 
 export function armorPath(piece: ArmorPiece, recipes: ReadonlyMap<string, Recipes>): ForgePath {

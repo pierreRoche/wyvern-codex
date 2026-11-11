@@ -130,7 +130,7 @@ function App() {
       <div className="body">
         <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)}
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
-          onCollection={() => openCollection("weapons", null)} collectionActive={route.view === "collection"} />
+          onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />

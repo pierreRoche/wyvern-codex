@@ -96,4 +96,19 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(sets.length).toBeGreaterThan(500);
     expect(sets.some((s) => s.nameFr === "Rathalos" && s.hunterType === "Gunner")).toBe(true);
   });
+
+  it("collection : améliorations stockées en « create » par GHS (ligne de l'Épée découpeuse)", async () => {
+    const data = await loadForgeData(db);
+    const byId = new Map(data.weapons.map((w) => [w.id, w]));
+    const path = weaponPath("mh4u:weapon:5005", byId, data.weaponRecipes, new Map());
+    expect(path.steps[0].kind).toBe("create");
+    // 5002 a une vraie recette de création (nearest creatable) ; 5001 est la racine.
+    expect(path.steps[0].entityId).toBe("mh4u:weapon:5002");
+    expect(path.steps.every((s) => s.items.length > 0 && s.zenny !== null)).toBe(true);
+    expect(path.complete).toBe(true);
+    const forged = weaponPath("mh4u:weapon:5005", byId, data.weaponRecipes, new Map([["mh4u:weapon:5001", "forged" as const]]));
+    expect(forged.steps).toHaveLength(4);
+    expect(forged.steps.every((s) => s.kind === "upgrade" && s.items.length > 0 && s.zenny !== null)).toBe(true);
+    expect(forged.complete).toBe(true);
+  });
 });
