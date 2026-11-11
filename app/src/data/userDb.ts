@@ -135,6 +135,7 @@ export const GAME_SETTING_KEYS = {
   filters: "materialSearch.filters",
   comparison: "damage.comparison",
   namedConfigs: "damage.namedConfigs",
+  armorProfile: "collection.armorProfile",
 } as const;
 
 export interface GameSettingsStore {
