@@ -62,3 +62,13 @@ Date : 2026-11-11. Dépend des sous-projets 1 (« Où l'obtenir » : sources par
 - **Données** : regroupement par quête sur la base de test.
 - **Vraie base** : un plan pour deux objectifs réels se calcule et couvre tout.
 - **De bout en bout** : objectif → matériaux et plan ; stock saisi → plan plus court ; « 2,6 » → 3 ; « 1 seul monstre » change le plan ; tout retrouvé après redémarrage.
+
+## Écarts d'implémentation
+
+- La saisie du stock est validée à la sortie du champ ou sur Entrée (pas à chaque frappe) ; une saisie refusée laisse le champ en rouge et conserve la dernière valeur valide.
+- Les matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) sont listés comme introuvables, sans erreur ; le test sur la vraie base vérifie que ces identifiants sont bien des besoins.
+- Deux étapes consécutives sur la même quête et le même scénario sont fusionnées (passages, gains et matériaux complétés additionnés) ; la fusion ne compte pas comme une nouvelle étape pour le garde-fou de 30 étapes.
+- Les introuvables sont calculés avant la boucle (aucune quête filtrée ne les rapporte, ni en tuant ni en capturant) : ils sont listés même si le plan est tronqué. Ils sont affichés en deux groupes : « Introuvables en quête » (aucune quête avec les filtres par défaut ; mention « contenu hors version FR » si seul ce contenu les donne) et « Exclus par les filtres » (les filtres par défaut les rendraient trouvables), seul ce second groupe porte le lien « Réinitialiser les filtres ».
+- Plan tronqué : le total est formulé « au moins N quêtes ». Un plan sans étape n'affiche ni liste ni total. Les gains moyens inférieurs à 0,1 ne sont pas affichés dans la ligne d'étape.
+- Critère sur la vraie base : avec les filtres par défaut, chaque cible non introuvable est couverte par la somme des gains attendus, et aucune option ne rapporte un introuvable.
+- Le scénario (tuer ou capturer) est re-choisi à chaque étape, sur les matériaux qui restent, et non une fois pour toutes par quête.

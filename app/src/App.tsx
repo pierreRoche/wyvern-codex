@@ -19,10 +19,13 @@ import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
 import { DEFAULT_COMPARATOR, parseComparator, parseNamedConfigs, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
+import { FarmPage } from "./modules/farm/FarmPage";
+import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
 
 const NO_NAMED: NamedConfig[] = [];
+const NO_INVENTORY: Inventory = {};
 
 function App() {
   const data = useAppData();
@@ -40,6 +43,8 @@ function App() {
   const [progress, setProgress] = useProgress(data.progressStore, data.notify);
   const [armorProfile, setArmorProfile] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify);
+  const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
+  const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -52,6 +57,8 @@ function App() {
 
   const openCollection = useCallback((tab: "weapons" | "armor", focus: string | null) =>
     setHistory((h) => push(h, { view: "collection", tab, focus })), []);
+
+  const openFarm = useCallback(() => setHistory((h) => (current(h).view === "farm" ? h : push(h, { view: "farm" }))), []);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -98,7 +105,11 @@ function App() {
   else if (route.view === "collection")
     content = <CollectionPage db={data.gameDb} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
       progress={progress} onProgress={setProgress} onOpen={openEntity} onTab={(tab) => openCollection(tab, null)}
-      profile={armorProfile} onProfile={setArmorProfile} />;
+      profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} />;
+  else if (route.view === "farm")
+    content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
+      onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
+      onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
@@ -130,7 +141,8 @@ function App() {
       <div className="body">
         <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)}
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
-          onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"} />
+          onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
+          onFarm={openFarm} farmActive={route.view === "farm"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />

@@ -2,8 +2,8 @@ import type { ShoppingList } from "../../domain/shoppingList";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 
-export function ShoppingPanel({ list, goalNames, onOpen, onClose }: {
-  list: ShoppingList; goalNames: Map<string, string>; onOpen: (id: string) => void; onClose: () => void;
+export function ShoppingPanel({ list, goalNames, onOpen, onClose, onOpenFarm }: {
+  list: ShoppingList; goalNames: Map<string, string>; onOpen: (id: string) => void; onClose: () => void; onOpenFarm?: () => void;
 }) {
   return (
     <div className="panel-backdrop" onClick={onClose}>
@@ -22,7 +22,10 @@ export function ShoppingPanel({ list, goalNames, onOpen, onClose }: {
         {list.incomplete.length ? (
           <p className="warn" data-testid="shopping-incomplete">Matériaux incomplets pour : {list.incomplete.map((id) => goalNames.get(id) ?? id).join(", ")}</p>
         ) : null}
-        <div className="panel-actions"><button data-testid="shopping-close" onClick={onClose}>Fermer</button></div>
+        <div className="panel-actions">
+          {onOpenFarm ? <button data-testid="open-farm" onClick={onOpenFarm}>Ouvrir le plan de farm</button> : null}
+          <button data-testid="shopping-close" onClick={onClose}>Fermer</button>
+        </div>
       </aside>
     </div>
   );

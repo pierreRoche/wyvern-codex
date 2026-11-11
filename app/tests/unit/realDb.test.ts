@@ -4,6 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadArmorSets } from "../../src/data/queries/armorSets";
 import { loadForgeData } from "../../src/data/queries/forge";
+import { loadFarmSources } from "../../src/data/queries/farmSources";
+import { goalShopping } from "../../src/domain/goalShopping";
+import { buildFarmOptions, planFarm } from "../../src/domain/farmPlan";
+import { farmTargets, needLines } from "../../src/domain/inventory";
 import { weaponPath } from "../../src/domain/forgePath";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
@@ -110,5 +114,30 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(forged.steps).toHaveLength(4);
     expect(forged.steps.every((s) => s.kind === "upgrade" && s.items.length > 0 && s.zenny !== null)).toBe(true);
     expect(forged.complete).toBe(true);
+  });
+
+  it("farm : plan pour deux objectifs réels", async () => {
+    const data = await loadForgeData(db);
+    const armor = await loadArmorSets(db);
+    const progress = new Map<string, "forged" | "goal">([["mh4u:weapon:6695", "goal"], ["mh4u:armor:2240", "goal"]]);
+    const shopping = goalShopping(data, armor, progress);
+    expect(shopping.goalCount).toBe(2);
+    const lines = needLines(shopping.list.items, {});
+    const sources = await loadFarmSources(db, lines.map((l) => l.itemId));
+    const targets = farmTargets(lines, 1.5);
+    const options = buildFarmOptions(sources, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
+    const plan = planFarm(targets, options);
+    expect(plan.steps.length).toBeGreaterThan(0);
+    expect(plan.truncated).toBe(false);
+    expect(plan.totalRuns).toBeGreaterThan(0);
+    // Matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) : listés comme introuvables, sans erreur.
+    for (const id of plan.unreachable) expect(lines.some((l) => l.itemId === id)).toBe(true);
+    // Chaque introuvable : aucune option ne le rapporte.
+    for (const id of plan.unreachable) expect(options.some((o) => id in o.expected)).toBe(false);
+    // Chaque autre cible est couverte par la somme des gains attendus.
+    for (const t of targets.filter((x) => !plan.unreachable.includes(x.itemId))) {
+      const total = plan.steps.flatMap((s) => s.gains).filter((g) => g.itemId === t.itemId).reduce((a, g) => a + g.expected, 0);
+      expect(total).toBeGreaterThanOrEqual(t.target - 1e-9);
+    }
   });
 });

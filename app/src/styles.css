@@ -126,3 +126,15 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .armor-piece.goal { color: #ffd27a; }
 .armor-piece button { background: var(--line); color: var(--text); border: 0; border-radius: 3px; padding: 0 5px; cursor: pointer; font: inherit; }
 .armor-piece button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+
+.farm-lines { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
+.farm-line { display: flex; align-items: center; gap: 8px; }
+.farm-line.complete { opacity: 0.55; }
+.farm-line input { width: 64px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.farm-line input.invalid { border-color: #e5534b; }
+.farm-steps { padding-left: 22px; }
+.farm-step { margin: 6px 0; }
+.farm-step .done { color: #8fd18f; }
+.farm-page .tips { color: #8fd18f; }
+.farm-page .warn { color: #ffb4a8; }
+.farm-page .meta { color: var(--muted); font-size: 12px; }
