@@ -104,3 +104,25 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .results td small { color: var(--muted); }
 .results tr.average td { font-weight: 600; border-top: 2px solid var(--line); }
 .results .detail-row td { cursor: default; color: var(--muted); font-size: 12px; text-align: left; }
+
+.forge-layout { display: flex; gap: 12px; align-items: flex-start; }
+.forge-scroller { flex: 1; min-width: 0; max-height: 70vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.forge-tree { position: relative; margin-bottom: 18px; }
+.forge-edges { position: absolute; inset: 0; pointer-events: none; }
+.forge-edges path { fill: none; stroke: #4a4f5c; stroke-width: 1.5; }
+.forge-node { position: absolute; display: flex; flex-direction: column; justify-content: center; text-align: left; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; font: inherit; font-size: 12px; cursor: pointer; overflow: hidden; }
+.forge-node small { color: var(--muted); }
+.forge-node .forge-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.forge-node.forged { border-color: #4c9a4c; background: #1d2a1f; }
+.forge-node.goal { border-color: #d4a24c; background: #2e2716; }
+.forge-node.selected { outline: 2px solid var(--accent); }
+.forge-detail { width: 300px; flex: none; background: var(--panel); border-radius: 6px; padding: 10px; font-size: 13px; }
+.forge-detail ol { padding-left: 18px; }
+.weapons-tab input[list] { margin: 6px 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font: inherit; }
+.armor-set { background: var(--panel); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+.armor-pieces { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
+.armor-piece { display: inline-flex; align-items: center; gap: 3px; }
+.armor-piece.forged { color: #8fd18f; }
+.armor-piece.goal { color: #ffd27a; }
+.armor-piece button { background: var(--line); color: var(--text); border: 0; border-radius: 3px; padding: 0 5px; cursor: pointer; font: inherit; }
+.armor-piece button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }

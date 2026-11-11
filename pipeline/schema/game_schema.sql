@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 2.
+-- Schéma commun des bases <jeu>.game.db — version 5.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -145,6 +145,16 @@ CREATE TABLE weapon_recipes (
   quantity INTEGER NOT NULL
 );
 
+-- Recettes de forge communes aux armes et aux armures (les armes restent aussi dans weapon_recipes).
+-- Les recettes d'amélioration n'incluent pas l'arme parente.
+CREATE TABLE recipes (
+  entity_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('create', 'upgrade')),
+  item_id TEXT NOT NULL REFERENCES items(id),
+  quantity INTEGER NOT NULL,
+  PRIMARY KEY (entity_id, kind, item_id)
+);
+
 CREATE TABLE skill_trees (
   id TEXT PRIMARY KEY,
   name_fr TEXT NOT NULL,
@@ -161,6 +171,15 @@ CREATE TABLE skills (
   description_en TEXT
 );
 
+CREATE TABLE armor_sets (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  rank TEXT NOT NULL,
+  hunter_type TEXT NOT NULL,
+  rarity INTEGER
+);
+
 CREATE TABLE armor (
   id TEXT PRIMARY KEY,
   name_fr TEXT NOT NULL,
@@ -171,7 +190,9 @@ CREATE TABLE armor (
   fire_res INTEGER, water_res INTEGER, thunder_res INTEGER, ice_res INTEGER, dragon_res INTEGER,
   gender TEXT, hunter_type TEXT,
   slots INTEGER NOT NULL DEFAULT 0,
-  jp_only INTEGER NOT NULL DEFAULT 0
+  jp_only INTEGER NOT NULL DEFAULT 0,
+  set_id TEXT REFERENCES armor_sets(id),
+  creation_cost INTEGER
 );
 
 CREATE TABLE armor_skills (

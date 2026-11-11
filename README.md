@@ -46,6 +46,12 @@ Limites (rappelées sous le tableau) : dégâts par coup moyen du combo de réf�
 
 Corriger un chiffre : modifier `pipeline/rules/mh4u.yaml` (chaque valeur a sa source), puis reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`.
 
+## Collection
+
+Accès : entrée « Collection » de la barre latérale, ou boutons « Forgée » et « Voir dans l'arbre » sur une fiche d'arme. L'onglet Armes affiche l'arbre de forge d'un type d'arme (puces de types, recherche) ; l'onglet Armures liste les sets avec un profil Lame ou Artilleur, un filtre de rang et de sexe. Chaque arme ou pièce peut être marquée « forgée » ou « objectif » : un objectif affiche le chemin de forge (création la plus proche ou arme forgée, puis améliorations) et ses matériaux. La liste de courses additionne les matériaux de tous les objectifs sans double compte. Les pourcentages de progression tiennent compte du profil ; le contenu japonais (masqué par défaut) est exclu sauf si « Afficher le contenu masqué » est coché.
+
+Les cases cochées sont enregistrées dans la table `progress` de la base utilisateur (`user.db`, dans `%APPDATA%\MonsterHunterAppli`) ; la base de jeu n'est jamais modifiée.
+
 ## Tests
 
 ```bash

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 
-const SUPPORTED = "4";
+const SUPPORTED = "5";
 const here = dirname(fileURLToPath(import.meta.url));
 const source = join(here, "..", "..", "data");
 const target = join(here, "..", "src-tauri", "resources", "data");

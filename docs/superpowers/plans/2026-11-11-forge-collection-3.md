@@ -24,7 +24,7 @@
 
 ## Faits établis (2026-11-11)
 
-- `weapons.parent_id` donne les arbres : 400 armes racines pour 2 324 armes ; 233 armes ont aussi une recette `create` en milieu d'arbre.
+- `weapons.parent_id` donne les arbres : 400 armes racines pour 2 324 armes ; 212 armes ont aussi une recette `create` en milieu d'arbre (233 dans GHS brut : 21 améliorations y sont stockées par erreur en `create`, avec l'arme parente en matériau et le prix dans `creation_cost` ; le pipeline les reclasse en `upgrade`).
 - Les recettes d'amélioration GHS listent l'**arme parente comme matériau** (1 891 lignes `upgrade` dont `item_id` = `mh4u:item:<numéro du parent>`) : elle est exclue de la table `recipes`.
 - Recettes d'armure : `components` GHS dont `created_item_id` est une armure, toutes de type `Create`. Prix de forge d'une armure : `items.buy` GHS de l'objet de même numéro.
 - Armure : `hunter_type` ∈ `Blade`, `Gunner`, `Both`, `''` ; `gender` ∈ `Male`, `Female`, `Both`, `''`.

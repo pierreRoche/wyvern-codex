@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "4"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "5"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -46,4 +46,17 @@ def test_fixture_regles_et_armes(tmp_path):
     assert conn.execute("SELECT COUNT(*) FROM modifiers").fetchone()[0] == 5
     assert conn.execute("SELECT weapon_type FROM weapons WHERE id = 'mh4u:weapon:9000'").fetchone()[0] == "dual_blades"
     assert conn.execute("SELECT extra FROM weapons WHERE id = 'mh4u:weapon:9001'").fetchone()[0] == '{"phial": "Element"}'
+    conn.close()
+
+
+def test_fixture_collection(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    one = lambda sql: conn.execute(sql).fetchone()[0]
+    assert one("SELECT parent_id FROM weapons WHERE id = 'mh4u:weapon:9003'") == "mh4u:weapon:9002"
+    assert one("SELECT COUNT(*) FROM recipes WHERE entity_id = 'mh4u:weapon:9003'") == 3
+    assert one("SELECT COUNT(*) FROM armor WHERE set_id = 'mh4u:armor_set:2'") == 5
+    assert one("SELECT gender FROM armor WHERE id = 'mh4u:armor:9109'") == "Female"
+    assert one("SELECT set_id FROM armor WHERE id = 'mh4u:armor:1914'") is None
     conn.close()

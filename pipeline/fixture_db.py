@@ -57,7 +57,27 @@ APP_STATEMENTS = [
     "('mh4u:gathering:902', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 60, 1), "
     "('mh4u:gathering:903', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 70, 1), "
     "('mh4u:gathering:904', 'mh4u:location:2', 'Zone 1', 'Area 1', 'mine', 'Minage', 'G', 'mh4u:item:2', 0, 1)",
+    "UPDATE weapons SET creation_cost = 1000 WHERE id = 'mh4u:weapon:6634'",
+    "UPDATE weapons SET upgrade_cost = 2000 WHERE id = 'mh4u:weapon:6635'",
+    "INSERT INTO weapons (id, name_fr, name_en, weapon_type, parent_id, rarity, attack, creation_cost, upgrade_cost) VALUES "
+    "('mh4u:weapon:9002', 'Lame test feu', 'Fire test blade', 'charge_blade', 'mh4u:weapon:6634', 2, 300, NULL, 3000), "
+    "('mh4u:weapon:9003', 'Lame test feu +', 'Fire test blade+', 'charge_blade', 'mh4u:weapon:9002', 3, 350, 20000, 5000)",
+    "INSERT INTO recipes (entity_id, kind, item_id, quantity) VALUES "
+    "('mh4u:weapon:9002', 'upgrade', 'mh4u:item:2', 3), "
+    "('mh4u:weapon:9003', 'upgrade', 'mh4u:item:1', 1), ('mh4u:weapon:9003', 'upgrade', 'mh4u:item:2', 1), "
+    "('mh4u:weapon:9003', 'create', 'mh4u:item:3', 10), "
+    "('mh4u:armor:9100', 'create', 'mh4u:item:2', 2)",
+    "INSERT INTO armor_sets (id, name_fr, name_en, rank, hunter_type, rarity) VALUES "
+    "('mh4u:armor_set:1', 'Test', 'Test', 'HR', 'Blade', 5), ('mh4u:armor_set:2', 'Test', 'Test', 'HR', 'Gunner', 5)",
 ]
+SLOTS = ("Head", "Body", "Arms", "Waist", "Legs")
+APP_STATEMENTS.append(
+    "INSERT INTO armor (id, name_fr, name_en, slot, rarity, gender, hunter_type, slots, jp_only, set_id, creation_cost) VALUES "
+    + ", ".join(
+        f"('mh4u:armor:{9100 + i}', 'Pièce test {i}', 'Test piece {i}', '{SLOTS[i % 5]}', 5, "
+        f"'{'Female' if i == 9 else 'Both'}', '{'Blade' if i < 5 else 'Gunner'}', 0, 0, "
+        f"'mh4u:armor_set:{1 if i < 5 else 2}', {4000 if i == 0 else 1000})"
+        for i in range(10)))
 
 
 def add_app_cases(conn: sqlite3.Connection) -> None:

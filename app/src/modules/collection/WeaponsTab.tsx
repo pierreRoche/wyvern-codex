@@ -1,0 +1,115 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
+import type { ForgeData } from "../../data/queries/forge";
+import { weaponStats } from "../../domain/collectionStats";
+import { layoutTrees } from "../../domain/forgeLayout";
+import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
+import { WeaponDetail } from "./WeaponDetail";
+
+const NODE_W = 190;
+const NODE_H = 46;
+const GAP_X = 34;
+const GAP_Y = 10;
+const TYPES = Object.keys(WEAPON_TYPE_LABELS);
+let lastType = "great_sword";
+
+export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidden }: {
+  data: ForgeData; progress: ProgressMap; onProgress: (id: string, s: ProgressState | null) => void;
+  onOpen: (id: string) => void; focus: string | null; showHidden: boolean;
+}) {
+  const byId = useMemo(() => new Map(data.weapons.map((w) => [w.id, w])), [data]);
+  const focused = focus ? byId.get(focus) : undefined;
+  const [type, setType] = useState(focused?.type ?? lastType);
+  const [selected, setSelected] = useState<string | null>(focused?.id ?? null);
+  const [search, setSearch] = useState("");
+  const [scrollReq, setScrollReq] = useState<{ id: string; n: number } | null>(focused ? { id: focused.id, n: 1 } : null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const stats = useMemo(() => weaponStats(data.weapons, progress, showHidden), [data, progress, showHidden]);
+  const shown = useMemo(() => data.weapons.filter((w) => w.type === type && (showHidden || !w.jpOnly)), [data, type, showHidden]);
+  const trees = useMemo(() => layoutTrees(shown).map((t) => ({ ...t, index: new Map(t.nodes.map((n) => [n.id, n])) })), [shown]);
+  const visible = useMemo(() => data.weapons.filter((w) => showHidden || !w.jpOnly), [data, showHidden]);
+
+  const visibleIds = useMemo(() => new Set(visible.map((w) => w.id)), [visible]);
+  const effective = selected && visibleIds.has(selected) ? selected : null;
+
+  // Centre l'arbre uniquement sur une demande explicite (recherche, « Voir dans l'arbre »).
+  useEffect(() => {
+    if (!scrollReq) return;
+    const box = scroller.current;
+    const el = box?.querySelector<HTMLElement>(`[data-id="${CSS.escape(scrollReq.id)}"]`);
+    if (!box || !el) return;
+    const b = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    box.scrollTo({
+      left: Math.max(0, box.scrollLeft + (r.left - b.left) - (box.clientWidth - r.width) / 2),
+      top: Math.max(0, box.scrollTop + (r.top - b.top) - (box.clientHeight - r.height) / 2),
+    });
+  }, [scrollReq]);
+
+  const choose = (t: string) => {
+    lastType = t;
+    setType(t);
+    setSelected(null);
+  };
+
+  return (
+    <div className="weapons-tab">
+      <div className="chips">
+        {TYPES.map((t) => (
+          <button key={t} className="chip" aria-pressed={t === type} data-testid={`weapon-type-${t}`} onClick={() => choose(t)}>
+            {WEAPON_TYPE_LABELS[t]} {stats.byType[t] ? `${stats.byType[t].pct} %` : ""}
+          </button>
+        ))}
+      </div>
+      <input data-testid="weapon-search" list="forge-weapons" placeholder="Chercher une arme…" value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          const w = visible.find((x) => x.nameFr === e.target.value);
+          if (w) {
+            lastType = w.type;
+            setType(w.type);
+            setSelected(w.id);
+            setScrollReq((r) => ({ id: w.id, n: (r?.n ?? 0) + 1 }));
+          }
+        }} />
+      <datalist id="forge-weapons">{visible.map((w) => <option key={w.id} value={w.nameFr} />)}</datalist>
+      <div className="forge-layout">
+        <div className="forge-scroller" ref={scroller}>
+          {trees.map((t) => (
+            <div key={t.rootId} className="forge-tree" data-testid="forge-tree"
+              style={{ width: t.cols * (NODE_W + GAP_X), height: t.rows * (NODE_H + GAP_Y) }}>
+              <svg className="forge-edges" width={t.cols * (NODE_W + GAP_X)} height={t.rows * (NODE_H + GAP_Y)}>
+                {t.edges.map((e) => {
+                  const a = t.index.get(e.from);
+                  const b = t.index.get(e.to);
+                  if (!a || !b) return null;
+                  const x1 = a.col * (NODE_W + GAP_X) + NODE_W;
+                  const y1 = a.row * (NODE_H + GAP_Y) + NODE_H / 2;
+                  const x2 = b.col * (NODE_W + GAP_X);
+                  const y2 = b.row * (NODE_H + GAP_Y) + NODE_H / 2;
+                  return <path key={`${e.from}-${e.to}`} d={`M${x1},${y1} H${x1 + GAP_X / 2} V${y2} H${x2}`} />;
+                })}
+              </svg>
+              {t.nodes.map((n) => {
+                const w = byId.get(n.id)!;
+                const state = progress.get(n.id) ?? "";
+                return (
+                  <button key={n.id} data-testid="forge-node" data-id={n.id}
+                    className={`forge-node ${state} ${effective === n.id ? "selected" : ""}`}
+                    style={{ left: n.col * (NODE_W + GAP_X), top: n.row * (NODE_H + GAP_Y), width: NODE_W, height: NODE_H }}
+                    onClick={() => setSelected(n.id)}>
+                    <span className="forge-name">{state === "forged" ? "✓ " : state === "goal" ? "★ " : ""}{w.nameFr}</span>
+                    <small>Rareté {w.rarity ?? "—"} · {w.attack}</small>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {effective && byId.get(effective) ? (
+          <WeaponDetail weapon={byId.get(effective)!} weapons={byId} recipes={data.weaponRecipes} progress={progress} onProgress={onProgress} onOpen={onOpen} />
+        ) : null}
+      </div>
+    </div>
+  );
+}

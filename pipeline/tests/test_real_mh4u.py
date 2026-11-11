@@ -98,7 +98,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "4"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "5"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -318,3 +318,47 @@ def test_no_placeholder_42_name(db):
     assert n == 0
     (jp,) = one(db, "SELECT COUNT(*) FROM items WHERE name_en = 'Treasure J Ticket' AND jp_only = 1")
     assert jp == 1
+
+
+def test_sets_armure(db):
+    # Pièces absentes de la page Kiranico « ensemble/tout » (pièces isolées d'un set : bras Konchu, Artian, Chrome,
+    # tenues fan-club et autres événements) : tolérées explicitement, tout autre orphelin est une erreur.
+    tolerated = {f"mh4u:armor:{n}" for n in (
+        1964, 1965, 2430, 2431, 2432, 2433, 2434, 2435, 2450, 2451, 2684, 2685, 2686, 2687, 3601, 3602, 3603, 3604,
+        3607, 3608, 3629, 3630, 3754, 3755, 4853, 4854)}
+    orphans = {r[0] for r in db.execute("SELECT id FROM armor WHERE set_id IS NULL AND jp_only = 0")}
+    assert orphans == tolerated
+    types = {r[0] for r in db.execute("SELECT s.hunter_type FROM armor_sets s WHERE s.name_fr = 'Rathalos'")}
+    assert {"Blade", "Gunner"} <= types
+    (sets,) = one(db, "SELECT COUNT(*) FROM armor_sets")
+    assert sets > 500
+
+
+def test_recettes_armure_et_cout(db):
+    (n,) = one(db, "SELECT COUNT(DISTINCT entity_id) FROM recipes WHERE entity_id LIKE 'mh4u:armor:%'")
+    assert n > 2500
+    (parent,) = one(db, "SELECT COUNT(*) FROM recipes r JOIN weapons w ON w.id = r.entity_id "
+                        "WHERE r.kind = 'upgrade' AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)")
+    assert parent == 0
+
+
+def test_aucune_recette_ne_liste_l_arme_parente(db):
+    # Aucun type de recette (create, upgrade…) ne contient l'arme parente comme matériau.
+    (n,) = one(db, "SELECT COUNT(*) FROM recipes r JOIN weapons w ON w.id = r.entity_id "
+                   "WHERE w.parent_id IS NOT NULL AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)")
+    assert n == 0
+
+
+def test_toute_arme_avec_parent_a_une_recette_d_amelioration(db):
+    # Exceptions mesurées sur la base réelle : aucune (les 21 améliorations rangées en « create » par GHS
+    # sont reclassées en « upgrade »). Toute nouvelle exception doit être documentée ici.
+    documented: set[str] = set()
+    missing = {r[0] for r in db.execute(
+        "SELECT w.id FROM weapons w WHERE w.parent_id IS NOT NULL AND NOT EXISTS "
+        "(SELECT 1 FROM recipes r WHERE r.entity_id = w.id AND r.kind = 'upgrade')")}
+    assert missing == documented
+
+
+def test_ameliorations_ghs_rangees_en_creation_reclassees(db):
+    assert one(db, "SELECT creation_cost, upgrade_cost FROM weapons WHERE id = 'mh4u:weapon:5003'") == (None, 850)
+    assert db.execute("SELECT COUNT(*) FROM recipes WHERE entity_id = 'mh4u:weapon:5003' AND kind = 'create'").fetchone()[0] == 0

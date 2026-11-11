@@ -2,6 +2,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
+import { loadArmorSets } from "../../src/data/queries/armorSets";
+import { loadForgeData } from "../../src/data/queries/forge";
+import { weaponPath } from "../../src/domain/forgePath";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
@@ -76,5 +79,36 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
   it("comparateur : un combo de référence par type de corps à corps", async () => {
     const rules = (await loadDamageRules(db))!;
     for (const t of MELEE_TYPES) expect(rules.combos.some((c) => c.weaponType === t && c.isReference)).toBe(true);
+  });
+
+  it("collection : arbres, chemin d'un objectif sans arme forgée, sets d'armure", async () => {
+    const data = await loadForgeData(db);
+    const byId = new Map(data.weapons.map((w) => [w.id, w]));
+    const path = weaponPath("mh4u:weapon:6695", byId, data.weaponRecipes, new Map());
+    expect(path.steps[0].kind).toBe("create");
+    expect(path.steps[path.steps.length - 1].entityId).toBe("mh4u:weapon:6695");
+    expect(path.complete).toBe(true);
+    for (const step of path.steps.slice(1)) {
+      const parent = byId.get(step.entityId)!.parentId!;
+      expect(step.items.map((i) => i.itemId)).not.toContain(parent.replace(":weapon:", ":item:"));
+    }
+    const { sets } = await loadArmorSets(db);
+    expect(sets.length).toBeGreaterThan(500);
+    expect(sets.some((s) => s.nameFr === "Rathalos" && s.hunterType === "Gunner")).toBe(true);
+  });
+
+  it("collection : améliorations stockées en « create » par GHS (ligne de l'Épée découpeuse)", async () => {
+    const data = await loadForgeData(db);
+    const byId = new Map(data.weapons.map((w) => [w.id, w]));
+    const path = weaponPath("mh4u:weapon:5005", byId, data.weaponRecipes, new Map());
+    expect(path.steps[0].kind).toBe("create");
+    // 5002 a une vraie recette de création (nearest creatable) ; 5001 est la racine.
+    expect(path.steps[0].entityId).toBe("mh4u:weapon:5002");
+    expect(path.steps.every((s) => s.items.length > 0 && s.zenny !== null)).toBe(true);
+    expect(path.complete).toBe(true);
+    const forged = weaponPath("mh4u:weapon:5005", byId, data.weaponRecipes, new Map([["mh4u:weapon:5001", "forged" as const]]));
+    expect(forged.steps).toHaveLength(4);
+    expect(forged.steps.every((s) => s.kind === "upgrade" && s.items.length > 0 && s.zenny !== null)).toBe(true);
+    expect(forged.complete).toBe(true);
   });
 });

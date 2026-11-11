@@ -4,7 +4,7 @@ import { error, warn } from "@tauri-apps/plugin-log";
 import { openTauri, openTauriReadOnly } from "../data/tauriExecutor";
 import { getAppPaths, tauriFileOps } from "../data/fileOps";
 import { openGameDb, MissingGameDb, type GameDb } from "../data/gameDb";
-import { gameSettingsStore, openUserDb, SETTING_KEYS, type GameSettingsStore, type UserDb } from "../data/userDb";
+import { gameSettingsStore, openUserDb, SETTING_KEYS, type GameSettingsStore, type ProgressStore, type UserDb } from "../data/userDb";
 import { buildSearchIndex, type SearchEntry } from "../data/search";
 import { createGameLoader } from "./gameLoader";
 import { shouldCloseLoaded } from "./ownership";
@@ -31,6 +31,7 @@ export interface AppData {
   dismiss: (id: number) => void;
   selectGame: (name: string) => Promise<void>;
   gameSettings: GameSettingsStore | null;
+  progressStore: ProgressStore | null;
   notify: (text: string) => void;
 }
 
@@ -206,8 +207,13 @@ export function useAppData(): AppData {
     [status, game],
   );
 
+  const progressStore = useMemo<ProgressStore | null>(
+    () => (status === "ready" ? userDb.current : null),
+    [status],
+  );
+
   return {
     status, error: err, gameDb, games, game, index, settings, setSetting,
-    notifications, dismiss, selectGame, gameSettings, notify,
+    notifications, dismiss, selectGame, gameSettings, progressStore, notify,
   };
 }

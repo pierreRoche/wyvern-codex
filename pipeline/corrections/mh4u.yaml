@@ -33,6 +33,25 @@ fixes:
   - {table: monsters, id: "mh4u:monster:104", field: body_carves, value: 9, comment: "Fatalis : 9 découpes selon résumé de recherche Fandom « Fatalis Carves » / GameFAQs, non vérifié ; retenu par le joueur le 2026-11-10"}
   - {table: monsters, id: "mh4u:monster:105", field: body_carves, value: 9, comment: "Crimson Fatalis : 9 découpes selon résumé de recherche Fandom « Fatalis Carves » / GameFAQs, non vérifié ; retenu par le joueur le 2026-11-10"}
   - {table: monsters, id: "mh4u:monster:106", field: body_carves, value: 9, comment: "White Fatalis : 9 découpes selon résumé de recherche Fandom « Fatalis Carves » / GameFAQs, non vérifié ; retenu par le joueur le 2026-11-10"}
+  # Noms de sets d'armure : le nom déduit des pièces se réduit au seul suffixe de variante (S, X, Z, EX, GX, H).
+  - {table: armor_sets, id: "mh4u:armor_set:1428", field: name_fr, value: "Ancestral H", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:1810", field: name_fr, value: "Gore EX", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:1815", field: name_fr, value: "Gore EX", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:1967", field: name_fr, value: "Hermitaur Z", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:1972", field: name_fr, value: "Hermitaur Z", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2082", field: name_fr, value: "Cœur Rathian Z", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2270", field: name_fr, value: "Guérisseuse X", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2310", field: name_fr, value: "Âme Rathalos Z", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2600", field: name_fr, value: "Guérisseuse Z", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2620", field: name_fr, value: "Exclusif X", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2860", field: name_fr, value: "Impérial X", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:2865", field: name_fr, value: "Impérial X", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:3028", field: name_fr, value: "Tête-de-dragon X", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:3033", field: name_fr, value: "Visage-de-dragon X", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:3078", field: name_fr, value: "Fatalis rouge GX", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:3083", field: name_fr, value: "Fatalis rouge GX", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:731", field: name_fr, value: "Maille S", comment: "nom déduit réduit au suffixe de variante"}
+  - {table: armor_sets, id: "mh4u:armor_set:736", field: name_fr, value: "Maille S", comment: "nom déduit réduit au suffixe de variante"}
 
 quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiranico, déduits de l'objectif
   - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}

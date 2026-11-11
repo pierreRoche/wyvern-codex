@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -185,5 +185,23 @@ describe("réglages par jeu", () => {
     expect(data.get("mh4u:materialSearch.filters")).toBe("{}");
     expect(await mh4u.get("materialSearch.filters")).toBe("{}");
     expect(await mhgu.get("materialSearch.filters")).toBeNull();
+  });
+});
+
+describe("progression", () => {
+  it("lit, écrit, remplace et efface les états", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mh-progress-"));
+    const opened = await openUserDb(join(dir, "user.db"), nodeFileOps, openNode);
+    try {
+      await opened.db.setProgress("mh4u:weapon:1", "goal");
+      await opened.db.setProgress("mh4u:weapon:1", "forged");
+      await opened.db.setProgress("mh4u:armor:2", "goal");
+      expect(await opened.db.getAllProgress()).toEqual(new Map([["mh4u:weapon:1", "forged"], ["mh4u:armor:2", "goal"]]));
+      await opened.db.setProgress("mh4u:armor:2", null);
+      expect(await opened.db.getAllProgress()).toEqual(new Map([["mh4u:weapon:1", "forged"]]));
+    } finally {
+      await opened.db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

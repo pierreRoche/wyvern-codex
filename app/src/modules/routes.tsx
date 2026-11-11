@@ -3,6 +3,8 @@ import { kindOfId } from "../data/entities";
 import type { GameDb } from "../data/gameDb";
 import type { Assumptions } from "../domain/assumptions";
 import type { MaterialFilters } from "../domain/materialFilters";
+import type { ProgressMap, ProgressState } from "../domain/forgeTypes";
+import { WeaponProgressBar } from "./collection/WeaponProgressBar";
 import { EntityPage } from "./EntityPage";
 import { ItemPage } from "./item/ItemPage";
 import { MonsterPage } from "./monster/MonsterPage";
@@ -16,6 +18,9 @@ export interface EntityPageContext {
   onFilters: (f: MaterialFilters) => void;
   onOpenAssumptions: () => void;
   onCompareMonster: (monsterId: string) => void;
+  progress: ProgressMap;
+  onProgress: (id: string, s: ProgressState | null) => void;
+  onShowInTree: (weaponId: string) => void;
 }
 
 /** Page riche selon le type d'entité ; page générique pour les autres types. */
@@ -25,6 +30,13 @@ export function renderEntityPage(ctx: EntityPageContext): ReactNode {
       return <MonsterPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} onCompare={ctx.onCompareMonster} />;
     case "item":
       return <ItemPage key={ctx.id} {...ctx} />;
+    case "weapon":
+      return (
+        <>
+          <WeaponProgressBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} onShowInTree={ctx.onShowInTree} />
+          <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
+        </>
+      );
     default:
       return <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />;
   }
