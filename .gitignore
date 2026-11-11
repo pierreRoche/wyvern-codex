@@ -15,6 +15,7 @@ dist/
 app/src-tauri/target/
 
 # Divers
+.superpowers/
 .DS_Store
 Thumbs.db
 *.egg-info/
