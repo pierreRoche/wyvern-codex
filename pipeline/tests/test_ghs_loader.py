@@ -249,3 +249,11 @@ def test_empty_sub_goal_literals_become_null(ghs_conn, fr_names, maps):
     assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:1'")[0] is None
     assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:3'")[0] is None
     assert one(out, "SELECT sub_goal_en FROM quests WHERE id='mh4u:quest:2'")[0] == "Break the head"
+
+
+def test_placeholder_42_is_untranslated_japanese_content(ghs_conn, fr_names, maps):
+    # GHS met « 42 » à la place du nom traduit des objets de collaborations japonaises (jamais sortis hors du Japon).
+    ghs_conn.execute("UPDATE items SET name_fr = '42' WHERE _id = 5")
+    out, report = _load(ghs_conn, fr_names, maps)
+    assert one(out, "SELECT name_fr, jp_only FROM items WHERE id = 'mh4u:item:5'") == ("Nectar: Dragon++", 1)
+    assert report.errors == []

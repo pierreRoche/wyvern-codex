@@ -56,7 +56,7 @@ GROUP BY item_id;
 
 ## 5. Éléments masqués par défaut
 
-- `jp_only = 1` (tables `items`, `weapons`, `armor`, `decorations`) : contenu présent seulement dans la version japonaise. À **masquer par défaut** dans l'appli (option pour les afficher).
+- `jp_only = 1` (tables `items`, `weapons`, `armor`, `decorations`) : contenu présent seulement dans la version japonaise. À **masquer par défaut** dans l'appli (option pour les afficher). Inclut les objets que GHS nomme « 42 » (collaborations japonaises sans traduction) : leur nom FR reprend le nom anglais.
 - `quests.not_in_fr = 1` : quête absente de la version française (nom français repris de l'anglais). À **masquer par défaut**.
 
 ## 6. Vocabulaires

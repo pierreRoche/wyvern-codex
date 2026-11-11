@@ -311,3 +311,10 @@ def test_regles_modificateurs_cles(db):
                 "mh4u:modifier:awaken", "mh4u:modifier:sharpness_plus_1", "mh4u:modifier:demondrug",
                 "mh4u:modifier:mega_demondrug"):
         assert mid in ids, mid
+
+
+def test_no_placeholder_42_name(db):
+    (n,) = one(db, "SELECT COUNT(*) FROM items WHERE name_fr = '42'")
+    assert n == 0
+    (jp,) = one(db, "SELECT COUNT(*) FROM items WHERE name_en = 'Treasure J Ticket' AND jp_only = 1")
+    assert jp == 1

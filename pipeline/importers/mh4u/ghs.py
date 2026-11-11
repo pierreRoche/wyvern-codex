@@ -12,6 +12,7 @@ from .names import FrNames
 
 GAME = "mh4u"
 JP = re.compile(r"[぀-ヿ一-鿿]")
+UNTRANSLATED_PLACEHOLDER = "42"
 HUB_SLUGS = {"caravane": "Caravan", "guilde": "Guild", "evenement": "Event"}
 HUB_CODES = {"Caravan": "caravan", "Guild": "guild", "Event": "event"}
 CATEGORY_CODES = {"Normal": "normal", "Key": "key", "Urgent": "urgent"}
@@ -101,8 +102,12 @@ class _Loader:
         rows = self.ghs.execute("SELECT _id, name, name_fr, type, rarity, buy, sell, description FROM items")
         for _id, name, name_fr, type_, rarity, buy, sell, description in rows:
             row_id = sid("item", _id)
-            name_fr_final = self.name_fr("items", row_id, name, name_fr, self.fr.items.get(norm_key(name)))
-            jp_only = is_jp(name_fr_final)
+            # GHS met « 42 » à la place du nom traduit des objets de collaborations japonaises
+            # (jamais sortis hors du Japon) : nom manquant, et contenu de la version japonaise.
+            placeholder = (name_fr or "").strip() == UNTRANSLATED_PLACEHOLDER
+            name_fr_final = self.name_fr("items", row_id, name, None if placeholder else name_fr,
+                                         self.fr.items.get(norm_key(name)))
+            jp_only = is_jp(name_fr_final) or placeholder
             if jp_only:
                 self.count_jp("items")
             self.insert("items", {
