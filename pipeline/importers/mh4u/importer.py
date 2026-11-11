@@ -14,6 +14,7 @@ from pipeline.kiranico.parse import parse_js_vars, parse_quest_paths
 from pipeline.report import Report
 from pipeline.text import norm_key
 
+from .armor_sets import load_armor_sets
 from .drops import apply_quest_monster_additions, compute_drop_ranks, load_kiranico_drops
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
@@ -67,6 +68,7 @@ class Mh4uImporter:
         names = collect_fr_names(self.client, self.maps, Report())
         for slug in names.monster_pages.values():
             self.client.get(monster_page_fr(slug))
+        self.client.get(PAGES["armor_sets_fr"])
         paths = [path for _, _, path in parse_quest_paths(self.client.get(PAGES["quests_fr"]))]
         for path in dict.fromkeys(paths):
             self.client.get(path)
@@ -85,6 +87,7 @@ class Mh4uImporter:
             load_quest_rewards(conn, self._quest_pages(ghs), ghs, self.maps, report)
         finally:
             ghs.close()
+        load_armor_sets(conn, self.client.get(PAGES["armor_sets_fr"]), report)
         monsters = []
         for slug in self._fr.monster_pages.values():
             js_vars = parse_js_vars(self.client.get(monster_page_fr(slug)))

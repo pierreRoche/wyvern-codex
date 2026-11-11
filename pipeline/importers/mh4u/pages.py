@@ -6,6 +6,7 @@ PAGES = {
     "monsters_fr": "/fr/mh4u/monstre",
     "items_en": "/en/mh4u/item",
     "items_fr": "/fr/mh4u/article",
+    "armor_sets_fr": "/fr/mh4u/armure/ensemble/tout",
     "quests_fr": "/fr/mh4u/qu%C3%AAte",
 }
 
