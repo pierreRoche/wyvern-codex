@@ -5,8 +5,7 @@ import { loadArmorSets } from "../../data/queries/armorSets";
 import { loadForgeData, type ForgeData } from "../../data/queries/forge";
 import { weaponStats, type ArmorProfile } from "../../domain/collectionStats";
 import type { ArmorPiece, ArmorSet, ProgressMap, ProgressState } from "../../domain/forgeTypes";
-import { armorPath, weaponPath } from "../../domain/forgePath";
-import { shoppingList } from "../../domain/shoppingList";
+import { goalShopping } from "../../domain/goalShopping";
 import { ArmorTab } from "./ArmorTab";
 import { ShoppingPanel } from "./ShoppingPanel";
 import { WeaponsTab } from "./WeaponsTab";
@@ -45,17 +44,7 @@ export function CollectionPage(p: CollectionPageProps) {
     };
   }, [p.db]);
   const total = useMemo(() => (data ? weaponStats(data.weapons, p.progress, p.showHidden).all : null), [data, p.progress, p.showHidden]);
-  const shopping = useMemo(() => {
-    if (!data || !armor) return null;
-    const byId = new Map(data.weapons.map((w) => [w.id, w]));
-    const pieces = new Map([...armor.sets.flatMap((s) => s.pieces), ...armor.orphans].map((x) => [x.id, x]));
-    const goals = [...p.progress].filter(([, s]) => s === "goal").map(([id]) => id);
-    const paths = goals.flatMap((id) =>
-      byId.has(id) ? [weaponPath(id, byId, data.weaponRecipes, p.progress)]
-        : pieces.has(id) ? [armorPath(pieces.get(id)!, data.armorRecipes)] : []);
-    const names = new Map<string, string>([...data.weapons.map((w) => [w.id, w.nameFr] as [string, string]), ...[...pieces.values()].map((x) => [x.id, x.nameFr] as [string, string])]);
-    return { list: shoppingList(paths), names };
-  }, [data, armor, p.progress]);
+  const shopping = useMemo(() => (data && armor ? goalShopping(data, armor, p.progress) : null), [data, armor, p.progress]);
 
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null || !armor) return <p className="empty" data-testid="collection-error">Chargement de la collection impossible.</p>;
