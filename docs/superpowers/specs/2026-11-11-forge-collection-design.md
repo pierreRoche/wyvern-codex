@@ -62,3 +62,14 @@ Suivre sa collection d'armes et d'armures : voir les arbres d'amélioration des 
 - **Domaine** : mise en page (branches, profondeur) ; chemin avec et sans arme forgée, création en milieu d'arbre ; liste de courses sans double compte ; % selon le profil.
 - **Requêtes** : base de test enrichie d'un petit arbre avec une branche et d'un set Lame et Artilleur.
 - **De bout en bout** : cocher une arme et voir le % changer ; marquer un objectif et voir le chemin et la liste de courses ; filtrer les armures par profil ; tout retrouver après un redémarrage.
+
+## Écarts d'implémentation
+
+- **Noms de sets** : les blocs Kiranico n'ont pas de nom ; il est déduit des noms des pièces (suffixe commun en français, préfixe commun en anglais). 18 noms ont été corrigés à la main dans `pipeline/corrections/mh4u.yaml`.
+- **Rang des sets** : déduit de la rareté (1 à 3 : bas rang ; 4 à 7 : haut rang ; 8 et plus : rang G).
+- **Pièces sans set** : 26 pièces non japonaises absentes de la page Kiranico des sets sont tolérées et regroupées sous « Sans set ».
+- **Recettes d'amélioration** : l'arme parente, listée comme matériau par GHS, est exclue des recettes.
+- **Prix de forge d'une armure** : `items.buy` GHS de l'objet de même numéro.
+- **Contrôleur de progression** : écritures ordonnées par élément, retour arrière fiable en cas d'échec, modifications ignorées tant que la progression n'est pas chargée.
+- **Centrage de l'arbre** : uniquement sur recherche ou focus, pas à chaque sélection.
+- **Objectifs sur pièces masquées** : un objectif posé sur une pièce masquée par le profil compte toujours dans la liste de courses (un objectif reste un objectif).
