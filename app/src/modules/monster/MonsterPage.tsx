@@ -21,7 +21,7 @@ const WEAKNESSES: [WeaknessKey, string][] = [
 // Onglet gardé pendant la session, d'une fiche à l'autre.
 let lastTab: Tab = "drops";
 
-export function MonsterPage({ db, id, onOpen }: { db: GameDb; id: string; onOpen: (id: string) => void }) {
+export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: string; onOpen: (id: string) => void; onCompare?: (monsterId: string) => void }) {
   const [data, setData] = useState<MonsterPageData | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>(lastTab);
   const [phase, setPhase] = useState(0);
@@ -56,6 +56,9 @@ export function MonsterPage({ db, id, onOpen }: { db: GameDb; id: string; onOpen
     <article className="monster-page" data-testid="monster-page">
       <h2 data-testid="entity-name">{data.nameFr}</h2>
       <p className="subtitle">{data.nameEn}</p>
+      {onCompare ? (
+        <button className="link" data-testid="compare-monster" onClick={() => onCompare(data.id)}>Comparer sur ce monstre</button>
+      ) : null}
       <section className="summary">
         {weakness ? (
           <div className="weaknesses">
