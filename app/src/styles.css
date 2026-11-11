@@ -119,3 +119,10 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .forge-detail { width: 300px; flex: none; background: var(--panel); border-radius: 6px; padding: 10px; font-size: 13px; }
 .forge-detail ol { padding-left: 18px; }
 .weapons-tab input[list] { margin: 6px 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font: inherit; }
+.armor-set { background: var(--panel); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+.armor-pieces { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
+.armor-piece { display: inline-flex; align-items: center; gap: 3px; }
+.armor-piece.forged { color: #8fd18f; }
+.armor-piece.goal { color: #ffd27a; }
+.armor-piece button { background: var(--line); color: var(--text); border: 0; border-radius: 3px; padding: 0 5px; cursor: pointer; font: inherit; }
+.armor-piece button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
