@@ -1,7 +1,7 @@
 import type { EntityKind } from "../data/search";
 import { KIND_LABELS, KIND_ORDER } from "./labels";
 
-export function Sidebar({ active, onSelect, onAssumptions, onComparator, comparatorActive, onCollection, collectionActive }: {
+export function Sidebar({ active, onSelect, onAssumptions, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive }: {
   active: EntityKind | null;
   onSelect: (k: EntityKind) => void;
   onAssumptions: () => void;
@@ -9,6 +9,8 @@ export function Sidebar({ active, onSelect, onAssumptions, onComparator, compara
   comparatorActive: boolean;
   onCollection: () => void;
   collectionActive: boolean;
+  onFarm: () => void;
+  farmActive: boolean;
 }) {
   return (
     <nav className="sidebar" aria-label="Catégories">
@@ -41,6 +43,15 @@ export function Sidebar({ active, onSelect, onAssumptions, onComparator, compara
       >
         <span className="full">Collection</span>
         <span className="short">Coll.</span>
+      </button>
+      <button
+        data-testid="sidebar-farm"
+        className={farmActive ? "active" : ""}
+        title="Farm"
+        onClick={onFarm}
+      >
+        <span className="full">Farm</span>
+        <span className="short">Farm</span>
       </button>
       <button
         data-testid="sidebar-assumptions"

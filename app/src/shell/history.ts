@@ -5,6 +5,7 @@ export type Route =
   | { view: "entity"; id: string }
   | { view: "comparator" }
   | { view: "collection"; tab: "weapons" | "armor"; focus: string | null }
+  | { view: "farm" }
   | { view: "home" };
 
 export interface History {
