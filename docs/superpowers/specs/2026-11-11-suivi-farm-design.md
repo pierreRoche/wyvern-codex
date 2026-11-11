@@ -62,3 +62,8 @@ Date : 2026-11-11. Dépend des sous-projets 1 (« Où l'obtenir » : sources par
 - **Données** : regroupement par quête sur la base de test.
 - **Vraie base** : un plan pour deux objectifs réels se calcule et couvre tout.
 - **De bout en bout** : objectif → matériaux et plan ; stock saisi → plan plus court ; « 2,6 » → 3 ; « 1 seul monstre » change le plan ; tout retrouvé après redémarrage.
+
+## Écarts d'implémentation
+
+- La saisie du stock est validée à la sortie du champ ou sur Entrée (pas à chaque frappe) ; une saisie refusée laisse le champ en rouge et conserve la dernière valeur valide.
+- Les matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) sont listés comme introuvables, sans erreur ; le test sur la vraie base vérifie que ces identifiants sont bien des besoins.

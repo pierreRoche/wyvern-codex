@@ -4,6 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadArmorSets } from "../../src/data/queries/armorSets";
 import { loadForgeData } from "../../src/data/queries/forge";
+import { loadFarmSources } from "../../src/data/queries/farmSources";
+import { goalShopping } from "../../src/domain/goalShopping";
+import { buildFarmOptions, planFarm } from "../../src/domain/farmPlan";
+import { farmTargets, needLines } from "../../src/domain/inventory";
 import { weaponPath } from "../../src/domain/forgePath";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
@@ -110,5 +114,21 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(forged.steps).toHaveLength(4);
     expect(forged.steps.every((s) => s.kind === "upgrade" && s.items.length > 0 && s.zenny !== null)).toBe(true);
     expect(forged.complete).toBe(true);
+  });
+
+  it("farm : plan pour deux objectifs réels", async () => {
+    const data = await loadForgeData(db);
+    const armor = await loadArmorSets(db);
+    const progress = new Map<string, "forged" | "goal">([["mh4u:weapon:6695", "goal"], ["mh4u:armor:2240", "goal"]]);
+    const shopping = goalShopping(data, armor, progress);
+    expect(shopping.goalCount).toBe(2);
+    const lines = needLines(shopping.list.items, {});
+    const sources = await loadFarmSources(db, lines.map((l) => l.itemId));
+    const plan = planFarm(farmTargets(lines, 1.5), buildFarmOptions(sources, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS));
+    expect(plan.steps.length).toBeGreaterThan(0);
+    expect(plan.truncated).toBe(false);
+    expect(plan.totalRuns).toBeGreaterThan(0);
+    // Matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) : listés comme introuvables, sans erreur.
+    for (const id of plan.unreachable) expect(lines.some((l) => l.itemId === id)).toBe(true);
   });
 });

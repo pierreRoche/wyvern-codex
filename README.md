@@ -52,6 +52,14 @@ Accès : entrée « Collection » de la barre latérale, ou boutons « Forgée �
 
 Les cases cochées sont enregistrées dans la table `progress` de la base utilisateur (`user.db`, dans `%APPDATA%\MonsterHunterAppli`) ; la base de jeu n'est jamais modifiée.
 
+## Farm
+
+Accès : entrée « Farm » de la barre latérale, ou bouton « Ouvrir le plan de farm » de la liste de courses de la collection. L'écran part des objectifs marqués dans la collection : il liste les matériaux nécessaires (zennys compris) et tu y saisis ce que tu possèdes déjà. La saisie accepte la virgule ou le point, arrondit à l'entier le plus proche (2,5 → 3), ramène un négatif à 0 et plafonne au besoin ; une saisie non numérique est refusée (champ en rouge, dernière valeur valide conservée) et validée à la sortie du champ ou sur Entrée.
+
+La marge de sécurité (Aucune ×1, Prudente ×1,5 par défaut, Large ×2) multiplie ce qui manque pour fixer la cible. Le plan de farm est glouton : à chaque étape, la quête qui rapporte le plus de matériaux encore manquants, avec son nombre de passages estimé (tuer ou capturer selon ce qui rapporte le plus), au plus 30 étapes (« plan tronqué » au-delà). Les filtres sont les mêmes que « Où l'obtenir ». Le détail par matériau montre les quêtes qui le fournissent.
+
+Limites : les matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) sont listés comme introuvables ; les passages sont des espérances statistiques, pas des garanties. Stock et marge sont enregistrés par jeu dans `user.db`.
+
 ## Tests
 
 ```bash
