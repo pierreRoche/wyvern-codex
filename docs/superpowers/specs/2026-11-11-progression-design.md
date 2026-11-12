@@ -19,6 +19,8 @@ Savoir où on en est dans les quêtes de Caravane et de Guilde, quoi faire pour 
 - Nouvelle table `star_unlocks` : règles d'ouverture des niveaux. Une ligne par (lieu, niveau N, quête requise) : le niveau N+1 du lieu s'ouvre quand toutes les quêtes listées pour le niveau N sont faites. Avec `source` et `verified`.
 - Les prérequis GHS (`quest_prereqs`, 319 liens) sont repris en `kind = quest`, `source = GHS`, `verified = 1`. La table `quest_prereqs` est conservée.
 - Le reste vient d'un fichier versionné `pipeline/rules/mh4u-unlocks.yaml` (règles d'ouverture des niveaux, conditions spéciales), rempli par une recherche (Kiranico, wikis) avec une source par entrée.
+- Corrections de catégorie : le YAML peut corriger la catégorie d'une quête (section `category_overrides`, avec source), appliquée par le pipeline à `quests.category`. Décision du joueur (2026-11-12) : suivre Kiranico, donc « ??? » (47), « Recherche : Kirin » (105) et « Avancé : Épreuve du Maître » (193) deviennent urgentes.
+- Prérequis « l'une ou l'autre » : quand le wiki dit qu'une seule quête prérequise suffit alors que GHS les exige toutes, on garde « toutes » (décision du joueur) et on ajoute une condition `other` « Selon le wiki, une seule de ces quêtes suffit ».
 - Contrôles du pipeline :
   - toute quête ou tout monstre référencé doit exister, sinon échec du build ;
   - une condition sans source est refusée, sauf si elle est marquée non vérifiée ;
@@ -34,6 +36,7 @@ Savoir où on en est dans les quêtes de Caravane et de Guilde, quoi faire pour 
 ## 2. Logique (module pur)
 
 - **Niveau ouvert** : ★1 de chaque lieu est toujours ouvert. Le niveau N+1 s'ouvre quand toutes les quêtes de la règle d'ouverture du niveau N sont faites. Le niveau actuel d'un lieu est son plus haut niveau ouvert.
+- **Quêtes d'ouverture** : une quête listée dans la règle d'ouverture du niveau N est accessible dès que N est ouvert, même si elle est classée au niveau N+1 (c'est le cas de la plupart des urgentes). Pour l'état et la prochaine étape, son niveau effectif est N.
 - **Monstre chassé** : monstre cible d'au moins une quête faite (les intrus, `unstable = 1`, ne comptent pas).
 - **État d'une quête** :
   - faite : cochée ;
