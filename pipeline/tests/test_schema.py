@@ -5,6 +5,7 @@ import pytest
 from pipeline.schema import SCHEMA_VERSION, create_schema
 
 EXPECTED_TABLES = {
+    "quest_unlocks", "star_unlocks",
     "meta", "locations", "items", "monsters", "monster_hitzones", "monster_status",
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
     "quest_prereqs", "weapons", "weapon_recipes", "skill_trees", "skills", "armor",
@@ -13,8 +14,15 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_5():
-    assert SCHEMA_VERSION == 5
+def test_schema_version_is_6():
+    assert SCHEMA_VERSION == 6
+
+
+def test_quest_unlocks_kind_controle():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO quest_unlocks (quest_id, kind, value, label_fr) VALUES ('q', 'rang', '', 'x')")
 
 
 def test_monsters_body_carves():

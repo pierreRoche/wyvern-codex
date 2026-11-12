@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 5.
+-- Schéma commun des bases <jeu>.game.db — version 6.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -115,6 +115,27 @@ CREATE TABLE quest_prereqs (
   quest_id TEXT NOT NULL REFERENCES quests(id),
   prereq_quest_id TEXT NOT NULL REFERENCES quests(id),
   PRIMARY KEY (quest_id, prereq_quest_id)
+);
+
+-- Déblocage des quêtes : prérequis GHS + pipeline/rules/<jeu>-unlocks.yaml (voir LIRE_LES_DONNEES.md §9).
+CREATE TABLE quest_unlocks (
+  quest_id TEXT NOT NULL REFERENCES quests(id),
+  kind TEXT NOT NULL CHECK (kind IN ('quest', 'star', 'hunter_rank', 'monster', 'other')),
+  value TEXT NOT NULL DEFAULT '',
+  label_fr TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  verified INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (quest_id, kind, value, label_fr)
+);
+
+-- Le niveau stars+1 du lieu s'ouvre quand toutes les quêtes listées pour (hub, stars) sont faites.
+CREATE TABLE star_unlocks (
+  hub TEXT NOT NULL,
+  stars INTEGER NOT NULL,
+  quest_id TEXT NOT NULL REFERENCES quests(id),
+  source TEXT NOT NULL DEFAULT '',
+  verified INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hub, stars, quest_id)
 );
 
 CREATE TABLE weapons (
@@ -295,3 +316,4 @@ CREATE INDEX idx_weapons_type ON weapons(weapon_type);
 CREATE INDEX idx_hitzones_monster ON monster_hitzones(monster_id);
 CREATE INDEX idx_recipes_weapon ON weapon_recipes(weapon_id);
 CREATE INDEX idx_gathering_item ON gathering_points(item_id);
+CREATE INDEX idx_quest_unlocks_value ON quest_unlocks(value);

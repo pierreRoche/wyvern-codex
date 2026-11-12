@@ -47,10 +47,10 @@ star_rules:            # le niveau stars+1 du lieu s'ouvre quand toutes les quê
     quests: [153]
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Dance of a Thousand Blades », Special Rewards: Unlocks ★9 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/9/danse-des-mille-lames (questunlocks : quêtes ★9)"
     verified: true
-  - hub: caravan            # 186 Affrontement Kushala
+  - hub: caravan            # 185 Mort par mille coupures (prérequis GHS de 186), 186 Affrontement Kushala
     stars: 9
-    quests: [186]
-    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Kushala Kushowdown », Special Rewards: Unlocks ★10 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/10/affrontement-kushala (questunlocks : quêtes ★10)"
+    quests: [185, 186]
+    source: "GHS quest_prereqs (185 est prérequis de 186, les deux urgentes ★10) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Kushala Kushowdown », Special Rewards: Unlocks ★10 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/10/affrontement-kushala (questunlocks : quêtes ★10)"
     verified: true
   - hub: guild            # 212 Observation de toiles
     stars: 1

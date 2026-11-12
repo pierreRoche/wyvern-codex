@@ -35,7 +35,7 @@ test("base d'une autre version → écran d'incompatibilité", async () => {
   const app = await launchApp({ dataDir, userDir });
   try {
     await expect(app.page.getByTestId("error-screen")).toContainText("Base de jeu incompatible");
-    await expect(app.page.getByTestId("error-message")).toContainText("attendu 5");
+    await expect(app.page.getByTestId("error-message")).toContainText("attendu 6");
   } finally {
     await app.close();
   }

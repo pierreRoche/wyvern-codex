@@ -1,6 +1,6 @@
 # Lire les données `<jeu>.game.db`
 
-Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 5). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
+Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 6). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
 
 ## 1. Drops des monstres
 
@@ -90,3 +90,19 @@ Clés d'effets autorisées : `attack_add`, `attack_mult`, `affinity_add`, `eleme
 Conditions d'option : `phial` (comparé à `weapons.extra.phial`) et `shelling_type` (préfixe comparé à `weapons.extra.shelling_type`, ex. `Normal`).
 
 Sans fichier de règles pour un jeu, ces tables restent vides.
+
+## 9. Déblocage des quêtes
+
+- `quest_unlocks(quest_id, kind, value, label_fr, source, verified)` : une ligne par condition de déblocage d'une quête. `kind` :
+  - `quest` : `value` = identifiant d'une quête à avoir terminée ;
+  - `star` : `value` = `<lieu>:<étoiles>` (ex. `caravan:6`) : ce niveau d'un lieu doit être ouvert ;
+  - `hunter_rank` : `value` = rang de chasseur minimum (entier écrit en texte) ;
+  - `monster` : `value` = identifiant d'un monstre déjà chassé ou capturé, c'est-à-dire cible d'une quête terminée (les intrus, `quest_monsters.unstable = 1`, ne comptent pas) ;
+  - `other` : condition en texte libre (`label_fr`), `value` vide.
+- `source` = `GHS` pour les prérequis repris de `quest_prereqs` (tous `verified = 1`) ; sinon une URL ou une référence. `verified = 0` : condition non confirmée, à afficher « condition non vérifiée » ; elle ne verrouille jamais une quête (état « à vérifier »).
+- `star_unlocks(hub, stars, quest_id, source, verified)` : le niveau `stars + 1` du lieu `hub` (`caravan` ou `guild`) s'ouvre quand toutes les quêtes listées pour (`hub`, `stars`) sont faites. ★1 est toujours ouvert ; un niveau est ouvert quand les règles de tous les niveaux inférieurs du lieu sont faites. Un niveau sans règle pour le niveau précédent s'ouvre dès que celui-ci est ouvert (signalé dans le rapport de build). Les quêtes d'événement n'ont pas de niveau à ouvrir. Le niveau propre d'une quête n'est pas répété dans `quest_unlocks`.
+- Une quête (urgente) listée dans la règle du niveau N mais rangée par GHS au niveau N+1 est accessible dès que N est ouvert : son niveau effectif est N.
+- `quest_prereqs` est conservée telle quelle (source GHS brute).
+- Contenu : prérequis GHS + `pipeline/rules/<jeu>-unlocks.yaml` (une source par entrée). Le build échoue sur une quête, un monstre ou un niveau inconnu, une condition sans source non marquée `verified: false`, une condition en double, ou un cycle de prérequis (niveaux compris). Les niveaux sans règle et les quêtes clés ou urgentes sans condition dans un niveau sans règle sont listés en avertissement (« Déblocage des quêtes »).
+- Section `category_overrides` du YAML : liste de `{quest, category, source}` qui corrige `quests.category` (décision du joueur, voir la spec progression §1 ; aujourd'hui urgentes : 47, 105, 193). Appliquée avant les contrôles, qui voient donc les catégories corrigées. Le build échoue sur une quête inconnue, une catégorie hors `key` / `urgent` / `normal` ou une source absente.
+- Une base de schéma 5 (sans ces tables) reste lisible par l'appli : l'écran Progression affiche « base à mettre à jour ».

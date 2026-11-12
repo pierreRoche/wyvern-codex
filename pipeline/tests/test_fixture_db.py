@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "5"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "6"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -59,4 +59,20 @@ def test_fixture_collection(tmp_path):
     assert one("SELECT COUNT(*) FROM armor WHERE set_id = 'mh4u:armor_set:2'") == 5
     assert one("SELECT gender FROM armor WHERE id = 'mh4u:armor:9109'") == "Female"
     assert one("SELECT set_id FROM armor WHERE id = 'mh4u:armor:1914'") is None
+    conn.close()
+
+
+def test_fixture_deblocage(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    assert conn.execute("SELECT quest_id, kind, value, source, verified FROM quest_unlocks "
+                        "ORDER BY quest_id, kind, value").fetchall() == [
+        ("mh4u:quest:2", "other", "", "", 0),
+        ("mh4u:quest:2", "quest", "mh4u:quest:1", "GHS", 1),
+        ("mh4u:quest:2", "star", "caravan:2", "test", 1),
+        ("mh4u:quest:5", "hunter_rank", "3", "test", 1),
+        ("mh4u:quest:5", "monster", "mh4u:monster:72", "test", 1),
+    ]
+    assert conn.execute("SELECT hub, stars, quest_id FROM star_unlocks").fetchall() == [("caravan", 1, "mh4u:quest:1")]
     conn.close()

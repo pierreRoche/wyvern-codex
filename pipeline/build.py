@@ -9,6 +9,7 @@ from pipeline.corrections import apply_corrections, load_corrections
 from pipeline.report import Report
 from pipeline.rules import load_rules, validate_rules, write_rules
 from pipeline.schema import SCHEMA_VERSION, create_schema
+from pipeline.unlocks import import_unlocks, load_unlocks
 from pipeline.validate import validate
 
 ROW_COUNT_TABLES = ("items", "monsters", "monster_hitzones", "monster_drops", "quests", "quest_rewards", "weapons",
@@ -69,6 +70,8 @@ def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> 
             if rules is not None:
                 validate_rules(rules, conn, report)
                 write_rules(conn, rules, importer.game)
+            unlocks = load_unlocks(Path(pipeline_dir) / "rules" / f"{importer.game}-unlocks.yaml")
+            import_unlocks(conn, unlocks, importer.game, report)
             validate(conn, corrections.missing_fr_allowed, report,
                      vocabularies=getattr(importer, "vocabularies", dict)())
             if report.ok:
