@@ -9,6 +9,8 @@ import { goalShopping } from "../../src/domain/goalShopping";
 import { buildFarmOptions, planFarm } from "../../src/domain/farmPlan";
 import { farmTargets, needLines } from "../../src/domain/inventory";
 import { weaponPath } from "../../src/domain/forgePath";
+import { loadProgressionData, questNumber } from "../../src/data/queries/progression";
+import { createProgression, currentLevel, isLevelOpen, unlockChain } from "../../src/domain/progression";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
@@ -139,5 +141,27 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
       const total = plan.steps.flatMap((s) => s.gains).filter((g) => g.itemId === t.itemId).reduce((a, g) => a + g.expected, 0);
       expect(total).toBeGreaterThanOrEqual(t.target - 1e-9);
     }
+  });
+
+  it("progression : ★1 ouverts, ★2 après la règle de ★1, chaîne d'une quête G jusqu'à ★1", async () => {
+    const data = (await loadProgressionData(db))!;
+    expect(data).not.toBeNull();
+    expect(data.conditions.filter((c) => c.source === "GHS")).toHaveLength(319);
+    const empty = createProgression(data, new Map(), null);
+    for (const hub of ["caravan", "guild"] as const) {
+      expect(isLevelOpen(empty, hub, 1)).toBe(true);
+      expect(currentLevel(empty, hub)).toBe(1);
+      const rule = data.starRules.filter((r) => r.hub === hub && r.stars === 1).map((r) => r.questId);
+      expect(rule.length).toBeGreaterThan(0);
+      const after = createProgression(data, new Map(rule.map((qid) => [qid, "done" as const])), null);
+      expect(isLevelOpen(after, hub, 2)).toBe(true);
+    }
+    const g = data.quests
+      .filter((q) => q.hub === "guild" && q.rank === "G" && q.category === "key")
+      .sort((a, b) => questNumber(a.id) - questNumber(b.id))[0];
+    const chain = unlockChain(empty, g.id);
+    expect(chain.some((s) => s.type === "quest" && s.quest.stars === 1)).toBe(true);
+    const ids = chain.flatMap((s) => (s.type === "quest" ? [s.quest.id] : []));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
