@@ -138,3 +138,13 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .farm-page .tips { color: #8fd18f; }
 .farm-page .warn { color: #ffb4a8; }
 .farm-page .meta { color: var(--muted); font-size: 12px; }
+
+.progression-page h4 { margin: 10px 0 4px; color: var(--muted); font-weight: normal; }
+.progression-page ul, .quest-unlock ul, .quest-unlock ol { margin: 4px 0; padding-left: 20px; }
+.progression-page details summary { cursor: pointer; margin: 6px 0; }
+.progression-page input[aria-invalid="true"] { border-color: #e5534b; }
+.progression-quest.status-done .link { color: #8fd18f; }
+.progression-quest.status-locked .link { color: var(--muted); }
+.progression-quest .missing { color: #ffb4a8; }
+.shortcut-confirm { background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.quest-unlock .meta { color: var(--muted); font-size: 12px; }

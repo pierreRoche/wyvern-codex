@@ -1,0 +1,8 @@
+# pipeline/tests/fixtures/unlocks_mini.yaml — déblocages de la base de test (valeurs de test)
+star_rules:
+  - {hub: caravan, stars: 1, quests: [1], source: "test", verified: true}
+conditions:
+  - {quest: 2, kind: star, value: "caravan:2", label_fr: "Caravane ★2 ouverte", source: "test", verified: true}
+  - {quest: 2, kind: other, label_fr: "Parler au chef de la Guilde", verified: false}
+  - {quest: 5, kind: hunter_rank, value: 3, label_fr: "Rang de chasseur 3 minimum", source: "test", verified: true}
+  - {quest: 5, kind: monster, value: 72, label_fr: "Avoir chassé un Rathalos", source: "test", verified: true}

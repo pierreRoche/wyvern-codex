@@ -33,7 +33,18 @@ describe("openGameDb", () => {
     const error = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p)).catch((e) => e);
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
-    expect(error.expected).toBe("5");
+    expect(error.expected).toBe("6");
+  });
+
+  it("accepte encore une base de schéma 5 (sans tables de déblocage)", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mh-")), "v5.game.db");
+    copyFileSync(FIXTURE, path);
+    const raw = new DatabaseSync(path);
+    raw.exec("DROP TABLE quest_unlocks; DROP TABLE star_unlocks; UPDATE meta SET value = '5' WHERE key = 'schema_version'");
+    raw.close();
+    const db = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    expect(db.game).toBe("mh4u");
+    await db.close();
   });
 
   it("ferme la base quand le schéma est incompatible", async () => {

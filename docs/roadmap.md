@@ -23,7 +23,7 @@ Chaque sous-projet suit son propre cycle : spec → plan → implémentation (TD
 | 2 | **Comparateur de dégâts** | Armes de corps à corps : monstre + état + 1 à 4 configurations (arme, tranchant, mécanique, talents, objets, repas) → dégâts moyens par partie ; configurations nommées | 0 | ✅ Terminé (spec et plan 2026-11-10) |
 | 3 | **Arbres de forge + collection** | Arbres d'armes en graphe, armures par set (profil Lame/Artilleur, sexe), états « forgée » et « objectif », chemin et matériaux, liste de courses, progression en % | 0 | ✅ Terminé (spec et plan 2026-11-11) |
 | 4 | **Suivi de farm** | Stock déclaré, matériaux manquants, plan de farm glouton avec marge de sécurité et filtres | 1, 3 | ✅ Terminé (spec et plan 2026-11-11) |
-| 5 | **Progression** | Quêtes clés pour changer de rang, déblocage des quêtes cachées | 0, 1 | À spécifier |
+| 5 | **Progression** | Quêtes clés pour changer de rang, déblocage des quêtes cachées | 0, 1 | ✅ Terminé (spec et plan 2026-11-11) |
 | 6 | **Constructeur de build** | Assemblage d'armure, joyaux, talismans ; recherche par talents et résistances | 0, 2, 3 | À spécifier |
 | 7 | **Cantine** | Talents de repas (félyne), combinaisons d'ingrédients et cuissons → bonus et talents, quêtes qui débloquent les ingrédients | 0 | À spécifier |
 | 8 | **Comparateur : arcs et fusarbalètes** | Munitions, niveaux de charge, enrobages dans le comparateur de dégâts | 2 | À spécifier |

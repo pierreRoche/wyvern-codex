@@ -1,7 +1,10 @@
 import type { OpenDb, Row } from "./executor";
 import type { FileOps } from "./fileOps";
 
-export const SUPPORTED_SCHEMA_VERSION = "5";
+/** Versions lisibles : la 5 n'a pas les tables de déblocage (écran Progression « base à mettre à jour »). */
+export const SUPPORTED_SCHEMA_VERSIONS: readonly string[] = ["5", "6"];
+/** Version attendue, affichée quand la base est incompatible. */
+export const SUPPORTED_SCHEMA_VERSION = "6";
 
 export class MissingGameDb extends Error {
   readonly path: string;
@@ -41,7 +44,7 @@ export async function openGameDb(path: string, ops: FileOps, open: OpenDb): Prom
   }
   const meta = new Map(rows.map((r) => [r.key, r.value]));
   const found = meta.get("schema_version") ?? null;
-  if (found !== SUPPORTED_SCHEMA_VERSION) {
+  if (found === null || !SUPPORTED_SCHEMA_VERSIONS.includes(found)) {
     await db.close();
     throw new IncompatibleGameDb(found, SUPPORTED_SCHEMA_VERSION);
   }

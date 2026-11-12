@@ -205,3 +205,16 @@ describe("progression", () => {
     }
   });
 });
+
+describe("progression des quêtes", () => {
+  it("conserve l'état « faite » à côté des états de la collection", async () => {
+    const { path } = tempDb();
+    const { db } = await openUserDb(path, nodeFileOps, openNode);
+    await db.setProgress("mh4u:quest:1", "done");
+    await db.setProgress("mh4u:weapon:1", "forged");
+    const all = await db.getAllProgress();
+    expect(all.get("mh4u:quest:1")).toBe("done");
+    expect(all.get("mh4u:weapon:1")).toBe("forged");
+    await db.close();
+  });
+});

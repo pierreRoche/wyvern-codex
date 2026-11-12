@@ -98,7 +98,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "5"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "6"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -362,3 +362,8 @@ def test_toute_arme_avec_parent_a_une_recette_d_amelioration(db):
 def test_ameliorations_ghs_rangees_en_creation_reclassees(db):
     assert one(db, "SELECT creation_cost, upgrade_cost FROM weapons WHERE id = 'mh4u:weapon:5003'") == (None, 850)
     assert db.execute("SELECT COUNT(*) FROM recipes WHERE entity_id = 'mh4u:weapon:5003' AND kind = 'create'").fetchone()[0] == 0
+
+
+def test_deblocages_ghs_repris(db):
+    ghs = db.execute("SELECT COUNT(*) FROM quest_unlocks WHERE source = 'GHS' AND kind = 'quest'").fetchone()[0]
+    assert ghs == db.execute("SELECT COUNT(*) FROM quest_prereqs").fetchone()[0] == 319

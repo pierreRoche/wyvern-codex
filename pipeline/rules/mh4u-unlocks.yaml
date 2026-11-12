@@ -1,0 +1,972 @@
+# Déblocage des quêtes — Monster Hunter 4 Ultimate (MH4U).
+# Identifiants : numéros GHS (mh4u:quest:<n>, mh4u:monster:<n>), comme dans data/mh4u.game.db.
+# Chaque entrée a une source (URL ou référence précise) ; verified: false si non confirmée (source alors facultative).
+# Les prérequis GHS (quest_prereqs) sont repris automatiquement par le pipeline : ne pas les répéter ici.
+#
+# Attention (voir docs/research/mh4u-unlocks.md) : la quête urgente qui ouvre le niveau N+1 est rangée par
+# GHS et Kiranico au niveau N+1 (étoiles de la quête), mais se joue quand le niveau N est le niveau actuel.
+
+star_rules:            # le niveau stars+1 du lieu s'ouvre quand toutes les quêtes listées sont faites
+  - hub: caravan            # 1 Quête du steak, 2 Une combinaison gagnante
+    stars: 1
+    quests: [1, 2]
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/1/une-combinaison-gagnante (questunlocks : ★2 Course aux champignons, Mères poules, Panacée Kelbi) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (toutes les quêtes ★2 ont « Complete A Winning Combination » en amont de leur chaîne)"
+    verified: true
+  - hub: caravan            # 32 Primate primaire
+    stars: 2
+    quests: [32]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Swing into Action », Special Rewards: Unlocks ★3 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/2/recherche-yian-kut-ku (questunlocks : Primate primaire ★3)"
+    verified: true
+  - hub: caravan            # 46 Thriller Nerscylla, 47 ???
+    stars: 3
+    quests: [46, 47]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Nerscylla Thrilla », Special Rewards: Unlocks ★4 Rank Quests) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« ??? », Special Rewards: Unlocks ★4 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/3/null (questunlocks de « ??? » : Camarades en panique ★4)"
+    verified: true
+  - hub: caravan            # 66 Terrible mue
+    stars: 4
+    quests: [66]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Tipping the Scales », Special Rewards: Unlocks ★5 Rank Quests)"
+    verified: true
+  - hub: caravan            # 94 Avancé : Roue du Destin
+    stars: 5
+    quests: [94]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Heaven's Wheel », Special Rewards: Unlocks ★6 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/6/avance-roue-du-destin (questunlocks : quêtes ★6)"
+    verified: true
+  - hub: caravan            # 117 Sabordage
+    stars: 6
+    quests: [117]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Skiff Scuttler », Special Rewards: Unlocks ★7 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/7/sabordage (questunlocks : 8 quêtes ★7)"
+    verified: true
+  - hub: caravan            # 134 Compétition de skiff
+    stars: 7
+    quests: [134]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Skiff Competition », Special Rewards: Unlocks ★8 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/8/competition-de-skiff (questunlocks : 6 quêtes ★8)"
+    verified: true
+  - hub: caravan            # 153 Danse des mille lames
+    stars: 8
+    quests: [153]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Dance of a Thousand Blades », Special Rewards: Unlocks ★9 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/9/danse-des-mille-lames (questunlocks : quêtes ★9)"
+    verified: true
+  - hub: caravan            # 185 Mort par mille coupures (prérequis GHS de 186), 186 Affrontement Kushala
+    stars: 9
+    quests: [185, 186]
+    source: "GHS quest_prereqs (185 est prérequis de 186, les deux urgentes ★10) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Kushala Kushowdown », Special Rewards: Unlocks ★10 Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/10/affrontement-kushala (questunlocks : quêtes ★10)"
+    verified: true
+  - hub: guild            # 212 Observation de toiles
+    stars: 1
+    quests: [212]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Web Sighting », Special Rewards: Unlocks ★2 Rank Quests (HR2)) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 231 Ailes sombres
+    stars: 2
+    quests: [231]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Dark Wings, Dark Work », Special Rewards: Unlocks ★3 Rank Quests (HR3)) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 247 Avancé : Marin des sables
+    stars: 3
+    quests: [247]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Sand Sailor », Special Rewards: Unlocks ★4 Rank Quests (HR4)) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 279 Fureur de la Rathian
+    stars: 4
+    quests: [279]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Rathian's Wrath », Special Rewards: Unlocks ★5 Rank Quests (HR5)) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 307 Minerai vivant
+    stars: 5
+    quests: [307]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Ore D'oeuvre », Special Rewards: Unlocks ★6 Rank Quests (HR6)) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 330 Avancé : Stoppez la roue
+    stars: 6
+    quests: [330]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Stop the Wheel », Special Rewards: Unlocks ★7 Rank Quests (HR7)) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 348 Avancé : Pilon glacial
+    stars: 7
+    quests: [348]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Glacial Grinder », Special Rewards: Unlocks G1★ Rank Quests) ; Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/guilde/7/avance-pilon-glacial (questunlocks : quêtes G★1)"
+    verified: true
+  - hub: guild            # 388 Augure des épées
+    stars: 8
+    quests: [388]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Special Rewards: Unlocks G2★ Rank Quests) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+  - hub: guild            # 418 Avancé : Fléau annoncé
+    stars: 9
+    quests: [418]
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Special Rewards: Unlocks G3★ Rank Quests) ; https://www.gamerguides.com/monster-hunter-4/guide/questing-101 (urgente = une étoile au-dessus, ouvre le niveau suivant)"
+    verified: true
+
+conditions:            # conditions spéciales d'une quête
+  - quest: 20            # Éliminer le barrage
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Chip Off the Old Blockade », Requirements: Complete either Ancestral Steppe Fungus Run, Den Mothers or Kelbi Cure-All)"
+    verified: true
+  - quest: 48            # Camarades en panique
+    kind: other
+    label_fr: "Avoir un Palico chef (Ace Palico) dans l'équipe"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Wild Palico Panic », Requirements: Must have Ace Palico deployed)"
+    verified: true
+  - quest: 52            # Débandade de chasseurs
+    kind: other
+    label_fr: "Avoir un Palico chef (Ace Palico) dans l'équipe"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Meownster Hunter Havoc », Requirements: Complete Wild Palico Panic, Must have Ace Palico deployed)"
+    verified: true
+  - quest: 81            # Avancé : Terreur Tigrex
+    kind: other
+    label_fr: "Terminer 2 quêtes parmi « Zone Zinogre », « Garde royale » et « Roi des cieux »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Tigrex Terror », Requirements: Complete 2 Quests out of Zinogre Zone, The Royal Guard and King of the Skies)"
+    verified: true
+  - quest: 87            # Complètement marteau
+    kind: hunter_rank
+    value: 4
+    label_fr: "Rang de chasseur 4 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Hammer It Out », Requirements: … (HR4+)) ; Kiranico FR hrp_required = 4"
+    verified: true
+  - quest: 88            # Arachnophobie
+    kind: hunter_rank
+    value: 4
+    label_fr: "Rang de chasseur 4 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Arachnophobia », Requirements: … (HR4+)) ; Kiranico FR hrp_required = 4"
+    verified: true
+  - quest: 89            # Prise et relâche
+    kind: hunter_rank
+    value: 4
+    label_fr: "Rang de chasseur 4 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Catch and Release », Requirements: … (HR4+)) ; Kiranico FR hrp_required = 4"
+    verified: true
+  - quest: 90            # Si j'avais un marteau
+    kind: hunter_rank
+    value: 5
+    label_fr: "Rang de chasseur 5 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Hammer It Home », Requirements: … (HR5+)) ; Kiranico FR hrp_required = 5"
+    verified: true
+  - quest: 91            # Sueur froide
+    kind: hunter_rank
+    value: 5
+    label_fr: "Rang de chasseur 5 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Fear Factor », Requirements: … (HR5+)) ; Kiranico FR hrp_required = 5"
+    verified: true
+  - quest: 92            # Coup de foudre
+    kind: hunter_rank
+    value: 5
+    label_fr: "Rang de chasseur 5 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« See the Lightning », Requirements: … (HR5+)) ; Kiranico FR hrp_required = 5"
+    verified: true
+  - quest: 93            # Amour aveugle
+    kind: hunter_rank
+    value: 5
+    label_fr: "Rang de chasseur 5 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Crazy Stupid Love », Requirements: … (HR5+)) ; Kiranico FR hrp_required = 5"
+    verified: true
+  - quest: 104            # Avancé : Défi Tigrex
+    kind: hunter_rank
+    value: 6
+    label_fr: "Rang de chasseur 6 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Tigrex Challenge », Requirements: … (HR6+)) ; Kiranico FR hrp_required = 6"
+    verified: true
+  - quest: 108            # Avancé : Gros ennuis
+    kind: hunter_rank
+    value: 7
+    label_fr: "Rang de chasseur 7 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Deep Trouble », Requirements: … (HR7+)) ; Kiranico FR hrp_required = 7"
+    verified: true
+  - quest: 109            # Avancé : Audace
+    kind: hunter_rank
+    value: 7
+    label_fr: "Rang de chasseur 7 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Stand Tall », Requirements: … (HR7+)) ; Kiranico FR hrp_required = 7"
+    verified: true
+  - quest: 110            # Avancé : Ailes diaboliques
+    kind: hunter_rank
+    value: 7
+    label_fr: "Rang de chasseur 7 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Wicked Wings », Requirements: … (HR7+)) ; Kiranico FR hrp_required = 7"
+    verified: true
+  - quest: 111            # Avancé : Amour risqué
+    kind: hunter_rank
+    value: 7
+    label_fr: "Rang de chasseur 7 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Advanced: Tough Love », Requirements: … (HR7+)) ; Kiranico FR hrp_required = 7"
+    verified: true
+  - quest: 112            # Défi du Caravanier
+    kind: other
+    label_fr: "Terminer toutes les quêtes de Caravane de rang inférieur (★1 à ★6)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« The Caravaneer's Challenge », Requirements: Complete all Low Rank Caravan Quests)"
+    verified: true
+  - quest: 117            # Sabordage
+    kind: quest
+    value: 97
+    label_fr: "Terminer « Avancé : Chasseurs de l'Enfer »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Skiff Scuttler », Requirements: Complete Advanced: Hell Hunters)"
+    verified: true
+  - quest: 134            # Compétition de skiff
+    kind: quest
+    value: 126
+    label_fr: "Terminer « Installations à installer »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Skiff Competition », Requirements: Complete Facility Facilitation and Hunt-a-thon: Nerscylla)"
+    verified: true
+  - quest: 134            # Compétition de skiff
+    kind: quest
+    value: 129
+    label_fr: "Terminer « Chassathon : Nerscylla »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Skiff Competition », Requirements: Complete Facility Facilitation and Hunt-a-thon: Nerscylla)"
+    verified: true
+  - quest: 138            # Délinquants désertiques
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Desert Delinquents », Requirements: Complete either Hide-and-Freak or Singin' the Blues)"
+    verified: true
+  - quest: 142            # Rentrée d'argent
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Hi Ho Silver », Requirements: Complete Snowbound Showdown and either Hide-and-Freak or Take a Powderstone)"
+    verified: true
+  - quest: 143            # Le héros et la lance ensablée
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« The Hero and the Sandy Spear », Requirements: Complete The Hero & the Captain's Trap and either Hide-and-Freak or Take a Powderstone)"
+    verified: true
+  - quest: 149            # Recherche météorite
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Meteoric Prize », Requirements: Complete Killer Queens and either Hide-and-Freak or Take a Powderstone)"
+    verified: true
+  - quest: 153            # Danse des mille lames
+    kind: quest
+    value: 147
+    label_fr: "Terminer « Commission nocturne »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Dance of a Thousand Blades », Requirements: Complete Nocturnal Commission)"
+    verified: true
+  - quest: 170            # Guerrier du chaos
+    kind: star
+    value: "guild:8"
+    label_fr: "Guilde G★1 (★8) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Wasteland Warrior », Requirements: Reach G1★)"
+    verified: true
+  - quest: 171            # Décoiffant : Iodrome
+    kind: star
+    value: "guild:8"
+    label_fr: "Guilde G★1 (★8) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Bad Hair Day: Iodrome », Requirements: Complete Bad Hair Day: Brachydios and Reach G1★)"
+    verified: true
+  - quest: 172            # Oiseau toxique infernal
+    kind: star
+    value: "guild:8"
+    label_fr: "Guilde G★1 (★8) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Haughty Hell Hunters », Requirements: Reach G1★)"
+    verified: true
+  - quest: 173            # Ombre glacée
+    kind: star
+    value: "guild:8"
+    label_fr: "Guilde G★1 (★8) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Icy Shadow », Requirements: Reach G1★)"
+    verified: true
+  - quest: 174            # Poisson-globe
+    kind: star
+    value: "guild:8"
+    label_fr: "Guilde G★1 (★8) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Puffer Fish », Requirements: Reach G-Rank)"
+    verified: true
+  - quest: 175            # Mille épées miroitantes
+    kind: star
+    value: "guild:9"
+    label_fr: "Guilde G★2 (★9) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« 1000 Shimmering Swords », Requirements: Complete Wasteland Warrior and reach G2★)"
+    verified: true
+  - quest: 176            # Aura mystérieuse
+    kind: star
+    value: "guild:9"
+    label_fr: "Guilde G★2 (★9) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Shrouded in Mystery », Requirements: Complete Icy Shadow and reach G2★)"
+    verified: true
+  - quest: 177            # Décoiffant : Monoblos
+    kind: star
+    value: "guild:9"
+    label_fr: "Guilde G★2 (★9) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Bad Hair Day: Monoblos », Requirements: Complete Bad Hair Day: Iodrome and reach G2★)"
+    verified: true
+  - quest: 178            # Lance argentée
+    kind: star
+    value: "guild:9"
+    label_fr: "Guilde G★2 (★9) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« The Silvery Spear », Requirements: Complete Advanced: Beyond the Pale and reach G2★)"
+    verified: true
+  - quest: 179            # Corne noire infernale
+    kind: star
+    value: "guild:9"
+    label_fr: "Guilde G★2 (★9) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Harebrained Hell Hunters », Requirements: Reach G2★)"
+    verified: true
+  - quest: 180            # Duel avec le diable
+    kind: star
+    value: "guild:9"
+    label_fr: "Guilde G★2 (★9) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Duel With the Devil », Requirements: Complete Harebrained Hell Hunters and reach G2★)"
+    verified: true
+  - quest: 183            # Avancé : Pâleur mortelle
+    kind: star
+    value: "guild:8"
+    label_fr: "Guilde G★1 (★8) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: Beyond the Pale », Requirements: Complete Striking Gold and reach G-Rank)"
+    verified: true
+  - quest: 184            # Avancé : Cerbère infernal
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: Hell Hunter Hoax », Requirements: Complete Harebrained Hell Hunters and reach G3★)"
+    verified: true
+  - quest: 188            # Avancé : Montagne mouvante
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: Moving Mountains », Requirements: Complete 1000 Shimmering Swords and reach G3★)"
+    verified: true
+  - quest: 189            # Dans la brume
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Into the Mist », Requirements: Complete Shrouded in Mystery and reach G3★)"
+    verified: true
+  - quest: 190            # Avancé : Dragon de la brume
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: Elder Dragon of Mist », Requirements: Complete Into the Mist and reach G3★)"
+    verified: true
+  - quest: 191            # Avancé : Rajang décoiffé
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: Bad Hair Rajang », Requirements: Complete Bad Hair Day: Monoblos and reach G3★)"
+    verified: true
+  - quest: 192            # Avancé : Tout à sa place
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: All in Its Place », Requirements: Complete The Silvery Spear and reach G3★)"
+    verified: true
+  - quest: 193            # Avancé : Épreuve du Maître
+    kind: other
+    label_fr: "Terminer toutes les quêtes de Caravane de rang supérieur (★7 à ★10)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: The Master's Test », Requirements: Complete all HR Caravan Quests and reach G3★)"
+    verified: true
+  - quest: 193            # Avancé : Épreuve du Maître
+    kind: star
+    value: "guild:10"
+    label_fr: "Guilde G★3 (★10) ouverte"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: The Master's Test », Requirements: Complete all HR Caravan Quests and reach G3★)"
+    verified: true
+  - quest: 212            # Observation de toiles
+    kind: quest
+    value: 203
+    label_fr: "Terminer « Burger insecte »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Web Sighting », Requirements: ★1 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 212            # Observation de toiles
+    kind: quest
+    value: 205
+    label_fr: "Terminer « Katastrophe Kecha »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Web Sighting », Requirements: ★1 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 212            # Observation de toiles
+    kind: quest
+    value: 206
+    label_fr: "Terminer « Tetsucabra coriace »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Web Sighting », Requirements: ★1 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 212            # Observation de toiles
+    kind: quest
+    value: 207
+    label_fr: "Terminer « Projet Gypceros »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Web Sighting », Requirements: ★1 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 214            # Langue en sauce
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Bite Your Tongues », Requirements: Complete a ★2 Key Quest)"
+    verified: true
+  - quest: 231            # Ailes sombres
+    kind: quest
+    value: 219
+    label_fr: "Terminer « Régicide »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Dark Wings, Dark Work », Requirements: ★2 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 231            # Ailes sombres
+    kind: quest
+    value: 221
+    label_fr: "Terminer « Un cadeau terrifiant »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Dark Wings, Dark Work », Requirements: ★2 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 231            # Ailes sombres
+    kind: quest
+    value: 222
+    label_fr: "Terminer « Zamtrios des profondeurs »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Dark Wings, Dark Work », Requirements: ★2 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 231            # Ailes sombres
+    kind: quest
+    value: 224
+    label_fr: "Terminer « Élimination du Najarala »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Dark Wings, Dark Work », Requirements: ★2 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 247            # Avancé : Marin des sables
+    kind: quest
+    value: 232
+    label_fr: "Terminer « Course au Tigrex »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Sand Sailor », Requirements: ★3 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 247            # Avancé : Marin des sables
+    kind: quest
+    value: 237
+    label_fr: "Terminer « Rage brûlante »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Sand Sailor », Requirements: ★3 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 247            # Avancé : Marin des sables
+    kind: quest
+    value: 239
+    label_fr: "Terminer « Audience royale »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Sand Sailor », Requirements: ★3 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 247            # Avancé : Marin des sables
+    kind: quest
+    value: 241
+    label_fr: "Terminer « Terre sauvage »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Sand Sailor », Requirements: ★3 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 247            # Avancé : Marin des sables
+    kind: quest
+    value: 242
+    label_fr: "Terminer « Garde royale »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Sand Sailor », Requirements: ★3 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 279            # Fureur de la Rathian
+    kind: quest
+    value: 261
+    label_fr: "Terminer « Tête à tête à tête »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Rathian's Wrath », Requirements: ★4 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 279            # Fureur de la Rathian
+    kind: quest
+    value: 263
+    label_fr: "Terminer « Mangeur d'homme violet »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Rathian's Wrath », Requirements: ★4 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 279            # Fureur de la Rathian
+    kind: quest
+    value: 266
+    label_fr: "Terminer « Babouin bouffon »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Rathian's Wrath », Requirements: ★4 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 279            # Fureur de la Rathian
+    kind: quest
+    value: 268
+    label_fr: "Terminer « Duo de mécréants »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Rathian's Wrath », Requirements: ★4 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 307            # Minerai vivant
+    kind: quest
+    value: 288
+    label_fr: "Terminer « Peur de la page blanche »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Ore D'oeuvre », Requirements: ★5 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 307            # Minerai vivant
+    kind: quest
+    value: 289
+    label_fr: "Terminer « La menace rouge »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Ore D'oeuvre », Requirements: ★5 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 307            # Minerai vivant
+    kind: quest
+    value: 294
+    label_fr: "Terminer « Terreur sombre »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Ore D'oeuvre », Requirements: ★5 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 307            # Minerai vivant
+    kind: quest
+    value: 303
+    label_fr: "Terminer « Avancé : Ennemi enragé »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Ore D'oeuvre », Requirements: ★5 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 329            # Chasseurs de l'Enfer chassés
+    kind: hunter_rank
+    value: 50
+    label_fr: "Rang de chasseur 50 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Busted Hell Hunters », Requirements: Reach HR50) ; Kiranico FR hrp_required = 50"
+    verified: true
+  - quest: 330            # Avancé : Stoppez la roue
+    kind: quest
+    value: 308
+    label_fr: "Terminer « Le Roi des cieux »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Stop the Wheel », Requirements: ★6 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 330            # Avancé : Stoppez la roue
+    kind: quest
+    value: 309
+    label_fr: "Terminer « Seigneur infernal »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Stop the Wheel », Requirements: ★6 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 330            # Avancé : Stoppez la roue
+    kind: quest
+    value: 310
+    label_fr: "Terminer « Tympan percé »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Stop the Wheel », Requirements: ★6 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 330            # Avancé : Stoppez la roue
+    kind: quest
+    value: 311
+    label_fr: "Terminer « Soufre et Brachydios »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Stop the Wheel », Requirements: ★6 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 337            # Avancé : Dragon en vue
+    kind: quest
+    value: 331
+    label_fr: "Terminer « Avancé : Mauvais présage »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Speartip Menace », Requirements: ★7 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 337            # Avancé : Dragon en vue
+    kind: quest
+    value: 332
+    label_fr: "Terminer « Avancé : Teostra gênant »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Speartip Menace », Requirements: ★7 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 337            # Avancé : Dragon en vue
+    kind: quest
+    value: 333
+    label_fr: "Terminer « Avancé : Tempête glacée »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Speartip Menace », Requirements: ★7 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 337            # Avancé : Dragon en vue
+    kind: quest
+    value: 335
+    label_fr: "Terminer « Avancé : Chasse en flotte »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Speartip Menace », Requirements: ★7 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 338            # Avancé : Nuit de tempête
+    kind: hunter_rank
+    value: 20
+    label_fr: "Rang de chasseur 20 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Stormy Knight », Requirements: Reach HR20) ; Kiranico FR hrp_required = 20"
+    verified: true
+  - quest: 339            # Avancé : Manque de peau
+    kind: hunter_rank
+    value: 30
+    label_fr: "Rang de chasseur 30 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Seek the Hide », Requirements: Reach HR30) ; Kiranico FR hrp_required = 30"
+    verified: true
+  - quest: 340            # Avancé : Plus de Mohran
+    kind: hunter_rank
+    value: 40
+    label_fr: "Rang de chasseur 40 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: More Mohran », Requirements: Reach HR40) ; Kiranico FR hrp_required = 40"
+    verified: true
+  - quest: 341            # Avancé : Prise du trône
+    kind: hunter_rank
+    value: 60
+    label_fr: "Rang de chasseur 60 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Akantor Coup », Requirements: Reach HR60) ; Kiranico FR hrp_required = 60"
+    verified: true
+  - quest: 342            # Avancé : Fondu en noir
+    kind: hunter_rank
+    value: 70
+    label_fr: "Rang de chasseur 70 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Fade to Black », Requirements: Reach HR70) ; Kiranico FR hrp_required = 70"
+    verified: true
+  - quest: 345            # Avancé : Rajang enragé
+    kind: hunter_rank
+    value: 80
+    label_fr: "Rang de chasseur 80 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Enraged Rajang », Requirements: Reach HR80) ; Kiranico : hrp_required vide"
+    verified: true
+  - quest: 346            # Avancé : Nu et effrayé
+    kind: hunter_rank
+    value: 90
+    label_fr: "Rang de chasseur 90 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Naked and Afraid », Requirements: Reach HR90) ; Kiranico FR hrp_required = 90"
+    verified: true
+  - quest: 347            # Avancé : Pour l'éternité
+    kind: hunter_rank
+    value: 100
+    label_fr: "Rang de chasseur 100 ou plus"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Here to Eternity », Requirements: Reach HR100) ; Kiranico FR hrp_required = 100"
+    verified: true
+  - quest: 348            # Avancé : Pilon glacial
+    kind: quest
+    value: 337
+    label_fr: "Terminer « Avancé : Dragon en vue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Advanced: Glacial Grinder », Requirements: Complete Advanced: Speartip Menace)"
+    verified: true
+  - quest: 367            # Liste : Hermitaur D prune
+    kind: quest
+    value: 357
+    label_fr: "Terminer « Seltas sculptural »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hit List: Plum Daimyo Hermitaur », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 367            # Liste : Hermitaur D prune
+    kind: quest
+    value: 359
+    label_fr: "Terminer « Taches en vogue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hit List: Plum Daimyo Hermitaur », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 367            # Liste : Hermitaur D prune
+    kind: quest
+    value: 361
+    label_fr: "Terminer « Rage féroce »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hit List: Plum Daimyo Hermitaur », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 367            # Liste : Hermitaur D prune
+    kind: quest
+    value: 363
+    label_fr: "Terminer « Sport désertique »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hit List: Plum Daimyo Hermitaur », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 367            # Liste : Hermitaur D prune
+    kind: quest
+    value: 366
+    label_fr: "Terminer « Victime de la mode »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hit List: Plum Daimyo Hermitaur », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 370            # Affrontement final
+    kind: quest
+    value: 357
+    label_fr: "Terminer « Seltas sculptural »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Grand Finals Confrontation », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 370            # Affrontement final
+    kind: quest
+    value: 359
+    label_fr: "Terminer « Taches en vogue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Grand Finals Confrontation », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 370            # Affrontement final
+    kind: quest
+    value: 361
+    label_fr: "Terminer « Rage féroce »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Grand Finals Confrontation », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 370            # Affrontement final
+    kind: quest
+    value: 363
+    label_fr: "Terminer « Sport désertique »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Grand Finals Confrontation », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 370            # Affrontement final
+    kind: quest
+    value: 366
+    label_fr: "Terminer « Victime de la mode »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Grand Finals Confrontation », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 372            # Sérénade reptilienne
+    kind: quest
+    value: 357
+    label_fr: "Terminer « Seltas sculptural »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Serpent Serenade », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 372            # Sérénade reptilienne
+    kind: quest
+    value: 359
+    label_fr: "Terminer « Taches en vogue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Serpent Serenade », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 372            # Sérénade reptilienne
+    kind: quest
+    value: 361
+    label_fr: "Terminer « Rage féroce »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Serpent Serenade », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 372            # Sérénade reptilienne
+    kind: quest
+    value: 363
+    label_fr: "Terminer « Sport désertique »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Serpent Serenade », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 372            # Sérénade reptilienne
+    kind: quest
+    value: 366
+    label_fr: "Terminer « Victime de la mode »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Serpent Serenade », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 373            # Chasseur en rouge et vert
+    kind: quest
+    value: 357
+    label_fr: "Terminer « Seltas sculptural »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hunter In Green and Red », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 373            # Chasseur en rouge et vert
+    kind: quest
+    value: 359
+    label_fr: "Terminer « Taches en vogue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hunter In Green and Red », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 373            # Chasseur en rouge et vert
+    kind: quest
+    value: 361
+    label_fr: "Terminer « Rage féroce »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hunter In Green and Red », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 373            # Chasseur en rouge et vert
+    kind: quest
+    value: 363
+    label_fr: "Terminer « Sport désertique »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hunter In Green and Red », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 373            # Chasseur en rouge et vert
+    kind: quest
+    value: 366
+    label_fr: "Terminer « Victime de la mode »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Hunter In Green and Red », Requirements: Complete Sculptural Seltas, Seeing Spots, Berserker Rage, Line in the Sand and Fashion Victim)"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 357
+    label_fr: "Terminer « Seltas sculptural »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 359
+    label_fr: "Terminer « Taches en vogue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 361
+    label_fr: "Terminer « Rage féroce »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 363
+    label_fr: "Terminer « Sport désertique »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 366
+    label_fr: "Terminer « Victime de la mode »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 367
+    label_fr: "Terminer « Liste : Hermitaur D prune »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 370
+    label_fr: "Terminer « Affrontement final »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 372
+    label_fr: "Terminer « Sérénade reptilienne »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; « Serpent Serenade » y est « Normal Quest » mais clé pour Kiranico et GHS : contradictoire"
+    verified: false
+  - quest: 388            # Augure des épées
+    kind: quest
+    value: 373
+    label_fr: "Terminer « Chasseur en rouge et vert »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Seer of Swords », Requirements: G1★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 417            # Le ciel s'effondre
+    kind: other
+    label_fr: "Avoir déchiffré le 1er texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« The Sky Is Falling », Requirements: Decipher the first Aged Text)"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 391
+    label_fr: "Terminer « Piste fermée »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 394
+    label_fr: "Terminer « Le roi azur et le tyran »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 397
+    label_fr: "Terminer « Force brute »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 399
+    label_fr: "Terminer « Nuisible nuisible »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 400
+    label_fr: "Terminer « Rage brûlante »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 401
+    label_fr: "Terminer « Promesse volcanique »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 402
+    label_fr: "Terminer « Comment zapper un Zinogre »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 404
+    label_fr: "Terminer « Exercice anti-incendie »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 406
+    label_fr: "Terminer « Affrontement à midi »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 418            # Avancé : Fléau annoncé
+    kind: quest
+    value: 407
+    label_fr: "Terminer « Affrontement à minuit »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Plague Awoken », Requirements: G2★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 424            # Avancé : Fan de fourrure
+    kind: other
+    label_fr: "Avoir chassé au moins 80 bêtes à crocs (cumulés)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Fur Fixation », Requirements: Hunt 80+ Fanged Beasts)"
+    verified: true
+  - quest: 427            # Avancé : Combat de boue
+    kind: quest
+    value: 419
+    label_fr: "Terminer « Avancé : Ennemi changeant »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Quagmire Quarrel », Requirements: G3★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 427            # Avancé : Combat de boue
+    kind: quest
+    value: 421
+    label_fr: "Terminer « Avancé : Tempête d'acier »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Quagmire Quarrel », Requirements: G3★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 427            # Avancé : Combat de boue
+    kind: quest
+    value: 422
+    label_fr: "Terminer « Avancé : Roi des braises »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Quagmire Quarrel », Requirements: G3★ Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 430            # Avancé : Rhapsodie polaire
+    kind: other
+    label_fr: "Avoir chassé au moins 25 Najarala et Najarala du déluge (cumulés)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Rhapsody in Rime », Requirements: Hunt 25+ Najarala/Tidal Najarala combined)"
+    verified: true
+  - quest: 431            # Avancé : Problème Tigrex
+    kind: other
+    label_fr: "Avoir chassé au moins 40 Tigrex, Tigrex berserk et Tigrex magma (cumulés)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Tigrex In Effect », Requirements: Hunt 40+ Tigrex/Brute Tigrex/Molten Tigrex combined)"
+    verified: true
+  - quest: 432            # Avancé : Furie sur le Mont
+    kind: other
+    label_fr: "Avoir chassé au moins 40 Zinogre et Zinogre stygien (cumulés)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Fury on the Mount », Requirements: Hunt 40+ Zinogre/Stygian Zinogre combined)"
+    verified: true
+  - quest: 433            # Avancé : Souci de Gravios
+    kind: other
+    label_fr: "Avoir chassé au moins 35 Gravios et Gravios onyx (cumulés)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Gravios Situation », Requirements: Hunt 35+ Gravios/Black Gravios combined)"
+    verified: true
+  - quest: 434            # Avancé : Diable hurleur
+    kind: other
+    label_fr: "Avoir chassé au moins 15 Diablos et Diablos noire (cumulés)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: The Wailing Devil », Requirements: Hunt 15+ Diablos/Black Diablos combined)"
+    verified: true
+  - quest: 435            # Avancé : Domination sombre
+    kind: other
+    label_fr: "Avoir déchiffré le 2e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Dark Domination », Requirements: Decipher the second Aged Text)"
+    verified: true
+  - quest: 436            # Avancé : 1 001 éclats
+    kind: other
+    label_fr: "Avoir déchiffré le 3e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: 1,001 Shards », Requirements: Decipher the third Aged Text)"
+    verified: true
+  - quest: 437            # Avancé : Ailes du malheur
+    kind: other
+    label_fr: "Avoir déchiffré le 4e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Wings of Woe », Requirements: Decipher the fourth Aged Text)"
+    verified: true
+  - quest: 438            # Avancé : Empereur éternel
+    kind: other
+    label_fr: "Avoir déchiffré le 5e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Eternal Emperor », Requirements: Decipher the fifth Aged Text)"
+    verified: true
+  - quest: 439            # Avancé : Plus que brutal
+    kind: other
+    label_fr: "Avoir déchiffré le 6e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Beyond Brawn », Requirements: Decipher the sixth Aged Text)"
+    verified: true
+  - quest: 440            # Avancé : Cœur blessé
+    kind: other
+    label_fr: "Avoir déchiffré le 7e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Achy Brachy Heart », Requirements: Decipher the seventh Aged Text)"
+    verified: true
+  - quest: 441            # Avancé : Cataclysme argent
+    kind: other
+    label_fr: "Avoir déchiffré le 8e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Silver Cataclysm », Requirements: Decipher the eighth Aged Text)"
+    verified: true
+  - quest: 442            # Avancé : Dieu destructeur
+    kind: other
+    label_fr: "Avoir déchiffré le 9e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Act of Gog », Requirements: Decipher the ninth Aged Text)"
+    verified: true
+  - quest: 443            # Avancé : Dernier cri
+    kind: other
+    label_fr: "Avoir déchiffré le 10e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: A Final Battle Cry », Requirements: Decipher the tenth Aged Text)"
+    verified: true
+  - quest: 444            # Avancé : Monster Hunter
+    kind: other
+    label_fr: "Avoir déchiffré le 11e texte ancien (Aged Text)"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Monster Hunter! », Requirements: Decipher the eleventh Aged Text)"
+    verified: true
+  - quest: 448            # Opération Dressage Tigrex
+    kind: quest
+    value: 427
+    label_fr: "Terminer « Avancé : Combat de boue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Operation Tigrex Tamer », Requirements: Complete Advanced: Fury on the Mount and Advanced: Quagmire Quarrel)"
+    verified: true
+  - quest: 449            # Opération Anti-rouille
+    kind: quest
+    value: 427
+    label_fr: "Terminer « Avancé : Combat de boue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Operation Rust Remover », Requirements: Complete Advanced: Winds of Discord and Advanced: Quagmire Quarrel)"
+    verified: true
+  - quest: 450            # Opération Brise-épée
+    kind: quest
+    value: 427
+    label_fr: "Terminer « Avancé : Combat de boue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Operation Swordbreaker », Requirements: Complete Advanced: 1,001 Shards and Advanced: Quagmire Quarrel)"
+    verified: true
+  - quest: 451            # Opération Cœur de lion
+    kind: quest
+    value: 427
+    label_fr: "Terminer « Avancé : Combat de boue »"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Operation Lionheart », Requirements: Complete Advanced: Beyond Brawn and Advanced: Quagmire Quarrel)"
+    verified: true
+
+category_overrides:    # corrige la catégorie GHS d'une quête (appliquée à quests.category) ; décision du joueur, 2026-11-12 : suivre Kiranico
+  - quest: "mh4u:quest:47"            # ???
+    category: urgent
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/3/null (questpriority : urgente) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« ??? », Urgent Quest)"
+  - quest: "mh4u:quest:105"            # Recherche : Kirin
+    category: urgent
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/6/recherche-kirin (questpriority : urgente) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Research: Kirin », Urgent Quest)"
+  - quest: "mh4u:quest:193"            # Avancé : Épreuve du Maître
+    category: urgent
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/10/avance-epreuve-du-maitre (questpriority : urgente) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: The Master's Test », Urgent Quest)"

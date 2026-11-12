@@ -8,6 +8,7 @@ import { WeaponProgressBar } from "./collection/WeaponProgressBar";
 import { EntityPage } from "./EntityPage";
 import { ItemPage } from "./item/ItemPage";
 import { MonsterPage } from "./monster/MonsterPage";
+import { QuestDoneBar, QuestUnlockSections } from "./progression/QuestProgression";
 
 export interface EntityPageContext {
   db: GameDb;
@@ -21,6 +22,7 @@ export interface EntityPageContext {
   progress: ProgressMap;
   onProgress: (id: string, s: ProgressState | null) => void;
   onShowInTree: (weaponId: string) => void;
+  hunterRank: number | null;
 }
 
 /** Page riche selon le type d'entité ; page générique pour les autres types. */
@@ -30,6 +32,15 @@ export function renderEntityPage(ctx: EntityPageContext): ReactNode {
       return <MonsterPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} onCompare={ctx.onCompareMonster} />;
     case "item":
       return <ItemPage key={ctx.id} {...ctx} />;
+    case "quest":
+      return (
+        <>
+          <QuestDoneBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} />
+          <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
+          <QuestUnlockSections db={ctx.db} id={ctx.id} progress={ctx.progress}
+            hunterRank={ctx.hunterRank} onOpen={ctx.onOpen} />
+        </>
+      );
     case "weapon":
       return (
         <>

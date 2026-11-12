@@ -132,7 +132,7 @@ async function migrate(
       },
       async getAllProgress() {
         const rows = await db.select<{ entity_id: string; state: string }>("SELECT entity_id, state FROM progress");
-        return new Map(rows.filter((r) => r.state === "forged" || r.state === "goal").map((r) => [r.entity_id, r.state as ProgressState]));
+        return new Map(rows.filter((r) => r.state === "forged" || r.state === "goal" || r.state === "done").map((r) => [r.entity_id, r.state as ProgressState]));
       },
       async setProgress(entityId, state) {
         if (state === null) {
@@ -153,6 +153,8 @@ async function migrate(
 /** Clés des réglages propres à un jeu (préfixées par le jeu dans la table settings). */
 export const GAME_SETTING_KEYS = {
   assumptions: "dropChance.assumptions",
+  hunterRank: "progression.hunterRank",
+  hub: "progression.hub",
   filters: "materialSearch.filters",
   comparison: "damage.comparison",
   namedConfigs: "damage.namedConfigs",

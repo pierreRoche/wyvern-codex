@@ -116,3 +116,20 @@ def test_write_atomic_permission_error_cleans_tmp_and_hints(tmp_path, monkeypatc
         write_atomic(conn, target)
     assert not (tmp_path / "x.db.tmp").exists()
     assert target.read_bytes() == b"ancien"
+
+
+def test_build_cree_les_tables_de_deblocage(tmp_path):
+    target = build_game(FakeImporter(), tmp_path / "pipeline", tmp_path / "data", Report())
+    conn = sqlite3.connect(target)
+    assert conn.execute("SELECT COUNT(*) FROM quest_unlocks").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM star_unlocks").fetchone()[0] == 0
+
+
+def test_deblocage_reference_inconnue_fait_echouer_le_build(tmp_path):
+    rules = tmp_path / "pipeline" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "test-unlocks.yaml").write_text(
+        "conditions:\n  - {quest: 1, kind: other, label_fr: x, source: s, verified: true}\n", encoding="utf-8")
+    report = Report()
+    assert build_game(FakeImporter(), tmp_path / "pipeline", tmp_path / "data", report) is None
+    assert "quête inconnue" in (tmp_path / "data" / "test.report.md").read_text(encoding="utf-8")

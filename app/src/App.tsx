@@ -20,6 +20,8 @@ import { ComparatorPage } from "./modules/comparator/ComparatorPage";
 import { DEFAULT_COMPARATOR, parseComparator, parseNamedConfigs, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { FarmPage } from "./modules/farm/FarmPage";
+import { ProgressionPage } from "./modules/progression/ProgressionPage";
+import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
 import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
@@ -45,6 +47,9 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify);
   const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
   const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
+  const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
+  const [progressionHub, setProgressionHub] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -59,6 +64,8 @@ function App() {
     setHistory((h) => push(h, { view: "collection", tab, focus })), []);
 
   const openFarm = useCallback(() => setHistory((h) => (current(h).view === "farm" ? h : push(h, { view: "farm" }))), []);
+  const openProgression = useCallback(
+    () => setHistory((h) => (current(h).view === "progression" ? h : push(h, { view: "progression" }))), []);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -97,7 +104,7 @@ function App() {
         setComparator({ ...comparator, monsterId, state: "normal" });
         openComparator();
       },
-      progress, onProgress: setProgress, onShowInTree: (id) => openCollection("weapons", id),
+      progress, onProgress: setProgress, hunterRank, onShowInTree: (id) => openCollection("weapons", id),
     });
   else if (route.view === "comparator")
     content = <ComparatorPage db={data.gameDb} showHidden={data.settings.showHidden} state={comparator}
@@ -110,6 +117,9 @@ function App() {
     content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
       onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} />;
+  else if (route.view === "progression")
+    content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
+      onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
@@ -142,7 +152,8 @@ function App() {
         <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)}
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
           onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
-          onFarm={openFarm} farmActive={route.view === "farm"} />
+          onFarm={openFarm} farmActive={route.view === "farm"}
+          onProgression={openProgression} progressionActive={route.view === "progression"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />
