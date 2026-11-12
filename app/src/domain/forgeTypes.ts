@@ -1,4 +1,4 @@
-export type ProgressState = "forged" | "goal";
+export type ProgressState = "forged" | "goal" | "done";
 export type ProgressMap = ReadonlyMap<string, ProgressState>;
 export interface RecipeLine { itemId: string; itemName: string; quantity: number }
 export interface Recipes { create: RecipeLine[]; upgrade: RecipeLine[] }
