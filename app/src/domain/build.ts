@@ -168,7 +168,7 @@ export function isTorsoUp(build: Build, slot: GearSlot, data: BuildData): boolea
   if (slot === "weapon" || slot === "talisman" || slot === "Body" || data.torsoUpTreeId === null) return false;
   const id = build.armor[slot];
   const piece = id ? data.armor.get(id) : undefined;
-  return piece !== undefined && piece.skills.some((s) => s.treeId === data.torsoUpTreeId);
+  return piece !== undefined && piece.skills.some((s) => s.treeId === data.torsoUpTreeId && s.points > 0);
 }
 
 /** Points d'un élément : ses propres points (hors Torse +) et ceux de ses joyaux. */
@@ -337,8 +337,11 @@ export function sanitizeBuild(build: Build, data: BuildData, talismans: readonly
   }
   for (const s of ARMOR_SLOTS) {
     const id = b.armor[s];
-    if (id !== null && data.armor.get(id)?.slot !== s) {
-      warnings.push(`${SLOT_LABELS[s]} : pièce disparue de la base (${id}), emplacement vidé.`);
+    const found = id === null ? undefined : data.armor.get(id);
+    if (id !== null && found?.slot !== s) {
+      warnings.push(found
+        ? `${SLOT_LABELS[s]} : pièce posée au mauvais emplacement (${id}), emplacement vidé.`
+        : `${SLOT_LABELS[s]} : pièce disparue de la base (${id}), emplacement vidé.`);
       b = { ...b, armor: { ...b.armor, [s]: null } };
     }
   }
@@ -417,12 +420,13 @@ export function parseSavedBuilds(raw: string | null): { value: SavedBuilds; erro
   return { value: { currentId, forgedOnly, builds }, error };
 }
 
-function readSkillPoints(v: unknown): SkillPoints | null {
+/** Le talent principal d'un talisman est toujours positif (1 à 20) ; seul le second peut être négatif. */
+function readSkillPoints(v: unknown, main: boolean): SkillPoints | null {
   if (!isObject(v)) return null;
   const treeId = v.treeId;
   const points = v.points;
   if (typeof treeId !== "string" || treeId === "") return null;
-  if (typeof points !== "number" || !Number.isInteger(points) || points === 0 || Math.abs(points) > MAX_TALISMAN_POINTS) return null;
+  if (typeof points !== "number" || !Number.isInteger(points) || points === 0 || Math.abs(points) > MAX_TALISMAN_POINTS || (main && points < 0)) return null;
   return { treeId, points };
 }
 
@@ -430,9 +434,9 @@ function readTalisman(v: unknown): Talisman | null {
   if (!isObject(v)) return null;
   const { id, name, skill1, skill2, slots } = v;
   if (typeof id !== "string" || id === "" || typeof name !== "string") return null;
-  const first = readSkillPoints(skill1);
+  const first = readSkillPoints(skill1, true);
   const hasSecond = skill2 !== null && skill2 !== undefined;
-  const second = hasSecond ? readSkillPoints(skill2) : null;
+  const second = hasSecond ? readSkillPoints(skill2, false) : null;
   if (first === null || (hasSecond && second === null)) return null;
   if (typeof slots !== "number" || !Number.isInteger(slots) || slots < 0 || slots > MAX_TALISMAN_SLOTS) return null;
   return { id, name, skill1: first, skill2: second, slots };
@@ -473,22 +477,23 @@ export function talismanToForm(t: Talisman): TalismanForm {
 }
 
 const INTEGER = /^[+-]?\d+$/;
-function readFormPoints(raw: string): number | null {
+function readFormPoints(raw: string, main: boolean): number | null {
   const s = raw.trim();
   if (!INTEGER.test(s)) return null;
   const n = Number(s);
-  return n !== 0 && Math.abs(n) <= MAX_TALISMAN_POINTS ? n : null;
+  return n !== 0 && Math.abs(n) <= MAX_TALISMAN_POINTS && !(main && n < 0) ? n : null;
 }
 
 export function talismanFromForm(form: TalismanForm, id: string = makeId()): { ok: true; talisman: Talisman } | { ok: false; error: string } {
   const range = `entier non nul de -${MAX_TALISMAN_POINTS} à ${MAX_TALISMAN_POINTS}.`;
+  const mainRange = `entier de 1 à ${MAX_TALISMAN_POINTS}.`;
   if (!form.tree1) return { ok: false, error: "Choisir le talent principal." };
-  const p1 = readFormPoints(form.points1);
-  if (p1 === null) return { ok: false, error: `Points du talent principal : ${range}` };
+  const p1 = readFormPoints(form.points1, true);
+  if (p1 === null) return { ok: false, error: `Points du talent principal : ${mainRange}` };
   let skill2: SkillPoints | null = null;
   if (form.tree2) {
     if (form.tree2 === form.tree1) return { ok: false, error: "Les deux talents doivent être différents." };
-    const p2 = readFormPoints(form.points2);
+    const p2 = readFormPoints(form.points2, false);
     if (p2 === null) return { ok: false, error: `Points du second talent : ${range}` };
     skill2 = { treeId: form.tree2, points: p2 };
   }
@@ -556,16 +561,24 @@ export function deleteBuild(s: SavedBuilds, id: string): SavedBuilds {
   return { ...s, builds, currentId };
 }
 
-/** « Essayer dans un build » : la pièce va dans le build courant, sinon dans un nouveau build (profil de la pièce si elle en a un). */
+/**
+ * « Essayer dans un build » : la pièce va dans le build courant, sinon dans un nouveau build (profil de la pièce si elle en a un).
+ * Les joyaux qui ne tiennent plus dans la pièce sont retirés (noms renvoyés, comme `setGear`).
+ */
 export function placeArmorInBuild(
   s: SavedBuilds,
   piece: { id: string; slot: ArmorSlotId; hunterType: string },
   profile: { hunter: HunterProfile; gender: Gender },
+  data: BuildData,
+  talismans: readonly Talisman[],
   newId: string = makeId(),
-): SavedBuilds {
+): { saved: SavedBuilds; removed: string[] } {
   const cur = currentBuild(s);
-  if (cur) return replaceBuild(s, { ...cur, armor: { ...cur.armor, [piece.slot]: piece.id } });
+  if (cur) {
+    const r = setGear(cur, piece.slot, piece.id, data, talismans);
+    return { saved: replaceBuild(s, r.build), removed: r.removed };
+  }
   const hunter: HunterProfile = piece.hunterType === "Blade" || piece.hunterType === "Gunner" ? piece.hunterType : profile.hunter;
-  const b = newBuild(nextBuildName(s.builds), hunter, profile.gender, newId);
-  return addBuild(s, { ...b, armor: { ...b.armor, [piece.slot]: piece.id } });
+  const r = setGear(newBuild(nextBuildName(s.builds), hunter, profile.gender, newId), piece.slot, piece.id, data, talismans);
+  return { saved: addBuild(s, r.build), removed: r.removed };
 }

@@ -64,3 +64,4 @@ Composer un build (arme, 5 pièces d'armure, talisman, joyaux) et voir immédiat
 ## Écarts d'implémentation
 
 - Limite de talents actifs (MH4U) : non établie, donc aucune limite appliquée (`MAX_ACTIVE_SKILLS = null`). Le cache Kiranico local ne contient aucune mention d'un plafond. Le manuel officiel de Capcom (https://game.capcom.com/manual/MH4U/en/page-73.html) décrit l'activation par points d'arbre sans mentionner de plafond, et le guide https://gamerguides.com/monster-hunter-4/guide/equipment/armor/armor-skills n'en parle pas non plus ; l'absence de mention n'est pas une preuve formelle. Pages consultées le 2026-11-12 (via le cache de recherche).
+- Talisman : en MH4U seul le second talent peut être négatif ; le talent principal est toujours positif. Les points du talent principal sont donc limités à 1..20 (formulaire et lecture du JSON), ceux du second talent restent entiers non nuls de -20 à 20.

@@ -105,6 +105,14 @@ describe("Torse +", () => {
     expect(isTorsoUp(b, "Body", DATA)).toBe(false);
     expect(isTorsoUp(b, "Head", DATA)).toBe(false);
   });
+  it("seules les entrées Torse + à points positifs comptent", () => {
+    const zero = piece("wz", "Ceinture 0", "Waist", { skills: [sp("t:torso", 0), sp("t:atk", 2)] });
+    const neg = piece("wn", "Ceinture -", "Waist", { skills: [sp("t:torso", -1)] });
+    const d = { ...DATA, armor: new Map([...DATA.armor, ["wz", zero], ["wn", neg]]) };
+    expect(isTorsoUp(mk({ Waist: "wz" }), "Waist", d)).toBe(false);
+    expect(isTorsoUp(mk({ Waist: "wn" }), "Waist", d)).toBe(false);
+    expect(isTorsoUp(mk({ Waist: "w1" }), "Waist", d)).toBe(true);
+  });
   it("deux pièces recopient chacune le torse une fois ; l'arbre Torse + n'est jamais compté", () => {
     const b = mk({ Head: "h1", Body: "b1", Arms: "a1", Waist: "w1", Legs: "l1" }, { Body: ["d1", "d1"], Waist: ["d1"] });
     expect(totals(b)).toEqual({ "t:atk": 24, "t:def": -9, "t:fire": 6 });
@@ -217,12 +225,16 @@ describe("cohérence et sélecteurs", () => {
 });
 
 describe("nettoyage", () => {
+  it("pièce absente de la base : « disparue de la base »", () => {
+    const r = sanitizeBuild(mk({ Head: "zz" }), DATA, []);
+    expect(r.warnings).toEqual(["Tête : pièce disparue de la base (zz), emplacement vidé."]);
+  });
   it("élément disparu, pièce au mauvais emplacement, talisman supprimé, joyaux inconnus ou sans place", () => {
     const b = mk({ Head: "h1", Arms: "h2" }, { Head: ["d2", "d1"], Body: ["zz"] }, { weaponId: "gone", talismanId: "deleted" });
     const r = sanitizeBuild(b, DATA, [TAL]);
     expect(r.warnings).toEqual([
       "Arme disparue de la base (gone) : emplacement vidé.",
-      "Bras : pièce disparue de la base (h2), emplacement vidé.",
+      "Bras : pièce posée au mauvais emplacement (h2), emplacement vidé.",
       "Talisman supprimé : emplacement vidé.",
       "Joyau « Joyau Attaque 2 » retiré (Tête) : plus de place.",
       "Joyau disparu de la base (zz) : retiré.",
@@ -266,7 +278,7 @@ describe("lecture du JSON enregistré", () => {
     expect(parseTalismans(JSON.stringify([noSecond]))).toEqual({ value: [{ ...noSecond, skill2: null }], error: false });
     const bad = [
       { ...TAL, id: "a", skill1: sp("t:atk", 0) }, { ...TAL, id: "b", slots: 4 }, { ...TAL, id: "c", skill2: sp("t:def", 21) },
-      { ...TAL, id: "d", skill1: sp("t:atk", 2.5) }, { ...TAL, id: "" }, TAL, TAL,
+      { ...TAL, id: "d", skill1: sp("t:atk", 2.5) }, { ...TAL, id: "e", skill1: sp("t:atk", -3) }, { ...TAL, id: "f", skill1: sp("t:atk", 21) }, { ...TAL, id: "" }, TAL, TAL,
     ];
     expect(parseTalismans(JSON.stringify(bad))).toEqual({ value: [TAL], error: true });
     expect(parseTalismans("{")).toEqual({ value: [], error: true });
@@ -289,8 +301,11 @@ describe("talismans", () => {
     const err = (patch: Partial<Parameters<typeof talismanFromForm>[0]>) =>
       talismanFromForm({ name: "", tree1: "t:atk", points1: "5", tree2: "", points2: "", slots: "0", ...patch });
     expect(err({ tree1: "" })).toEqual({ ok: false, error: "Choisir le talent principal." });
-    expect(err({ points1: "0" })).toEqual({ ok: false, error: "Points du talent principal : entier non nul de -20 à 20." });
-    expect(err({ points1: "abc" })).toEqual({ ok: false, error: "Points du talent principal : entier non nul de -20 à 20." });
+    expect(err({ points1: "0" })).toEqual({ ok: false, error: "Points du talent principal : entier de 1 à 20." });
+    expect(err({ points1: "-3" })).toEqual({ ok: false, error: "Points du talent principal : entier de 1 à 20." });
+    expect(err({ points1: "21" })).toEqual({ ok: false, error: "Points du talent principal : entier de 1 à 20." });
+    expect(err({ tree2: "t:def", points2: "-20" })).toMatchObject({ ok: true });
+    expect(err({ points1: "abc" })).toEqual({ ok: false, error: "Points du talent principal : entier de 1 à 20." });
     expect(err({ tree2: "t:atk", points2: "2" })).toEqual({ ok: false, error: "Les deux talents doivent être différents." });
     expect(err({ tree2: "t:def", points2: "" })).toEqual({ ok: false, error: "Points du second talent : entier non nul de -20 à 20." });
     expect(talismanToForm(TAL)).toEqual({ name: "", tree1: "t:atk", points1: "4", tree2: "t:def", points2: "-3", slots: "1" });
@@ -336,14 +351,22 @@ describe("builds enregistrés", () => {
     expect(deleteBuild(addBuild(EMPTY_SAVED, a), "A")).toEqual({ ...EMPTY_SAVED, builds: [] });
   });
   it("« Essayer dans un build » : build courant, sinon nouveau build au profil de la pièce", () => {
-    const fresh = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner" }, { hunter: "Blade", gender: "Male" }, "n");
+    const fresh = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner" }, { hunter: "Blade", gender: "Male" }, DATA, [], "n").saved;
     expect(fresh.currentId).toBe("n");
     expect(fresh.builds[0]).toMatchObject({ id: "n", name: "Build 1", hunter: "Gunner", gender: "Male", armor: { Legs: "l2" } });
     const s = addBuild(EMPTY_SAVED, b);
-    const placed = placeArmorInBuild(s, { id: "h2", slot: "Head", hunterType: "Blade" }, { hunter: "Blade", gender: "Male" });
+    const r = placeArmorInBuild(s, { id: "h2", slot: "Head", hunterType: "Blade" }, { hunter: "Blade", gender: "Male" }, DATA, []);
+    const placed = r.saved;
+    expect(r.removed).toEqual([]);
     expect(placed.builds).toHaveLength(1);
     expect(placed.builds[0].armor.Head).toBe("h2");
     expect(placed.builds[0].jewels.Head).toEqual(["d1"]);
+    // Pièce à 1 emplacement posée sur une pièce à 3 emplacements portant trois joyaux de taille 1 : deux joyaux retirés.
+    const full = addBuild(EMPTY_SAVED, mk({ Head: "h2" }, { Head: ["d1", "d1", "d1"] }, { id: "F" }));
+    const fewer = placeArmorInBuild(full, { id: "h1", slot: "Head", hunterType: "Blade" }, { hunter: "Blade", gender: "Male" }, DATA, []);
+    expect(fewer.saved.builds[0].armor.Head).toBe("h1");
+    expect(fewer.saved.builds[0].jewels.Head).toEqual(["d1"]);
+    expect(fewer.removed).toEqual(["Joyau Attaque 1", "Joyau Attaque 1"]);
     expect(defaultBuildProfile({ hunter: "Both", gender: "Female" })).toEqual({ hunter: "Blade", gender: "Female" });
   });
 });
