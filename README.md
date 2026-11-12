@@ -60,6 +60,16 @@ La marge de sécurité (Aucune ×1, Prudente ×1,5 par défaut, Large ×2) multi
 
 Limites : les matériaux qui ne s'obtiennent pas en quête (achetés, combinés…) sont listés comme introuvables ; les passages sont des espérances statistiques, pas des garanties. Stock et marge sont enregistrés par jeu dans `user.db`.
 
+## Progression
+
+Accès : entrée « Progression » de la barre latérale. Deux onglets, Caravane et Guilde (le dernier choisi est retenu) ; les quêtes d'événement n'y figurent pas. L'en-tête contient le rang de chasseur (facultatif), le raccourci « J'en suis à … ★N », qui coche après confirmation les quêtes clés et urgentes de ★1 à ★N−1 sans toucher aux quêtes normales ni rien décocher, et le lien « Règles d'ouverture et sources ».
+
+« Prochaine étape » donne le niveau actuel, les quêtes clés restantes (les disponibles d'abord), la quête urgente, les quêtes nouvellement débloquées (disponibles grâce à une condition autre que le niveau) et les quêtes proches (bloquées par une seule condition, affichée). Toutes les quêtes du lieu sont listées par niveau. Une condition non vérifiée, de texte libre, ou un rang requis alors que le rang n'est pas saisi, donne l'état « à vérifier » (« condition à vérifier en jeu »).
+
+Chaque fiche de quête a une case « Quête faite », une section « Comment la débloquer » (quêtes à faire dans l'ordre, conditions spéciales et sources) et une section « Débloque ».
+
+Les quêtes faites sont enregistrées dans la table `progress` de `user.db` ; rang et onglet sont des réglages par jeu. Les règles viennent de `pipeline/rules/mh4u-unlocks.yaml` (recherche : `docs/research/mh4u-unlocks.md`) ; après une correction, reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`. Une base de schéma 5 affiche « base à mettre à jour » dans cet écran.
+
 ## Tests
 
 ```bash
@@ -71,7 +81,7 @@ npm run test:e2e                     # bout en bout (Playwright, compile l'appli
 
 Les tests de bout en bout ont besoin de la vraie base de jeu : exécuter d'abord l'étape « Générer la base de jeu ».
 
-`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v3, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
+`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v6, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
 
 Variables d'environnement utiles (tests et débogage) :
 

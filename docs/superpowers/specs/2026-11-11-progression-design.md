@@ -92,3 +92,15 @@ Première tâche du plan, confiée à un agent dédié : règles d'ouverture des
 - **Domaine** (cas calculés à la main) : ouverture des niveaux ; états (faite, disponible, verrouillée, à vérifier, rang vide) ; nouvellement débloquées ; proches ; chaîne ordonnée sans doublons ; raccourci qui ne coche que clés et urgentes ; monstre chassé sans les intrus.
 - **Vraie base** : depuis zéro, ★1 Caravane et ★1 Guilde ouverts ; après les quêtes de la règle de ★1, ★2 ouvert ; la chaîne d'une quête de Rang G remonte jusqu'à ★1.
 - **De bout en bout** : raccourci → prochaine étape ; cocher une quête → une quête apparaît en « nouvellement débloquées » ; fiche de quête « Comment la débloquer » ; tout retrouvé après redémarrage.
+
+## Écarts d'implémentation
+
+- L'appli lit les bases de schéma 5 et 6 ; une base 5 affiche « base à mettre à jour » dans la progression et sur les fiches de quête.
+- Un niveau sans règle d'ouverture s'ouvre dès que le niveau précédent l'est (avertissement dans le rapport de build).
+- Une condition non vérifiée donne toujours l'état « à vérifier », même remplie ; elle reste listée dans la chaîne tant qu'elle n'est pas remplie.
+- « Proches » ne compte pas le niveau fermé comme condition manquante (sinon tout le niveau suivant y figurerait) ; « Nouvellement débloquées » et « Proches » n'affichent pas les quêtes déjà montrées en clés ou urgentes.
+- « Débloque » liste aussi l'ouverture du niveau suivant quand la quête fait partie d'une règle d'ouverture.
+- Le raccourci et le rang de chasseur sont validés par confirmation (raccourci) ou à la sortie du champ / sur Entrée (rang).
+- Une quête est une quête d'ouverture quand elle figure dans la règle d'ouverture ★N de son lieu et qu'elle est classée ★N+1, quelle que soit sa catégorie : elle compte alors comme de niveau N partout (`effectiveLevel`, exporté en plus des fonctions prévues) et l'écran affiche « (classée ★N+1) ». Le pipeline (`is_opening_quest`) applique la même règle.
+- Décisions du joueur (§1) : les catégories des quêtes 47, 105 et 193 passent à « urgente » via `category_overrides` ; six quêtes « l'une ou l'autre » portent une note `other` ; la règle de Caravane ★9 est [185, 186].
+- Le panneau « Règles d'ouverture et sources » (bouton de l'en-tête) remplace un lien séparé vers les hypothèses.
