@@ -7,6 +7,7 @@ export type Route =
   | { view: "collection"; tab: "weapons" | "armor"; focus: string | null }
   | { view: "farm" }
   | { view: "progression" }
+  | { view: "builds" }
   | { view: "home" };
 
 export interface History {

@@ -17,17 +17,21 @@ import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
-import { DEFAULT_COMPARATOR, parseComparator, parseNamedConfigs, type NamedConfig } from "./domain/comparatorState";
+import { DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { FarmPage } from "./modules/farm/FarmPage";
 import { ProgressionPage } from "./modules/progression/ProgressionPage";
 import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
 import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
+import { BuildsPage } from "./modules/builds/BuildsPage";
+import { defaultBuildProfile, EMPTY_SAVED, parseSavedBuilds, parseTalismans, type Talisman } from "./domain/build";
+import { appendToComparator } from "./domain/buildToComparator";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
 
 const NO_NAMED: NamedConfig[] = [];
 const NO_INVENTORY: Inventory = {};
+const NO_TALISMANS: Talisman[] = [];
 
 function App() {
   const data = useAppData();
@@ -50,6 +54,9 @@ function App() {
   const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
   const [progressionHub, setProgressionHub] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
+  const [savedBuilds, setSavedBuilds] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
+  const [talismans] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -66,6 +73,16 @@ function App() {
   const openFarm = useCallback(() => setHistory((h) => (current(h).view === "farm" ? h : push(h, { view: "farm" }))), []);
   const openProgression = useCallback(
     () => setHistory((h) => (current(h).view === "progression" ? h : push(h, { view: "progression" }))), []);
+  const openBuilds = useCallback(() => setHistory((h) => (current(h).view === "builds" ? h : push(h, { view: "builds" }))), []);
+  const sendToComparator = useCallback((config: DamageConfig) => {
+    const next = appendToComparator(comparator, config);
+    if (!next) {
+      data.notify(`Le comparateur a déjà ${MAX_CONFIGS} configurations : en retirer une avant d'envoyer le build.`);
+      return;
+    }
+    setComparator(next);
+    openComparator();
+  }, [comparator, setComparator, openComparator, data.notify]);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -120,6 +137,10 @@ function App() {
   else if (route.view === "progression")
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
+  else if (route.view === "builds")
+    content = <BuildsPage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
+      saved={savedBuilds} onSaved={setSavedBuilds} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
+      onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
@@ -153,7 +174,7 @@ function App() {
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
           onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
           onFarm={openFarm} farmActive={route.view === "farm"}
-          onProgression={openProgression} progressionActive={route.view === "progression"} />
+          onProgression={openProgression} progressionActive={route.view === "progression"} onBuilds={openBuilds} buildsActive={route.view === "builds"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />
