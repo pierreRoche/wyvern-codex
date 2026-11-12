@@ -70,6 +70,18 @@ Chaque fiche de quête a une case « Quête faite », une section « Comment la 
 
 Les quêtes faites sont enregistrées dans la table `progress` de `user.db` ; rang et onglet sont des réglages par jeu. Les règles viennent de `pipeline/rules/mh4u-unlocks.yaml` (recherche : `docs/research/mh4u-unlocks.md`) ; après une correction, reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`. Une base de schéma 5 affiche « base à mettre à jour » dans cet écran.
 
+## Builds
+
+Accès : entrée « Builds » de la barre latérale, ou bouton ⚒ « Essayer dans un build » d'une pièce dans Collection > Armures (la pièce va dans le build courant, sinon dans un nouveau build).
+
+L'en-tête choisit le build enregistré (Nouveau, Dupliquer, Renommer, Supprimer avec confirmation), le profil Lame / Artilleur, le personnage (homme / femme) et l'interrupteur « Seulement mes pièces forgées ». À gauche, une ligne par emplacement (arme, tête, torse, bras, taille, jambes, talisman) : recherche par nom, filtre de rang (Rang Bas, Rang Haut, Rang G), points de talent de l'élément, emplacements (● occupé, ○ libre) et joyaux qui tiennent dans la place restante ; une pièce ou une arme non forgée affiche « non forgée », sa recette et « + objectif » (état « objectif » de la collection). Les pièces incompatibles avec le profil ou le personnage ne sont pas proposées ; une incohérence (pièce déjà choisie, profil changé) est signalée, le build reste calculé.
+
+À droite : talents actifs (positifs puis négatifs, en rouge), points par arbre avec la distance au prochain palier (« Attaque 13/15 : encore 2 »), défense « base → max », les 5 résistances, les avertissements (incohérence, élément disparu de la base, joyau retiré) et « Envoyer au comparateur », qui crée une nouvelle configuration avec l'arme (corps à corps) et les modificateurs des talents actifs ; les talents sans modificateur sont listés « ignorés par le comparateur ». Une pièce « Torse + » recopie les points du torse, joyaux du torse compris.
+
+« Mes talismans » : talent principal et points, second talent facultatif (points positifs ou négatifs), 0 à 3 emplacements, nom facultatif. Supprimer un talisman utilisé demande confirmation et retire le talisman des builds concernés.
+
+Builds et talismans sont enregistrés par jeu dans `user.db` (réglages `build.saved` et `build.talismans`) ; aucune donnée n'est écrite dans la base de jeu.
+
 ## Tests
 
 ```bash
