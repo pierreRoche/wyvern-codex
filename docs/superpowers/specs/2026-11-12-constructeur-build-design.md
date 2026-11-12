@@ -60,3 +60,7 @@ Composer un build (arme, 5 pièces d'armure, talisman, joyaux) et voir immédiat
 - **Comparateur** : talents convertis et talents ignorés.
 - **Vraie base** : un build documenté par une source joueur donne les talents attendus.
 - **De bout en bout** : composer un build → un talent s'active ; ajouter un talisman et l'utiliser ; « seulement mes pièces forgées » filtre ; « Envoyer au comparateur » crée la configuration ; tout est retrouvé après redémarrage.
+
+## Écarts d'implémentation
+
+- Limite de talents actifs (MH4U) : non établie, donc aucune limite appliquée (`MAX_ACTIVE_SKILLS = null`). Le cache Kiranico local ne contient aucune mention d'un plafond. Le manuel officiel de Capcom (https://game.capcom.com/manual/MH4U/en/page-73.html) décrit l'activation par points d'arbre sans mentionner de plafond, et le guide https://gamerguides.com/monster-hunter-4/guide/equipment/armor/armor-skills n'en parle pas non plus ; l'absence de mention n'est pas une preuve formelle. Pages consultées le 2026-11-12 (via le cache de recherche).
