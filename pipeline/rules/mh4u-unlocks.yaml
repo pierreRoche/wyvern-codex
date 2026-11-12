@@ -99,6 +99,11 @@ star_rules:            # le niveau stars+1 du lieu s'ouvre quand toutes les quê
     verified: true
 
 conditions:            # conditions spéciales d'une quête
+  - quest: 20            # Éliminer le barrage
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Chip Off the Old Blockade », Requirements: Complete either Ancestral Steppe Fungus Run, Den Mothers or Kelbi Cure-All)"
+    verified: true
   - quest: 48            # Camarades en panique
     kind: other
     label_fr: "Avoir un Palico chef (Ace Palico) dans l'équipe"
@@ -208,6 +213,26 @@ conditions:            # conditions spéciales d'une quête
     value: 129
     label_fr: "Terminer « Chassathon : Nerscylla »"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Skiff Competition », Requirements: Complete Facility Facilitation and Hunt-a-thon: Nerscylla)"
+    verified: true
+  - quest: 138            # Délinquants désertiques
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Desert Delinquents », Requirements: Complete either Hide-and-Freak or Singin' the Blues)"
+    verified: true
+  - quest: 142            # Rentrée d'argent
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Hi Ho Silver », Requirements: Complete Snowbound Showdown and either Hide-and-Freak or Take a Powderstone)"
+    verified: true
+  - quest: 143            # Le héros et la lance ensablée
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« The Hero and the Sandy Spear », Requirements: Complete The Hero & the Captain's Trap and either Hide-and-Freak or Take a Powderstone)"
+    verified: true
+  - quest: 149            # Recherche météorite
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Meteoric Prize », Requirements: Complete Killer Queens and either Hide-and-Freak or Take a Powderstone)"
     verified: true
   - quest: 153            # Danse des mille lames
     kind: quest
@@ -357,6 +382,11 @@ conditions:            # conditions spéciales d'une quête
     value: 207
     label_fr: "Terminer « Projet Gypceros »"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Web Sighting », Requirements: ★1 Key Quests completed) ; quêtes clés du niveau selon GHS, Kiranico et le wiki"
+    verified: true
+  - quest: 214            # Langue en sauce
+    kind: other
+    label_fr: "Selon le wiki, une seule des quêtes prérequises suffit"
+    source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/Gathering_Hall_Quests (« Bite Your Tongues », Requirements: Complete a ★2 Key Quest)"
     verified: true
   - quest: 231            # Ailes sombres
     kind: quest
@@ -832,12 +862,12 @@ conditions:            # conditions spéciales d'une quête
     verified: true
   - quest: 430            # Avancé : Rhapsodie polaire
     kind: other
-    label_fr: "Avoir chassé au moins 25 Najarala et Najarala des mers (cumulés)"
+    label_fr: "Avoir chassé au moins 25 Najarala et Najarala du déluge (cumulés)"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Rhapsody in Rime », Requirements: Hunt 25+ Najarala/Tidal Najarala combined)"
     verified: true
   - quest: 431            # Avancé : Problème Tigrex
     kind: other
-    label_fr: "Avoir chassé au moins 40 Tigrex, Tigrex brutal et Tigrex magmatique (cumulés)"
+    label_fr: "Avoir chassé au moins 40 Tigrex, Tigrex berserk et Tigrex magma (cumulés)"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Tigrex In Effect », Requirements: Hunt 40+ Tigrex/Brute Tigrex/Molten Tigrex combined)"
     verified: true
   - quest: 432            # Avancé : Furie sur le Mont
@@ -847,12 +877,12 @@ conditions:            # conditions spéciales d'une quête
     verified: true
   - quest: 433            # Avancé : Souci de Gravios
     kind: other
-    label_fr: "Avoir chassé au moins 35 Gravios et Gravios noir (cumulés)"
+    label_fr: "Avoir chassé au moins 35 Gravios et Gravios onyx (cumulés)"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: Gravios Situation », Requirements: Hunt 35+ Gravios/Black Gravios combined)"
     verified: true
   - quest: 434            # Avancé : Diable hurleur
     kind: other
-    label_fr: "Avoir chassé au moins 15 Diablos et Diablos noir (cumulés)"
+    label_fr: "Avoir chassé au moins 15 Diablos et Diablos noire (cumulés)"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Advanced: The Wailing Devil », Requirements: Hunt 15+ Diablos/Black Diablos combined)"
     verified: true
   - quest: 435            # Avancé : Domination sombre
@@ -929,3 +959,14 @@ conditions:            # conditions spéciales d'une quête
     label_fr: "Terminer « Avancé : Combat de boue »"
     source: "https://monsterhunterwiki.org/wiki/MH4U/Quests/G-Rank_Gathering_Hall_Quests (« Operation Lionheart », Requirements: Complete Advanced: Beyond Brawn and Advanced: Quagmire Quarrel)"
     verified: true
+
+category_overrides:    # corrige la catégorie GHS d'une quête (appliquée à quests.category) ; décision du joueur, 2026-11-12 : suivre Kiranico
+  - quest: "mh4u:quest:47"            # ???
+    category: urgent
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/3/null (questpriority : urgente) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« ??? », Urgent Quest)"
+  - quest: "mh4u:quest:105"            # Recherche : Kirin
+    category: urgent
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/6/recherche-kirin (questpriority : urgente) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/Caravan_Quests (« Research: Kirin », Urgent Quest)"
+  - quest: "mh4u:quest:193"            # Avancé : Épreuve du Maître
+    category: urgent
+    source: "Kiranico FR, https://kiranico.com/fr/mh4u/qu%C3%AAte/caravane/10/avance-epreuve-du-maitre (questpriority : urgente) ; https://monsterhunterwiki.org/wiki/MH4U/Quests/High_Rank_Caravan_Quests (« Advanced: The Master's Test », Urgent Quest)"
