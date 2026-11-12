@@ -12,8 +12,10 @@ export function useGameJson<T>(
   parse: (raw: string | null) => { value: T; error: boolean },
   fallback: T,
   notify: (text: string) => void,
-): [T, (value: T) => void] {
+): [T, (value: T) => void, boolean] {
   const [value, setValue] = useState<T>(fallback);
+  // Jeu/clé dont la valeur est chargée (état, pour que le changement redéclenche un rendu).
+  const [loadedFor, setLoadedFor] = useState<{ store: GameSettingsStore; key: string } | null>(null);
   // `parse` et `fallback` toujours à jour sans relancer le chargement.
   const parseRef = useRef(parse);
   const fallbackRef = useRef(fallback);
@@ -28,11 +30,13 @@ export function useGameJson<T>(
 
   useEffect(() => {
     loadedRef.current = null;
+    setLoadedFor(null);
     setValue(fallbackRef.current);
     if (!store) return;
     let cancelled = false;
     const markLoaded = () => {
       loadedRef.current = { store, key };
+      setLoadedFor({ store, key });
     };
     store
       .get(key)
@@ -69,5 +73,7 @@ export function useGameJson<T>(
     [store, key, notify],
   );
 
-  return [value, update];
+  // Vrai seulement quand la valeur courante vient de la base du jeu courant (pas du repli).
+  const loaded = loadedFor !== null && loadedFor.store === store && loadedFor.key === key;
+  return [value, update, loaded];
 }

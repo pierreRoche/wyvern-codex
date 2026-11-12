@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import type { GameDb } from "../../data/gameDb";
 import { loadRecipe } from "../../data/queries/builds";
@@ -81,7 +81,12 @@ export function GearRow(p: GearRowProps) {
   // undefined : recette fermée ; null : chargement.
   const [recipe, setRecipe] = useState<Recipes | null | "error" | undefined>(undefined);
   const id = gearId(build, slot);
-  useEffect(() => setRecipe(undefined), [id]);
+  // Identifiant dont la recette est demandée : un résultat tardif d'une autre pièce est ignoré.
+  const recipeFor = useRef<string | null>(null);
+  useEffect(() => {
+    recipeFor.current = null;
+    setRecipe(undefined);
+  }, [id]);
 
   const options = useMemo(() => {
     const f = { hunter: build.hunter, gender: build.gender, rank, forgedOnly: p.forgedOnly, showHidden: p.showHidden };
@@ -101,16 +106,20 @@ export function GearRow(p: GearRowProps) {
 
   const toggleRecipe = () => {
     if (recipe !== undefined) {
+      recipeFor.current = null;
       setRecipe(undefined);
       return;
     }
     if (id === null) return;
     setRecipe(null);
+    recipeFor.current = id;
     loadRecipe(p.db, id)
-      .then(setRecipe)
+      .then((r) => {
+        if (recipeFor.current === id) setRecipe(r);
+      })
       .catch((e) => {
         void error(`Builds : recette illisible (${id}) : ${String(e)}`).catch(() => {});
-        setRecipe("error");
+        if (recipeFor.current === id) setRecipe("error");
       });
   };
 

@@ -58,9 +58,9 @@ function App() {
   const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
   const [progressionHub, setProgressionHub] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
-  const [savedBuilds, setSavedBuilds] = useGameJson(
+  const [savedBuilds, setSavedBuilds, savedBuildsLoaded] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
-  const [talismans, setTalismans] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
+  const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -91,6 +91,10 @@ function App() {
   const tryInBuild = useCallback((piece: ArmorPiece) => {
     const slot = piece.slot;
     if (!isArmorSlot(slot) || !data.gameDb) return;
+    if (!savedBuildsLoaded || !talismansLoaded) {
+      data.notify("Builds et talismans en cours de chargement : réessayer dans un instant.");
+      return;
+    }
     loadBuildData(data.gameDb)
       .then((bd) => {
         const r = placeArmorInBuild(
@@ -100,7 +104,7 @@ function App() {
         openBuilds();
       })
       .catch(() => data.notify("Impossible d'ouvrir le constructeur de build."));
-  }, [data.gameDb, data.notify, savedBuilds, setSavedBuilds, armorProfile, talismans, openBuilds]);
+  }, [data.gameDb, data.notify, savedBuilds, setSavedBuilds, savedBuildsLoaded, talismansLoaded, armorProfile, talismans, openBuilds]);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -156,8 +160,8 @@ function App() {
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
   else if (route.view === "builds")
-    content = <BuildsPage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
-      saved={savedBuilds} onSaved={setSavedBuilds} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
+    content = <BuildsPage key={data.game ?? ""} db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
+      saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
       onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;

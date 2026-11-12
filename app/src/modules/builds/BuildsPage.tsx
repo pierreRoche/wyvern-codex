@@ -22,6 +22,8 @@ export interface BuildsPageProps {
   progress: ProgressMap;
   onProgress: (id: string, s: ProgressState | null) => void;
   saved: SavedBuilds;
+  /** Vrai quand `saved` et `talismans` sont chargés depuis la base du jeu courant. */
+  loaded: boolean;
   onSaved: (s: SavedBuilds) => void;
   talismans: Talisman[];
   onTalismans: (t: Talisman[]) => void;
@@ -40,6 +42,9 @@ export function BuildsPage(p: BuildsPageProps) {
 
   useEffect(() => {
     let cancelled = false;
+    setData(undefined);
+    setRules(null);
+    setNotices([]);
     Promise.all([loadBuildData(p.db), loadDamageRules(p.db)])
       .then(([d, r]) => {
         if (cancelled) return;
@@ -57,12 +62,12 @@ export function BuildsPage(p: BuildsPageProps) {
 
   // Éléments disparus de la base et joyaux qui ne tiennent plus : retirés, enregistrés, signalés.
   useEffect(() => {
-    if (!data) return;
+    if (!data || !p.loaded) return;
     const r = sanitizeSaved(p.saved, data, p.talismans);
     if (r.warnings.length === 0) return;
     p.onSaved(r.saved);
     setNotices((n) => [...n, ...r.warnings]);
-  }, [data, p.saved, p.talismans]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, p.loaded, p.saved, p.talismans]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const build = currentBuild(p.saved);
   const result = useMemo(() => (data && build ? computeBuild(build, data, p.talismans) : null), [data, build, p.talismans]);
