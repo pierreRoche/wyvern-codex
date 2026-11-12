@@ -572,13 +572,16 @@ export function placeArmorInBuild(
   data: BuildData,
   talismans: readonly Talisman[],
   newId: string = makeId(),
-): { saved: SavedBuilds; removed: string[] } {
+): { saved: SavedBuilds; removed: string[]; newBuild: boolean; conflict: boolean } {
   const cur = currentBuild(s);
-  if (cur) {
+  const pieceHunter: HunterProfile | null = piece.hunterType === "Blade" || piece.hunterType === "Gunner" ? piece.hunterType : null;
+  // Pièce d'un autre profil que le build courant : nouveau build au profil de la pièce, plutôt qu'un build incohérent.
+  const conflict = cur !== null && pieceHunter !== null && pieceHunter !== cur.hunter;
+  if (cur && !conflict) {
     const r = setGear(cur, piece.slot, piece.id, data, talismans);
-    return { saved: replaceBuild(s, r.build), removed: r.removed };
+    return { saved: replaceBuild(s, r.build), removed: r.removed, newBuild: false, conflict: false };
   }
-  const hunter: HunterProfile = piece.hunterType === "Blade" || piece.hunterType === "Gunner" ? piece.hunterType : profile.hunter;
+  const hunter: HunterProfile = pieceHunter ?? profile.hunter;
   const r = setGear(newBuild(nextBuildName(s.builds), hunter, profile.gender, newId), piece.slot, piece.id, data, talismans);
-  return { saved: addBuild(s, r.build), removed: r.removed };
+  return { saved: addBuild(s, r.build), removed: r.removed, newBuild: true, conflict };
 }

@@ -350,6 +350,18 @@ describe("builds enregistrés", () => {
     expect(deleteBuild(s, "A").currentId).toBe("B");
     expect(deleteBuild(addBuild(EMPTY_SAVED, a), "A")).toEqual({ ...EMPTY_SAVED, builds: [] });
   });
+  it("« Essayer dans un build » : pièce d'un autre profil que le build courant : nouveau build", () => {
+    const s = addBuild(EMPTY_SAVED, mk({}, {}, { id: "G" }));
+    const cur = s.builds[0];
+    const other = cur.hunter === "Blade" ? "Gunner" : "Blade";
+    const r = placeArmorInBuild(s, { id: "h2", slot: "Head", hunterType: other }, { hunter: cur.hunter, gender: "Male" }, DATA, [], "n2");
+    expect(r.conflict).toBe(true);
+    expect(r.newBuild).toBe(true);
+    expect(r.saved.builds).toHaveLength(2);
+    expect(r.saved.currentId).toBe("n2");
+    expect(r.saved.builds[1]).toMatchObject({ id: "n2", hunter: other, armor: { Head: "h2" } });
+    expect(r.saved.builds[0]).toEqual(cur);
+  });
   it("« Essayer dans un build » : build courant, sinon nouveau build au profil de la pièce", () => {
     const fresh = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner" }, { hunter: "Blade", gender: "Male" }, DATA, [], "n").saved;
     expect(fresh.currentId).toBe("n");
@@ -358,6 +370,7 @@ describe("builds enregistrés", () => {
     const r = placeArmorInBuild(s, { id: "h2", slot: "Head", hunterType: "Blade" }, { hunter: "Blade", gender: "Male" }, DATA, []);
     const placed = r.saved;
     expect(r.removed).toEqual([]);
+    expect(r.conflict).toBe(false);
     expect(placed.builds).toHaveLength(1);
     expect(placed.builds[0].armor.Head).toBe("h2");
     expect(placed.builds[0].jewels.Head).toEqual(["d1"]);

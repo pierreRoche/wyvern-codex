@@ -64,7 +64,7 @@ export function TalismanSection({ talismans, trees, torsoUpTreeId, saved, onTali
       {deleting ? (
         <div className="confirm" data-testid="talisman-delete-confirm">
           Supprimer « {talismanLabel(deleting, trees)} » ?
-          {usedBy > 0 ? ` Utilisé par ${usedBy} build${usedBy > 1 ? "s" : ""}, qui passer${usedBy > 1 ? "ont" : "a"} à « aucun talisman ».` : ""}{" "}
+          {usedBy > 0 ? ` Utilisé par ${usedBy} build${usedBy > 1 ? "s" : ""}, qui passer${usedBy > 1 ? "ont" : "a"} à « aucun talisman » (les joyaux posés dans ce talisman sont retirés).` : ""}{" "}
           <button data-testid="talisman-delete-ok" onClick={() => remove(deleting)}>Supprimer</button>{" "}
           <button onClick={() => setDeleting(null)}>Annuler</button>
         </div>

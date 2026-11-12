@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { error } from "@tauri-apps/plugin-log";
+import type { GameDb } from "./data/gameDb";
 import { EntityList } from "./modules/EntityList";
 import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
@@ -25,7 +27,7 @@ import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from ".
 import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
 import { BuildsPage } from "./modules/builds/BuildsPage";
 import {
-  defaultBuildProfile, EMPTY_SAVED, isArmorSlot, jewelRemovedMessage, parseSavedBuilds, parseTalismans, placeArmorInBuild, type Talisman,
+  defaultBuildProfile, EMPTY_SAVED, isArmorSlot, jewelRemovedMessage, parseSavedBuilds, parseTalismans, placeArmorInBuild, type BuildData, type Talisman,
 } from "./domain/build";
 import { loadBuildData } from "./data/queries/builds";
 import type { ArmorPiece } from "./domain/forgeTypes";
@@ -88,23 +90,44 @@ function App() {
     openComparator();
   }, [comparator, setComparator, openComparator, data.notify]);
 
+  // Dernières valeurs lues par `tryInBuild` après son attente (évite d'écraser une modification faite entre-temps).
+  const savedRef = useRef(savedBuilds);
+  const talismansRef = useRef(talismans);
+  const routeRef = useRef(route);
+  savedRef.current = savedBuilds;
+  talismansRef.current = talismans;
+  routeRef.current = route;
+  const placing = useRef(false);
+  const buildDataCache = useRef<{ db: GameDb; promise: Promise<BuildData> } | null>(null);
   const tryInBuild = useCallback((piece: ArmorPiece) => {
     const slot = piece.slot;
-    if (!isArmorSlot(slot) || !data.gameDb) return;
+    const db = data.gameDb;
+    if (!isArmorSlot(slot) || !db || placing.current) return;
     if (!savedBuildsLoaded || !talismansLoaded) {
       data.notify("Builds et talismans en cours de chargement : réessayer dans un instant.");
       return;
     }
-    loadBuildData(data.gameDb)
+    if (buildDataCache.current?.db !== db) buildDataCache.current = { db, promise: loadBuildData(db) };
+    const cached = buildDataCache.current;
+    placing.current = true;
+    cached.promise
       .then((bd) => {
         const r = placeArmorInBuild(
-          savedBuilds, { id: piece.id, slot, hunterType: piece.hunterType }, defaultBuildProfile(armorProfile), bd, talismans);
+          savedRef.current, { id: piece.id, slot, hunterType: piece.hunterType }, defaultBuildProfile(armorProfile), bd, talismansRef.current);
         setSavedBuilds(r.saved);
+        if (r.conflict) data.notify("Cette pièce n'est pas du profil du build courant : placée dans un nouveau build.");
         for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
-        openBuilds();
+        if (routeRef.current.view === "collection") openBuilds();
       })
-      .catch(() => data.notify("Impossible d'ouvrir le constructeur de build."));
-  }, [data.gameDb, data.notify, savedBuilds, setSavedBuilds, savedBuildsLoaded, talismansLoaded, armorProfile, talismans, openBuilds]);
+      .catch((e) => {
+        if (buildDataCache.current === cached) buildDataCache.current = null;
+        void error(`Essayer dans un build : échec : ${String(e)}`).catch(() => {});
+        data.notify("Impossible d'ouvrir le constructeur de build.");
+      })
+      .finally(() => {
+        placing.current = false;
+      });
+  }, [data.gameDb, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds]);
 
   const ready = data.status === "ready";
   useEffect(() => {
