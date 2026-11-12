@@ -36,7 +36,7 @@ Savoir où on en est dans les quêtes de Caravane et de Guilde, quoi faire pour 
 ## 2. Logique (module pur)
 
 - **Niveau ouvert** : ★1 de chaque lieu est toujours ouvert. Le niveau N+1 s'ouvre quand toutes les quêtes de la règle d'ouverture du niveau N sont faites. Le niveau actuel d'un lieu est son plus haut niveau ouvert.
-- **Quêtes d'ouverture** : une quête listée dans la règle d'ouverture du niveau N est accessible dès que N est ouvert, même si elle est classée au niveau N+1 (c'est le cas de la plupart des urgentes). Pour l'état et la prochaine étape, son niveau effectif est N.
+- **Quêtes d'ouverture** : une quête listée dans la règle d'ouverture du niveau N est accessible dès que N est ouvert, à condition qu'elle soit classée au niveau N+1 du même lieu (quelle que soit sa catégorie ; c'est le cas de la plupart des urgentes). Pour l'état et la prochaine étape, son niveau effectif est N. Classée au niveau N, elle reste au niveau N ; classée en N+2 ou plus, elle garde son niveau classé (le pipeline l'avertit et échoue sur le cycle).
 - **Monstre chassé** : monstre cible d'au moins une quête faite (les intrus, `unstable = 1`, ne comptent pas).
 - **État d'une quête** :
   - faite : cochée ;

@@ -46,7 +46,7 @@ def _sourced(entry: dict, where: str, report: Report) -> bool:
     return True
 
 
-def _apply_category_overrides(conn: sqlite3.Connection, entries: list, report: Report) -> None:
+def _apply_category_overrides(conn: sqlite3.Connection, entries: list, game: str, report: Report) -> None:
     """Corrige quests.category (décision du joueur) ; avant les contrôles, qui voient les catégories corrigées."""
     known = {row[0] for row in conn.execute("SELECT id FROM quests")}
     for i, entry in enumerate(entries, 1):
@@ -55,8 +55,10 @@ def _apply_category_overrides(conn: sqlite3.Connection, entries: list, report: R
             report.error(f"Déblocage : {where} : entrée invalide")
             continue
         qid, category, source = entry.get("quest"), entry.get("category"), entry.get("source")
+        if _is_int(qid):
+            qid = f"{game}:quest:{qid}"
         where = f"catégorie imposée (quête {qid})"
-        if qid not in known:
+        if not isinstance(qid, str) or qid not in known:
             report.error(f"Déblocage : {where} : quête inconnue « {qid} »")
         elif category not in CATEGORIES:
             report.error(f"Déblocage : {where} : catégorie inconnue « {category} » (attendu : {', '.join(CATEGORIES)})")
@@ -64,6 +66,11 @@ def _apply_category_overrides(conn: sqlite3.Connection, entries: list, report: R
             report.error(f"Déblocage : {where} : sans source")
         else:
             conn.execute("UPDATE quests SET category = ?1 WHERE id = ?2", (category, qid))
+
+
+def is_opening_quest(quest: tuple, hub: str, stars: int) -> bool:
+    """Quête d'ouverture du niveau `stars` : rangée dans le même lieu au niveau suivant (spec §2), quelle que soit sa catégorie."""
+    return quest[0] == hub and quest[1] == stars + 1
 
 
 def _star_rules(entries: list, game: str, quests: dict, report: Report) -> list[tuple]:
@@ -98,10 +105,8 @@ def _star_rules(entries: list, game: str, quests: dict, report: Report) -> list[
             if qid in listed:
                 continue
             listed.add(qid)
-            # Quête d'ouverture : urgente rangée au niveau N+1, jouable dès que N est ouvert (spec §2).
-            hub_q, stars_q, category_q, _ = quests[qid]
-            if (hub_q, stars_q) != (hub, stars) and not (
-                    hub_q == hub and stars_q == stars + 1 and category_q == "urgent"):
+            # Quête d'ouverture : rangée au niveau N+1, jouable dès que N est ouvert (spec §2).
+            if quests[qid][:2] != (hub, stars) and not is_opening_quest(quests[qid], hub, stars):
                 report.warn(f"{where} : {qid} n'est pas une quête de ce niveau", CATEGORY)
             rules.append((hub, stars, qid, rule.get("source") or "", int(rule["verified"])))
     return rules
@@ -208,13 +213,13 @@ def _dependencies(rows: list[tuple], rules: list[tuple], quests: dict) -> dict[s
     def below(hub: str, stars: int) -> set[str]:
         return {qid for (h, s), ids in by_level.items() if h == hub and s < stars for qid in ids}
 
-    # Niveau effectif : une quête listée dans la règle du niveau N est jouable dès que N est ouvert,
-    # même si GHS l'urgente la range en N+1 (quête d'ouverture) ; elle ne dépend donc que des niveaux inférieurs à N.
+    # Niveau effectif : une quête listée dans la règle du niveau N et rangée en N+1 (quête d'ouverture, toute catégorie)
+    # est jouable dès que N est ouvert ; rangée en N+2 ou plus, elle garde son niveau (et bloque donc le build).
     effective = {qid: stars for qid, (_, stars, _, _) in quests.items()}
     for (hub, stars), ids in by_level.items():
         for qid in ids:
-            if qid in quests and quests[qid][0] == hub and quests[qid][2] == "urgent":
-                effective[qid] = min(effective[qid], stars)
+            if qid in quests and is_opening_quest(quests[qid], hub, stars):
+                effective[qid] = stars
     deps: dict[str, set[str]] = {qid: set() for qid in quests}
     for qid, (hub, _, _, _) in quests.items():
         if hub in STAR_HUBS:
@@ -247,7 +252,7 @@ def _warn_gaps(rows: list[tuple], rules: list[tuple], quests: dict, max_stars: d
 def import_unlocks(conn: sqlite3.Connection, unlocks: Unlocks | None, game: str, report: Report) -> None:
     """Écrit quest_unlocks (GHS + YAML) et star_unlocks ; erreurs et avertissements dans le rapport."""
     if unlocks is not None:
-        _apply_category_overrides(conn, unlocks.category_overrides, report)
+        _apply_category_overrides(conn, unlocks.category_overrides, game, report)
     quests = {qid: (hub, stars, category, name) for qid, hub, stars, category, name
               in conn.execute("SELECT id, hub, stars, category, name_fr FROM quests")}
     monsters = {row[0] for row in conn.execute("SELECT id FROM monsters")}

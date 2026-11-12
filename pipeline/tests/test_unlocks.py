@@ -121,15 +121,32 @@ def test_cycle_refuse(loaded, tmp_path):
     assert any("propre condition" in e for e in report.errors)
 
 
+URGENT_98 = ("INSERT INTO quests (id, name_fr, name_en, hub, category, rank, stars, location_id, goal_en) "
+             "VALUES ('mh4u:quest:98', 'Urgente ★3', 'Urgent 3', 'caravan', 'urgent', 'LR', 3, 'mh4u:location:1', 'Goal')")
+
+
 def test_cycle_par_les_niveaux(loaded, tmp_path):
     conn, _ = loaded
+    conn.execute(URGENT_98)
+    # Rangée en ★3 mais listée dans la règle de ★1 (N+2) : elle garde son niveau ★3, et ★3 ne s'ouvre qu'avec elle.
+    unlocks = _unlocks(tmp_path, {"star_rules": [
+        {"hub": "caravan", "stars": 1, "quests": [98], "source": "s", "verified": True}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert any("Cycle" in e and "mh4u:quest:98" in e for e in report.errors)
+    assert any("mh4u:quest:98" in w and "n'est pas une quête de ce niveau" in w for w in report.warnings)
+
+
+def test_quete_d_ouverture_cle_a_n_plus_1(loaded, tmp_path):
+    conn, _ = loaded
     conn.execute(KEY_99)
-    # ★2 s'ouvrirait avec la quête 99, qui est elle-même au niveau ★2.
+    # Clé rangée en ★2 et listée dans la règle de ★1 : quête d'ouverture (niveau effectif ★1), ni cycle ni avertissement.
     unlocks = _unlocks(tmp_path, {"star_rules": [
         {"hub": "caravan", "stars": 1, "quests": [99], "source": "s", "verified": True}]})
     report = Report()
     import_unlocks(conn, unlocks, "mh4u", report)
-    assert any("Cycle" in e and "mh4u:quest:99" in e for e in report.errors)
+    assert report.errors == []
+    assert not any("n'est pas une quête de ce niveau" in w for w in report.warnings)
 
 
 def test_find_cycles():
@@ -241,3 +258,21 @@ def test_quete_d_ouverture_rangee_au_niveau_suivant(loaded, tmp_path):
     import_unlocks(conn, unlocks, "mh4u", report)
     assert report.errors == []
     assert not any("pas une quête de ce niveau" in w for w in report.warnings)
+
+
+def test_category_override_quete_illisible(loaded, tmp_path):
+    conn, _ = loaded
+    unlocks = _unlocks(tmp_path, {"category_overrides": [
+        {"quest": [47], "category": "urgent", "source": "s"}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert any("quête inconnue" in e for e in report.errors)
+
+
+def test_category_override_numero_simple(loaded, tmp_path):
+    conn, _ = loaded
+    unlocks = _unlocks(tmp_path, {"category_overrides": [{"quest": 2, "category": "urgent", "source": "s"}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert report.errors == []
+    assert _category(conn, 2) == "urgent"
