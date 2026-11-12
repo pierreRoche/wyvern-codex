@@ -24,7 +24,11 @@ import { ProgressionPage } from "./modules/progression/ProgressionPage";
 import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
 import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
 import { BuildsPage } from "./modules/builds/BuildsPage";
-import { defaultBuildProfile, EMPTY_SAVED, parseSavedBuilds, parseTalismans, type Talisman } from "./domain/build";
+import {
+  defaultBuildProfile, EMPTY_SAVED, isArmorSlot, jewelRemovedMessage, parseSavedBuilds, parseTalismans, placeArmorInBuild, type Talisman,
+} from "./domain/build";
+import { loadBuildData } from "./data/queries/builds";
+import type { ArmorPiece } from "./domain/forgeTypes";
 import { appendToComparator } from "./domain/buildToComparator";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
@@ -56,7 +60,7 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
   const [savedBuilds, setSavedBuilds] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
-  const [talismans] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
+  const [talismans, setTalismans] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -83,6 +87,20 @@ function App() {
     setComparator(next);
     openComparator();
   }, [comparator, setComparator, openComparator, data.notify]);
+
+  const tryInBuild = useCallback((piece: ArmorPiece) => {
+    const slot = piece.slot;
+    if (!isArmorSlot(slot) || !data.gameDb) return;
+    loadBuildData(data.gameDb)
+      .then((bd) => {
+        const r = placeArmorInBuild(
+          savedBuilds, { id: piece.id, slot, hunterType: piece.hunterType }, defaultBuildProfile(armorProfile), bd, talismans);
+        setSavedBuilds(r.saved);
+        for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
+        openBuilds();
+      })
+      .catch(() => data.notify("Impossible d'ouvrir le constructeur de build."));
+  }, [data.gameDb, data.notify, savedBuilds, setSavedBuilds, armorProfile, talismans, openBuilds]);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -129,7 +147,7 @@ function App() {
   else if (route.view === "collection")
     content = <CollectionPage db={data.gameDb} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
       progress={progress} onProgress={setProgress} onOpen={openEntity} onTab={(tab) => openCollection(tab, null)}
-      profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} />;
+      profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} onTryInBuild={tryInBuild} />;
   else if (route.view === "farm")
     content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
@@ -140,7 +158,7 @@ function App() {
   else if (route.view === "builds")
     content = <BuildsPage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
-      onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} />;
+      onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;

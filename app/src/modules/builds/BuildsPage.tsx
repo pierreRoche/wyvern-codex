@@ -14,6 +14,7 @@ import type { DamageRules } from "../../domain/damageTypes";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { GearRow } from "./GearRow";
 import { ResultPanel } from "./ResultPanel";
+import { TalismanSection } from "./TalismanSection";
 
 export interface BuildsPageProps {
   db: GameDb;
@@ -23,6 +24,7 @@ export interface BuildsPageProps {
   saved: SavedBuilds;
   onSaved: (s: SavedBuilds) => void;
   talismans: Talisman[];
+  onTalismans: (t: Talisman[]) => void;
   defaultProfile: { hunter: HunterProfile; gender: Gender };
   onOpen: (id: string) => void;
   notify: (text: string) => void;
@@ -170,6 +172,8 @@ export function BuildsPage(p: BuildsPageProps) {
           ) : null}
         </div>
       )}
+      <TalismanSection talismans={p.talismans} trees={data.trees} torsoUpTreeId={data.torsoUpTreeId} saved={p.saved}
+        onTalismans={p.onTalismans} onSaved={p.onSaved} />
     </article>
   );
 }
