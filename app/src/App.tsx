@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { error } from "@tauri-apps/plugin-log";
+import type { GameDb } from "./data/gameDb";
 import { EntityList } from "./modules/EntityList";
 import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
@@ -17,17 +19,25 @@ import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
-import { DEFAULT_COMPARATOR, parseComparator, parseNamedConfigs, type NamedConfig } from "./domain/comparatorState";
+import { DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { FarmPage } from "./modules/farm/FarmPage";
 import { ProgressionPage } from "./modules/progression/ProgressionPage";
 import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
 import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
+import { BuildsPage } from "./modules/builds/BuildsPage";
+import {
+  defaultBuildProfile, EMPTY_SAVED, isArmorSlot, jewelRemovedMessage, parseSavedBuilds, parseTalismans, placeArmorInBuild, type BuildData, type Talisman,
+} from "./domain/build";
+import { loadBuildData } from "./data/queries/builds";
+import type { ArmorPiece } from "./domain/forgeTypes";
+import { appendToComparator } from "./domain/buildToComparator";
 import type { EntityKind } from "./data/search";
 import "./styles.css";
 
 const NO_NAMED: NamedConfig[] = [];
 const NO_INVENTORY: Inventory = {};
+const NO_TALISMANS: Talisman[] = [];
 
 function App() {
   const data = useAppData();
@@ -50,6 +60,9 @@ function App() {
   const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
   const [progressionHub, setProgressionHub] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
+  const [savedBuilds, setSavedBuilds, savedBuildsLoaded] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
+  const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -66,6 +79,59 @@ function App() {
   const openFarm = useCallback(() => setHistory((h) => (current(h).view === "farm" ? h : push(h, { view: "farm" }))), []);
   const openProgression = useCallback(
     () => setHistory((h) => (current(h).view === "progression" ? h : push(h, { view: "progression" }))), []);
+  const openBuilds = useCallback(() => setHistory((h) => (current(h).view === "builds" ? h : push(h, { view: "builds" }))), []);
+  const sendToComparator = useCallback((config: DamageConfig) => {
+    const next = appendToComparator(comparator, config);
+    if (!next) {
+      data.notify(`Le comparateur a déjà ${MAX_CONFIGS} configurations : en retirer une avant d'envoyer le build.`);
+      return;
+    }
+    setComparator(next);
+    openComparator();
+  }, [comparator, setComparator, openComparator, data.notify]);
+
+  // Dernières valeurs lues par `tryInBuild` après son attente (évite d'écraser une modification faite entre-temps).
+  const savedRef = useRef(savedBuilds);
+  const talismansRef = useRef(talismans);
+  const routeRef = useRef(route);
+  const dbRef = useRef(data.gameDb);
+  dbRef.current = data.gameDb;
+  savedRef.current = savedBuilds;
+  talismansRef.current = talismans;
+  routeRef.current = route;
+  const placing = useRef(false);
+  const buildDataCache = useRef<{ db: GameDb; promise: Promise<BuildData> } | null>(null);
+  const tryInBuild = useCallback((piece: ArmorPiece) => {
+    const slot = piece.slot;
+    const db = data.gameDb;
+    if (!isArmorSlot(slot) || !db || placing.current) return;
+    if (!savedBuildsLoaded || !talismansLoaded) {
+      data.notify("Builds et talismans en cours de chargement : réessayer dans un instant.");
+      return;
+    }
+    if (buildDataCache.current?.db !== db) buildDataCache.current = { db, promise: loadBuildData(db) };
+    const cached = buildDataCache.current;
+    placing.current = true;
+    cached.promise
+      .then((bd) => {
+        if (dbRef.current !== db) return;
+        const r = placeArmorInBuild(
+          savedRef.current, { id: piece.id, slot, hunterType: piece.hunterType, gender: piece.gender }, defaultBuildProfile(armorProfile), bd, talismansRef.current);
+        setSavedBuilds(r.saved);
+        savedRef.current = r.saved;
+        if (r.conflict) data.notify("Cette pièce n'est pas du profil du build courant : placée dans un nouveau build.");
+        for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
+        if (routeRef.current.view === "collection") openBuilds();
+      })
+      .catch((e) => {
+        if (buildDataCache.current === cached) buildDataCache.current = null;
+        void error(`Essayer dans un build : échec : ${String(e)}`).catch(() => {});
+        data.notify("Impossible d'ouvrir le constructeur de build.");
+      })
+      .finally(() => {
+        placing.current = false;
+      });
+  }, [data.gameDb, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds]);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -112,7 +178,7 @@ function App() {
   else if (route.view === "collection")
     content = <CollectionPage db={data.gameDb} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
       progress={progress} onProgress={setProgress} onOpen={openEntity} onTab={(tab) => openCollection(tab, null)}
-      profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} />;
+      profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} onTryInBuild={tryInBuild} />;
   else if (route.view === "farm")
     content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
@@ -120,6 +186,10 @@ function App() {
   else if (route.view === "progression")
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
+  else if (route.view === "builds")
+    content = <BuildsPage key={data.game ?? ""} db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
+      saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
+      onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
@@ -153,7 +223,7 @@ function App() {
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
           onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
           onFarm={openFarm} farmActive={route.view === "farm"}
-          onProgression={openProgression} progressionActive={route.view === "progression"} />
+          onProgression={openProgression} progressionActive={route.view === "progression"} onBuilds={openBuilds} buildsActive={route.view === "builds"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />

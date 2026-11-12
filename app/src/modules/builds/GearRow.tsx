@@ -1,0 +1,186 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { error } from "@tauri-apps/plugin-log";
+import type { GameDb } from "../../data/gameDb";
+import { loadRecipe } from "../../data/queries/builds";
+import {
+  armorCandidates, elementPoints, freeSlots, gearId, isTorsoUp, jewelCandidates, pointsText, RANK_LABELS, slotCount, SLOT_LABELS,
+  talismanLabel, toPoints, usedSlots, weaponCandidates, weaponLabels,
+  type Build, type BuildData, type BuildRank, type GearSlot, type RankFilter, type Talisman,
+} from "../../domain/build";
+import type { ProgressMap, ProgressState, Recipes } from "../../domain/forgeTypes";
+
+export interface GearRowProps {
+  slot: GearSlot;
+  build: Build;
+  data: BuildData;
+  talismans: Talisman[];
+  progress: ProgressMap;
+  showHidden: boolean;
+  forgedOnly: boolean;
+  db: GameDb;
+  onGear: (slot: GearSlot, id: string | null) => void;
+  onAddJewel: (slot: GearSlot, decorationId: string) => void;
+  onRemoveJewel: (slot: GearSlot, index: number) => void;
+  onProgress: (id: string, s: ProgressState | null) => void;
+  onOpen: (id: string) => void;
+}
+
+/** Champ de recherche par nom : un libellé exact de la liste choisit l'élément. */
+function Picker({ slot, options, selected, onPick }: {
+  slot: GearSlot; options: { id: string; label: string }[]; selected: string; onPick: (id: string) => void;
+}) {
+  const [text, setText] = useState(selected);
+  useEffect(() => setText(selected), [selected]);
+  const listId = `build-list-${slot}`;
+  return (
+    <>
+      <input
+        data-testid={`build-pick-${slot}`}
+        list={listId}
+        placeholder="Rechercher par nom…"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const o = options.find((x) => x.label === e.target.value);
+          if (o) onPick(o.id);
+        }}
+      />
+      <datalist id={listId}>
+        {options.map((o) => <option key={o.id} value={o.label} />)}
+      </datalist>
+    </>
+  );
+}
+
+function RecipeView({ slot, recipe, onOpen }: { slot: GearSlot; recipe: Recipes | null | "error"; onOpen: (id: string) => void }) {
+  if (recipe === null) return <p className="meta">Chargement…</p>;
+  if (recipe === "error") return <p className="warn">Recette indisponible.</p>;
+  const lines = [
+    ...recipe.create.map((l) => ({ kind: "Fabrication", l })),
+    ...recipe.upgrade.map((l) => ({ kind: "Amélioration", l })),
+  ];
+  if (lines.length === 0) return <p className="meta" data-testid={`build-recipe-list-${slot}`}>Recette inconnue.</p>;
+  return (
+    <ul className="build-recipe" data-testid={`build-recipe-list-${slot}`}>
+      {lines.map(({ kind, l }) => (
+        <li key={`${kind}-${l.itemId}`}>
+          <span className="detail">{kind} : </span>
+          <button className="link" onClick={() => onOpen(l.itemId)}>{l.itemName}</button> ×{l.quantity}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function GearRow(p: GearRowProps) {
+  const { slot, build, data } = p;
+  const [rank, setRank] = useState<RankFilter>("all");
+  // undefined : recette fermée ; null : chargement.
+  const [recipe, setRecipe] = useState<Recipes | null | "error" | undefined>(undefined);
+  const id = gearId(build, slot);
+  // Identifiant dont la recette est demandée : un résultat tardif d'une autre pièce est ignoré.
+  const recipeFor = useRef<string | null>(null);
+  useEffect(() => {
+    recipeFor.current = null;
+    setRecipe(undefined);
+  }, [id]);
+
+  const labels = useMemo(() => weaponLabels(data.weapons.values()), [data.weapons]);
+  const options = useMemo(() => {
+    const f = { hunter: build.hunter, gender: build.gender, rank, forgedOnly: p.forgedOnly, showHidden: p.showHidden };
+    if (slot === "weapon") return weaponCandidates(data, f, p.progress).map((w) => ({ id: w.id, label: labels.get(w.id) ?? w.nameFr }));
+    if (slot === "talisman") return [];
+    return armorCandidates(data, slot, f, p.progress).map((a) => ({ id: a.id, label: a.nameFr }));
+  }, [data, labels, slot, build.hunter, build.gender, rank, p.forgedOnly, p.showHidden, p.progress]);
+
+  const weapon = slot === "weapon" && id !== null ? data.weapons.get(id) : undefined;
+  const selected = id === null || slot === "talisman" ? "" : slot === "weapon" ? (weapon ? (labels.get(weapon.id) ?? weapon.nameFr) : id) : (data.armor.get(id)?.nameFr ?? id);
+  const state = id !== null ? (p.progress.get(id) ?? null) : null;
+  const total = slotCount(build, slot, data, p.talismans);
+  const used = usedSlots(build.jewels[slot], data);
+  const free = freeSlots(build, slot, data, p.talismans);
+  const torso = isTorsoUp(build, slot, data);
+  const points = pointsText(toPoints(elementPoints(build, slot, data, p.talismans)), data.trees);
+
+  const toggleRecipe = () => {
+    if (recipe !== undefined) {
+      recipeFor.current = null;
+      setRecipe(undefined);
+      return;
+    }
+    if (id === null) return;
+    setRecipe(null);
+    recipeFor.current = id;
+    loadRecipe(p.db, id)
+      .then((r) => {
+        if (recipeFor.current === id) setRecipe(r);
+      })
+      .catch((e) => {
+        void error(`Builds : recette illisible (${id}) : ${String(e)}`).catch(() => {});
+        if (recipeFor.current === id) setRecipe("error");
+      });
+  };
+
+  return (
+    <div className="build-row" data-testid={`build-row-${slot}`} data-id={id ?? ""}>
+      <div className="build-row-head">
+        <b>{SLOT_LABELS[slot]}</b>
+        {slot === "talisman" ? (
+          <select data-testid="build-talisman" value={id ?? ""} onChange={(e) => p.onGear(slot, e.target.value || null)}>
+            <option value="">Aucun talisman</option>
+            {p.talismans.map((t) => <option key={t.id} value={t.id}>{talismanLabel(t, data.trees)}</option>)}
+          </select>
+        ) : (
+          <>
+            <Picker slot={slot} options={options} selected={selected} onPick={(x) => p.onGear(slot, x)} />
+            <select data-testid={`build-rank-${slot}`} aria-label="Rang" value={rank} onChange={(e) => setRank(e.target.value as RankFilter)}>
+              <option value="all">Tous les rangs</option>
+              {(Object.keys(RANK_LABELS) as BuildRank[]).map((r) => <option key={r} value={r}>{RANK_LABELS[r]}</option>)}
+            </select>
+          </>
+        )}
+        {id !== null ? <button data-testid={`build-clear-${slot}`} title="Retirer" onClick={() => p.onGear(slot, null)}>×</button> : null}
+      </div>
+      {id !== null ? (
+        <div className="build-row-detail">
+          {torso ? <span data-testid={`build-torso-${slot}`}>Torse + : recopie les points du torse.</span> : null}
+          <span data-testid={`build-points-${slot}`}>{points || (torso ? "" : "aucun point de talent")}</span>
+          {slot !== "talisman" && state !== "forged" ? (
+            <>
+              <span className="unforged" data-testid={`build-unforged-${slot}`}>non forgée</span>
+              <button className="link" data-testid={`build-recipe-${slot}`} onClick={toggleRecipe}>recette</button>
+              <button data-testid={`build-goal-${slot}`} aria-pressed={state === "goal"}
+                onClick={() => p.onProgress(id, state === "goal" ? null : "goal")}>
+                {state === "goal" ? "★ objectif" : "+ objectif"}
+              </button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {recipe !== undefined ? <RecipeView slot={slot} recipe={recipe} onOpen={p.onOpen} /> : null}
+      {total > 0 ? (
+        <div className="build-jewels">
+          <span data-testid={`build-slots-${slot}`} title={`${used} / ${total} emplacements utilisés`}>
+            {"●".repeat(Math.min(used, total))}{"○".repeat(Math.max(0, total - used))}
+          </span>
+          {build.jewels[slot].map((j, i) => (
+            <span key={`${j}-${i}`} className="chip static" data-testid={`build-jewel-${slot}`}>
+              {data.decorations.get(j)?.nameFr ?? j}
+              <button data-testid={`build-jewel-remove-${slot}`} aria-label="Retirer le joyau" onClick={() => p.onRemoveJewel(slot, i)}>×</button>
+            </span>
+          ))}
+          {free > 0 ? (
+            <select data-testid={`build-jewel-add-${slot}`} value="" onChange={(e) => {
+              if (e.target.value) p.onAddJewel(slot, e.target.value);
+            }}>
+              <option value="">{`+ joyau (${free} libre${free > 1 ? "s" : ""})…`}</option>
+              {jewelCandidates(data, free).map((d) => (
+                <option key={d.id} value={d.id}>{`${d.nameFr} (${d.slots}) : ${pointsText(d.skills, data.trees)}`}</option>
+              ))}
+            </select>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

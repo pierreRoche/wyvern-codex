@@ -22,6 +22,7 @@ export interface CollectionPageProps {
   profile: ArmorProfile;
   onProfile: (p: ArmorProfile) => void;
   onOpenFarm: () => void;
+  onTryInBuild: (piece: ArmorPiece) => void;
 }
 
 export function CollectionPage(p: CollectionPageProps) {
@@ -64,7 +65,7 @@ export function CollectionPage(p: CollectionPageProps) {
           <WeaponsTab key={p.focus ?? "none"} data={data} progress={p.progress} onProgress={p.onProgress} onOpen={p.onOpen} focus={p.focus} showHidden={p.showHidden} />
         </>
       ) : (
-        <ArmorTab sets={armor.sets} orphans={armor.orphans} progress={p.progress} onProgress={p.onProgress} profile={p.profile} onProfile={p.onProfile} showHidden={p.showHidden} />
+        <ArmorTab sets={armor.sets} orphans={armor.orphans} progress={p.progress} onProgress={p.onProgress} profile={p.profile} onProfile={p.onProfile} showHidden={p.showHidden} onTryInBuild={p.onTryInBuild} />
       )}
       {shoppingOpen && shopping ? <ShoppingPanel list={shopping.list} goalNames={shopping.names} onOpen={p.onOpen} onClose={() => setShoppingOpen(false)} onOpenFarm={p.onOpenFarm} /> : null}
     </article>

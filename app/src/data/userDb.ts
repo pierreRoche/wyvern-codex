@@ -161,6 +161,8 @@ export const GAME_SETTING_KEYS = {
   armorProfile: "collection.armorProfile",
   inventory: "farm.inventory",
   margin: "farm.margin",
+  savedBuilds: "build.saved",
+  talismans: "build.talismans",
 } as const;
 
 export interface GameSettingsStore {

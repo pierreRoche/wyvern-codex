@@ -148,3 +148,24 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .progression-quest .missing { color: #ffb4a8; }
 .shortcut-confirm { background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
 .quest-unlock .meta { color: var(--muted); font-size: 12px; }
+
+.builds-page .confirm, .talismans .confirm { background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.build-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin: 10px 0; }
+.build-row { background: var(--panel); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; }
+.build-row-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.build-row-head b { width: 70px; }
+.build-row-head input { flex: 1; min-width: 160px; }
+.build-row input, .build-row select, .builds-page .filters-row input, .talisman-form input, .talisman-form select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.build-row-detail, .build-jewels { margin-top: 4px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.build-row .unforged { color: #ffb4a8; }
+.build-jewels .chip button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 0 0 4px; }
+.build-recipe { margin: 4px 0; padding-left: 20px; font-size: 12px; }
+.build-result { background: var(--panel); border-radius: 6px; padding: 8px 12px; align-self: start; }
+.build-result h3 { margin: 8px 0 4px; font-size: 14px; }
+.build-result ul { margin: 2px 0; padding-left: 18px; }
+.build-result .negative { color: #ff8a80; }
+.build-result .warn { color: #ffb4a8; }
+.build-result .meta { color: var(--muted); font-size: 12px; }
+.build-res { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding-left: 0 !important; }
+.talisman-form { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; background: var(--panel); border-radius: 6px; padding: 8px 12px; }
+@media (max-width: 760px) { .build-columns { grid-template-columns: 1fr; } }

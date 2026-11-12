@@ -3,19 +3,22 @@ import type { ArmorPiece, ArmorSet, ProgressMap, ProgressState } from "../../dom
 
 const RANKS: { id: ArmorSet["rank"]; label: string }[] = [{ id: "LR", label: "Rang inférieur" }, { id: "HR", label: "Rang supérieur" }, { id: "G", label: "Rang G" }];
 
-function Piece({ piece: p, state, onProgress }: { piece: ArmorPiece; state: ProgressState | null; onProgress: (id: string, s: ProgressState | null) => void }) {
+function Piece({ piece: p, state, onProgress, onTry }: {
+  piece: ArmorPiece; state: ProgressState | null; onProgress: (id: string, s: ProgressState | null) => void; onTry: (p: ArmorPiece) => void;
+}) {
   return (
     <span className={`armor-piece ${state ?? ""}`} data-testid="armor-piece" data-id={p.id}>
       {p.nameFr}
       <button data-testid={`armor-forged-${p.id}`} aria-pressed={state === "forged"} title="Forgée" onClick={() => onProgress(p.id, state === "forged" ? null : "forged")}>✓</button>
       <button data-testid={`armor-goal-${p.id}`} aria-pressed={state === "goal"} title="Objectif" onClick={() => onProgress(p.id, state === "goal" ? null : "goal")}>★</button>
+      <button data-testid={`armor-try-${p.id}`} title="Essayer dans un build" onClick={() => onTry(p)}>⚒</button>
     </span>
   );
 }
 
-export function ArmorTab({ sets, orphans, progress, onProgress, profile, onProfile, showHidden }: {
+export function ArmorTab({ sets, orphans, progress, onProgress, profile, onProfile, showHidden, onTryInBuild }: {
   sets: ArmorSet[]; orphans: ArmorPiece[]; progress: ProgressMap; onProgress: (id: string, s: ProgressState | null) => void;
-  profile: ArmorProfile; onProfile: (p: ArmorProfile) => void; showHidden: boolean;
+  profile: ArmorProfile; onProfile: (p: ArmorProfile) => void; showHidden: boolean; onTryInBuild: (piece: ArmorPiece) => void;
 }) {
   const stats = armorStats(sets, orphans, progress, profile, showHidden);
   const visible = (p: ArmorPiece) => (showHidden || !p.jpOnly) && pieceMatches(p, profile);
@@ -45,7 +48,7 @@ export function ArmorTab({ sets, orphans, progress, onProgress, profile, onProfi
             <div key={s.id} className="armor-set" data-testid="armor-set">
               <b>{s.nameFr}</b>{s.hunterType && s.hunterType !== "Both" ? <small> ({s.hunterType === "Blade" ? "Lame" : "Artilleur"})</small> : null}
               {stats.bySet[s.id] ? <span className="meta" data-testid="armor-set-pct"> {stats.bySet[s.id].pct} %</span> : null}
-              <div className="armor-pieces">{s.pieces.filter(visible).map((p) => <Piece key={p.id} piece={p} state={progress.get(p.id) ?? null} onProgress={onProgress} />)}</div>
+              <div className="armor-pieces">{s.pieces.filter(visible).map((p) => <Piece key={p.id} piece={p} state={progress.get(p.id) ?? null} onProgress={onProgress} onTry={onTryInBuild} />)}</div>
             </div>
           ))}
         </section>

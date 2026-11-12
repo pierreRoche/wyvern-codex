@@ -19,6 +19,9 @@ import { computeDamage } from "../../src/domain/damage";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { rankQuests } from "../../src/domain/materialRanking";
+import { loadBuildData } from "../../src/data/queries/builds";
+import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
+import { buildToComparator } from "../../src/domain/buildToComparator";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -176,5 +179,39 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
         expect(currentLevel(createProgression(data, checked, null), hub), `${hub} ★${n}`).toBe(n);
       }
     }
+  });
+
+  it("builds : set Rathalos (Rang Bas, Lame) d'après Kiranico ; Torse + et joyau ; conversion pour le comparateur", async () => {
+    // Source joueur : Kiranico, liste des sets d'armure MH4U, bloc « Heaume Rathalos, Cotte Rathalos, Avant-bras Rathalos,
+    // Tassette Rathalos, Grèves Rathalos » : « Attaque +15 Feu +7 Restaurer -10 ».
+    // https://kiranico.com/fr/mh4u/armure/ensemble/tout
+    const data = await loadBuildData(db);
+    expect(data.torsoUpTreeId).toBe("mh4u:skilltree:1");
+    expect(data.trees.get("mh4u:skilltree:1")!.nameFr).toBe("Torse +");
+    const base = newBuild("Rathalos", "Blade", "Male", "r");
+    const set = {
+      ...base,
+      armor: { Head: "mh4u:armor:2240", Body: "mh4u:armor:2241", Arms: "mh4u:armor:2242", Waist: "mh4u:armor:2243", Legs: "mh4u:armor:2244" },
+    };
+    const r = computeBuild(set, data, []);
+    expect(Object.fromEntries(r.trees.map((t) => [t.treeName, t.total]))).toEqual({ Attaque: 15, Feu: 7, Restaurer: -10 });
+    expect(r.active.map((s) => s.nameFr)).toEqual(["Attaque +2", "Restauration -"]);
+    expect(r.trees.find((t) => t.treeName === "Attaque")!.next).toEqual({ points: 20, nameFr: "Attaque +3", missing: 5 });
+    expect(r.defense).toEqual({ base: 115, max: 625 });
+    expect(r.res).toEqual({ fire: 10, water: 0, thunder: -10, ice: 0, dragon: -15 });
+    expect(r.warnings).toEqual([]);
+    // Grèves en alliage (Torse +) à la place des Grèves Rathalos : elles recopient la Cotte Rathalos (Attaque 2, Feu 2, Restaurer -2).
+    // Joyau Attaque 2 (Attaque +3, Défense -1) dans la Casca Daora (2 emplacements). Attaque 3+2+5+2+2+3 = 17.
+    const variant = addJewel({ ...set, weaponId: "mh4u:weapon:6705", armor: { ...set.armor, Legs: "mh4u:armor:1953" } },
+      "weapon", "mh4u:decoration:1632", data, [])!;
+    const v = computeBuild(variant, data, []);
+    expect(Object.fromEntries(v.trees.map((t) => [t.treeName, t.total]))).toEqual({ Attaque: 17, Feu: 8, Restaurer: -10, Défense: -1 });
+    expect(v.active.map((s) => s.nameFr)).toEqual(["Attaque +2", "Restauration -"]);
+    expect(v.defense).toEqual({ base: 100, max: 614 });
+    const rules = (await loadDamageRules(db))!;
+    const out = buildToComparator("Rathalos", data.weapons.get("mh4u:weapon:6705")!, v.active, rules.modifiers);
+    expect(out.config.weaponId).toBe("mh4u:weapon:6705");
+    expect(out.config.modifierIds).toEqual(["mh4u:modifier:attack_up_m"]);
+    expect(out.ignored).toEqual(["Restauration -"]);
   });
 });
