@@ -1,5 +1,6 @@
 // app/src/domain/build.ts
 import type { ArmorProfile } from "./collectionStats";
+import { WEAPON_TYPE_LABELS } from "../data/queries/weapon";
 import type { ProgressMap } from "./forgeTypes";
 
 export const ARMOR_SLOTS = ["Head", "Body", "Arms", "Waist", "Legs"] as const;
@@ -315,6 +316,28 @@ export function weaponCandidates(data: BuildData, f: PickerFilter, progress: Pro
     .sort((a, b) => byFr(a.nameFr, b.nameFr));
 }
 
+/**
+ * Libellé de chaque arme dans le sélecteur : « Nom · Type » ; en cas de doublon, on ajoute le rang,
+ * puis le numéro de l'identifiant si cela ne suffit pas, pour que chaque arme soit choisissable.
+ */
+export function weaponLabels(weapons: Iterable<BuildWeapon>): Map<string, string> {
+  const list = [...weapons];
+  const base = (w: BuildWeapon) => `${w.nameFr} · ${WEAPON_TYPE_LABELS[w.type] ?? w.type}`;
+  const count = (f: (w: BuildWeapon) => string) => {
+    const m = new Map<string, number>();
+    for (const w of list) m.set(f(w), (m.get(f(w)) ?? 0) + 1);
+    return m;
+  };
+  const withRank = (w: BuildWeapon) => (w.rank ? `${base(w)} · ${RANK_LABELS[w.rank]}` : base(w));
+  const baseCount = count(base);
+  const rankCount = count(withRank);
+  return new Map(list.map((w) => {
+    if ((baseCount.get(base(w)) ?? 0) <= 1) return [w.id, base(w)];
+    if ((rankCount.get(withRank(w)) ?? 0) <= 1) return [w.id, withRank(w)];
+    return [w.id, `${withRank(w)} · ${w.id.slice(w.id.lastIndexOf(":") + 1)}`];
+  }));
+}
+
 /** Joyaux qui tiennent dans la place libre (jamais les joyaux jp_only). */
 export function jewelCandidates(data: BuildData, free: number): BuildDecoration[] {
   return [...data.decorations.values()].filter((d) => !d.jpOnly && d.slots <= free).sort((a, b) => byFr(a.nameFr, b.nameFr));
@@ -567,7 +590,7 @@ export function deleteBuild(s: SavedBuilds, id: string): SavedBuilds {
  */
 export function placeArmorInBuild(
   s: SavedBuilds,
-  piece: { id: string; slot: ArmorSlotId; hunterType: string },
+  piece: { id: string; slot: ArmorSlotId; hunterType: string; gender?: string },
   profile: { hunter: HunterProfile; gender: Gender },
   data: BuildData,
   talismans: readonly Talisman[],
@@ -582,6 +605,8 @@ export function placeArmorInBuild(
     return { saved: replaceBuild(s, r.build), removed: r.removed, newBuild: false, conflict: false };
   }
   const hunter: HunterProfile = pieceHunter ?? profile.hunter;
-  const r = setGear(newBuild(nextBuildName(s.builds), hunter, profile.gender, newId), piece.slot, piece.id, data, talismans);
+  // Genre : celui de la pièce s'il est Male/Female, sinon celui du profil.
+  const gender: Gender = piece.gender === "Male" || piece.gender === "Female" ? piece.gender : profile.gender;
+  const r = setGear(newBuild(nextBuildName(s.builds), hunter, gender, newId), piece.slot, piece.id, data, talismans);
   return { saved: addBuild(s, r.build), removed: r.removed, newBuild: true, conflict };
 }

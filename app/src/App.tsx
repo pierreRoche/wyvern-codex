@@ -94,6 +94,8 @@ function App() {
   const savedRef = useRef(savedBuilds);
   const talismansRef = useRef(talismans);
   const routeRef = useRef(route);
+  const dbRef = useRef(data.gameDb);
+  dbRef.current = data.gameDb;
   savedRef.current = savedBuilds;
   talismansRef.current = talismans;
   routeRef.current = route;
@@ -112,9 +114,11 @@ function App() {
     placing.current = true;
     cached.promise
       .then((bd) => {
+        if (dbRef.current !== db) return;
         const r = placeArmorInBuild(
-          savedRef.current, { id: piece.id, slot, hunterType: piece.hunterType }, defaultBuildProfile(armorProfile), bd, talismansRef.current);
+          savedRef.current, { id: piece.id, slot, hunterType: piece.hunterType, gender: piece.gender }, defaultBuildProfile(armorProfile), bd, talismansRef.current);
         setSavedBuilds(r.saved);
+        savedRef.current = r.saved;
         if (r.conflict) data.notify("Cette pièce n'est pas du profil du build courant : placée dans un nouveau build.");
         for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
         if (routeRef.current.view === "collection") openBuilds();

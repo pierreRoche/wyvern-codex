@@ -2,11 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import type { GameDb } from "../../data/gameDb";
 import { loadRecipe } from "../../data/queries/builds";
-import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
 import {
   armorCandidates, elementPoints, freeSlots, gearId, isTorsoUp, jewelCandidates, pointsText, RANK_LABELS, slotCount, SLOT_LABELS,
-  talismanLabel, toPoints, usedSlots, weaponCandidates,
-  type Build, type BuildData, type BuildRank, type BuildWeapon, type GearSlot, type RankFilter, type Talisman,
+  talismanLabel, toPoints, usedSlots, weaponCandidates, weaponLabels,
+  type Build, type BuildData, type BuildRank, type GearSlot, type RankFilter, type Talisman,
 } from "../../domain/build";
 import type { ProgressMap, ProgressState, Recipes } from "../../domain/forgeTypes";
 
@@ -25,8 +24,6 @@ export interface GearRowProps {
   onProgress: (id: string, s: ProgressState | null) => void;
   onOpen: (id: string) => void;
 }
-
-const weaponLabel = (w: BuildWeapon) => `${w.nameFr} · ${WEAPON_TYPE_LABELS[w.type] ?? w.type}`;
 
 /** Champ de recherche par nom : un libellé exact de la liste choisit l'élément. */
 function Picker({ slot, options, selected, onPick }: {
@@ -88,15 +85,16 @@ export function GearRow(p: GearRowProps) {
     setRecipe(undefined);
   }, [id]);
 
+  const labels = useMemo(() => weaponLabels(data.weapons.values()), [data.weapons]);
   const options = useMemo(() => {
     const f = { hunter: build.hunter, gender: build.gender, rank, forgedOnly: p.forgedOnly, showHidden: p.showHidden };
-    if (slot === "weapon") return weaponCandidates(data, f, p.progress).map((w) => ({ id: w.id, label: weaponLabel(w) }));
+    if (slot === "weapon") return weaponCandidates(data, f, p.progress).map((w) => ({ id: w.id, label: labels.get(w.id) ?? w.nameFr }));
     if (slot === "talisman") return [];
     return armorCandidates(data, slot, f, p.progress).map((a) => ({ id: a.id, label: a.nameFr }));
-  }, [data, slot, build.hunter, build.gender, rank, p.forgedOnly, p.showHidden, p.progress]);
+  }, [data, labels, slot, build.hunter, build.gender, rank, p.forgedOnly, p.showHidden, p.progress]);
 
   const weapon = slot === "weapon" && id !== null ? data.weapons.get(id) : undefined;
-  const selected = id === null || slot === "talisman" ? "" : slot === "weapon" ? (weapon ? weaponLabel(weapon) : id) : (data.armor.get(id)?.nameFr ?? id);
+  const selected = id === null || slot === "talisman" ? "" : slot === "weapon" ? (weapon ? (labels.get(weapon.id) ?? weapon.nameFr) : id) : (data.armor.get(id)?.nameFr ?? id);
   const state = id !== null ? (p.progress.get(id) ?? null) : null;
   const total = slotCount(build, slot, data, p.talismans);
   const used = usedSlots(build.jewels[slot], data);

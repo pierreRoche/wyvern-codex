@@ -4,7 +4,7 @@ import {
   activeSkill, addBuild, addJewel, armorCandidates, buildsUsingTalisman, coherenceWarnings, computeBuild, currentBuild,
   defaultBuildProfile, deleteBuild, deleteTalisman, duplicateBuild, elementPoints, EMPTY_SAVED, fitJewels, freeSlots,
   isTorsoUp, jewelCandidates, MAX_ACTIVE_SKILLS, newBuild, nextBuildName, nextThreshold, parseSavedBuilds, parseTalismans,
-  pieceFits, placeArmorInBuild, rankOfRarity, removeJewel, renameBuild, sanitizeBuild, sanitizeSaved, setGear, skillTotals,
+  pieceFits, placeArmorInBuild, weaponLabels, rankOfRarity, removeJewel, renameBuild, sanitizeBuild, sanitizeSaved, setGear, skillTotals,
   slotCount, talismanFromForm, talismanLabel, talismanToForm, treeLineText, upsertTalisman, weaponCandidates,
   type ArmorSlotId, type Build, type BuildArmor, type BuildData, type BuildDecoration, type BuildWeapon, type GearSlot,
   type PickerFilter, type SkillPoints, type SkillTree, type Talisman,
@@ -361,6 +361,29 @@ describe("builds enregistrés", () => {
     expect(r.saved.currentId).toBe("n2");
     expect(r.saved.builds[1]).toMatchObject({ id: "n2", hunter: other, armor: { Head: "h2" } });
     expect(r.saved.builds[0]).toEqual(cur);
+  });
+  it("« Essayer dans un build » : nouveau build sans build courant : genre de la pièce si Male/Female, sinon celui du profil", () => {
+    const f = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner", gender: "Female" }, { hunter: "Blade", gender: "Male" }, DATA, [], "n").saved;
+    expect(f.builds[0].gender).toBe("Female");
+    const both = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner", gender: "Both" }, { hunter: "Blade", gender: "Female" }, DATA, [], "n").saved;
+    expect(both.builds[0].gender).toBe("Female");
+    const none = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner" }, { hunter: "Blade", gender: "Male" }, DATA, [], "n").saved;
+    expect(none.builds[0].gender).toBe("Male");
+  });
+  it("libellés d'armes : le rang puis l'identifiant lèvent les doublons", () => {
+    const w = (id: string, nameFr: string, type: string, rank: BuildWeapon["rank"]): BuildWeapon => ({ id, nameFr, type, rank, slots: 0, jpOnly: false });
+    const labels = weaponLabels([
+      w("mh4u:weapon:1", "Épée", "great_sword", "LR"),
+      w("mh4u:weapon:2", "Lancecanon Akantor", "gunlance", "HR"),
+      w("mh4u:weapon:3", "Lancecanon Akantor", "gunlance", "G"),
+      w("mh4u:weapon:4", "Hache", "sword_and_shield", "HR"),
+      w("mh4u:weapon:5", "Hache", "sword_and_shield", "HR"),
+    ]);
+    expect(labels.get("mh4u:weapon:1")).toBe("Épée · Grande épée");
+    expect(labels.get("mh4u:weapon:2")).toBe("Lancecanon Akantor · Lancecanon · Rang Haut");
+    expect(labels.get("mh4u:weapon:3")).toBe("Lancecanon Akantor · Lancecanon · Rang G");
+    expect(labels.get("mh4u:weapon:4")).toBe("Hache · Épée et bouclier · Rang Haut · 4");
+    expect(new Set(labels.values()).size).toBe(5);
   });
   it("« Essayer dans un build » : build courant, sinon nouveau build au profil de la pièce", () => {
     const fresh = placeArmorInBuild(EMPTY_SAVED, { id: "l2", slot: "Legs", hunterType: "Gunner" }, { hunter: "Blade", gender: "Male" }, DATA, [], "n").saved;

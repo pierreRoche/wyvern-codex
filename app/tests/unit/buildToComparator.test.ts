@@ -37,6 +37,12 @@ describe("envoi au comparateur", () => {
     expect(buildToComparator("B", SWORD, [act("s:eye3", "Œil critique +3"), act("s:god", "Vision critique")], MODS, "x").config.modifierIds)
       .toEqual(["m:god"]);
   });
+  it("deux talents du même groupe de cumul : seul le gagnant est converti, l'autre est ignoré", () => {
+    const out = buildToComparator("B", SWORD, [act("s:eye3", "Œil critique +3"), act("s:god", "Vision critique")], MODS, "x");
+    expect(out.converted).toEqual([{ skill: "Vision critique", modifier: "m:god" }]);
+    expect(out.ignored).toEqual(["Œil critique +3"]);
+    expect(out.config.modifierIds).toEqual(["m:god"]);
+  });
   it("arme à distance ou absente", () => {
     const bow = buildToComparator("B", BOW, [], MODS, "x");
     expect(bow.config.weaponId).toBeNull();

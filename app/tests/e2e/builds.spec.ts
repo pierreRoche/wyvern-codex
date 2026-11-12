@@ -64,6 +64,9 @@ test("builds : composer un build, ajouter un talisman, envoyer au comparateur ; 
     // Envoi au comparateur : nouvelle configuration avec l'arme et Attaque +3.
     await pick(page, "weapon", "Casca Daora · Volto-hache", "mh4u:weapon:6705");
     await expect(page.getByTestId("build-comparator-ignored")).toContainText("Restauration -");
+    // « Seulement mes pièces forgées » : restauré après redémarrage (vérifié plus bas).
+    await page.getByTestId("build-forged-only").check();
+    await expect(page.getByTestId("build-forged-only")).toBeChecked();
     await page.getByTestId("build-send").click();
     await expect(page.getByTestId("comparator-page")).toBeVisible();
     await expect(page.getByTestId("config-column")).toHaveCount(2);
@@ -83,6 +86,7 @@ test("builds : composer un build, ajouter un talisman, envoyer au comparateur ; 
     await expect(page.getByTestId("talisman-item")).toHaveCount(1);
     await expect(skill(page, "Attaque +3")).toBeVisible();
     await expect(page.getByTestId("build-goal-Head")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("build-forged-only")).toBeChecked();
     await page.getByTestId("sidebar-comparator").click();
     await expect(page.getByTestId("config-column")).toHaveCount(2);
   } finally {

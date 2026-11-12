@@ -19,8 +19,8 @@ export function buildToComparator(
   modifiers: readonly ModifierDef[],
   id?: string,
 ): ComparatorExport {
-  const byGroup = new Map<string, ModifierDef>();
-  const converted: { skill: string; modifier: string }[] = [];
+  // Un seul modificateur par groupe de cumul : le rang le plus haut gagne, les talents battus sont ignorés.
+  const byGroup = new Map<string, { m: ModifierDef; skill: string }>();
   const ignored: string[] = [];
   for (const s of active) {
     const m = modifiers.filter((x) => x.kind === "skill" && x.skillId === s.skillId).sort((a, b) => a.rank - b.rank)[0];
@@ -28,15 +28,19 @@ export function buildToComparator(
       ignored.push(s.nameFr);
       continue;
     }
-    converted.push({ skill: s.nameFr, modifier: m.nameFr });
     const prev = byGroup.get(m.group);
-    if (!prev || m.rank > prev.rank) byGroup.set(m.group, m);
+    if (!prev) byGroup.set(m.group, { m, skill: s.nameFr });
+    else if (m.rank > prev.m.rank) {
+      ignored.push(prev.skill);
+      byGroup.set(m.group, { m, skill: s.nameFr });
+    } else ignored.push(s.nameFr);
   }
+  const converted = [...byGroup.values()].map((x) => ({ skill: x.skill, modifier: x.m.nameFr }));
   const melee = weapon !== null && MELEE_TYPES.includes(weapon.type);
   const config: DamageConfig = {
     ...newConfig(name, id),
     weaponId: melee && weapon ? weapon.id : null,
-    modifierIds: [...byGroup.values()].map((m) => m.id),
+    modifierIds: [...byGroup.values()].map((x) => x.m.id),
   };
   return { config, converted, ignored, weaponIgnored: weapon !== null && !melee };
 }
