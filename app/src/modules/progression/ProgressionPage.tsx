@@ -115,7 +115,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
     }
     setRankInvalid(false);
     setRankDraft(null);
-    p.onHunterRank(v);
+    if (v !== p.hunterRank) p.onHunterRank(v);
   };
   const confirmShortcut = () => {
     for (const qid of pending ?? []) p.onProgress(qid, "done");
@@ -149,12 +149,16 @@ export function ProgressionPage(p: ProgressionPageProps) {
             size={4}
             aria-invalid={rankInvalid}
             value={rankDraft ?? (p.hunterRank === null ? "" : String(p.hunterRank))}
-            onChange={(e) => setRankDraft(e.target.value)}
+            onChange={(e) => {
+              setRankDraft(e.target.value);
+              setRankInvalid(false);
+            }}
             onBlur={(e) => commitRank(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") commitRank(e.currentTarget.value);
             }}
           />
+          {rankInvalid ? <span className="detail" role="alert" data-testid="progression-hunter-rank-error"> Entier de 1 à 999</span> : null}
         </label>
         <label>
           J'en suis à {HUB_LABELS[hub]}{" "}
@@ -199,7 +203,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
         </p>
         <h4>Quêtes clés restantes</h4>
         <Lines lines={step.keys} testId="progression-keys" empty="Toutes les quêtes clés de ce niveau sont faites." {...lines} />
-        <h4>Quête urgente</h4>
+        <h4>{step.urgent.length > 1 ? "Quêtes urgentes" : "Quête urgente"}</h4>
         <Lines lines={step.urgent} testId="progression-urgent" empty="Pas de quête urgente à ce niveau." {...lines} />
         <h4>Nouvellement débloquées</h4>
         <Lines lines={step.newlyUnlocked} testId="progression-newly" empty="Aucune." {...lines} />

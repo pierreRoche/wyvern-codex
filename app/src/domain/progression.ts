@@ -104,6 +104,14 @@ export function conditionState(p: Progression, c: UnlockCondition): ConditionSta
   return met === null ? "check" : met ? "met" : "unmet";
 }
 
+/** Libellé d'une condition ; une condition `quest` vers une quête d'un autre lieu précise ce lieu. */
+export function conditionLabel(p: Progression, c: UnlockCondition): string {
+  if (c.kind !== "quest") return c.labelFr;
+  const target = p.quests.get(c.value);
+  const owner = p.quests.get(c.questId);
+  return target && owner && target.hub !== owner.hub ? `${c.labelFr} (${HUB_LABELS[target.hub]})` : c.labelFr;
+}
+
 export function questLine(p: Progression, questId: string): QuestLine | null {
   const quest = p.quests.get(questId);
   if (!quest) return null;
@@ -116,7 +124,7 @@ export function questLine(p: Progression, questId: string): QuestLine | null {
   }
   for (const c of p.conditions.get(questId) ?? []) {
     const state = conditionState(p, c);
-    if (state === "unmet") missing.push({ label: c.labelFr, questId: c.kind === "quest" ? c.value : null, condition: c });
+    if (state === "unmet") missing.push({ label: conditionLabel(p, c), questId: c.kind === "quest" ? c.value : null, condition: c });
     else if (state === "check") toCheck.push(c);
   }
   const status: QuestStatus = missing.length ? "locked" : toCheck.length ? "check" : "available";
@@ -138,7 +146,8 @@ export function nextStep(p: Progression, hub: ProgressionHub): NextStep {
     .sort((a, b) => Number(!isOpenStatus(a)) - Number(!isOpenStatus(b)));
   const urgent = atLevel.filter((l) => l.quest.category === "urgent");
   const shown = new Set([...keys, ...urgent].map((l) => l.quest.id));
-  const rest = lines.filter((l) => !shown.has(l.quest.id));
+  // Fenêtre : seules les quêtes de ★(niveau−1) et ★niveau comptent ; plus bas, ce n'est plus d'actualité.
+  const rest = lines.filter((l) => !shown.has(l.quest.id) && [level - 1, level].includes(effectiveLevel(p, l.quest)));
   const newlyUnlocked = rest.filter((l) => isOpenStatus(l) && (p.conditions.get(l.quest.id) ?? []).some((c) => c.kind !== "star"));
   const near = rest.filter((l) => l.status === "locked" && l.missing.length === 1 && l.missing[0].condition !== null);
   return { level, maxLevel: p.maxStars.get(hub) ?? 1, keys, urgent, newlyUnlocked, near };

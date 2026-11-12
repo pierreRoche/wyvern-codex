@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { GameDb } from "../../data/gameDb";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import {
-  CATEGORY_LABELS, CHECK_NOTE, conditionState, createProgression, dependents, effectiveLevel, levelLabel, questLine, STATUS_LABELS,
+  CATEGORY_LABELS, CHECK_NOTE, conditionLabel, conditionState, createProgression, dependents, effectiveLevel, levelLabel, questLine, STATUS_LABELS,
   unlockChain, type Progression,
 } from "../../domain/progression";
 import type { ProgressionQuest } from "../../data/queries/progression";
@@ -72,6 +72,7 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
               ) : (
                 <li key={`${s.condition.questId}|${s.condition.kind}|${s.condition.value}|${s.condition.labelFr}`} data-testid="quest-chain-condition">
                   {s.condition.labelFr}
+                  {s.condition.questId !== id ? ` (pour « ${p.quests.get(s.condition.questId)?.nameFr ?? s.condition.questId} »)` : ""}
                   <span className="detail">
                     {" "}— {CONDITION_LABELS[s.state]}{s.condition.verified ? "" : " · condition non vérifiée"}{sourceText(s.condition.source)}
                   </span>
@@ -86,7 +87,7 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
             <ul data-testid="quest-unlock-conditions">
               {own.map((c) => (
                 <li key={`${c.kind}|${c.value}|${c.labelFr}`}>
-                  {c.kind === "quest" ? <button className="link" onClick={() => onOpen(c.value)}>{c.labelFr}</button> : c.labelFr}
+                  {c.kind === "quest" ? <button className="link" onClick={() => onOpen(c.value)}>{conditionLabel(p, c)}</button> : c.labelFr}
                   <span className="detail">
                     {" "}— {CONDITION_LABELS[conditionState(p, c)]}{c.verified ? "" : " · condition non vérifiée"}{sourceText(c.source)}
                   </span>

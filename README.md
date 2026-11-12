@@ -62,7 +62,7 @@ Limites : les matériaux qui ne s'obtiennent pas en quête (achetés, combinés�
 
 ## Progression
 
-Accès : entrée « Progression » de la barre latérale. Deux onglets, Caravane et Guilde (le dernier choisi est retenu) ; les quêtes d'événement n'y figurent pas. L'en-tête contient le rang de chasseur (facultatif), le raccourci « J'en suis à … ★N », qui coche après confirmation les quêtes clés et urgentes de ★1 à ★N−1 sans toucher aux quêtes normales ni rien décocher, et le lien « Règles d'ouverture et sources ».
+Accès : entrée « Progression » de la barre latérale. Deux onglets, Caravane et Guilde (le dernier choisi est retenu) ; les quêtes d'événement n'y figurent pas. L'en-tête contient le rang de chasseur (facultatif), le raccourci « J'en suis à … ★N », qui coche après confirmation les quêtes clés et urgentes de ★1 à ★N−1 sans toucher aux quêtes normales ni rien décocher, et le bouton « Règles d'ouverture et sources » (panneau).
 
 « Prochaine étape » donne le niveau actuel, les quêtes clés restantes (les disponibles d'abord), la quête urgente, les quêtes nouvellement débloquées (disponibles grâce à une condition autre que le niveau) et les quêtes proches (bloquées par une seule condition, affichée). Toutes les quêtes du lieu sont listées par niveau. Une condition non vérifiée, de texte libre, ou un rang requis alors que le rang n'est pas saisi, donne l'état « à vérifier » (« condition à vérifier en jeu »).
 

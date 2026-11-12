@@ -69,7 +69,11 @@ test("progression : cocher une quête débloque les suivantes ; fiche de quête 
     await app.page.locator(`[data-testid="progression-keys"] [data-id="${q(2)}"] [data-testid="progression-done"]`).click();
     await expect(app.page.locator(`[data-testid="progression-newly"] [data-id="${q(3)}"]`)).toBeVisible();
     const rank = app.page.getByTestId("progression-hunter-rank");
+    await rank.fill("abc");
+    await rank.press("Enter");
+    await expect(app.page.getByTestId("progression-hunter-rank-error")).toHaveText("Entier de 1 à 999");
     await rank.fill("12");
+    await expect(app.page.getByTestId("progression-hunter-rank-error")).toHaveCount(0);
     await rank.press("Enter");
     await app.page.getByTestId("progression-tab-guild").click();
     await expect(app.page.getByTestId("progression-level")).toContainText("Guilde ★1");

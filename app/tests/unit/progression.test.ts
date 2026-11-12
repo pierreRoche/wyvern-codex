@@ -3,7 +3,7 @@ import type { ProgressionData, ProgressionQuest, QuestCategory, UnlockCondition,
 import type { ProgressMap } from "../../src/domain/forgeTypes";
 import type { Hub } from "../../src/domain/gameTerms";
 import {
-  conditionState, createProgression, currentLevel, dependents, isLevelOpen, nextStep, parseHunterRank, parseProgressionHub,
+  conditionLabel, conditionState, createProgression, currentLevel, dependents, isLevelOpen, nextStep, parseHunterRank, parseProgressionHub,
   questLine, questsByLevel, sanitizeHunterRank, shortcutTargets, unlockChain, type ChainStep, type Progression,
 } from "../../src/domain/progression";
 
@@ -129,6 +129,22 @@ describe("prochaine étape", () => {
     expect(s.urgent.map((l) => [l.quest.id, l.status])).toEqual([[id(5), "available"]]);
     expect(ids(s.newlyUnlocked)).toEqual([id(3), id(9)]);
     expect(ids(s.near)).toEqual([id(6)]);
+  });
+});
+
+describe("prochaine étape : fenêtre de niveaux", () => {
+  it("débloquée / proche : seulement les niveaux effectifs ★(actuel−1) et ★(actuel)", () => {
+    // ★2 : la normale 3 (★1, débloquée par 2) est dans la fenêtre ; ★3 : plus (★1 < ★2).
+    expect(ids(nextStep(at([1, 2], 1), "caravan").newlyUnlocked)).toContain(id(3));
+    const s3 = nextStep(at([1, 2, 4, 5], 9), "caravan");
+    expect(s3.level).toBe(3);
+    expect(ids(s3.newlyUnlocked)).not.toContain(id(3));
+    expect(ids(s3.newlyUnlocked)).not.toContain(id(9));
+    expect(ids(s3.newlyUnlocked)).toContain(id(6)); // 6 : ★2 = ★(actuel−1), débloquée par le monstre chassé (quête 4)
+  });
+  it("une proche de ★1 disparaît quand le niveau actuel est ★3", () => {
+    expect(ids(nextStep(at([]), "caravan").near)).toEqual([id(3)]);
+    expect(ids(nextStep(at([1, 2, 4, 5]), "caravan").near)).not.toContain(id(3));
   });
 });
 
@@ -258,5 +274,20 @@ describe("quêtes d'ouverture (niveau effectif)", () => {
     expect(nextStep(op([1, 4, 5]), "caravan").urgent).toEqual([]);
     expect(shortcutTargets(op([]), "caravan", 4)).toEqual([id(1), id(4), id(5), id(7)]);
     expect(shortcutTargets(op([]), "caravan", 6)).toEqual([id(1), id(4), id(5), id(7), id(10), id(12)]);
+  });
+});
+
+describe("libellé d'une condition de quête", () => {
+  const X: ProgressionData = {
+    quests: [q(1, "caravan", 1, "key"), q(2, "guild", 1, "key"), q(3, "caravan", 1)],
+    conditions: [{ ...c(1, "quest", id(2)), labelFr: "Terminer « Q2 »" }, { ...c(1, "quest", id(3)), labelFr: "Terminer « Q3 »" }],
+    starRules: [], targets: [],
+  };
+  it("autre lieu : le lieu est ajouté ; même lieu : inchangé ; la liste « manque » l'utilise", () => {
+    const p = createProgression(X, new Map(), null);
+    const [cross, same] = X.conditions;
+    expect(conditionLabel(p, cross)).toBe("Terminer « Q2 » (Guilde)");
+    expect(conditionLabel(p, same)).toBe("Terminer « Q3 »");
+    expect(questLine(p, id(1))!.missing.map((m) => m.label)).toEqual(["Terminer « Q2 » (Guilde)", "Terminer « Q3 »"]);
   });
 });

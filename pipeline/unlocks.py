@@ -105,6 +105,13 @@ def _star_rules(entries: list, game: str, quests: dict, report: Report) -> list[
             if qid in listed:
                 continue
             listed.add(qid)
+            # Le raccourci « J'en suis à ★N » ne coche que les clés et urgentes du lieu : refuser le reste.
+            if quests[qid][0] != hub:
+                report.error(f"Déblocage : {where} : {qid} est d'un autre lieu ({HUB_FR.get(quests[qid][0], quests[qid][0])})")
+                continue
+            if quests[qid][2] == "normal":
+                report.error(f"Déblocage : {where} : {qid} est une quête normale (seules les clés et urgentes ouvrent un niveau)")
+                continue
             # Quête d'ouverture : rangée au niveau N+1, jouable dès que N est ouvert (spec §2).
             if quests[qid][:2] != (hub, stars) and not is_opening_quest(quests[qid], hub, stars):
                 report.warn(f"{where} : {qid} n'est pas une quête de ce niveau", CATEGORY)

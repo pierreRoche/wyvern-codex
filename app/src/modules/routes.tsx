@@ -37,7 +37,7 @@ export function renderEntityPage(ctx: EntityPageContext): ReactNode {
         <>
           <QuestDoneBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} />
           <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
-          <QuestUnlockSections key={`unlock-${ctx.id}`} db={ctx.db} id={ctx.id} progress={ctx.progress}
+          <QuestUnlockSections db={ctx.db} id={ctx.id} progress={ctx.progress}
             hunterRank={ctx.hunterRank} onOpen={ctx.onOpen} />
         </>
       );

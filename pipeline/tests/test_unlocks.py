@@ -276,3 +276,38 @@ def test_category_override_numero_simple(loaded, tmp_path):
     import_unlocks(conn, unlocks, "mh4u", report)
     assert report.errors == []
     assert _category(conn, 2) == "urgent"
+
+
+NORMAL_97 = KEY_99.replace("mh4u:quest:99", "mh4u:quest:97").replace("'key'", "'normal'")
+
+
+def test_regle_quete_normale_refusee(loaded, tmp_path):
+    conn, _ = loaded
+    conn.execute(NORMAL_97)
+    # Le raccourci « J'en suis à ★N » ne coche que les clés et urgentes : une normale dans une règle le fausserait.
+    unlocks = _unlocks(tmp_path, {"star_rules": [
+        {"hub": "caravan", "stars": 1, "quests": [97], "source": "s", "verified": True}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert any("mh4u:quest:97" in e and "normale" in e for e in report.errors)
+
+
+def test_regle_quete_normale_corrigee_par_categorie_imposee(loaded, tmp_path):
+    conn, _ = loaded
+    conn.execute(NORMAL_97)
+    unlocks = _unlocks(tmp_path, {
+        "category_overrides": [{"quest": 97, "category": "urgent", "source": "s"}],
+        "star_rules": [{"hub": "caravan", "stars": 1, "quests": [97], "source": "s", "verified": True}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert report.errors == []
+
+
+def test_regle_quete_d_un_autre_lieu_refusee(loaded, tmp_path):
+    conn, _ = loaded
+    conn.execute(KEY_99.replace("'caravan'", "'guild'"))
+    unlocks = _unlocks(tmp_path, {"star_rules": [
+        {"hub": "caravan", "stars": 1, "quests": [99], "source": "s", "verified": True}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert any("mh4u:quest:99" in e and "autre lieu" in e for e in report.errors)

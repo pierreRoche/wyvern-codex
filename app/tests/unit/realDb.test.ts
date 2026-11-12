@@ -10,7 +10,7 @@ import { buildFarmOptions, planFarm } from "../../src/domain/farmPlan";
 import { farmTargets, needLines } from "../../src/domain/inventory";
 import { weaponPath } from "../../src/domain/forgePath";
 import { loadProgressionData, questNumber } from "../../src/data/queries/progression";
-import { createProgression, currentLevel, isLevelOpen, unlockChain } from "../../src/domain/progression";
+import { createProgression, currentLevel, isLevelOpen, shortcutTargets, unlockChain } from "../../src/domain/progression";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
@@ -163,5 +163,18 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(chain.some((s) => s.type === "quest" && s.quest.stars === 1)).toBe(true);
     const ids = chain.flatMap((s) => (s.type === "quest" ? [s.quest.id] : []));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("progression : « J'en suis à ★N » donne toujours le niveau N, pour chaque lieu et chaque N", async () => {
+    const data = (await loadProgressionData(db))!;
+    const empty = createProgression(data, new Map(), null);
+    for (const hub of ["caravan", "guild"] as const) {
+      const max = empty.maxStars.get(hub)!;
+      expect(max).toBeGreaterThan(1);
+      for (let n = 1; n <= max; n++) {
+        const checked = new Map(shortcutTargets(empty, hub, n).map((qid) => [qid, "done" as const]));
+        expect(currentLevel(createProgression(data, checked, null), hub), `${hub} ★${n}`).toBe(n);
+      }
+    }
   });
 });
