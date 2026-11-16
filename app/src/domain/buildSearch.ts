@@ -1,8 +1,8 @@
 // app/src/domain/buildSearch.ts
 // Recherche de builds (sous-projet 6b) : module pur, sans accès à la base ni au DOM ; exécuté dans un Web Worker par l'appli.
 import {
-  armorCandidates, ELEMENTS, emptyJewels,
-  type ArmorSlotId, type BuildArmor, type BuildData, type BuildDecoration, type BuildResult, type Gender, type GearSlot,
+  ARMOR_SLOTS, armorCandidates, computeBuild, ELEMENT_LABELS, ELEMENTS, emptyJewels, newBuild, signed,
+  type ArmorSlotId, type Build, type BuildArmor, type BuildData, type BuildDecoration, type BuildResult, type Gender, type GearSlot,
   type HunterProfile, type RankFilter, type ResElement, type Talisman,
 } from "./build";
 import type { ProgressMap } from "./forgeTypes";
@@ -436,4 +436,274 @@ export function satisfies(r: BuildResult, prep: Prepared, req: SearchRequest): b
   if (prep.trees.some((treeId, i) => total(treeId) < prep.need[i])) return false;
   if (req.noNegative && r.active.some((s) => s.negative)) return false;
   return prep.resMin.every(({ e, min }) => r.res[e] !== null && r.res[e]! >= min);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Diagnostic sans résultat.
+
+const pts = (n: number) => `${n} point${Math.abs(n) > 1 ? "s" : ""}`;
+
+/** Maximum atteignable seul par talent voulu et par résistance minimale, avec les filtres (pièces filtrées, arme, talisman, joyaux). */
+export function diagnose(input: SearchInput, prep: Prepared): DiagnosisLine[] {
+  const req = input.request;
+  const pools = Object.fromEntries(ARMOR_SLOTS.map((s) => [s, filteredPool(input, prep, s)])) as Record<ArmorSlotId, Candidate[]>;
+  const complete = ARMOR_SLOTS.every((s) => pools[s].length > 0);
+  const fixed = fixedPart(input, prep);
+  const lines: DiagnosisLine[] = [];
+  for (const w of prep.wanted) {
+    const t = prep.index.get(w.treeId)!;
+    const f = prep.fill[t];
+    let best: number | null = null;
+    for (const body of complete ? pools.Body : []) {
+      const bodyBest = body.vec[t] + f[body.slots];
+      let sum = bodyBest + fixed.best[t];
+      for (const s of SEARCH_ORDER.slice(1)) sum += Math.max(...pools[s].map((c) => (c.torsoUp ? bodyBest : c.vec[t]) + f[c.slots]));
+      best = best === null ? sum : Math.max(best, sum);
+    }
+    if (best === null || best < w.points) {
+      lines.push({
+        kind: "skill", id: w.skillId, wanted: w.points, best,
+        text: best === null
+          ? `${w.nameFr} (${w.treeName} ${w.points}) impossible avec ces filtres : aucune armure complète.`
+          : `${w.nameFr} (${w.treeName} ${w.points}) impossible avec ces filtres : au mieux ${pts(best)}.`,
+      });
+    }
+  }
+  for (const { e, min } of prep.resMin) {
+    const i = ELEMENTS.indexOf(e);
+    const per = ARMOR_SLOTS.map((s) => (pools[s].length ? Math.max(...pools[s].map((c) => c.res[i])) : -Infinity));
+    const sum = per.reduce((a, v) => a + v, 0);
+    const best = Number.isFinite(sum) ? sum : null;
+    if (best === null || best < min) {
+      lines.push({
+        kind: "resistance", id: e, wanted: min, best,
+        text: best === null
+          ? `Résistance ${ELEMENT_LABELS[e]} ${signed(min)} impossible avec ces filtres : aucune armure complète.`
+          : `Résistance ${ELEMENT_LABELS[e]} ${signed(min)} impossible avec ces filtres : au mieux ${signed(best)}.`,
+      });
+    }
+  }
+  if (lines.length === 0) {
+    lines.push({
+      kind: "combination", id: "combination", wanted: null, best: null,
+      text: req.noNegative || req.forbidden.length
+        ? "Chaque talent et chaque résistance est atteignable seul, mais aucune combinaison ne réunit toute la demande (talents négatifs compris) avec ces filtres."
+        : "Chaque talent et chaque résistance est atteignable seul, mais aucune combinaison ne réunit toute la demande avec ces filtres.",
+    });
+  }
+  return lines;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Parcours.
+
+interface Fixed { base: number[]; best: number[]; weaponSlots: number; talisman: Talisman | null; slots: number }
+
+/** Points fixes (talisman) et borne des emplacements de l'arme et du talisman. */
+function fixedPart(input: SearchInput, prep: Prepared): Fixed {
+  const { data, request: req } = input;
+  const weapon = req.weaponId ? data.weapons.get(req.weaponId) : undefined;
+  const talisman = req.talismanId ? (input.talismans.find((t) => t.id === req.talismanId) ?? null) : null;
+  const weaponSlots = Math.min(3, weapon?.slots ?? 0);
+  const base = prep.trees.map(() => 0);
+  for (const s of talisman ? [talisman.skill1, ...(talisman.skill2 ? [talisman.skill2] : [])] : []) {
+    const i = prep.index.get(s.treeId);
+    if (i !== undefined) base[i] += s.points;
+  }
+  const tSlots = Math.min(3, talisman?.slots ?? 0);
+  const best = base.map((v, t) => v + prep.fill[t][weaponSlots] + prep.fill[t][tSlots]);
+  return { base, best, weaponSlots, talisman, slots: weaponSlots + tSlots };
+}
+
+export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): SearchOutcome {
+  const now = opts.now ?? (() => Date.now());
+  const started = now();
+  const timeLimit = opts.timeLimitMs ?? TIME_LIMIT_MS;
+  const limit = opts.limit ?? RESULT_LIMIT;
+  const everyMs = opts.progressEveryMs ?? 250;
+  const checkEvery = opts.checkEvery ?? 16;
+  const { data, request: req } = input;
+  const prep = prepare(data, req);
+  const T = prep.trees.length;
+  const results: SearchResult[] = [];
+  let rejected = 0;
+  if (prep.wanted.length === 0) return { status: "complete", results, rejected, diagnosis: null, elapsedMs: now() - started, stats: { nodes: 0, leaves: 0 } };
+
+  const fixed = fixedPart(input, prep);
+  const cands = SEARCH_ORDER.map((s) => slotCandidates(input, prep, s));
+  // Les pièces prometteuses d'abord (défense, puis points voulus), pour remplir vite le classement et élaguer davantage.
+  for (const list of cands) list.sort((a, b) => desc(a.def, b.def) || b.vec.slice(0, prep.wanted.length).reduce((x, y) => x + y, 0) - a.vec.slice(0, prep.wanted.length).reduce((x, y) => x + y, 0));
+  const sortE = ELEMENTS.indexOf(req.sortElement);
+  const resIdx = prep.resMin.map(({ e }) => ELEMENTS.indexOf(e));
+  const primary = (c: Candidate) => (req.sort === "defense" ? c.def : req.sort === "resistance" ? c.res[sortE] : req.sort === "forged" ? c.forged : 0);
+  const primaryOf = (r: SearchResult) =>
+    req.sort === "defense" ? num(r.result.defense.max) : req.sort === "resistance" ? num(r.result.res[req.sortElement]) : req.sort === "forged" ? r.forgedCount : 0;
+  // Suffixes (profondeur d → fin) indépendants du torse : clé de tri et résistances.
+  const sufPrimary = new Array<number>(6).fill(0);
+  const sufRes = Array.from({ length: 6 }, () => new Array<number>(resIdx.length).fill(0));
+  for (let d = 4; d >= 0; d--) {
+    sufPrimary[d] = sufPrimary[d + 1] + Math.max(-Infinity, ...cands[d].map(primary));
+    resIdx.forEach((e, k) => {
+      sufRes[d][k] = sufRes[d + 1][k] + Math.max(-Infinity, ...cands[d].map((c) => c.res[e]));
+    });
+  }
+
+  let status: SearchStatus = "complete";
+  let nodes = 0;
+  let leaves = 0;
+  let lastProgress = started;
+  let ratio = 0;
+  const memo = new Map<string, JewelPlan | null>();
+  const chosen: Candidate[] = [];
+  const acc = new Array<number>(T).fill(0);
+  const resAcc = new Array<number>(resIdx.length).fill(0);
+  let primaryAcc = 0;
+  let sufPts: number[][] = [];
+  const pureAcc = new Array<number>(T).fill(0);
+  let slotAcc = 0;
+  let sufPure: number[][] = [];
+  let sufSlots: number[] = [];
+
+  const stop = (): boolean => {
+    if (status !== "complete") return true;
+    if (++nodes % checkEvery !== 0) return false;
+    const t = now();
+    if (opts.shouldStop?.()) status = "cancelled";
+    else if (t - started >= timeLimit) status = "timeout";
+    else if (opts.onProgress && t - lastProgress >= everyMs) {
+      lastProgress = t;
+      opts.onProgress({ ratio, found: results.length, elapsedMs: t - started }, results);
+    }
+    return status !== "complete";
+  };
+
+  const pruneBySort = (ub: number) => results.length >= limit && req.sort !== "jewels" && ub < primaryOf(results[results.length - 1]);
+
+  const leaf = () => {
+    leaves++;
+    const body = chosen[0];
+    const tuCount = chosen.filter((c) => c.torsoUp).length;
+    const deficit = prep.need.map((n, t) => n - fixed.base[t] - body.vec[t] * (1 + tuCount)
+      - chosen.slice(1).reduce((s, c) => s + c.vec[t], 0));
+    for (let k = 0; k < resIdx.length; k++) {
+      if (chosen.reduce((s, c) => s + c.res[resIdx[k]], 0) < prep.resMin[k].min) return;
+    }
+    const normal: Bins["normal"] = [];
+    if (fixed.weaponSlots) normal.push({ slot: "weapon", cap: fixed.weaponSlots });
+    chosen.forEach((c, d) => {
+      if (c.slots && (d > 0 || tuCount === 0)) normal.push({ slot: SEARCH_ORDER[d], cap: c.slots });
+    });
+    const tSlots = Math.min(3, fixed.talisman?.slots ?? 0);
+    if (tSlots) normal.push({ slot: "talisman", cap: tSlots });
+    const bins: Bins = { normal, body: tuCount > 0 && body.slots > 0 ? { cap: body.slots, mult: 1 + tuCount } : null };
+    const caps = [0, 0, 0, 0];
+    for (const x of normal) caps[x.cap]++;
+    const totalCap = caps[1] + 2 * caps[2] + 3 * caps[3] + (bins.body?.cap ?? 0);
+    if (slotsNeeded(prep, (t) => deficit[t]) > caps[1] + 2 * caps[2] + 3 * caps[3] + (bins.body ? bins.body.cap * bins.body.mult : 0) + 1e-9) return;
+    const key = `${caps.join(",")}|${bins.body ? `${bins.body.cap}x${bins.body.mult}` : "-"}|${deficit
+      .map((v, t) => Math.max(v, -totalCap * prep.negPerSlot[t])).join(",")}`;
+    let plan = memo.get(key);
+    if (plan === undefined) {
+      plan = solveJewels(prep, deficit, bins);
+      if (memo.size > 200_000) memo.clear();
+      memo.set(key, plan);
+    }
+    if (plan === null) return;
+    const armor = Object.fromEntries(SEARCH_ORDER.map((s, d) => [s, chosen[d].armor.id])) as Record<ArmorSlotId, string>;
+    const jewels = packJewels(plan, bins, "Body", data);
+    const build: Build = {
+      ...newBuild("Recherche", req.hunter, req.gender, "search"), weaponId: req.weaponId, talismanId: fixed.talisman?.id ?? null,
+      armor, jewels,
+    };
+    const result = computeBuild(build, data, input.talismans);
+    const r: SearchResult = {
+      key: ARMOR_SLOTS.map((s) => armor[s]).join("|"), armor, jewels, jewelCount: plan.count,
+      forgedCount: chosen.reduce((s, c) => s + c.forged, 0), result,
+    };
+    if (results.length >= limit && compareResults(r, results[results.length - 1], req.sort, req.sortElement) >= 0) return;
+    if (!satisfies(result, prep, req)) {
+      rejected++;
+      return;
+    }
+    let lo = 0;
+    let hi = results.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (compareResults(results[mid], r, req.sort, req.sortElement) <= 0) lo = mid + 1;
+      else hi = mid;
+    }
+    results.splice(lo, 0, r);
+    if (results.length > limit) results.pop();
+  };
+
+  const visit = (d: number) => {
+    if (d === 5) {
+      leaf();
+      return;
+    }
+    const list = cands[d];
+    for (let i = 0; i < list.length; i++) {
+      if (stop()) return;
+      if (d === 0) ratio = i / list.length;
+      else if (d === 1) ratio = (cands[0].indexOf(chosen[0]) + i / list.length) / cands[0].length;
+      const c = list[i];
+      if (d === 0) {
+        // Torse choisi : bornes des pièces restantes (une pièce Torse + vaut le torse, joyaux du torse compris, plus ses propres joyaux).
+        const bodyBest = c.vec.map((v, t) => v + prep.fill[t][c.slots]);
+        sufPts = Array.from({ length: 6 }, () => new Array<number>(T).fill(0));
+        sufPure = Array.from({ length: 6 }, () => new Array<number>(T).fill(0));
+        sufSlots = new Array<number>(6).fill(0);
+        for (let k = 4; k >= 1; k--) {
+          for (let t = 0; t < T; t++) {
+            let m = -Infinity;
+            let p = -Infinity;
+            for (const x of cands[k]) {
+              m = Math.max(m, (x.torsoUp ? bodyBest[t] : x.vec[t]) + prep.fill[t][x.slots]);
+              p = Math.max(p, x.torsoUp ? c.vec[t] : x.vec[t]);
+            }
+            sufPts[k][t] = sufPts[k + 1][t] + m;
+            sufPure[k][t] = sufPure[k + 1][t] + p;
+          }
+          sufSlots[k] = sufSlots[k + 1] + Math.max(-Infinity, ...cands[k].map((x) => x.slots + (x.torsoUp ? c.slots : 0)));
+        }
+      }
+      const body = d === 0 ? c : chosen[0];
+      const gain = c.vec.map((v, t) => (c.torsoUp ? body.vec[t] + prep.fill[t][body.slots] : v) + prep.fill[t][c.slots]);
+      const pure = c.torsoUp ? body.vec : c.vec;
+      const slots = c.slots + (c.torsoUp ? body.slots : 0);
+      let ok = true;
+      for (let t = 0; t < T && ok; t++) if (fixed.best[t] + acc[t] + gain[t] + sufPts[d + 1][t] < prep.need[t]) ok = false;
+      for (let k = 0; k < resIdx.length && ok; k++) if (resAcc[k] + c.res[resIdx[k]] + sufRes[d + 1][k] < prep.resMin[k].min) ok = false;
+      // Borne combinée : les emplacements (arme, talisman, pièces, torse recopié) ne suffisent pas à combler tous les manques.
+      if (ok) {
+        const missing = (t: number) => prep.need[t] - fixed.base[t] - pureAcc[t] - pure[t] - sufPure[d + 1][t];
+        if (slotsNeeded(prep, missing) > fixed.slots + slotAcc + slots + sufSlots[d + 1] + 1e-9) ok = false;
+      }
+      if (!ok || pruneBySort(primaryAcc + primary(c) + sufPrimary[d + 1])) continue;
+      chosen.push(c);
+      for (let t = 0; t < T; t++) {
+        acc[t] += gain[t];
+        pureAcc[t] += pure[t];
+      }
+      for (let k = 0; k < resIdx.length; k++) resAcc[k] += c.res[resIdx[k]];
+      primaryAcc += primary(c);
+      slotAcc += slots;
+      visit(d + 1);
+      slotAcc -= slots;
+      primaryAcc -= primary(c);
+      for (let k = 0; k < resIdx.length; k++) resAcc[k] -= c.res[resIdx[k]];
+      for (let t = 0; t < T; t++) {
+        acc[t] -= gain[t];
+        pureAcc[t] -= pure[t];
+      }
+      chosen.pop();
+      if (status !== "complete") return;
+    }
+  };
+
+  visit(0);
+  const elapsedMs = now() - started;
+  opts.onProgress?.({ ratio: status === "complete" ? 1 : ratio, found: results.length, elapsedMs }, results);
+  const diagnosis = status === "complete" && results.length === 0 ? diagnose(input, prep) : null;
+  return { status, results, rejected, diagnosis, elapsedMs, stats: { nodes, leaves } };
 }
