@@ -163,6 +163,7 @@ export const GAME_SETTING_KEYS = {
   margin: "farm.margin",
   savedBuilds: "build.saved",
   talismans: "build.talismans",
+  search: "build.search",
 } as const;
 
 export interface GameSettingsStore {
