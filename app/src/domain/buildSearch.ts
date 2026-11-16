@@ -256,7 +256,9 @@ function bestBy(list: readonly Candidate[], score: (c: Candidate) => number): Ca
 /**
  * Candidats d'un emplacement : pièces avec des points dans un talent voulu, pièces Torse +, et parmi les autres, pour chaque
  * nombre d'emplacements (0 à 3), la meilleure défense maximale (complétée par la meilleure pour le tri, pour chaque résistance
- * minimale, sans point négatif surveillé, et la plus forte en points positifs par talent négatif surveillé) ; puis on écarte les pièces dominées (à égalité, on garde la première dans l'ordre de la base).
+ * minimale, sans point négatif surveillé, et la plus forte en points positifs par talent négatif surveillé ; chaque critère est
+ * aussi appliqué aux seules pièces sans aucun point négatif dans R) ; puis on écarte les pièces dominées (à égalité, on garde la
+ * première dans l'ordre de la base).
  */
 export function slotCandidates(input: SearchInput, prep: Prepared, slot: ArmorSlotId): Candidate[] {
   const req = input.request;
@@ -272,10 +274,14 @@ export function slotCandidates(input: SearchInput, prep: Prepared, slot: ArmorSl
   const watched = (c: Candidate) => c.vec.some((v, t) => t >= nWanted && v < 0);
   for (let s = 0; s <= 3; s++) {
     const group = others.filter((c) => c.slots === s);
-    const picks = [bestBy(group, (c) => c.def)];
-    if (req.sort === "resistance") picks.push(bestBy(group, (c) => c.res[ELEMENTS.indexOf(req.sortElement)]));
-    if (req.sort === "forged") picks.push(bestBy(group, (c) => c.forged * 1e6 + c.def));
-    for (const { e } of prep.resMin) picks.push(bestBy(group, (c) => c.res[ELEMENTS.indexOf(e)]));
+    // Pièces sans aucun point négatif dans un arbre de R (talents voulus compris) : la meilleure de chaque critère est gardée aussi,
+    // sinon une pièce plus solide mais négative (Attaque -2…) pourrait écarter la seule qui laisse atteindre un palier ou un seuil.
+    const clean = group.filter((c) => c.vec.every((v) => v >= 0));
+    const criteria: ((c: Candidate) => number)[] = [(c) => c.def];
+    if (req.sort === "resistance") criteria.push((c) => c.res[ELEMENTS.indexOf(req.sortElement)]);
+    if (req.sort === "forged") criteria.push((c) => c.forged * 1e6 + c.def);
+    for (const { e } of prep.resMin) criteria.push((c) => c.res[ELEMENTS.indexOf(e)]);
+    const picks = criteria.flatMap((f) => [bestBy(group, f), bestBy(clean, f)]);
     if (prep.trees.length > nWanted) picks.push(bestBy(group.filter((c) => !watched(c)), (c) => c.def));
     // Par talent négatif surveillé : la pièce qui y apporte le plus de points positifs (compense les points négatifs ailleurs).
     for (let t = nWanted; t < prep.trees.length; t++) picks.push(bestBy(group.filter((c) => c.vec[t] > 0), (c) => c.vec[t] * 1e4 + Math.max(-1, c.def)));

@@ -464,6 +464,20 @@ describe("correctifs du moteur", () => {
     expect(searchBuilds(dup).results.map(summary)).toEqual(searchBuilds(one).results.map(summary));
   });
 
+  it("autres pièces : la meilleure défense sans point négatif dans un arbre de R est gardée (talent voulu compris)", () => {
+    // hA (60, Attaque -2) a la meilleure défense parmi les têtes sans point voulu positif ; hB (50, aucun point) est indispensable.
+    const data = mini([
+      piece("B", "Body", 50, 0, [sp("t:atk", 6)]),
+      piece("hA", "Head", 60, 0, [sp("t:atk", -2)]), piece("hB", "Head", 50, 0, []),
+      piece("R", "Arms", 50, 0, [sp("t:atk", 4)]), piece("W", "Waist", 50, 0, []), piece("L", "Legs", 50, 0, []),
+    ], [], 0);
+    for (const r of [{}, { noNegative: true }, { forbidden: ["s:def-1"] }]) {
+      const inp = miniInput(data, { wanted: ["s:atk1"], ...r });
+      expect(ids(slotCandidates(inp, prepare(data, inp.request), "Head"))).toContain("hB");
+      expect(searchBuilds(inp).results.map((x) => x.key)).toEqual(["hB|B|R|W|L"]);
+    }
+  });
+
   it("limite de temps vérifiée aussi pendant le placement des joyaux", () => {
     const p = prepare(DATA, REQ);
     const bins = { normal: [{ slot: "Head" as GearSlot, cap: 1 }, { slot: "Arms" as GearSlot, cap: 2 }, { slot: "Legs" as GearSlot, cap: 2 }], body: null };
