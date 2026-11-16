@@ -105,7 +105,11 @@ function treeName(data: BuildData, id: string) {
   return data.trees.get(id)?.nameFr ?? id;
 }
 
-export function prepare(data: BuildData, req: SearchRequest): Prepared {
+/**
+ * `watch` (facultatif) : seuls ces arbres négatifs sont surveillés (les arbres des talents voulus le sont toujours) ;
+ * sans `watch`, tous ceux de la demande (voir `prepareSearch`, qui ne garde que ceux qui peuvent passer sous leur seuil).
+ */
+export function prepare(data: BuildData, req: SearchRequest, watch?: ReadonlySet<string>): Prepared {
   const trees: string[] = [];
   const index = new Map<string, number>();
   const need: number[] = [];
@@ -131,15 +135,18 @@ export function prepare(data: BuildData, req: SearchRequest): Prepared {
     else if (s.points > wanted[same].points) wanted[same] = w;
     setNeed(s.treeId, s.points);
   }
+  const watchNeg = (treeId: string, n: number) => {
+    if (!watch || watch.has(treeId) || index.has(treeId)) setNeed(treeId, n);
+  };
   if (req.noNegative) {
     for (const t of data.trees.values()) {
       const neg = t.thresholds.filter((s) => s.points < 0).map((s) => s.points);
-      if (neg.length && t.id !== data.torsoUpTreeId) setNeed(t.id, Math.max(...neg) + 1);
+      if (neg.length && t.id !== data.torsoUpTreeId) watchNeg(t.id, Math.max(...neg) + 1);
     }
   } else {
     for (const id of req.forbidden) {
       const s = thresholdById.get(id);
-      if (s && s.points < 0) setNeed(s.treeId, s.points + 1);
+      if (s && s.points < 0) watchNeg(s.treeId, s.points + 1);
     }
   }
   const decos: Prepared["decos"] = [];
@@ -224,6 +231,60 @@ export function filteredPool(input: SearchInput, prep: Prepared, slot: ArmorSlot
   return [...input.data.armor.values()]
     .filter((p) => allowed.has(p) && prep.resMin.every(({ e }) => p.res[e] !== null))
     .map((p) => toCandidate(p, prep, input.data, input.progress));
+}
+
+/**
+ * Plus petit total possible de l'arbre sur une armure complète faite de pièces filtrées : pour chaque emplacement, la pièce la
+ * plus négative avec le pire remplissage de ses emplacements par les joyaux donnés (une pièce Torse + vaut le pire torse, joyaux
+ * compris), plus le talisman et les pires remplissages de l'arme et du talisman. Chaque emplacement prend son minimum
+ * indépendamment des autres : c'est une borne basse (Infinity s'il n'y a aucune armure complète).
+ */
+function lowestTotal(pools: readonly Candidate[][], fixed: Fixed, treeId: string, decos: readonly BuildDecoration[]): number {
+  const points = (skills: readonly { treeId: string; points: number }[]) => skills.reduce((n, s) => n + (s.treeId === treeId ? s.points : 0), 0);
+  // lo[c] : total le plus bas des joyaux dans un élément de c emplacements (sac à dos sur les joyaux, élément non forcément plein).
+  const lo = [0, 0, 0, 0];
+  for (let c = 1; c <= 3; c++) {
+    lo[c] = lo[c - 1];
+    for (const d of decos) if (d.slots >= 1 && d.slots <= c) lo[c] = Math.min(lo[c], points(d.skills) + lo[c - d.slots]);
+  }
+  const min = (list: readonly Candidate[], f: (c: Candidate) => number) => list.reduce((m, c) => Math.min(m, f(c)), Infinity);
+  const body = min(pools[0], (c) => points(c.armor.skills) + lo[c.slots]);
+  let total = body + lo[fixed.weaponSlots] + lo[Math.min(3, fixed.talisman?.slots ?? 0)];
+  for (const s of fixed.talisman ? [fixed.talisman.skill1, ...(fixed.talisman.skill2 ? [fixed.talisman.skill2] : [])] : []) {
+    if (s.treeId === treeId) total += s.points;
+  }
+  for (const list of pools.slice(1)) total += min(list, (c) => (c.torsoUp ? body : points(c.armor.skills)) + lo[c.slots]);
+  return total;
+}
+
+/**
+ * Préparation de la recherche : comme `prepare`, mais un arbre négatif n'est surveillé que s'il peut passer sous son seuil
+ * (`lowestTotal` < besoin) avec les joyaux utiles. Point fixe croissant : on part des seuls talents voulus ; surveiller un arbre
+ * rend utiles les joyaux qui y ont des points positifs, qui peuvent faire descendre d'autres arbres, et ainsi de suite.
+ * Sans perte : le moteur n'emploie que les joyaux ayant des points positifs dans un arbre surveillé ; avec ces joyaux, un arbre
+ * non surveillé ne peut jamais activer son talent négatif, quelles que soient les pièces ; et retirer d'un build valide les
+ * joyaux sans point positif surveillé ne fait baisser aucun arbre surveillé ni ne crée de talent négatif (point ci-dessus).
+ */
+export function prepareSearch(input: SearchInput): Prepared {
+  const { data, request: req } = input;
+  const full = prepare(data, req);
+  const pools = SEARCH_ORDER.map((s) => filteredPool(input, full, s));
+  const fixed = fixedPart(input, full);
+  const watch = new Set<string>();
+  for (;;) {
+    const cur = prepare(data, req, watch);
+    const decos = cur.decos.map((d) => d.deco);
+    let grew = false;
+    for (let t = full.wanted.length; t < full.trees.length; t++) {
+      const id = full.trees[t];
+      if (watch.has(id) || cur.index.has(id)) continue;
+      if (lowestTotal(pools, fixed, id, decos) < full.need[t]) {
+        watch.add(id);
+        grew = true;
+      }
+    }
+    if (!grew) return cur;
+  }
 }
 
 /** Éléments de résistance comparés par la dominance : ceux contraints, et celui du tri par résistance. */
@@ -362,12 +423,15 @@ export function solveJewels(prep: Prepared, deficit: readonly number[], bins: Bi
   const cnt = [0, 0, 0, 0];
   let bodyUsed = 0;
   const chosen: number[] = [];
+  // Joyaux encore nécessaires au minimum : par arbre en manque, manque / meilleur gain par joyau ; la somme quand les joyaux sont
+  // exclusifs (un joyau ne fait avancer qu'un arbre de R), le maximum sinon.
   const lowerBound = (j: number) => {
     let lb = 0;
     for (let t = 0; t < T; t++) {
       if (cur[t] <= 0) continue;
       if (perJewel[j][t] === 0) return Infinity;
-      lb = Math.max(lb, Math.ceil(cur[t] / perJewel[j][t]));
+      const n = Math.ceil(cur[t] / perJewel[j][t]);
+      lb = prep.exclusive ? lb + n : Math.max(lb, n);
     }
     return lb;
   };
@@ -545,7 +609,7 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
   const everyMs = opts.progressEveryMs ?? 250;
   const checkEvery = opts.checkEvery ?? 16;
   const { data, request: req } = input;
-  const prep = prepare(data, req);
+  const prep = prepareSearch(input);
   const T = prep.trees.length;
   const results: SearchResult[] = [];
   let rejected = 0;
@@ -670,6 +734,34 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     if (results.length > limit) results.pop();
   };
 
+  // Arbres à contrôler à chaque nœud : seulement ceux dont la borne peut échouer sur au moins un chemin (borne 1 : pire gain de
+  // chaque emplacement ; borne combinée : manque possible au pire). Les autres ne peuvent jamais couper une branche.
+  const gainOf = (c: Candidate, body: Candidate) => c.vec.map((v, t) => (c.torsoUp ? body.vec[t] + prep.fill[t][body.slots] : v) + prep.fill[t][c.slots]);
+  const staticGain = cands.map((list) => list.map((c) => (c.torsoUp ? [] : gainOf(c, c))));
+  const minOver = (list: readonly Candidate[], f: (c: Candidate) => number) => list.reduce((m, c) => Math.min(m, f(c)), Infinity);
+  const boundTrees: number[] = [];
+  const missTrees: number[] = [];
+  for (let t = 0; t < T; t++) {
+    const bodyGain = minOver(cands[0], (c) => c.vec[t] + prep.fill[t][c.slots]);
+    const bodyPure = minOver(cands[0], (c) => c.vec[t]);
+    let low = fixed.best[t] + bodyGain;
+    let lowPure = fixed.base[t] + bodyPure;
+    for (const list of cands.slice(1)) {
+      low += minOver(list, (c) => (c.torsoUp ? bodyGain : c.vec[t]) + prep.fill[t][c.slots]);
+      lowPure += minOver(list, (c) => (c.torsoUp ? bodyPure : c.vec[t]));
+    }
+    if (low < prep.need[t]) boundTrees.push(t);
+    if (lowPure < prep.need[t]) missTrees.push(t);
+  }
+  // Borne par valeur (joyaux exclusifs) : chaque pièce vaut au plus « ses points voulus / meilleur gain par emplacement + ses
+  // emplacements » en emplacements équivalents ; la somme des manques en emplacements équivalents doit tenir dans ce total.
+  const nW = prep.wanted.length;
+  const valueTrees = prep.exclusive ? [...Array(nW).keys()].filter((t) => prep.ratio[t] > 0) : [];
+  const ptsValue = (vec: readonly number[]) => valueTrees.reduce((s, t) => s + Math.max(0, vec[t]) / prep.ratio[t], 0);
+  const staticValue = cands.map((list) => list.map((c) => ptsValue(c.vec) + c.slots));
+  let sufValue: number[] = [];
+  let tuGain: number[][] = [];
+
   const visit = (d: number) => {
     if (d === 5) {
       leaf();
@@ -687,9 +779,12 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
       if (d === 0) {
         // Torse choisi : bornes des pièces restantes (une pièce Torse + vaut le torse, joyaux du torse compris, plus ses propres joyaux).
         const bodyBest = c.vec.map((v, t) => v + prep.fill[t][c.slots]);
+        tuGain = [0, 1, 2, 3].map((s) => bodyBest.map((v, t) => v + prep.fill[t][s]));
+        const bodyValue = ptsValue(c.vec) + c.slots;
         sufPts = Array.from({ length: 6 }, () => new Array<number>(T).fill(0));
         sufPure = Array.from({ length: 6 }, () => new Array<number>(T).fill(0));
         sufSlots = new Array<number>(6).fill(0);
+        sufValue = new Array<number>(6).fill(0);
         for (let k = 4; k >= 1; k--) {
           for (let t = 0; t < T; t++) {
             let m = -Infinity;
@@ -702,19 +797,39 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
             sufPure[k][t] = sufPure[k + 1][t] + p;
           }
           sufSlots[k] = sufSlots[k + 1] + Math.max(-Infinity, ...cands[k].map((x) => x.slots + (x.torsoUp ? c.slots : 0)));
+          sufValue[k] = sufValue[k + 1] + Math.max(-Infinity, ...cands[k].map((x, j) => (x.torsoUp ? bodyValue + x.slots : staticValue[k][j])));
         }
       }
       const body = d === 0 ? c : chosen[0];
-      const gain = c.vec.map((v, t) => (c.torsoUp ? body.vec[t] + prep.fill[t][body.slots] : v) + prep.fill[t][c.slots]);
+      const gain = c.torsoUp ? tuGain[c.slots] : staticGain[d][i];
       const pure = c.torsoUp ? body.vec : c.vec;
       const slots = c.slots + (c.torsoUp ? body.slots : 0);
       let ok = true;
-      for (let t = 0; t < T && ok; t++) if (fixed.best[t] + acc[t] + gain[t] + sufPts[d + 1][t] < prep.need[t]) ok = false;
+      for (const t of boundTrees) {
+        if (fixed.best[t] + acc[t] + gain[t] + sufPts[d + 1][t] < prep.need[t]) {
+          ok = false;
+          break;
+        }
+      }
       for (let k = 0; k < resIdx.length && ok; k++) if (resAcc[k] + c.res[resIdx[k]] + sufRes[d + 1][k] < prep.resMin[k].min) ok = false;
       // Borne combinée : les emplacements (arme, talisman, pièces, torse recopié) ne suffisent pas à combler tous les manques.
       if (ok) {
-        const missing = (t: number) => prep.need[t] - fixed.base[t] - pureAcc[t] - pure[t] - sufPure[d + 1][t];
-        if (slotsNeeded(prep, missing) > fixed.slots + slotAcc + slots + sufSlots[d + 1] + 1e-9) ok = false;
+        const room = fixed.slots + slotAcc + slots;
+        let need = 0;
+        for (const t of missTrees) {
+          const m = prep.need[t] - fixed.base[t] - pureAcc[t] - pure[t] - sufPure[d + 1][t];
+          if (m <= 0) continue;
+          if (prep.ratio[t] === 0) {
+            need = Infinity;
+            break;
+          }
+          if (prep.exclusive) need += m / prep.ratio[t];
+        }
+        if (need > room + sufSlots[d + 1] + 1e-9) ok = false;
+        // Borne par valeur : manques des talents voulus (points des pièces restantes non déduits) contre la valeur maximale restante.
+        let value = 0;
+        for (const t of valueTrees) value += Math.max(0, prep.need[t] - fixed.base[t] - pureAcc[t] - pure[t]) / prep.ratio[t];
+        if (value > room + sufValue[d + 1] + 1e-9) ok = false;
       }
       if (!ok || pruneBySort(primaryAcc + primary(c) + sufPrimary[d + 1])) continue;
       chosen.push(c);

@@ -6,7 +6,7 @@ import {
   type SkillPoints, type SkillTree, type Talisman,
 } from "../../src/domain/build";
 import {
-  compareResults, diagnose, dominates, filteredPool, fitsSizes, packJewels, prepare, satisfies, searchBuilds, SEARCH_ORDER, slotCandidates, solveJewels,
+  compareResults, diagnose, dominates, filteredPool, fitsSizes, packJewels, prepare, prepareSearch, satisfies, searchBuilds, SEARCH_ORDER, slotCandidates, solveJewels,
   type Candidate, type SearchInput, type SearchRequest, type SearchResult,
 } from "../../src/domain/buildSearch";
 import type { ProgressMap } from "../../src/domain/forgeTypes";
@@ -154,8 +154,9 @@ function bruteForce(inp: SearchInput, pools: Record<ArmorSlotId, BuildArmor[]>):
   combo(0, {});
   return out.sort((a, b) => compareResults(a, b, inp.request.sort, inp.request.sortElement)).slice(0, 50);
 }
+// Candidats du moteur (arbres surveillés réduits à ceux qui peuvent passer sous leur seuil) ; la référence garde, elle, tous les arbres.
 const candidatePools = (inp: SearchInput) => {
-  const prep = prepare(inp.data, inp.request);
+  const prep = prepareSearch(inp);
   return Object.fromEntries(ARMOR_SLOTS.map((s) => [s, slotCandidates(inp, prep, s).map((c) => c.armor)])) as Record<ArmorSlotId, BuildArmor[]>;
 };
 
@@ -476,6 +477,52 @@ describe("correctifs du moteur", () => {
       expect(ids(slotCandidates(inp, prepare(data, inp.request), "Head"))).toContain("hB");
       expect(searchBuilds(inp).results.map((x) => x.key)).toEqual(["hB|B|R|W|L"]);
     }
+  });
+
+  it("talents négatifs surveillés : seulement les arbres qui peuvent passer sous leur seuil", () => {
+    // Base inventée : Expert n'a aucun point négatif (pièces ni joyaux) → jamais surveillé. Défense : aucune pièce ni aucun joyau
+    // n'atteint -10 seul, mais la combinaison (b1 -3, w1 -2, Torse +, joyaux Attaque) peut y arriver → surveillé.
+    expect(prepareSearch(input({ noNegative: true })).trees).toEqual(["t:atk", "t:def"]);
+    expect(prepareSearch(input({ forbidden: ["s:exp-1"] })).trees).toEqual(["t:atk"]);
+    expect(prepareSearch(input({ forbidden: ["s:def-1"] })).trees).toEqual(["t:atk", "t:def"]);
+    // Sans pièce ni joyau négatif en Défense, plus rien n'est surveillé.
+    const clean: BuildData = { ...DATA, armor: new Map(ARMOR.map((a) => [a.id, { ...a, skills: a.skills.filter((s) => s.points > 0) }])),
+      decorations: new Map([deco("a3", 3, [sp("t:atk", 5)])]) };
+    expect(prepareSearch({ ...input({ noNegative: true }), data: clean }).trees).toEqual(["t:atk"]);
+  });
+
+  it("talent négatif atteint seulement par une combinaison de pièces : toujours surveillé", () => {
+    // Défense -2 sur chaque pièce : -10 au total (Défense -1), aucune pièce seule n'y arrive. Les têtes, bras… sans point sont moins solides.
+    const neg = [sp("t:def", -2)];
+    const data = mini([
+      piece("B", "Body", 50, 0, [sp("t:atk", 10), ...neg]),
+      piece("H", "Head", 60, 0, neg), piece("H2", "Head", 40, 0, []),
+      piece("R", "Arms", 60, 0, neg), piece("R2", "Arms", 40, 0, []),
+      piece("W", "Waist", 60, 0, neg), piece("L", "Legs", 60, 0, neg),
+    ], [], 0);
+    const inp = miniInput(data, { wanted: ["s:atk1"], noNegative: true });
+    expect(prepareSearch(inp).trees).toEqual(["t:atk", "t:def"]);
+    const out = searchBuilds(inp);
+    expect(out.rejected).toBe(0);
+    expect(out.results.map((r) => r.key)).toEqual(["H2|B|R|W|L", "H|B|R2|W|L", "H2|B|R2|W|L"]);
+    expect(out.results.map(summary)).toEqual(bruteForce(inp, candidatePools(inp)).map(summary));
+  });
+
+  it("talent négatif atteint par un joyau utile à un autre talent négatif surveillé : surveillé aussi", () => {
+    // Défense : -2 × 5 pièces = -10 → surveillée ; dx (Défense +2, Expert -2) devient utile, et Expert peut alors atteindre
+    // -5 (H) -3 (R) -2 (dx) = -10. Sans dx, Expert ne descend qu'à -8 : la surveillance d'Expert vient de celle de Défense.
+    const neg = (x: number) => [sp("t:def", -2), sp("t:exp", x)];
+    const data = mini([
+      piece("B", "Body", 50, 0, [sp("t:atk", 10), sp("t:def", -2)]),
+      piece("H", "Head", 60, 0, neg(-5)), piece("H2", "Head", 40, 0, []),
+      piece("R", "Arms", 50, 0, neg(-3)), piece("W", "Waist", 50, 0, neg(0)), piece("L", "Legs", 50, 0, neg(0)),
+    ], [deco("a1", 1, [sp("t:atk", 1), sp("t:def", -1)]), deco("dx", 1, [sp("t:def", 2), sp("t:exp", -2)])], 3);
+    const inp = miniInput(data, { wanted: ["s:atk1"], noNegative: true });
+    expect(prepareSearch(inp).trees).toEqual(["t:atk", "t:def", "t:exp"]);
+    const out = searchBuilds(inp);
+    expect(out.rejected).toBe(0);
+    expect(out.results.map((r) => r.key)).toEqual(["H2|B|R|W|L"]);
+    expect(out.results.map(summary)).toEqual(bruteForce(inp, candidatePools(inp)).map(summary));
   });
 
   it("limite de temps vérifiée aussi pendant le placement des joyaux", () => {
