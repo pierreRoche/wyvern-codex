@@ -124,7 +124,11 @@ export function prepare(data: BuildData, req: SearchRequest): Prepared {
   for (const id of req.wanted) {
     const s = thresholdById.get(id);
     if (!s || s.points <= 0 || s.treeId === data.torsoUpTreeId) continue;
-    wanted.push({ skillId: id, treeId: s.treeId, nameFr: s.nameFr, treeName: treeName(data, s.treeId), points: s.points });
+    // Un seul talent voulu par arbre (le palier le plus haut) : les arbres voulus occupent exactement les indices 0…wanted.length-1.
+    const w = { skillId: id, treeId: s.treeId, nameFr: s.nameFr, treeName: treeName(data, s.treeId), points: s.points };
+    const same = wanted.findIndex((x) => x.treeId === s.treeId);
+    if (same < 0) wanted.push(w);
+    else if (s.points > wanted[same].points) wanted[same] = w;
     setNeed(s.treeId, s.points);
   }
   if (req.noNegative) {
@@ -231,15 +235,15 @@ function constrainedElements(req: SearchRequest, prep: Prepared): number[] {
 
 /**
  * a domine b : même nature (Torse + ou non), points voulus ≥, emplacements ≥, défense max ≥, résistances contraintes ≥,
- * forgée ≥ (tri « forgées »), et pas de point négatif supplémentaire dans un talent négatif surveillé (arbres de R après les voulus).
+ * forgée ≥ (tri « forgées »), et points ≥ dans chaque talent négatif surveillé (arbres de R après les voulus) : un point positif
+ * y compense un point négatif d'une autre pièce ou d'un joyau, un point négatif en plus peut faire apparaître le talent interdit.
+ * `nWanted` est gardé pour la signature : tous les arbres de R se comparent de la même façon.
  */
-export function dominates(a: Candidate, b: Candidate, nWanted: number, elements: readonly number[], forged: boolean): boolean {
+export function dominates(a: Candidate, b: Candidate, _nWanted: number, elements: readonly number[], forged: boolean): boolean {
   if (a.torsoUp !== b.torsoUp || a.slots < b.slots || a.def < b.def) return false;
   if (forged && a.forged < b.forged) return false;
   for (const e of elements) if (a.res[e] < b.res[e]) return false;
-  for (let t = 0; t < a.vec.length; t++) {
-    if (t < nWanted ? a.vec[t] < b.vec[t] : Math.min(a.vec[t], 0) < Math.min(b.vec[t], 0)) return false;
-  }
+  for (let t = 0; t < a.vec.length; t++) if (a.vec[t] < b.vec[t]) return false;
   return true;
 }
 
@@ -252,7 +256,7 @@ function bestBy(list: readonly Candidate[], score: (c: Candidate) => number): Ca
 /**
  * Candidats d'un emplacement : pièces avec des points dans un talent voulu, pièces Torse +, et parmi les autres, pour chaque
  * nombre d'emplacements (0 à 3), la meilleure défense maximale (complétée par la meilleure pour le tri, pour chaque résistance
- * minimale et sans point négatif surveillé) ; puis on écarte les pièces dominées (à égalité, on garde la première dans l'ordre de la base).
+ * minimale, sans point négatif surveillé, et la plus forte en points positifs par talent négatif surveillé) ; puis on écarte les pièces dominées (à égalité, on garde la première dans l'ordre de la base).
  */
 export function slotCandidates(input: SearchInput, prep: Prepared, slot: ArmorSlotId): Candidate[] {
   const req = input.request;
@@ -273,6 +277,8 @@ export function slotCandidates(input: SearchInput, prep: Prepared, slot: ArmorSl
     if (req.sort === "forged") picks.push(bestBy(group, (c) => c.forged * 1e6 + c.def));
     for (const { e } of prep.resMin) picks.push(bestBy(group, (c) => c.res[ELEMENTS.indexOf(e)]));
     if (prep.trees.length > nWanted) picks.push(bestBy(group.filter((c) => !watched(c)), (c) => c.def));
+    // Par talent négatif surveillé : la pièce qui y apporte le plus de points positifs (compense les points négatifs ailleurs).
+    for (let t = nWanted; t < prep.trees.length; t++) picks.push(bestBy(group.filter((c) => c.vec[t] > 0), (c) => c.vec[t] * 1e4 + Math.max(-1, c.def)));
     for (const p of picks) if (p) kept.add(p);
   }
   const list = pool.filter((c) => kept.has(c));
@@ -301,22 +307,31 @@ export function fitsSizes(n: readonly number[], b: readonly number[]): boolean {
   return n[3] <= b[3] && n[2] <= b[2] + b[3] - n[3] && n[1] + 2 * n[2] + 3 * n[3] <= b[1] + 2 * b[2] + 3 * b[3];
 }
 
+/** Emplacements effectifs d'une armure complète : éléments ordinaires, plus ceux du torse comptés (1 + nombre de Torse +) fois. */
+export function effectiveCap(bins: Bins): number {
+  return bins.normal.reduce((s, x) => s + x.cap, 0) + (bins.body ? bins.body.cap * bins.body.mult : 0);
+}
+
 /**
  * Plus petit ensemble de joyaux qui amène chaque arbre de R à son besoin (`deficit[t] ≤ 0` partout), ou null.
  * Approfondissement itératif sur le nombre de joyaux k ; à k fixé, parcours des multi-ensembles de joyaux dans un ordre fixe,
  * élagué par la place (formule `fitsSizes`, place du torse) et, pour chaque arbre en manque, par le gain maximal encore possible
  * (joyaux restants × meilleur gain par joyau des joyaux suivants, et place restante × meilleur gain par emplacement).
+ * `abort` (échéance ou annulation) est consulté à chaque valeur de k : s'il répond vrai, le résultat null ne vaut pas « impossible ».
  */
-export function solveJewels(prep: Prepared, deficit: readonly number[], bins: Bins): JewelPlan | null {
+export function solveJewels(prep: Prepared, deficit: readonly number[], bins: Bins, abort?: () => boolean): JewelPlan | null {
   const T = prep.trees.length;
   const b = [0, 0, 0, 0];
   for (const x of bins.normal) b[x.cap]++;
   const normalCap = b[1] + 2 * b[2] + 3 * b[3];
   const bodyCap = bins.body?.cap ?? 0;
   const mult = bins.body?.mult ?? 1;
+  // Capacité physique : borne du nombre de joyaux.
   const totalCap = normalCap + bodyCap;
-  // Arbres « à risque » : en manque, ou dont la marge peut être mangée par les effets négatifs des joyaux.
-  const atRisk = deficit.map((d, t) => d > 0 || -d < totalCap * prep.negPerSlot[t]);
+  // Arbres « à risque » : en manque, ou dont la marge peut être mangée par les effets négatifs des joyaux
+  // (capacité effective : les joyaux du torse comptent `mult` fois).
+  const effCap = effectiveCap(bins);
+  const atRisk = deficit.map((d, t) => d > 0 || -d < effCap * prep.negPerSlot[t]);
   if (!deficit.some((d) => d > 0)) return { count: 0, normal: [], body: [] };
   const items: Item[] = [];
   prep.decos.forEach((x, d) => {
@@ -386,6 +401,7 @@ export function solveJewels(prep: Prepared, deficit: readonly number[], bins: Bi
   const start = lowerBound(0);
   if (start === Infinity) return null;
   for (let k = Math.max(1, start); k <= totalCap; k++) {
+    if (abort?.()) return null;
     if (dfs(0, k)) {
       const normal: string[] = [];
       const body: string[] = [];
@@ -553,6 +569,8 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
   let leaves = 0;
   let lastProgress = started;
   let ratio = 0;
+  // Rang du torse en cours dans la liste des torses (progression).
+  let bodyIndex = 0;
   const memo = new Map<string, JewelPlan | null>();
   const chosen: Candidate[] = [];
   const acc = new Array<number>(T).fill(0);
@@ -574,6 +592,13 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
       lastProgress = t;
       opts.onProgress({ ratio, found: results.length, elapsedMs: t - started }, results);
     }
+    return status !== "complete";
+  };
+  /** Contrôle du temps et de l'annulation pendant le placement des joyaux (à chaque nombre de joyaux essayé). */
+  const deadline = (): boolean => {
+    if (status !== "complete") return true;
+    if (opts.shouldStop?.()) status = "cancelled";
+    else if (now() - started >= timeLimit) status = "timeout";
     return status !== "complete";
   };
 
@@ -598,13 +623,16 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     const bins: Bins = { normal, body: tuCount > 0 && body.slots > 0 ? { cap: body.slots, mult: 1 + tuCount } : null };
     const caps = [0, 0, 0, 0];
     for (const x of normal) caps[x.cap]++;
-    const totalCap = caps[1] + 2 * caps[2] + 3 * caps[3] + (bins.body?.cap ?? 0);
-    if (slotsNeeded(prep, (t) => deficit[t]) > caps[1] + 2 * caps[2] + 3 * caps[3] + (bins.body ? bins.body.cap * bins.body.mult : 0) + 1e-9) return;
+    // Capacité effective (torse compté 1 + Torse + fois) : borne combinée et marge au-delà de laquelle un arbre n'est plus à risque.
+    const effCap = effectiveCap(bins);
+    if (slotsNeeded(prep, (t) => deficit[t]) > effCap + 1e-9) return;
     const key = `${caps.join(",")}|${bins.body ? `${bins.body.cap}x${bins.body.mult}` : "-"}|${deficit
-      .map((v, t) => Math.max(v, -totalCap * prep.negPerSlot[t])).join(",")}`;
+      .map((v, t) => Math.max(v, -effCap * prep.negPerSlot[t])).join(",")}`;
     let plan = memo.get(key);
     if (plan === undefined) {
-      plan = solveJewels(prep, deficit, bins);
+      plan = solveJewels(prep, deficit, bins, deadline);
+      // Placement interrompu (échéance, annulation) : null ne veut pas dire « impossible », rien n'est mémorisé.
+      if (status !== "complete") return;
       if (memo.size > 200_000) memo.clear();
       memo.set(key, plan);
     }
@@ -644,8 +672,11 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     const list = cands[d];
     for (let i = 0; i < list.length; i++) {
       if (stop()) return;
-      if (d === 0) ratio = i / list.length;
-      else if (d === 1) ratio = (cands[0].indexOf(chosen[0]) + i / list.length) / cands[0].length;
+      if (d === 0) {
+        bodyIndex = i;
+        ratio = i / list.length;
+      }
+      else if (d === 1) ratio = (bodyIndex + i / list.length) / cands[0].length;
       const c = list[i];
       if (d === 0) {
         // Torse choisi : bornes des pièces restantes (une pièce Torse + vaut le torse, joyaux du torse compris, plus ses propres joyaux).

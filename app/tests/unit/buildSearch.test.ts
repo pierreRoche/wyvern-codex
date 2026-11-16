@@ -389,3 +389,90 @@ describe("diagnostic sans résultat", () => {
     expect(diagnose(empty, prepare(DATA, empty.request))[0].text).toBe("Attaque +3 (Attaque 20) impossible avec ces filtres : aucune armure complète.");
   });
 });
+
+// --- Correctifs (relectures) ------------------------------------------------------------------------------------------
+describe("correctifs du moteur", () => {
+  /** Petite base dédiée : une pièce par emplacement sauf indication, aucune défense inconnue. */
+  const mini = (armor: BuildArmor[], decos: [string, BuildDecoration][], weaponSlots: number): BuildData => ({
+    armor: new Map(armor.map((a) => [a.id, a])),
+    weapons: new Map<string, BuildWeapon>([["wp", { id: "wp", nameFr: "Arme", type: "great_sword", rank: "G", slots: weaponSlots, jpOnly: false }]]),
+    decorations: new Map(decos), trees: new Map(TREES.map((t) => [t.id, t])), torsoUpTreeId: "t:torso",
+  });
+  const miniInput = (data: BuildData, r: Partial<SearchRequest>): SearchInput => ({
+    data, talismans: [], progress: new Map(), showHidden: false, request: { ...REQ, weaponId: "wp", talismanId: null, ...r },
+  });
+
+  it("Torse + et talents négatifs : les joyaux du torse comptent (1 + Torse +) fois dans la marge à risque", () => {
+    // Torse : 3 emplacements, Attaque 2, Défense -1 ; 4 pièces Torse + (×5) ; arme à 1 emplacement.
+    // Seul build valide : a1 dans le torse (Attaque 15, Défense -10) + dd dans l'arme (Défense -7).
+    const data = mini([
+      piece("B", "Body", 50, 3, [sp("t:atk", 2), sp("t:def", -1)]),
+      piece("H", "Head", 50, 0, TU), piece("R", "Arms", 50, 0, TU), piece("W", "Waist", 50, 0, TU), piece("L", "Legs", 50, 0, TU),
+    ], [deco("a1", 1, [sp("t:atk", 1), sp("t:def", -1)]), deco("dd", 1, [sp("t:def", 3)])], 1);
+    const inp = miniInput(data, { wanted: ["s:atk2"], noNegative: true });
+    const out = searchBuilds(inp);
+    expect(out.rejected).toBe(0);
+    expect(out.results.map((r) => r.jewels)).toEqual([{ ...emptyJewels(), weapon: ["dd"], Body: ["a1"] }]);
+    expect(out.results.map(summary)).toEqual(bruteForce(inp, candidatePools(inp)).map(summary));
+  });
+
+  it("dominance : les points positifs dans un talent négatif surveillé comptent", () => {
+    // hx et hy identiques, sauf Défense +3 pour hy : seule hy compense la Défense -12 du torse.
+    const data = mini([
+      piece("P", "Body", 50, 0, [sp("t:atk", 10), sp("t:def", -12)]),
+      piece("hx", "Head", 50, 0, []), piece("hy", "Head", 50, 0, [sp("t:def", 3)]),
+      piece("R", "Arms", 50, 0, []), piece("W", "Waist", 50, 0, []), piece("L", "Legs", 50, 0, []),
+    ], [], 0);
+    const inp = miniInput(data, { wanted: ["s:atk1"], noNegative: true });
+    const prep = prepare(data, inp.request);
+    const heads = Object.fromEntries(filteredPool(inp, prep, "Head").map((c) => [c.armor.id, c]));
+    expect(dominates(heads.hx, heads.hy, 1, [], false)).toBe(false);
+    expect(dominates(heads.hy, heads.hx, 1, [], false)).toBe(true);
+    expect(ids(slotCandidates(inp, prep, "Head"))).toEqual(["hy"]);
+    expect(searchBuilds(inp).results.map((r) => r.key)).toEqual(["hy|P|R|W|L"]);
+  });
+
+  it("joyaux non exclusifs (points dans deux talents voulus) : pas de borne par somme", () => {
+    // Un seul emplacement ; le joyau ax (Attaque 2, Expert 2) comble les deux manques à la fois.
+    const data = mini([
+      piece("B", "Body", 50, 0, [sp("t:atk", 8), sp("t:exp", 8)]),
+      piece("H", "Head", 50, 0, []), piece("R", "Arms", 50, 0, []), piece("W", "Waist", 50, 0, []), piece("L", "Legs", 50, 0, []),
+    ], [deco("ax", 1, [sp("t:atk", 2), sp("t:exp", 2)]), deco("a1", 1, [sp("t:atk", 1), sp("t:def", -1)]), deco("e1", 1, [sp("t:exp", 1)])], 1);
+    const inp = miniInput(data, { wanted: ["s:atk1", "s:exp1"] });
+    expect(prepare(data, inp.request).exclusive).toBe(false);
+    expect(searchBuilds(inp).results.map((r) => r.jewels.weapon)).toEqual([["ax"]]);
+    // Base inventée complète, élargie d'un joyau à deux talents : mêmes résultats que la recherche exhaustive.
+    const wide: BuildData = { ...DATA, decorations: new Map([...DATA.decorations, deco("ax", 2, [sp("t:atk", 2), sp("t:exp", 2)])]) };
+    for (const r of [{ wanted: ["s:atk2", "s:exp1"] }, { wanted: ["s:atk3", "s:exp1"], talismanId: "tal" }, { wanted: ["s:atk2", "s:exp1"], noNegative: true }]) {
+      const w: SearchInput = { ...input(r), data: wide };
+      expect(prepare(wide, w.request).exclusive).toBe(false);
+      const out = searchBuilds(w);
+      expect(out.rejected).toBe(0);
+      expect(out.results.map(summary)).toEqual(bruteForce(w, candidatePools(w)).map(summary));
+    }
+  });
+
+  it("deux paliers du même arbre : un seul talent voulu par arbre (le plus haut)", () => {
+    const p = prepare(DATA, { ...REQ, wanted: ["s:atk1", "s:atk3"], noNegative: true });
+    expect(p.wanted.map((w) => w.skillId)).toEqual(["s:atk3"]);
+    expect(p.trees).toEqual(["t:atk", "t:def", "t:exp"]);
+    expect(p.need).toEqual([20, -9, -9]);
+    // Candidats et résultats identiques à la demande avec le seul palier le plus haut.
+    const dup = input({ wanted: ["s:atk1", "s:atk3"], noNegative: true });
+    const one = input({ wanted: ["s:atk3"], noNegative: true });
+    expect(cands(dup)).toEqual(cands(one));
+    expect(searchBuilds(dup).results.map(summary)).toEqual(searchBuilds(one).results.map(summary));
+  });
+
+  it("limite de temps vérifiée aussi pendant le placement des joyaux", () => {
+    const p = prepare(DATA, REQ);
+    const bins = { normal: [{ slot: "Head" as GearSlot, cap: 1 }, { slot: "Arms" as GearSlot, cap: 2 }, { slot: "Legs" as GearSlot, cap: 2 }], body: null };
+    expect(solveJewels(p, [5], bins, () => true)).toBeNull();
+    expect(solveJewels(p, [5], bins, () => false)).toEqual({ count: 2, normal: ["a2", "a2"], body: [] });
+    // Aucun contrôle entre les nœuds (checkEvery énorme) : l'échéance est vue dans le placement des joyaux.
+    let clock = 0;
+    const out = searchBuilds(input(), { checkEvery: 1e9, timeLimitMs: 60_000, now: () => (clock += 30_000) });
+    expect(out.status).toBe("timeout");
+    expect(out.diagnosis).toBeNull();
+  });
+});
