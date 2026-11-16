@@ -80,7 +80,9 @@ L'en-tête choisit le build enregistré (Nouveau, Dupliquer, Renommer, Supprimer
 
 « Mes talismans » : talent principal et points, second talent facultatif (points positifs ou négatifs), 0 à 3 emplacements, nom facultatif. Supprimer un talisman utilisé demande confirmation et retire le talisman des builds concernés.
 
-Builds et talismans sont enregistrés par jeu dans `user.db` (réglages `build.saved` et `build.talismans`) ; aucune donnée n'est écrite dans la base de jeu.
+Onglet « Recherche » : profil, personnage, rang, « seulement mes pièces forgées », arme (pour ses emplacements) et talisman choisis d'avance ; 1 à 6 talents voulus (palier, par exemple « Attaque +3 (Attaque 20) ») ; résistances minimales facultatives ; « Aucun talent négatif » ou une liste de talents négatifs interdits ; tri par défense maximale, nombre de joyaux, résistance à un élément ou nombre de pièces déjà forgées. La recherche (dans un Web Worker, progression affichée, « Annuler », arrêt au bout de 60 s avec les résultats partiels) fait varier les 5 pièces et les joyaux et garde les 50 meilleurs builds : pièces, joyaux par élément, talents actifs (négatifs en rouge), défense, résistances. « Ouvrir dans l'assembleur » crée le build « Recherche N ». Sans résultat, un diagnostic donne le maximum atteignable pour chaque talent ou résistance impossible avec ces filtres.
+
+Builds, talismans et dernière demande de recherche sont enregistrés par jeu dans `user.db` (réglages `build.saved`, `build.talismans` et `build.search` ; les résultats de recherche ne sont pas enregistrés) ; aucune donnée n'est écrite dans la base de jeu.
 
 ## Tests
 

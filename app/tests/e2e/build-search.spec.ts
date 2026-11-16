@@ -1,0 +1,97 @@
+// app/tests/e2e/build-search.spec.ts
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+
+test.afterEach(removeTempDirs);
+const DATA = join(import.meta.dirname, "..", "..", "..", "data");
+
+async function launch(userDir: string) {
+  const app = await launchApp({ dataDir: DATA, userDir });
+  await expect(app.page.locator(".home")).toBeVisible();
+  return app;
+}
+
+async function openSearch(page: Page) {
+  await page.getByTestId("sidebar-builds").click();
+  await expect(page.getByTestId("builds-page")).toBeVisible();
+  await page.getByTestId("builds-tab-search").click();
+  await expect(page.getByTestId("search-tab")).toBeVisible();
+}
+
+async function addSkill(page: Page, label: string) {
+  const before = await page.getByTestId("search-skill").count();
+  await page.getByTestId("search-skill-add").fill(label);
+  await expect(page.getByTestId("search-skill")).toHaveCount(before + 1);
+}
+
+test("recherche : demande → résultats → « Ouvrir dans l'assembleur » (mêmes talents) ; demande retrouvée au redémarrage", async () => {
+  const userDir = makeTempDir("mhapp-user-");
+  let app = await launch(userDir);
+  try {
+    const page = app.page;
+    await openSearch(page);
+    await expect(page.getByTestId("search-run")).toBeDisabled();
+    await expect(page.getByTestId("search-need-skill")).toBeVisible();
+    await page.getByTestId("search-rank").selectOption("G");
+    await addSkill(page, "Attaque +3 (Attaque 20)");
+    await expect(page.getByTestId("search-need-skill")).toHaveCount(0);
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "complete");
+    await expect(page.getByTestId("search-status")).toHaveText("50 builds trouvés.");
+    await expect(page.getByTestId("search-result")).toHaveCount(50);
+    const first = page.getByTestId("search-result").first();
+    await expect(first.getByTestId("search-result-defense")).toHaveText("Défense 600 → 780");
+    const skills = await first.getByTestId("search-result-skill").allTextContents();
+    expect(skills).toContain("Attaque +3");
+    await first.getByTestId("search-open").click();
+    await expect(page.getByTestId("build-select").locator("option:checked")).toHaveText("Recherche 1");
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Tête Wroth");
+    await expect(page.getByTestId("build-skill")).toHaveText(skills);
+  } finally {
+    await app.close();
+  }
+  app = await launch(userDir);
+  try {
+    const page = app.page;
+    await openSearch(page);
+    await expect(page.getByTestId("search-rank")).toHaveValue("G");
+    await expect(page.getByTestId("search-skill")).toHaveText(["Attaque +3 (Attaque 20)×"]);
+    await expect(page.getByTestId("search-result")).toHaveCount(0);
+    await page.getByTestId("builds-tab-assembler").click();
+    await expect(page.getByTestId("build-select").locator("option:checked")).toHaveText("Recherche 1");
+  } finally {
+    await app.close();
+  }
+});
+
+test("recherche : annulation d'une recherche longue ; diagnostic d'une demande impossible", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    // Quatre talents, tous les rangs, aucun talent négatif, tri par nombre de joyaux : plus de 15 s sur la vraie base.
+    for (const label of ["Attaque +2 (Attaque 15)", "Œil critique +1 (Expert 10)", "Tranchant + (Tranchant 10)", "Garde +1 (Garde 10)"]) {
+      await addSkill(page, label);
+    }
+    await page.getByTestId("search-no-negative").check();
+    await page.getByTestId("search-sort").selectOption("jewels");
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-progress")).toBeVisible();
+    await page.getByTestId("search-cancel").click();
+    await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "cancelled");
+    await expect(page.getByTestId("search-status")).toContainText("Recherche annulée : résultats partiels");
+    await expect(page.getByTestId("search-cancel")).toHaveCount(0);
+    await expect(page.getByTestId("search-run")).toBeEnabled();
+    // Demande impossible : Vision critique (Expert 30) en Rang Bas.
+    for (let n = await page.getByTestId("search-skill-remove").count(); n > 0; n--) await page.getByTestId("search-skill-remove").first().click();
+    await page.getByTestId("search-no-negative").uncheck();
+    await page.getByTestId("search-rank").selectOption("LR");
+    await addSkill(page, "Vision critique (Expert 30)");
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveText("Aucun build ne répond à la demande.");
+    await expect(page.getByTestId("search-diagnosis-line")).toHaveText(["Vision critique (Expert 30) impossible avec ces filtres : au mieux 28 points."]);
+  } finally {
+    await app.close();
+  }
+});
