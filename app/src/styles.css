@@ -169,3 +169,18 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .build-res { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding-left: 0 !important; }
 .talisman-form { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; background: var(--panel); border-radius: 6px; padding: 8px 12px; }
 @media (max-width: 760px) { .build-columns { grid-template-columns: 1fr; } }
+
+.builds-page .tabs { display: flex; gap: 6px; margin: 6px 0 10px; }
+.builds-page .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.build-search .filters-row { margin: 6px 0; }
+.build-search input, .build-search select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.build-search .res-input { width: 48px; }
+.build-search .chip.negative, .search-result .chip.negative { color: #ff8a80; }
+.build-search .warn { color: #ffb4a8; }
+.build-search .meta { color: var(--muted); font-size: 12px; }
+.build-search progress { width: 100%; }
+.search-results { padding-left: 22px; }
+.search-result { background: var(--panel); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; }
+.search-result-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.search-result-head button { margin-left: auto; }
+.search-pieces { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; padding-left: 0; margin: 4px 0; }

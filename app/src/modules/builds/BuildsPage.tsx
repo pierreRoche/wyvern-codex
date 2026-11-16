@@ -15,6 +15,9 @@ import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { GearRow } from "./GearRow";
 import { ResultPanel } from "./ResultPanel";
 import { TalismanSection } from "./TalismanSection";
+import { SearchTab } from "./SearchTab";
+import type { SearchRequest, SearchResult } from "../../domain/buildSearch";
+import { nextSearchName, resultToBuild } from "../../domain/buildSearchRequest";
 
 export interface BuildsPageProps {
   db: GameDb;
@@ -31,6 +34,11 @@ export interface BuildsPageProps {
   onOpen: (id: string) => void;
   notify: (text: string) => void;
   onSendToComparator: (config: DamageConfig) => void;
+  /** Dernière demande de recherche (`build.search`). */
+  search: SearchRequest;
+  /** Vrai quand `search` est chargée depuis la base du jeu courant. */
+  searchLoaded: boolean;
+  onSearch: (r: SearchRequest) => void;
 }
 
 export function BuildsPage(p: BuildsPageProps) {
@@ -39,6 +47,7 @@ export function BuildsPage(p: BuildsPageProps) {
   const [notices, setNotices] = useState<string[]>([]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useState<"assembler" | "search">("assembler");
 
   useEffect(() => {
     let cancelled = false;
@@ -102,9 +111,25 @@ export function BuildsPage(p: BuildsPageProps) {
     else p.notify("Ce joyau ne tient pas : plus assez d'emplacements libres.");
   };
 
+  // « Ouvrir dans l'assembleur » : nouveau build « Recherche N », devenu le build courant, puis onglet Assembleur.
+  const openResult = (r: SearchResult, request: SearchRequest) => {
+    switchTo(addBuild(p.saved, resultToBuild(r, request, nextSearchName(p.saved.builds))));
+    setTab("assembler");
+  };
+
   return (
     <article className="builds-page" data-testid="builds-page">
       <h2>Builds</h2>
+      <div className="tabs" role="tablist">
+        <button role="tab" data-testid="builds-tab-assembler" aria-selected={tab === "assembler"} onClick={() => setTab("assembler")}>Assembleur</button>
+        <button role="tab" data-testid="builds-tab-search" aria-selected={tab === "search"} onClick={() => setTab("search")}>Recherche</button>
+      </div>
+      {/* L'onglet Recherche reste monté (caché) : une recherche en cours et ses résultats survivent au passage par l'assembleur. */}
+      <div hidden={tab !== "search"}>
+        <SearchTab data={data} talismans={p.talismans} progress={p.progress} showHidden={p.showHidden} request={p.search}
+          loaded={p.searchLoaded && p.loaded} onRequest={p.onSearch} onOpenResult={openResult} />
+      </div>
+      <div hidden={tab !== "assembler"}>
       <div className="filters-row">
         {p.saved.builds.length ? (
           <label>
@@ -179,6 +204,7 @@ export function BuildsPage(p: BuildsPageProps) {
       )}
       <TalismanSection talismans={p.talismans} trees={data.trees} torsoUpTreeId={data.torsoUpTreeId} saved={p.saved}
         onTalismans={p.onTalismans} onSaved={p.onSaved} />
+      </div>
     </article>
   );
 }
