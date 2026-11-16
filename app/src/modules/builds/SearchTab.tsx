@@ -6,10 +6,13 @@ import {
   type BuildData, type BuildRank, type Gender, type HunterProfile, type RankFilter, type ResElement, type Talisman,
 } from "../../domain/build";
 import {
-  compareResults, MAX_WANTED, SORT_LABELS, TIME_LIMIT_MS,
+  compareResults, SORT_LABELS, TIME_LIMIT_MS,
   type DiagnosisLine, type SearchOutcome, type SearchProgress, type SearchRequest, type SearchResult, type SearchSort,
 } from "../../domain/buildSearch";
-import { addWanted, forbiddenOptions, sanitizeSearchRequest, setMinRes, wantedOptions, type SkillOption } from "../../domain/buildSearchRequest";
+import {
+  addWanted, forbiddenOptions, mergeNotices, minResInput, sanitizeSearchRequest, sortChanged, wantedChoices, wantedOptions, withFilters,
+  type SkillOption,
+} from "../../domain/buildSearchRequest";
 import type { ProgressMap } from "../../domain/forgeTypes";
 import { startSearch, type SearchHandle } from "../../workers/buildSearchClient";
 
@@ -51,6 +54,29 @@ function SkillAdd({ testId, options, onPick, disabled }: { testId: string; optio
   );
 }
 
+/**
+ * Résistance minimale : le champ garde son propre texte (une saisie partielle comme « - » reste affichée) ; la demande ne change
+ * que pour un texte vide ou un entier valide. Le texte suit la demande quand elle change ailleurs.
+ */
+function ResInput({ e, req, onRequest }: { e: ResElement; req: SearchRequest; onRequest: (r: SearchRequest) => void }) {
+  const value = req.minRes[e];
+  const [text, setText] = useState(value === undefined ? "" : String(value));
+  useEffect(() => {
+    setText((t) => {
+      const parsed = minResInput(req, e, t);
+      return parsed !== null && parsed.minRes[e] === value ? t : value === undefined ? "" : String(value);
+    });
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input className="res-input" data-testid={`search-res-${e}`} inputMode="numeric" value={text}
+      onChange={(ev) => {
+        setText(ev.target.value);
+        const next = minResInput(req, e, ev.target.value);
+        if (next) onRequest(next);
+      }} />
+  );
+}
+
 function statusText(run: Run): string | null {
   if (run.state === "running") return `Recherche… ${Math.round(run.progress.ratio * 100)} % · ${run.results.length} build(s) trouvé(s)`;
   if (run.state === "error") return "Recherche impossible.";
@@ -66,7 +92,15 @@ export function SearchTab(p: SearchTabProps) {
   const [run, setRun] = useState<Run>({ state: "idle" });
   const [notices, setNotices] = useState<string[]>([]);
   const handle = useRef<SearchHandle | null>(null);
-  useEffect(() => () => handle.current?.cancel(), []);
+  // Démontage : plus aucune mise à jour d'état (l'annulation rappelle `done` immédiatement).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      handle.current?.cancel();
+    };
+  }, []);
 
   // Talent, arme ou talisman de la demande disparus : retirés, enregistrés, signalés.
   useEffect(() => {
@@ -74,7 +108,7 @@ export function SearchTab(p: SearchTabProps) {
     const r = sanitizeSearchRequest(req, data, p.talismans);
     if (r.warnings.length === 0) return;
     p.onRequest(r.request);
-    setNotices((n) => [...n, ...r.warnings]);
+    setNotices((n) => mergeNotices(n, r.warnings));
   }, [p.loaded, req, data, p.talismans]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wanted = useMemo(() => wantedOptions(data), [data]);
@@ -88,6 +122,7 @@ export function SearchTab(p: SearchTabProps) {
   useEffect(() => setWeaponText(weaponLabel), [weaponLabel]);
 
   const set = (change: Partial<SearchRequest>) => p.onRequest({ ...req, ...change });
+  const setFilters = (change: Parameters<typeof withFilters>[1]) => p.onRequest(withFilters(req, change, data, p.progress, p.showHidden));
   const running = run.state === "running";
   const label = (id: string, list: SkillOption[]) => list.find((o) => o.skillId === id)?.label ?? id;
 
@@ -96,16 +131,18 @@ export function SearchTab(p: SearchTabProps) {
     const request = req;
     setRun({ state: "running", progress: { ratio: 0, found: 0, elapsedMs: 0 }, results: [], request });
     handle.current = startSearch({ data, talismans: p.talismans, progress: p.progress, showHidden: p.showHidden, request }, {
-      progress: (progress, results) => setRun({ state: "running", progress, results, request }),
+      progress: (progress, results) => {
+        if (mounted.current) setRun({ state: "running", progress, results, request });
+      },
       done: (outcome) => {
         handle.current = null;
         if (outcome.rejected > 0) void error(`Recherche de builds : ${outcome.rejected} résultat(s) écarté(s) par le contrôle de l'assembleur.`).catch(() => {});
-        setRun({ state: "done", outcome, request });
+        if (mounted.current) setRun({ state: "done", outcome, request });
       },
       error: (message) => {
         handle.current = null;
         void error(`Recherche de builds : échec du worker : ${message}`).catch(() => {});
-        setRun({ state: "error" });
+        if (mounted.current) setRun({ state: "error" });
       },
     });
   };
@@ -122,25 +159,25 @@ export function SearchTab(p: SearchTabProps) {
       <div className="filters-row">
         <label>
           Profil{" "}
-          <select data-testid="search-hunter" value={req.hunter} onChange={(e) => set({ hunter: e.target.value as HunterProfile, weaponId: null })}>
+          <select data-testid="search-hunter" value={req.hunter} onChange={(e) => setFilters({ hunter: e.target.value as HunterProfile })}>
             {(Object.keys(HUNTER_LABELS) as HunterProfile[]).map((h) => <option key={h} value={h}>{HUNTER_LABELS[h]}</option>)}
           </select>
         </label>
         <label>
           Personnage{" "}
-          <select data-testid="search-gender" value={req.gender} onChange={(e) => set({ gender: e.target.value as Gender })}>
+          <select data-testid="search-gender" value={req.gender} onChange={(e) => setFilters({ gender: e.target.value as Gender })}>
             {(Object.keys(GENDER_LABELS) as Gender[]).map((g) => <option key={g} value={g}>{GENDER_LABELS[g]}</option>)}
           </select>
         </label>
         <label>
           Rang{" "}
-          <select data-testid="search-rank" value={req.rank} onChange={(e) => set({ rank: e.target.value as RankFilter })}>
+          <select data-testid="search-rank" value={req.rank} onChange={(e) => setFilters({ rank: e.target.value as RankFilter })}>
             <option value="all">Tous les rangs</option>
             {(Object.keys(RANK_LABELS) as BuildRank[]).map((r) => <option key={r} value={r}>{RANK_LABELS[r]}</option>)}
           </select>
         </label>
         <label>
-          <input type="checkbox" data-testid="search-forged-only" checked={req.forgedOnly} onChange={(e) => set({ forgedOnly: e.target.checked })} />{" "}
+          <input type="checkbox" data-testid="search-forged-only" checked={req.forgedOnly} onChange={(e) => setFilters({ forgedOnly: e.target.checked })} />{" "}
           Seulement mes pièces forgées
         </label>
       </div>
@@ -151,6 +188,7 @@ export function SearchTab(p: SearchTabProps) {
             setWeaponText(e.target.value);
             const o = weapons.find((x) => x.label === e.target.value);
             if (o) set({ weaponId: o.id });
+            else if (e.target.value.trim() === "" && req.weaponId !== null) set({ weaponId: null });
           }} />
           <datalist id="search-weapon-list">{weapons.map((w) => <option key={w.id} value={w.label} />)}</datalist>
         </label>
@@ -171,15 +209,14 @@ export function SearchTab(p: SearchTabProps) {
             <button data-testid="search-skill-remove" aria-label="Retirer le talent" onClick={() => set({ wanted: req.wanted.filter((x) => x !== id) })}>×</button>
           </span>
         ))}
-        <SkillAdd testId="search-skill-add" options={wanted} disabled={req.wanted.length >= MAX_WANTED} onPick={(o) => p.onRequest(addWanted(req, o, data))} />
+        <SkillAdd testId="search-skill-add" options={wantedChoices(wanted, req)} onPick={(o) => p.onRequest(addWanted(req, o, data))} />
       </div>
       <div className="filters-row">
         <b>Résistances minimales</b>
         {ELEMENTS.map((e: ResElement) => (
           <label key={e}>
             {ELEMENT_LABELS[e]}{" "}
-            <input className="res-input" data-testid={`search-res-${e}`} inputMode="numeric" value={req.minRes[e] === undefined ? "" : String(req.minRes[e])}
-              onChange={(ev) => p.onRequest(setMinRes(req, e, ev.target.value))} />
+            <ResInput e={e} req={req} onRequest={p.onRequest} />
           </label>
         ))}
       </div>
@@ -224,7 +261,7 @@ export function SearchTab(p: SearchTabProps) {
       ) : null}
       {running ? <progress data-testid="search-progress" max={1} value={run.progress.ratio} /> : null}
       {status ? <p data-testid="search-status" data-state={run.state === "done" ? run.outcome.status : run.state}>{status}</p> : null}
-      {run.state === "done" && req.sort !== run.request.sort ? <p className="meta">Relancer la recherche pour obtenir les 50 meilleurs selon ce tri.</p> : null}
+      {run.state === "done" && sortChanged(run.request, req) ? <p className="meta">Relancer la recherche pour obtenir les 50 meilleurs selon ce tri.</p> : null}
       {diagnosis.length ? (
         <ul data-testid="search-diagnosis">
           {diagnosis.map((d) => <li key={d.id} className="warn" data-testid="search-diagnosis-line">{d.text}</li>)}

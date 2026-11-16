@@ -3,7 +3,8 @@ import { GAME_SETTING_KEYS } from "../../src/data/userDb";
 import { emptyJewels, newBuild, type BuildData, type SkillTree, type Talisman } from "../../src/domain/build";
 import type { SearchResult } from "../../src/domain/buildSearch";
 import {
-  addWanted, DEFAULT_SEARCH, forbiddenOptions, nextSearchName, parseSearchRequest, resultToBuild, sanitizeSearchRequest, setMinRes,
+  addWanted, DEFAULT_SEARCH, forbiddenOptions, mergeNotices, minResInput, nextSearchName, parseSearchRequest, resultToBuild, sanitizeSearchRequest, setMinRes,
+  sortChanged, wantedChoices, withFilters,
   wantedOptions,
 } from "../../src/domain/buildSearchRequest";
 
@@ -120,5 +121,47 @@ describe("demande : cas limites", () => {
   it("résistance minimale : -0 vaut 0", () => {
     expect(Object.is(setMinRes(DEFAULT_SEARCH, "fire", "-0").minRes.fire, 0)).toBe(true);
     expect(Object.is(setMinRes(DEFAULT_SEARCH, "fire", "+0").minRes.fire, 0)).toBe(true);
+  });
+});
+
+describe("formulaire : saisie et filtres", () => {
+  it("résistance minimale : une saisie partielle (« - », « + ») ne change pas la demande", () => {
+    expect(minResInput(DEFAULT_SEARCH, "fire", "-")).toBeNull();
+    expect(minResInput(DEFAULT_SEARCH, "fire", "+")).toBeNull();
+    expect(minResInput(DEFAULT_SEARCH, "fire", "1a")).toBeNull();
+    expect(minResInput(DEFAULT_SEARCH, "fire", "-4")!.minRes).toEqual({ fire: -4 });
+    expect(minResInput({ ...DEFAULT_SEARCH, minRes: { fire: 4 } }, "fire", " ")!.minRes).toEqual({});
+  });
+
+  it("profil, sexe, rang, pièces forgées : une arme qui ne passe plus les filtres est retirée", () => {
+    const req = { ...DEFAULT_SEARCH, weaponId: "wp1" };
+    const f = (change: Parameters<typeof withFilters>[1], progress = new Map()) => withFilters(req, change, DATA, progress, false);
+    expect(f({ rank: "G" }).weaponId).toBe("wp1");
+    expect(f({ gender: "Female" }).weaponId).toBe("wp1");
+    expect(f({ rank: "HR" })).toEqual({ ...req, rank: "HR", weaponId: null });
+    expect(f({ forgedOnly: true })).toEqual({ ...req, forgedOnly: true, weaponId: null });
+    expect(f({ forgedOnly: true }, new Map([["wp1", "forged"]])).weaponId).toBe("wp1");
+    expect(f({ hunter: "Gunner" }).weaponId).toBeNull();
+    expect(withFilters(DEFAULT_SEARCH, { rank: "HR" }, DATA, new Map(), false)).toEqual({ ...DEFAULT_SEARCH, rank: "HR" });
+  });
+
+  it("indication « relancer » : tri différent, ou élément différent pour le tri par résistance", () => {
+    const res = { ...DEFAULT_SEARCH, sort: "resistance" as const, sortElement: "fire" as const };
+    expect(sortChanged(DEFAULT_SEARCH, DEFAULT_SEARCH)).toBe(false);
+    expect(sortChanged(DEFAULT_SEARCH, res)).toBe(true);
+    expect(sortChanged(res, { ...res, sortElement: "ice" })).toBe(true);
+    expect(sortChanged(DEFAULT_SEARCH, { ...DEFAULT_SEARCH, sortElement: "ice" })).toBe(false);
+  });
+
+  it("avertissements : pas de doublon", () => {
+    expect(mergeNotices(["a"], ["a", "b", "b"])).toEqual(["a", "b"]);
+  });
+
+  it("6 talents voulus : un autre palier d'un arbre déjà voulu reste proposé (il remplace l'ancien)", () => {
+    const opts = wantedOptions(DATA);
+    expect(wantedChoices(opts, DEFAULT_SEARCH).map((o) => o.skillId)).toEqual(opts.map((o) => o.skillId));
+    const full = { ...DEFAULT_SEARCH, wanted: ["s:atk1", "x2", "x3", "x4", "x5", "x6"] };
+    expect(wantedChoices(opts, full).map((o) => o.skillId)).toEqual(["s:atk3"]);
+    expect(addWanted(full, opts.find((o) => o.skillId === "s:atk3")!, DATA).wanted).toEqual(["x2", "x3", "x4", "x5", "x6", "s:atk3"]);
   });
 });

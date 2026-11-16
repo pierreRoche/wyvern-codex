@@ -1,8 +1,10 @@
 // Demande de recherche enregistrée (`build.search`) : lecture, nettoyage, options du formulaire, ouverture d'un résultat dans l'assembleur.
 import {
   ARMOR_SLOTS, ELEMENTS, GEAR_SLOTS, newBuild,
+  weaponCandidates,
   type Build, type BuildData, type RankFilter, type ResElement, type Talisman,
 } from "./build";
+import type { ProgressMap } from "./forgeTypes";
 import { MAX_WANTED, type SearchRequest, type SearchResult, type SearchSort } from "./buildSearch";
 
 export const DEFAULT_SEARCH: SearchRequest = {
@@ -143,4 +145,42 @@ export function resultToBuild(r: SearchResult, req: SearchRequest, name: string,
   const armor = { ...b.armor };
   for (const s of ARMOR_SLOTS) armor[s] = r.armor[s];
   return { ...b, weaponId: req.weaponId, talismanId: req.talismanId, armor, jewels };
+}
+
+/**
+ * Saisie d'une résistance minimale : nouvelle demande si le texte est vide (contrainte retirée) ou un entier valide ;
+ * null pour une saisie partielle (« - », « + ») ou invalide, que le champ garde sans toucher à la demande.
+ */
+export function minResInput(req: SearchRequest, e: ResElement, raw: string): SearchRequest | null {
+  const s = raw.trim();
+  if (s !== "" && !(/^[+-]?\d+$/.test(s) && Math.abs(Number(s)) <= MAX_RES)) return null;
+  return setMinRes(req, e, s);
+}
+
+/** Change le profil, le sexe, le rang ou « pièces forgées » ; l'arme choisie est retirée si elle ne passe plus les filtres. */
+export function withFilters(
+  req: SearchRequest, change: Partial<Pick<SearchRequest, "hunter" | "gender" | "rank" | "forgedOnly">>, data: BuildData,
+  progress: ProgressMap, showHidden: boolean,
+): SearchRequest {
+  const next = { ...req, ...change };
+  if (next.weaponId === null) return next;
+  const f = { hunter: next.hunter, gender: next.gender, rank: next.rank, forgedOnly: next.forgedOnly, showHidden };
+  return weaponCandidates(data, f, progress).some((w) => w.id === next.weaponId) ? next : { ...next, weaponId: null };
+}
+
+/** Le tri affiché diffère-t-il de celui de la recherche (élément compris pour le tri par résistance) ? */
+export function sortChanged(searched: SearchRequest, current: SearchRequest): boolean {
+  return searched.sort !== current.sort || (current.sort === "resistance" && searched.sortElement !== current.sortElement);
+}
+
+/** Ajoute des avertissements à la liste affichée, sans doublon. */
+export function mergeNotices(list: readonly string[], warnings: readonly string[]): string[] {
+  return [...new Set([...list, ...warnings])];
+}
+
+/** Talents proposés à l'ajout : tous ; avec 6 talents voulus, seulement les autres paliers des arbres déjà voulus (remplacement). */
+export function wantedChoices(options: readonly SkillOption[], req: SearchRequest): SkillOption[] {
+  if (req.wanted.length < MAX_WANTED) return [...options];
+  const trees = new Set(options.filter((o) => req.wanted.includes(o.skillId)).map((o) => o.treeId));
+  return options.filter((o) => trees.has(o.treeId) && !req.wanted.includes(o.skillId));
 }
