@@ -367,3 +367,29 @@ def test_ameliorations_ghs_rangees_en_creation_reclassees(db):
 def test_deblocages_ghs_repris(db):
     ghs = db.execute("SELECT COUNT(*) FROM quest_unlocks WHERE source = 'GHS' AND kind = 'quest'").fetchone()[0]
     assert ghs == db.execute("SELECT COUNT(*) FROM quest_prereqs").fetchone()[0] == 319
+
+
+def _points(db, name_en):
+    return dict(db.execute("SELECT t.name_en, s.points FROM armor_skills s JOIN armor a ON a.id = s.armor_id "
+                           "JOIN skill_trees t ON t.id = s.skill_tree_id WHERE a.name_en = ?", (name_en,)))
+
+
+def test_talents_d_armure_corriges_selon_kiranico(db):
+    """armor_skill_fixes (pipeline/corrections/mh4u.yaml) : pièces Kiranico appliquées sur GHS."""
+    assert _points(db, "Ludroth Guards")["Stamina"] == 1 and _points(db, "Ludroth Guards")["Water Atk"] == 3
+    assert _points(db, "Duramboros Coat")["Attack"] == 1
+    assert _points(db, "Duramboros Cap")["Attack"] == 4  # GHS = Kiranico pièce : pas de correction
+    assert _points(db, "GX Hunter's Casque") == {"Sharpener": -4, "Sheathing": 6}
+    assert _points(db, "Amplifeathers") == {"Amplify": 6}
+
+
+def test_talents_d_armure_anat_et_rage_gardes_de_ghs(db):
+    """Kiranico incohérent pour Anat et « of Rage » : GHS gardé (docs/research/mh4u-armor-skills.md)."""
+    assert _points(db, "Mail of Rage") == {"Arcana": 2, "Avarice": 3, "Carving": 2, "Rec Level": -4}
+    assert _points(db, "Helm of Rage") == {"Torso Up": 1}
+
+
+def test_aucune_piece_d_armure_sans_talent_hors_exceptions(db):
+    vides = [r[0] for r in db.execute("SELECT a.name_en FROM armor a WHERE NOT EXISTS "
+                                      "(SELECT 1 FROM armor_skills s WHERE s.armor_id = a.id)")]
+    assert vides == ["Chakra Earring", "Chakra Necklace", "Chakra Bracelet", "Chakra Waistlet", "Chakra Anklet"]

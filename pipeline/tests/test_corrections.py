@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from pipeline.corrections import Corrections, Fix, apply_corrections, load_corrections
+from pipeline.corrections import ArmorSkillFix, Corrections, Fix, apply_corrections, load_corrections
 from pipeline.report import Report
 from pipeline.schema import create_schema
 
@@ -103,3 +103,76 @@ def test_correction_body_carves():
     apply_corrections(conn, Corrections(fixes=[Fix("monsters", "mh4u:monster:104", "body_carves", 4, "test")]), report)
     assert report.errors == []
     assert conn.execute("SELECT body_carves FROM monsters").fetchone()[0] == 4
+
+
+def _armor_db():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO armor (id, name_fr, name_en, slot) VALUES ('mh4u:armor:1', 'Calot', 'Cap', 'Head')")
+    conn.executemany("INSERT INTO skill_trees (id, name_fr, name_en) VALUES (?, ?, ?)",
+                     [("mh4u:skilltree:31", "Attaque", "Attack"), ("mh4u:skilltree:37", "Expert", "Expert"),
+                      ("mh4u:skilltree:49", "Stamina", "Stamina")])
+    conn.executemany("INSERT INTO armor_skills (armor_id, skill_tree_id, points) VALUES (?, ?, ?)",
+                     [("mh4u:armor:1", "mh4u:skilltree:31", 4), ("mh4u:armor:1", "mh4u:skilltree:37", -1)])
+    return conn
+
+
+def _skills(conn):
+    return dict(conn.execute("SELECT skill_tree_id, points FROM armor_skills WHERE armor_id = 'mh4u:armor:1'"))
+
+
+def test_load_armor_skill_fixes(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text(
+        "armor_skill_fixes:\n"
+        "  - {armor_id: 'mh4u:armor:1', skill_tree_id: 'mh4u:skilltree:31', points: 3, comment: test}\n",
+        encoding="utf-8",
+    )
+    assert load_corrections(path).armor_skill_fixes == [
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:31", 3, "test")]
+
+
+def test_incomplete_armor_skill_fix_raises_value_error(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text("armor_skill_fixes:\n  - {armor_id: 'mh4u:armor:1', points: 3}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Correction incomplète") as info:
+        load_corrections(path)
+    assert "skill_tree_id" in str(info.value)
+
+
+def test_armor_skill_fix_updates_adds_removes_and_records_source():
+    conn = _armor_db()
+    report = Report()
+    apply_corrections(conn, Corrections(armor_skill_fixes=[
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:31", 3, "Kiranico"),
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:49", 2, "Kiranico"),
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:37", 0, "Kiranico"),
+    ]), report)
+    assert report.errors == [] and report.warnings == []
+    assert _skills(conn) == {"mh4u:skilltree:31": 3, "mh4u:skilltree:49": 2}
+    assert conn.execute("SELECT ref FROM sources WHERE table_name = 'armor_skills' AND source = 'manual' "
+                        "AND row_id = 'mh4u:armor:1/mh4u:skilltree:49'").fetchone()[0] == "points: Kiranico"
+
+
+def test_armor_skill_fix_on_unknown_armor_or_tree_is_an_error():
+    conn = _armor_db()
+    report = Report()
+    apply_corrections(conn, Corrections(armor_skill_fixes=[
+        ArmorSkillFix("mh4u:armor:9", "mh4u:skilltree:31", 3, ""),
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:999", 3, ""),
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:49", 0, ""),
+    ]), report)
+    assert len(report.errors) == 3
+    assert "mh4u:armor:9" in report.errors[0]
+    assert "mh4u:skilltree:999" in report.errors[1]
+    assert "introuvable" in report.errors[2] and "mh4u:skilltree:49" in report.errors[2]
+    assert _skills(conn) == {"mh4u:skilltree:31": 4, "mh4u:skilltree:37": -1}
+
+
+def test_armor_skill_fix_without_effect_is_a_warning():
+    conn = _armor_db()
+    report = Report()
+    apply_corrections(conn, Corrections(armor_skill_fixes=[
+        ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:31", 4, "")]), report)
+    assert report.errors == []
+    assert len(report.warnings) == 1 and "sans effet" in report.warnings[0]
