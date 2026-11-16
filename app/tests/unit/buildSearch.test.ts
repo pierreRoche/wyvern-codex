@@ -80,7 +80,8 @@ const input = (r: Partial<SearchRequest> = {}, o: { progress?: ProgressMap; tali
   data: DATA, talismans: o.talismans ?? [TAL], progress: o.progress ?? new Map(), showHidden: false, request: { ...REQ, ...r },
 });
 const ids = (list: readonly Candidate[]) => list.map((c) => c.armor.id);
-const cands = (inp: SearchInput) => Object.fromEntries(SEARCH_ORDER.map((s) => [s, ids(slotCandidates(inp, prepare(DATA, inp.request), s))]));
+// K = 1 : une pièce est retirée dès qu'une autre la domine et passe avant elle dans le classement.
+const cands = (inp: SearchInput) => Object.fromEntries(SEARCH_ORDER.map((s) => [s, ids(slotCandidates(inp, prepare(DATA, inp.request), s, 1))]));
 
 const summary = (r: SearchResult) => `${r.key} j${r.jewelCount} d${r.result.defense.max}`;
 
@@ -103,6 +104,8 @@ function bruteForce(inp: SearchInput, pools: Record<ArmorSlotId, BuildArmor[]>):
   const talisman = inp.talismans.find((t) => t.id === inp.request.talismanId) ?? null;
   const weaponSlots = inp.request.weaponId ? (inp.data.weapons.get(inp.request.weaponId)?.slots ?? 0) : 0;
   const out: SearchResult[] = [];
+  // Meilleur remplissage déjà calculé pour les mêmes capacités d'éléments, le même nombre de copies du torse et les mêmes totaux.
+  const memo = new Map<string, { jewels: Record<GearSlot, string[]>; count: number } | null>();
   const combo = (i: number, armor: Partial<Record<ArmorSlotId, string>>) => {
     if (i === ARMOR_SLOTS.length) {
       const base: Build = {
@@ -110,18 +113,33 @@ function bruteForce(inp: SearchInput, pools: Record<ArmorSlotId, BuildArmor[]>):
         armor: armor as Record<ArmorSlotId, string>,
       };
       const elements: GearSlot[] = ["weapon", ...ARMOR_SLOTS, "talisman"];
+      const push = (jewels: Record<GearSlot, string[]>, count: number) => {
+        const b: Build = { ...base, jewels };
+        expect(satisfies(computeBuild(b, inp.data, inp.talismans), prep, inp.request)).toBe(true);
+        out.push({
+          key: ARMOR_SLOTS.map((s) => armor[s]).join("|"), armor: b.armor as Record<ArmorSlotId, string>, jewels: b.jewels,
+          jewelCount: count, forgedCount: ARMOR_SLOTS.filter((s) => inp.progress.get(armor[s]!) === "forged").length,
+          result: computeBuild(b, inp.data, inp.talismans),
+        });
+      };
       const caps = elements.map((g) => (g === "weapon" ? weaponSlots : g === "talisman" ? (talisman?.slots ?? 0) : inp.data.armor.get(armor[g]!)!.slots));
       if (!satisfiesRes(computeBuild(base, inp.data, inp.talismans), inp.request)) return;
       // Totaux sans joyaux, puis chaque joyau compté une fois (une fois de plus par pièce Torse + s'il est dans le torse).
       const start = skillTotals(base, inp.data, inp.talismans);
       const copies = 1 + ARMOR_SLOTS.filter((s) => isTorsoUp(base, s, inp.data)).length;
+      const totals = prep.trees.map((t) => start.get(t) ?? 0);
+      const key = `${caps.join(",")}|${copies}|${totals.join(",")}`;
+      const known = memo.get(key);
+      if (known !== undefined) {
+        if (known) push(known.jewels, known.count);
+        return;
+      }
       const choices = caps.map((c, k) => fillings(c, useful).map((f) => ({
         f, gain: prep.trees.map((t) => f.reduce((n, id) => n + (inp.data.decorations.get(id)!.skills.find((s) => s.treeId === t)?.points ?? 0), 0)
           * (elements[k] === "Body" ? copies : 1)),
       })));
       let best: Record<GearSlot, string[]> | null = null;
       let bestCount = Infinity;
-      const totals = prep.trees.map((t) => start.get(t) ?? 0);
       const pick = (k: number, jewels: Record<GearSlot, string[]>, count: number) => {
         if (count >= bestCount) return;
         if (k === elements.length) {
@@ -138,15 +156,8 @@ function bruteForce(inp: SearchInput, pools: Record<ArmorSlotId, BuildArmor[]>):
         }
       };
       pick(0, emptyJewels(), 0);
-      if (best) {
-        const b: Build = { ...base, jewels: best };
-        expect(satisfies(computeBuild(b, inp.data, inp.talismans), prep, inp.request)).toBe(true);
-        out.push({
-          key: ARMOR_SLOTS.map((s) => armor[s]).join("|"), armor: b.armor as Record<ArmorSlotId, string>, jewels: b.jewels,
-          jewelCount: bestCount, forgedCount: ARMOR_SLOTS.filter((s) => inp.progress.get(armor[s]!) === "forged").length,
-          result: computeBuild(b, inp.data, inp.talismans),
-        });
-      }
+      memo.set(key, best ? { jewels: best, count: bestCount } : null);
+      if (best) push(best, bestCount);
       return;
     }
     for (const p of pools[ARMOR_SLOTS[i]]) combo(i + 1, { ...armor, [ARMOR_SLOTS[i]]: p.id });
@@ -178,8 +189,9 @@ describe("préparation", () => {
 });
 
 describe("candidats", () => {
-  it("points voulus, Torse +, meilleure défense par nombre d'emplacements, dominance ; filtres de l'assembleur", () => {
-    // b4 dominée par b1 ; h2 (0 emplacement) dominée par h3 ; h4 moins bonne que h3 (2 emplacements) ; h5 jp_only ; l2 dominée par l3 ; l4 Artilleur.
+  it("dominance (K = 1) ; filtres de l'assembleur", () => {
+    // b4 dominée par b1 ; h2 (0 emplacement) et h4 dominées par h3 (défense plus haute) ; r4 dominée par r3 ; h5 jp_only ;
+    // l2 dominée par l3 ; l4 Artilleur.
     expect(cands(input())).toEqual({
       Body: ["b1", "b2", "b3"], Head: ["h1", "h3"], Arms: ["r1", "r2", "r3"], Waist: ["w1", "w2", "w3"], Legs: ["l1", "l3"],
     });
@@ -192,23 +204,23 @@ describe("candidats", () => {
 
   it("dominance : points voulus, pas de point négatif de plus dans un talent surveillé", () => {
     const plain = pool({}, "Body");
-    expect(dominates(plain.b1, plain.b4, 1, [], false)).toBe(true);
-    expect(dominates(plain.b1, plain.b2, 1, [], false)).toBe(false); // 1 emplacement < 2
+    expect(dominates(plain.b1, plain.b4, [], false)).toBe(true);
+    expect(dominates(plain.b1, plain.b2, [], false)).toBe(false); // 1 emplacement < 2
     // « Aucun talent négatif » : b1 (Défense -3) ne domine plus b4 (Défense 0) ; b2 (Attaque 3, sans négatif) la domine toujours.
     const watched = pool({ noNegative: true }, "Body");
-    expect(dominates(watched.b1, watched.b4, 1, [], false)).toBe(false);
-    expect(dominates(watched.b2, watched.b4, 1, [], false)).toBe(true);
+    expect(dominates(watched.b1, watched.b4, [], false)).toBe(false);
+    expect(dominates(watched.b2, watched.b4, [], false)).toBe(true);
   });
 
   it("dominance : même nature, défense, résistances contraintes, forgée", () => {
     const arms = pool({}, "Arms");
-    expect(dominates(arms.r1, arms.r2, 1, [], false)).toBe(false); // Torse + contre pièce ordinaire : jamais
-    expect(dominates(arms.r1, arms.r3, 1, [], false)).toBe(false); // défense 50 < 58
+    expect(dominates(arms.r1, arms.r2, [], false)).toBe(false); // Torse + contre pièce ordinaire : jamais
+    expect(dominates(arms.r1, arms.r3, [], false)).toBe(false); // défense 50 < 58
     const strong = { ...arms.r1, def: 60 };
-    expect(dominates(strong, arms.r3, 1, [], false)).toBe(true);
-    expect(dominates(strong, arms.r4, 1, [], false)).toBe(true);
-    expect(dominates(strong, arms.r4, 1, [0], false)).toBe(false); // Feu : 3 < 4
-    expect(dominates(strong, { ...arms.r3, forged: 1 }, 1, [], true)).toBe(false);
+    expect(dominates(strong, arms.r3, [], false)).toBe(true);
+    expect(dominates(strong, arms.r4, [], false)).toBe(true);
+    expect(dominates(strong, arms.r4, [0], false)).toBe(false); // Feu : 3 < 4
+    expect(dominates(strong, { ...arms.r3, forged: 1 }, [], true)).toBe(false);
   });
 
   it("résistance minimale : la meilleure pièce pour l'élément est gardée parmi les autres", () => {
@@ -349,6 +361,8 @@ describe("recherche", () => {
     const seen: number[] = [];
     const done = searchBuilds(input(), { onProgress: (p) => seen.push(p.ratio), progressEveryMs: 0, checkEvery: 1 });
     expect(seen[seen.length - 1]).toBe(1);
+    // Passages à seuil décroissant : la progression ne recule pas d'un passage à l'autre.
+    expect(seen.every((r, i) => i === 0 || r >= seen[i - 1])).toBe(true);
     let calls = 0;
     const cancelled = searchBuilds(input(), { checkEvery: 1, shouldStop: () => ++calls > 20 });
     expect(cancelled.status).toBe("cancelled");
@@ -427,9 +441,11 @@ describe("correctifs du moteur", () => {
     const inp = miniInput(data, { wanted: ["s:atk1"], noNegative: true });
     const prep = prepare(data, inp.request);
     const heads = Object.fromEntries(filteredPool(inp, prep, "Head").map((c) => [c.armor.id, c]));
-    expect(dominates(heads.hx, heads.hy, 1, [], false)).toBe(false);
-    expect(dominates(heads.hy, heads.hx, 1, [], false)).toBe(true);
-    expect(ids(slotCandidates(inp, prep, "Head"))).toEqual(["hy"]);
+    expect(dominates(heads.hx, heads.hy, [], false)).toBe(false);
+    expect(dominates(heads.hy, heads.hx, [], false)).toBe(true);
+    // K = 1 : hy domine hx mais, à défense et joyaux égaux, le build avec hx passe avant (identifiants) : hx n'est pas retirée.
+    // Avec l'ancienne règle (points positifs ignorés), hx dominait hy et hy était retirée.
+    expect(ids(slotCandidates(inp, prep, "Head", 1))).toEqual(["hx", "hy"]);
     expect(searchBuilds(inp).results.map((r) => r.key)).toEqual(["hy|P|R|W|L"]);
   });
 
@@ -535,5 +551,100 @@ describe("correctifs du moteur", () => {
     const out = searchBuilds(input(), { checkEvery: 1e9, timeLimitMs: 60_000, now: () => (clock += 30_000) });
     expect(out.status).toBe("timeout");
     expect(out.diagnosis).toBeNull();
+  });
+});
+
+// --- Top 50 exact : K-dominance -------------------------------------------------------------------------------------
+describe("top N exact (K-dominance)", () => {
+  // Base inventée élargie : doublons exacts (égalités départagées par les identifiants), défense inconnue, résistances,
+  // pièces dominées par une seule autre ou par plusieurs.
+  const EXTRA: BuildArmor[] = [
+    piece("b5", "Body", 52, 1, [sp("t:atk", 5)]), piece("b6", "Body", 50, 1, [sp("t:atk", 5), sp("t:def", -3)]),
+    piece("h6", "Head", 55, 2, []), piece("h7", "Head", 0, 1, [sp("t:atk", 4)], { maxDefense: null, defense: null }),
+    piece("r5", "Arms", 58, 0, [], { res: res(-1) }), piece("r6", "Arms", 50, 1, [sp("t:atk", 3)], { res: res(3) }),
+    piece("w4", "Waist", 57, 1, [], { res: res(1) }), piece("w5", "Waist", 56, 1, [sp("t:atk", 1)]),
+    piece("l5", "Legs", 53, 3, [], { res: res(1) }), piece("l6", "Legs", 50, 0, [sp("t:atk", 3)], { res: res(2) }),
+  ];
+  const BIG: BuildData = { ...DATA, armor: new Map([...ARMOR, ...EXTRA].map((a) => [a.id, a])) };
+  const TAL2: Talisman = { id: "tal2", name: "", skill1: sp("t:atk", 2), skill2: sp("t:def", -2), slots: 2 };
+  const all = (inp: SearchInput) => Object.fromEntries(ARMOR_SLOTS.map((s) => [s, filteredPool(inp, prepare(inp.data, inp.request), s).map((c) => c.armor)])) as Record<ArmorSlotId, BuildArmor[]>;
+
+  it("mêmes N premiers qu'une recherche exhaustive sur toutes les pièces filtrées (N = K = 3)", () => {
+    const forged: ProgressMap = new Map(["b2", "r6", "w5", "l6", "h3"].map((id) => [id, "forged"]));
+    let removed = 0;
+    for (const [r, progress] of [
+      [{}], [{ noNegative: true }], [{ forbidden: ["s:def-1"] }], [{ minRes: { fire: 3 } }], [{ sort: "jewels" as const }],
+      [{ sort: "resistance" as const, sortElement: "fire" as const }], [{ sort: "forged" as const }, forged],
+      [{ wanted: ["s:atk2", "s:exp1"] }], [{ talismanId: "tal2", noNegative: true }], [{ weaponId: null, minRes: { fire: 2 }, noNegative: true }],
+    ] as [Partial<SearchRequest>, ProgressMap?][]) {
+      const inp: SearchInput = { ...input(r, { progress, talismans: [TAL, TAL2] }), data: BIG };
+      const out = searchBuilds(inp, { limit: 3 });
+      expect(out.status).toBe("complete");
+      expect(out.rejected).toBe(0);
+      expect(out.results.map(summary)).toEqual(bruteForce(inp, all(inp)).slice(0, 3).map(summary));
+      const prep = prepareSearch(inp);
+      removed += ARMOR_SLOTS.reduce((n, s) => n + filteredPool(inp, prep, s).length - slotCandidates(inp, prep, s, 3).length, 0);
+    }
+    // La K-dominance retire bien des pièces : la comparaison n'est pas faite sur des listes complètes.
+    expect(removed).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("dominateur qui ne passe pas forcément avant : défense ou résistance inconnue ailleurs, forgée hors tri « forgées »", () => {
+    // Deux torses identiques sauf un point : « z1 » plus solide (ou plus résistant, ou forgé), « a1 » premier par identifiant.
+    // Si une autre pièce rend le total inconnu (ou si le critère ne compte pas), les builds sont à égalité et « a1 » passe avant.
+    const unknownFire = { ...res(), fire: null };
+    const cases: [BuildArmor[], Partial<SearchRequest>, ProgressMap][] = [
+      [[piece("z1", "Body", 60, 0, [sp("t:atk", 10)]), piece("a1", "Body", 50, 0, [sp("t:atk", 10)]),
+        piece("H", "Head", 0, 0, [], { maxDefense: null, defense: null })], {}, new Map()],
+      [[piece("z1", "Body", 50, 0, [sp("t:atk", 10)], { res: res(5) }), piece("a1", "Body", 50, 0, [sp("t:atk", 10)]),
+        piece("H", "Head", 50, 0, [], { res: unknownFire })], { sort: "resistance", sortElement: "fire" }, new Map()],
+      [[piece("z1", "Body", 50, 0, [sp("t:atk", 10)]), piece("a1", "Body", 50, 0, [sp("t:atk", 10)]), piece("H", "Head", 50, 0, [])],
+        {}, new Map([["z1", "forged"]])],
+    ];
+    for (const [armor, r, progress] of cases) {
+      const data: BuildData = {
+        ...DATA, decorations: new Map(), armor: new Map([...armor,
+          piece("R", "Arms", 50, 0, []), piece("W", "Waist", 50, 0, []), piece("L", "Legs", 50, 0, [])].map((a) => [a.id, a])),
+      };
+      const inp: SearchInput = { ...input({ wanted: ["s:atk1"], weaponId: null, ...r }, { progress }), data };
+      const out = searchBuilds(inp, { limit: 1 });
+      expect(out.results.map((x) => x.key)).toEqual(["H|a1|R|W|L"]);
+      expect(out.results.map(summary)).toEqual(bruteForce(inp, all(inp)).slice(0, 1).map(summary));
+    }
+  });
+
+  it("le 2e meilleur build emploie une pièce dominée par une seule autre : il est trouvé", () => {
+    const data: BuildData = {
+      ...DATA, decorations: new Map(), armor: new Map([
+        piece("B", "Body", 50, 0, [sp("t:atk", 10)]), piece("hA", "Head", 60, 0, []), piece("hB", "Head", 55, 0, []),
+        piece("R", "Arms", 50, 0, []), piece("W", "Waist", 50, 0, []), piece("L", "Legs", 50, 0, []),
+      ].map((a) => [a.id, a])),
+    };
+    const inp: SearchInput = { ...input({ wanted: ["s:atk1"], weaponId: null }), data };
+    expect(searchBuilds(inp).results.map(summary)).toEqual(["hA|B|R|W|L j0 d260", "hB|B|R|W|L j0 d255"]);
+    expect(searchBuilds(inp, { limit: 1 }).results.map(summary)).toEqual(["hA|B|R|W|L j0 d260"]);
+  });
+
+  it("arbre négatif surveillé atteint seulement grâce au talisman (points ou emplacements)", () => {
+    // Défense -2 sur quatre pièces : -8 ; le talisman apporte -2 (points), ou deux emplacements remplis de a1 (Défense -1).
+    const neg = [sp("t:def", -2)];
+    const armor = [
+      piece("B", "Body", 50, 0, [sp("t:atk", 9), ...neg]), piece("H", "Head", 60, 0, neg), piece("H2", "Head", 40, 0, []),
+      piece("R", "Arms", 50, 0, neg), piece("W", "Waist", 50, 0, neg), piece("L", "Legs", 50, 0, []),
+    ];
+    const data: BuildData = {
+      ...DATA, armor: new Map(armor.map((a) => [a.id, a])),
+      decorations: new Map([deco("a1", 1, [sp("t:atk", 1), sp("t:def", -1)]), deco("dd", 1, [sp("t:def", 1)])]),
+    };
+    const byPoints: Talisman = { id: "tp", name: "", skill1: sp("t:atk", 1), skill2: sp("t:def", -2), slots: 0 };
+    const bySlots: Talisman = { id: "ts", name: "", skill1: sp("t:exp", 1), skill2: null, slots: 2 };
+    const plain: Talisman = { id: "t0", name: "", skill1: sp("t:exp", 1), skill2: null, slots: 0 };
+    for (const [tal, watched] of [[byPoints, true], [bySlots, true], [plain, false]] as const) {
+      const inp: SearchInput = { ...input({ wanted: ["s:atk1"], weaponId: null, talismanId: tal.id, noNegative: true }, { talismans: [tal] }), data };
+      expect(prepareSearch(inp).trees).toEqual(watched ? ["t:atk", "t:def"] : ["t:atk"]);
+      const out = searchBuilds(inp);
+      expect(out.rejected).toBe(0);
+      expect(out.results.map(summary)).toEqual(bruteForce(inp, all(inp)).map(summary));
+    }
   });
 });

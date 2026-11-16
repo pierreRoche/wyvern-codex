@@ -295,12 +295,12 @@ function constrainedElements(req: SearchRequest, prep: Prepared): number[] {
 }
 
 /**
- * a domine b : même nature (Torse + ou non), points voulus ≥, emplacements ≥, défense max ≥, résistances contraintes ≥,
- * forgée ≥ (tri « forgées »), et points ≥ dans chaque talent négatif surveillé (arbres de R après les voulus) : un point positif
- * y compense un point négatif d'une autre pièce ou d'un joyau, un point négatif en plus peut faire apparaître le talent interdit.
- * `nWanted` est gardé pour la signature : tous les arbres de R se comparent de la même façon.
+ * a domine b : même nature (Torse + ou non), emplacements ≥, défense max ≥, résistances comparées ≥ (`elements`), forgée ≥
+ * (tri « forgées »), et points ≥ dans chaque arbre de R (talents voulus et talents négatifs surveillés : un point positif y
+ * compense un point négatif d'une autre pièce ou d'un joyau, un point négatif en plus peut faire apparaître le talent interdit).
+ * Remplacer b par a dans un build valide donne donc un build valide (mêmes joyaux), classé au moins aussi haut pour tous les tris.
  */
-export function dominates(a: Candidate, b: Candidate, _nWanted: number, elements: readonly number[], forged: boolean): boolean {
+export function dominates(a: Candidate, b: Candidate, elements: readonly number[], forged: boolean): boolean {
   if (a.torsoUp !== b.torsoUp || a.slots < b.slots || a.def < b.def) return false;
   if (forged && a.forged < b.forged) return false;
   for (const e of elements) if (a.res[e] < b.res[e]) return false;
@@ -308,51 +308,48 @@ export function dominates(a: Candidate, b: Candidate, _nWanted: number, elements
   return true;
 }
 
-function bestBy(list: readonly Candidate[], score: (c: Candidate) => number): Candidate | null {
-  let best: Candidate | null = null;
-  for (const c of list) if (best === null || score(c) > score(best)) best = c;
-  return best;
-}
-
 /**
- * Candidats d'un emplacement : pièces avec des points dans un talent voulu, pièces Torse +, et parmi les autres, pour chaque
- * nombre d'emplacements (0 à 3), la meilleure défense maximale (complétée par la meilleure pour le tri, pour chaque résistance
- * minimale, sans point négatif surveillé, et la plus forte en points positifs par talent négatif surveillé ; chaque critère est
- * aussi appliqué aux seules pièces sans aucun point négatif dans R) ; puis on écarte les pièces dominées (à égalité, on garde la
- * première dans l'ordre de la base).
+ * Candidats de chaque emplacement (ordre `SEARCH_ORDER`) par K-dominance : une pièce b n'est retirée que si au moins K pièces
+ * filtrées du même emplacement la dominent et font passer leur build strictement avant le sien dans le classement, quelles que
+ * soient les autres pièces (`before`).
+ * Exactitude des K premiers (K ≥ limite de résultats) : soit X un build valide qui emploie b ; pour chacun de ces K dominateurs a,
+ * remplacer b par a donne un build Y_a valide (mêmes joyaux : emplacements ≥ ; points ≥ sur chaque arbre surveillé ; résistances
+ * contraintes ≥) classé strictement avant X (clé du tri ≥, défense ≥, le moins de joyaux de Y_a ≤ celui de X, puis `before`).
+ * Les Y_a sont distincts : X a au moins K builds avant lui et n'est pas parmi les K premiers. Les K premiers sur toutes les pièces
+ * filtrées n'emploient donc que des pièces gardées, et la recherche exacte sur les candidats les trouve tous, dans l'ordre.
+ * Les dominateurs sont comptés dans le pool complet (la dominance étant transitive, chaque pièce retirée garde d'ailleurs au moins
+ * K dominateurs gardés).
  */
-export function slotCandidates(input: SearchInput, prep: Prepared, slot: ArmorSlotId): Candidate[] {
+export function searchCandidates(input: SearchInput, prep: Prepared, k: number = RESULT_LIMIT): Candidate[][] {
   const req = input.request;
-  const pool = filteredPool(input, prep, slot);
-  const nWanted = prep.wanted.length;
-  const kept = new Set<Candidate>();
-  const others: Candidate[] = [];
-  for (const c of pool) {
-    const wantedPoints = c.vec.slice(0, nWanted).some((v) => v > 0);
-    if (c.torsoUp || wantedPoints) kept.add(c);
-    else others.push(c);
-  }
-  const watched = (c: Candidate) => c.vec.some((v, t) => t >= nWanted && v < 0);
-  for (let s = 0; s <= 3; s++) {
-    const group = others.filter((c) => c.slots === s);
-    // Pièces sans aucun point négatif dans un arbre de R (talents voulus compris) : la meilleure de chaque critère est gardée aussi,
-    // sinon une pièce plus solide mais négative (Attaque -2…) pourrait écarter la seule qui laisse atteindre un palier ou un seuil.
-    const clean = group.filter((c) => c.vec.every((v) => v >= 0));
-    const criteria: ((c: Candidate) => number)[] = [(c) => c.def];
-    if (req.sort === "resistance") criteria.push((c) => c.res[ELEMENTS.indexOf(req.sortElement)]);
-    if (req.sort === "forged") criteria.push((c) => c.forged * 1e6 + c.def);
-    for (const { e } of prep.resMin) criteria.push((c) => c.res[ELEMENTS.indexOf(e)]);
-    const picks = criteria.flatMap((f) => [bestBy(group, f), bestBy(clean, f)]);
-    if (prep.trees.length > nWanted) picks.push(bestBy(group.filter((c) => !watched(c)), (c) => c.def));
-    // Par talent négatif surveillé : la pièce qui y apporte le plus de points positifs (compense les points négatifs ailleurs).
-    for (let t = nWanted; t < prep.trees.length; t++) picks.push(bestBy(group.filter((c) => c.vec[t] > 0), (c) => c.vec[t] * 1e4 + Math.max(-1, c.def)));
-    for (const p of picks) if (p) kept.add(p);
-  }
-  const list = pool.filter((c) => kept.has(c));
+  const pools = SEARCH_ORDER.map((s) => filteredPool(input, prep, s));
   const elements = constrainedElements(req, prep);
   const forged = req.sort === "forged";
-  const dom = (a: Candidate, b: Candidate) => dominates(a, b, nWanted, elements, forged);
-  return list.filter((b, j) => !list.some((a, i) => i !== j && dom(a, b) && (i < j || !dom(b, a))));
+  const sortE = ELEMENTS.indexOf(req.sortElement);
+  return pools.map((pool, d) => {
+    const others = pools.filter((_, i) => i !== d);
+    // Défense (ou résistance du tri) connue sur toutes les pièces des autres emplacements : une valeur strictement plus haute de a
+    // donne alors un total strictement plus haut (sinon les deux totaux peuvent être inconnus, donc égaux).
+    const defKnown = others.every((list) => list.every((c) => c.def > -Infinity));
+    const resKnown = req.sort === "resistance" && others.every((list) => list.every((c) => c.res[sortE] > -Infinity));
+    // Départage final : identifiants des pièces (clé « Tête|Torse|Bras|Taille|Jambes ») ; les jambes sont en dernier.
+    const sep = SEARCH_ORDER[d] === "Legs" ? "" : "|";
+    const before = (a: Candidate, b: Candidate) =>
+      (defKnown && a.def > b.def)
+      || (resKnown && a.res[sortE] > b.res[sortE])
+      || (forged && a.forged > b.forged)
+      || a.armor.id + sep < b.armor.id + sep;
+    return pool.filter((b) => {
+      let n = 0;
+      for (const a of pool) if (a !== b && dominates(a, b, elements, forged) && before(a, b) && ++n >= k) return false;
+      return true;
+    });
+  });
+}
+
+/** Candidats d'un emplacement (voir `searchCandidates`). */
+export function slotCandidates(input: SearchInput, prep: Prepared, slot: ArmorSlotId, k: number = RESULT_LIMIT): Candidate[] {
+  return searchCandidates(input, prep, k)[SEARCH_ORDER.indexOf(slot)];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -616,7 +613,9 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
   if (prep.wanted.length === 0) return { status: "complete", results, rejected, diagnosis: null, elapsedMs: now() - started, stats: { nodes: 0, leaves: 0 } };
 
   const fixed = fixedPart(input, prep);
-  const cands = SEARCH_ORDER.map((s) => slotCandidates(input, prep, s));
+  // Contrôle indépendant de la réduction des arbres surveillés : toutes les contraintes de la demande.
+  const control = prepare(data, req);
+  const cands = searchCandidates(input, prep, limit);
   // Les pièces prometteuses d'abord (défense, puis points voulus), pour remplir vite le classement et élaguer davantage.
   for (const list of cands) list.sort((a, b) => desc(a.def, b.def) || b.vec.slice(0, prep.wanted.length).reduce((x, y) => x + y, 0) - a.vec.slice(0, prep.wanted.length).reduce((x, y) => x + y, 0));
   const sortE = ELEMENTS.indexOf(req.sortElement);
@@ -672,10 +671,18 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     return status !== "complete";
   };
 
-  const pruneBySort = (ub: number) => results.length >= limit && req.sort !== "jewels" && ub < primaryOf(results[results.length - 1]);
+  // Seuil du passage en cours sur la clé de tri (voir les passages plus bas) ; puis, une fois `limit` résultats gardés, celle du dernier.
+  let floor = -Infinity;
+  const pruneBySort = (ub: number) =>
+    ub < floor || (results.length >= limit && req.sort !== "jewels" && ub < primaryOf(results[results.length - 1]));
+  // Résultats gardés et builds écartés par le contrôle (un passage suivant les retrouve : ni doublon, ni double compte).
+  const kept = new Set<string>();
+  const rejectedKeys = new Set<string>();
 
   const leaf = () => {
     leaves++;
+    const key = ARMOR_SLOTS.map((s) => chosen[SEARCH_ORDER.indexOf(s)].armor.id).join("|");
+    if (kept.has(key) || rejectedKeys.has(key)) return;
     const body = chosen[0];
     const tuCount = chosen.filter((c) => c.torsoUp).length;
     const deficit = prep.need.map((n, t) => n - fixed.base[t] - body.vec[t] * (1 + tuCount)
@@ -696,15 +703,15 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     // Capacité effective (torse compté 1 + Torse + fois) : borne combinée et marge au-delà de laquelle un arbre n'est plus à risque.
     const effCap = effectiveCap(bins);
     if (slotsNeeded(prep, (t) => deficit[t]) > effCap + 1e-9) return;
-    const key = `${caps.join(",")}|${bins.body ? `${bins.body.cap}x${bins.body.mult}` : "-"}|${deficit
+    const memoKey = `${caps.join(",")}|${bins.body ? `${bins.body.cap}x${bins.body.mult}` : "-"}|${deficit
       .map((v, t) => Math.max(v, -effCap * prep.negPerSlot[t])).join(",")}`;
-    let plan = memo.get(key);
+    let plan = memo.get(memoKey);
     if (plan === undefined) {
       plan = solveJewels(prep, deficit, bins, deadline);
       // Placement interrompu (échéance, annulation) : null ne veut pas dire « impossible », rien n'est mémorisé.
       if (status !== "complete") return;
       if (memo.size > 200_000) memo.clear();
-      memo.set(key, plan);
+      memo.set(memoKey, plan);
     }
     if (plan === null) return;
     const armor = Object.fromEntries(SEARCH_ORDER.map((s, d) => [s, chosen[d].armor.id])) as Record<ArmorSlotId, string>;
@@ -715,12 +722,12 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     };
     const result = computeBuild(build, data, input.talismans);
     const r: SearchResult = {
-      key: ARMOR_SLOTS.map((s) => armor[s]).join("|"), armor, jewels, jewelCount: plan.count,
+      key, armor, jewels, jewelCount: plan.count,
       forgedCount: chosen.reduce((s, c) => s + c.forged, 0), result,
     };
     if (results.length >= limit && compareResults(r, results[results.length - 1], req.sort, req.sortElement) >= 0) return;
-    if (!satisfies(result, prep, req)) {
-      rejected++;
+    if (!satisfies(result, control, req)) {
+      rejectedKeys.add(key);
       return;
     }
     let lo = 0;
@@ -731,7 +738,8 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
       else hi = mid;
     }
     results.splice(lo, 0, r);
-    if (results.length > limit) results.pop();
+    kept.add(key);
+    if (results.length > limit) kept.delete(results.pop()!.key);
   };
 
   // Arbres à contrôler à chaque nœud : seulement ceux dont la borne peut échouer sur au moins un chemin (borne 1 : pire gain de
@@ -772,9 +780,9 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
       if (stop()) return;
       if (d === 0) {
         bodyIndex = i;
-        ratio = i / list.length;
+        ratio = (pass + i / list.length) / floors.length;
       }
-      else if (d === 1) ratio = (bodyIndex + i / list.length) / cands[0].length;
+      else if (d === 1) ratio = (pass + (bodyIndex + i / list.length) / cands[0].length) / floors.length;
       const c = list[i];
       if (d === 0) {
         // Torse choisi : bornes des pièces restantes (une pièce Torse + vaut le torse, joyaux du torse compris, plus ses propres joyaux).
@@ -853,7 +861,26 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
     }
   };
 
-  visit(0);
+  // Passages à seuil décroissant sur la clé de tri (défense, résistance, forgées) : un passage n'explore que les branches dont la
+  // meilleure clé atteignable est ≥ seuil, et trouve donc tous les builds valides au-dessus (les `limit` meilleurs d'entre eux).
+  // S'il en trouve `limit`, ce sont les `limit` premiers de toute la recherche (tout build non vu a une clé < seuil) ; sinon on
+  // abaisse le seuil (écart doublé), jusqu'au dernier passage sans seuil. Les premiers passages remplissent vite le classement avec
+  // de bons builds, ce qui rend la borne sur la clé de tri efficace dès le début (le parcours en profondeur seul trouvait d'abord des
+  // builds médiocres). Aucun seuil pour le tri par joyaux.
+  const top = sufPrimary[0];
+  const bottom = cands.reduce((sum, list) => sum + list.reduce((m, c) => (Number.isFinite(primary(c)) ? Math.min(m, primary(c)) : m), Infinity), 0);
+  const floors: number[] = [];
+  if (req.sort !== "jewels" && Number.isFinite(top) && Number.isFinite(bottom)) {
+    for (let step = 4; top - step > bottom; step *= 2) floors.push(top - step);
+  }
+  floors.push(-Infinity);
+  let pass = 0;
+  for (; pass < floors.length; pass++) {
+    floor = floors[pass];
+    visit(0);
+    if (status !== "complete" || results.length >= limit) break;
+  }
+  rejected = rejectedKeys.size;
   const elapsedMs = now() - started;
   opts.onProgress?.({ ratio: status === "complete" ? 1 : ratio, found: results.length, elapsedMs }, results);
   const diagnosis = status === "complete" && results.length === 0 ? diagnose(input, prep) : null;

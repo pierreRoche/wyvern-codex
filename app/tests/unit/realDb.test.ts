@@ -21,7 +21,7 @@ import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
-import { prepareSearch, satisfies, searchBuilds, type SearchRequest } from "../../src/domain/buildSearch";
+import { compareResults, prepareSearch, satisfies, searchBuilds, type SearchRequest } from "../../src/domain/buildSearch";
 import { buildToComparator } from "../../src/domain/buildToComparator";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
@@ -261,5 +261,25 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(hardOut.results.length).toBeGreaterThan(0);
     for (const r of hardOut.results) expect(r.result.active.some((s) => s.negative)).toBe(false);
     expect(hardOut.elapsedMs).toBeLessThan(10_000);
+
+    // Top 50 exact : une demande moins contrainte (seul « Restauration - » interdit) classe chacun de ses 50 builds au moins aussi
+    // bien que le build de même rang de la demande « aucun talent négatif » (tout build valide pour l'une l'est pour l'autre).
+    const skill = (nameFr: string) => [...data.trees.values()].flatMap((t) => t.thresholds).find((s) => s.nameFr === nameFr)!.skillId;
+    const three = ["mh4u:skill:48", skill("Œil critique +2"), "mh4u:skill:139"];
+    const strict = searchBuilds({ ...input, request: { ...request, wanted: three, noNegative: true } });
+    const loose = searchBuilds({ ...input, request: { ...request, wanted: three, forbidden: ["mh4u:skill:194"] } });
+    for (const o of [strict, loose]) {
+      expect(o.status).toBe("complete");
+      expect(o.rejected).toBe(0);
+      expect(o.results).toHaveLength(50);
+    }
+    strict.results.forEach((r, i) => expect(compareResults(loose.results[i], r, "defense", "fire")).toBeLessThanOrEqual(0));
+    expect(loose.results.map((r) => r.result.defense.max)).toContain(763);
+
+    // Attaque +3 sans talent négatif : beaucoup de pièces à défense égale ; les passages à seuil gardent la recherche rapide.
+    const noNeg = searchBuilds({ ...input, request: { ...request, noNegative: true } });
+    expect(noNeg.status).toBe("complete");
+    expect(noNeg.results).toHaveLength(50);
+    expect(noNeg.elapsedMs).toBeLessThan(10_000);
   });
 });
