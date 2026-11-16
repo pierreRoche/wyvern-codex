@@ -118,6 +118,15 @@ describe("demande : cas limites", () => {
     });
   });
 
+  it("nettoyage : doublons seuls retirés sans avertissement, mais demande nouvelle (à enregistrer) ; demande propre inchangée", () => {
+    const req = { ...DEFAULT_SEARCH, wanted: ["s:atk3", "s:atk3"], forbidden: ["s:atk-1", "s:atk-1"] };
+    const r = sanitizeSearchRequest(req, DATA, [TAL]);
+    expect(r).toEqual({ request: { ...req, wanted: ["s:atk3"], forbidden: ["s:atk-1"] }, warnings: [] });
+    expect(r.request).not.toBe(req);
+    const clean = { ...DEFAULT_SEARCH, wanted: ["s:atk3"], forbidden: ["s:atk-1"] };
+    expect(sanitizeSearchRequest(clean, DATA, [TAL]).request).toBe(clean);
+  });
+
   it("résistance minimale : -0 vaut 0", () => {
     expect(Object.is(setMinRes(DEFAULT_SEARCH, "fire", "-0").minRes.fire, 0)).toBe(true);
     expect(Object.is(setMinRes(DEFAULT_SEARCH, "fire", "+0").minRes.fire, 0)).toBe(true);

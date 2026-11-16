@@ -102,13 +102,13 @@ export function SearchTab(p: SearchTabProps) {
     };
   }, []);
 
-  // Talent, arme ou talisman de la demande disparus : retirés, enregistrés, signalés.
+  // Talent, arme ou talisman de la demande disparus : retirés, enregistrés, signalés. Doublons retirés : enregistrés sans avertissement.
   useEffect(() => {
     if (!p.loaded) return;
     const r = sanitizeSearchRequest(req, data, p.talismans);
-    if (r.warnings.length === 0) return;
+    if (r.request === req) return;
     p.onRequest(r.request);
-    setNotices((n) => mergeNotices(n, r.warnings));
+    if (r.warnings.length) setNotices((n) => mergeNotices(n, r.warnings));
   }, [p.loaded, req, data, p.talismans]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wanted = useMemo(() => wantedOptions(data), [data]);

@@ -125,6 +125,17 @@ describe("worker : cas limites", () => {
       setTimeout(() => w.onmessageerror?.({}), 0);
     };
     expect((await run(() => w)).error).toBe("erreur du worker");
+    // Même règle sur tous les chemins : création du worker et envoi de la demande qui lèvent un message vide.
+    for (const thrown of [new Error(""), new Error("  "), ""]) {
+      expect((await run(() => {
+        throw thrown;
+      })).error).toBe("erreur du worker");
+      const sending = fakeWorker();
+      sending.postMessage = () => {
+        throw thrown;
+      };
+      expect((await run(() => sending)).error).toBe("erreur du worker");
+    }
   });
 
   it("worker qui ignore terminate : plus aucun rappel après l'annulation ; terminate appelé à la fin et en cas d'erreur", async () => {

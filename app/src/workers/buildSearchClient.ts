@@ -41,6 +41,12 @@ export const inlineWorker: WorkerFactory = () => {
   return w;
 };
 
+/** Message d'une erreur du worker ; vide ou absent : « erreur du worker ». */
+function messageOf(e: unknown): string {
+  const message = e instanceof Error ? e.message : e == null ? "" : String(e);
+  return message.trim() || "erreur du worker";
+}
+
 export function startSearch(input: SearchInput, on: SearchHandlers, factory?: WorkerFactory): SearchHandle {
   const make = factory ?? (typeof Worker === "undefined" ? inlineWorker : browserWorker);
   let finished = false;
@@ -54,7 +60,8 @@ export function startSearch(input: SearchInput, on: SearchHandlers, factory?: Wo
   try {
     worker = make();
   } catch (e) {
-    queueMicrotask(() => on.error(e instanceof Error ? e.message : String(e)));
+    const message = messageOf(e);
+    queueMicrotask(() => on.error(message));
     return { cancel() {} };
   }
   worker.onmessage = (e) => {
@@ -75,7 +82,7 @@ export function startSearch(input: SearchInput, on: SearchHandlers, factory?: Wo
   const fail = (message: string | undefined) => {
     if (finished) return;
     finish();
-    on.error(message?.trim() || "erreur du worker");
+    on.error(messageOf(message));
   };
   worker.onerror = (e) => fail(e.message);
   worker.onmessageerror = () => fail(undefined);
@@ -84,8 +91,8 @@ export function startSearch(input: SearchInput, on: SearchHandlers, factory?: Wo
   } catch (e) {
     // Envoi impossible (données non clonables…) : le worker est terminé, l'erreur signalée au tour suivant.
     finish();
-    const message = e instanceof Error ? e.message : String(e);
-    queueMicrotask(() => on.error(message.trim() || "erreur du worker"));
+    const message = messageOf(e);
+    queueMicrotask(() => on.error(message));
     return { cancel() {} };
   }
   return {
