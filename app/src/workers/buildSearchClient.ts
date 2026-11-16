@@ -7,6 +7,8 @@ export interface WorkerLike {
   terminate(): void;
   onmessage: ((e: { data: SearchMessage }) => void) | null;
   onerror: ((e: { message?: string }) => void) | null;
+  /** Message du worker impossible à désérialiser. */
+  onmessageerror?: ((e: unknown) => void) | null;
 }
 export type WorkerFactory = () => WorkerLike;
 
@@ -70,12 +72,22 @@ export function startSearch(input: SearchInput, on: SearchHandlers, factory?: Wo
       on.error(m.message);
     }
   };
-  worker.onerror = (e) => {
+  const fail = (message: string | undefined) => {
     if (finished) return;
     finish();
-    on.error(e.message ?? "erreur du worker");
+    on.error(message?.trim() || "erreur du worker");
   };
-  worker.postMessage(input);
+  worker.onerror = (e) => fail(e.message);
+  worker.onmessageerror = () => fail(undefined);
+  try {
+    worker.postMessage(input);
+  } catch (e) {
+    // Envoi impossible (données non clonables…) : le worker est terminé, l'erreur signalée au tour suivant.
+    finish();
+    const message = e instanceof Error ? e.message : String(e);
+    queueMicrotask(() => on.error(message.trim() || "erreur du worker"));
+    return { cancel() {} };
+  }
   return {
     cancel() {
       if (finished) return;

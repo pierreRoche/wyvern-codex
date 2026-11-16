@@ -93,3 +93,32 @@ describe("ouvrir dans l'assembleur", () => {
     });
   });
 });
+
+describe("demande : cas limites", () => {
+  it("lecture : une copie de la demande par défaut, jamais l'objet partagé", () => {
+    for (const raw of [null, "{", "[]"]) {
+      const { value } = parseSearchRequest(raw);
+      expect(value).toEqual(DEFAULT_SEARCH);
+      expect(value).not.toBe(DEFAULT_SEARCH);
+      value.wanted.push("s:atk1");
+      value.forbidden.push("s:atk-1");
+      value.minRes.fire = 3;
+    }
+    expect(DEFAULT_SEARCH.wanted).toEqual([]);
+    expect(DEFAULT_SEARCH.forbidden).toEqual([]);
+    expect(DEFAULT_SEARCH.minRes).toEqual({});
+  });
+
+  it("nettoyage : doublons retirés, un seul palier voulu par arbre (le plus haut), avec avertissement", () => {
+    const req = { ...DEFAULT_SEARCH, wanted: ["s:atk1", "s:exp1", "s:atk3", "s:exp1"], forbidden: ["s:atk-1", "s:atk-1"] };
+    expect(sanitizeSearchRequest(req, DATA, [TAL])).toEqual({
+      request: { ...req, wanted: ["s:exp1", "s:atk3"], forbidden: ["s:atk-1"] },
+      warnings: ["Plusieurs paliers voulus pour Attaque : seul Attaque +3 est gardé."],
+    });
+  });
+
+  it("résistance minimale : -0 vaut 0", () => {
+    expect(Object.is(setMinRes(DEFAULT_SEARCH, "fire", "-0").minRes.fire, 0)).toBe(true);
+    expect(Object.is(setMinRes(DEFAULT_SEARCH, "fire", "+0").minRes.fire, 0)).toBe(true);
+  });
+});

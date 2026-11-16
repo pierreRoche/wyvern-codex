@@ -89,3 +89,88 @@ describe("recherche dans un worker", () => {
     expect(outcome).toMatchObject({ status: "cancelled", results: [], elapsedMs: 10, diagnosis: null });
   });
 });
+
+describe("worker : cas limites", () => {
+  it("postMessage qui lève : worker terminé, erreur signalée, annulation sans effet", async () => {
+    let terminated = 0;
+    const w = fakeWorker();
+    w.postMessage = () => {
+      throw new Error("DataCloneError");
+    };
+    w.terminate = () => {
+      terminated++;
+    };
+    const errors: string[] = [];
+    let handle: { cancel(): void } | null = null;
+    const error = await new Promise<string>((resolve) => {
+      handle = startSearch(INPUT, { progress: () => {}, done: () => resolve("done"), error: (m) => { errors.push(m); resolve(m); } }, () => w);
+    });
+    expect(error).toBe("DataCloneError");
+    expect(terminated).toBe(1);
+    handle!.cancel();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(errors).toEqual(["DataCloneError"]);
+  });
+
+  it("erreur du worker sans message ou message vide ; erreur de désérialisation", async () => {
+    for (const message of [undefined, "", "   "]) {
+      const w = fakeWorker(() => {});
+      w.postMessage = () => {
+        setTimeout(() => w.onerror?.({ message }), 0);
+      };
+      expect((await run(() => w)).error).toBe("erreur du worker");
+    }
+    const w = fakeWorker(() => {});
+    w.postMessage = () => {
+      setTimeout(() => w.onmessageerror?.({}), 0);
+    };
+    expect((await run(() => w)).error).toBe("erreur du worker");
+  });
+
+  it("worker qui ignore terminate : plus aucun rappel après l'annulation ; terminate appelé à la fin et en cas d'erreur", async () => {
+    // Faux worker « sourd » : terminate est compté mais n'arrête rien.
+    const deaf = (script: (post: (m: SearchMessage) => void) => void) => {
+      const w = { terminated: 0 } as WorkerLike & { terminated: number };
+      w.onmessage = null;
+      w.onerror = null;
+      w.postMessage = () => {
+        setTimeout(() => script((m) => w.onmessage?.({ data: m })), 0);
+      };
+      w.terminate = () => {
+        w.terminated++;
+      };
+      return w;
+    };
+    const outcome: SearchOutcome = { status: "complete", results: [], rejected: 0, diagnosis: null, elapsedMs: 1, stats: { nodes: 0, leaves: 0 } };
+    const progress = { ratio: 0.5, found: 0, elapsedMs: 10 };
+    const after = deaf((post) => {
+      post({ type: "progress", progress, results: [] });
+      setTimeout(() => {
+        post({ type: "progress", progress, results: [] });
+        post({ type: "done", outcome });
+        post({ type: "error", message: "trop tard" });
+      }, 0);
+    });
+    const calls: string[] = [];
+    await new Promise<void>((resolve) => {
+      const h = startSearch(INPUT, {
+        progress: () => {
+          calls.push("progress");
+          h.cancel();
+          setTimeout(() => setTimeout(resolve, 0), 0);
+        },
+        done: (o) => calls.push(`done:${o.status}`),
+        error: (m) => calls.push(`error:${m}`),
+      }, () => after);
+    });
+    expect(calls).toEqual(["progress", "done:cancelled"]);
+    expect(after.terminated).toBe(1);
+
+    const finished = deaf((post) => post({ type: "done", outcome }));
+    expect((await run(() => finished)).outcome!.status).toBe("complete");
+    expect(finished.terminated).toBe(1);
+    const failed = deaf((post) => post({ type: "error", message: "boum" }));
+    expect((await run(() => failed)).error).toBe("boum");
+    expect(failed.terminated).toBe(1);
+  });
+});

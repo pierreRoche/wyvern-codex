@@ -19,16 +19,19 @@ const isStrOrNull = (v: unknown): v is string | null => v === null || typeof v =
 const isStrList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 const isRes = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && Math.abs(v) <= MAX_RES;
 
+/** Copie de la demande par défaut (listes et résistances propres à l'appelant). */
+const defaultSearch = (): SearchRequest => ({ ...DEFAULT_SEARCH, wanted: [], forbidden: [], minRes: {} });
+
 /** Demande illisible (JSON invalide, champ manquant ou d'un mauvais type) : formulaire vide et erreur (notification par `useGameJson`). */
 export function parseSearchRequest(raw: string | null): { value: SearchRequest; error: boolean } {
-  if (raw === null) return { value: DEFAULT_SEARCH, error: false };
+  if (raw === null) return { value: defaultSearch(), error: false };
   let o: unknown;
   try {
     o = JSON.parse(raw);
   } catch {
-    return { value: DEFAULT_SEARCH, error: true };
+    return { value: defaultSearch(), error: true };
   }
-  const bad = { value: DEFAULT_SEARCH, error: true };
+  const bad = { value: defaultSearch(), error: true };
   if (!isObject(o)) return bad;
   const { hunter, gender, rank, forgedOnly, weaponId, talismanId, wanted, minRes, noNegative, forbidden, sort, sortElement } = o;
   if (hunter !== "Blade" && hunter !== "Gunner") return bad;
@@ -79,19 +82,37 @@ export function addWanted(req: SearchRequest, opt: SkillOption, data: BuildData)
 export function setMinRes(req: SearchRequest, e: ResElement, raw: string): SearchRequest {
   const s = raw.trim();
   const minRes = { ...req.minRes };
-  if (/^[+-]?\d+$/.test(s) && Math.abs(Number(s)) <= MAX_RES) minRes[e] = Number(s);
+  // « -0 » vaut 0.
+  if (/^[+-]?\d+$/.test(s) && Math.abs(Number(s)) <= MAX_RES) minRes[e] = Number(s) + 0;
   else delete minRes[e];
   return { ...req, minRes };
 }
 
-/** Retire de la demande les talents, l'arme ou le talisman disparus ; un avertissement par retrait. */
+/**
+ * Retire de la demande les talents, l'arme ou le talisman disparus (un avertissement par retrait), les doublons, et garde un seul
+ * palier voulu par arbre, le plus haut (avertissement).
+ */
 export function sanitizeSearchRequest(req: SearchRequest, data: BuildData, talismans: readonly Talisman[]): { request: SearchRequest; warnings: string[] } {
   const warnings: string[] = [];
   const wantedOk = new Set(wantedOptions(data).map((o) => o.skillId));
   const forbiddenOk = new Set(forbiddenOptions(data).map((o) => o.skillId));
-  const wanted = req.wanted.filter((id) => wantedOk.has(id));
+  const options = new Map(wantedOptions(data).map((o) => [o.skillId, o]));
+  const unique = [...new Set(req.wanted)].filter((id) => wantedOk.has(id));
   for (const id of req.wanted) if (!wantedOk.has(id)) warnings.push(`Talent voulu disparu de la base (${id}) : retiré de la demande.`);
-  const forbidden = req.forbidden.filter((id) => forbiddenOk.has(id));
+  // Un palier par arbre : le plus haut, à sa place dans la liste.
+  const best = new Map<string, string>();
+  for (const id of unique) {
+    const o = options.get(id)!;
+    const cur = best.get(o.treeId);
+    if (cur === undefined || o.points > options.get(cur)!.points) best.set(o.treeId, id);
+  }
+  for (const [treeId, id] of best) {
+    if (unique.some((x) => x !== id && options.get(x)!.treeId === treeId)) {
+      warnings.push(`Plusieurs paliers voulus pour ${data.trees.get(treeId)?.nameFr ?? treeId} : seul ${data.trees.get(treeId)?.thresholds.find((t) => t.skillId === id)?.nameFr ?? id} est gardé.`);
+    }
+  }
+  const wanted = unique.filter((id) => best.get(options.get(id)!.treeId) === id);
+  const forbidden = [...new Set(req.forbidden)].filter((id) => forbiddenOk.has(id));
   for (const id of req.forbidden) if (!forbiddenOk.has(id)) warnings.push(`Talent négatif disparu de la base (${id}) : retiré de la demande.`);
   let { weaponId, talismanId } = req;
   if (weaponId !== null && !data.weapons.has(weaponId)) {
@@ -102,7 +123,9 @@ export function sanitizeSearchRequest(req: SearchRequest, data: BuildData, talis
     warnings.push("Talisman supprimé : retiré de la demande.");
     talismanId = null;
   }
-  return { request: warnings.length ? { ...req, wanted, forbidden, weaponId, talismanId } : req, warnings };
+  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const changed = warnings.length > 0 || !same(wanted, req.wanted) || !same(forbidden, req.forbidden);
+  return { request: changed ? { ...req, wanted, forbidden, weaponId, talismanId } : req, warnings };
 }
 
 export function nextSearchName(builds: readonly Build[]): string {
