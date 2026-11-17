@@ -51,11 +51,19 @@ def load_corrections(path: Path) -> Corrections:
             raise ValueError(f"Correction incomplète dans {path} : champ(s) manquant(s) {missing} dans {entry}")
         fixes.append(Fix(entry["table"], entry["id"], entry["field"], entry["value"], entry.get("comment", "")))
     armor_skill_fixes = []
+    seen_armor_skill_keys = set()
     for entry in raw.get("armor_skill_fixes") or []:
         missing = [k for k in ("armor_id", "skill_tree_id", "points") if k not in entry]
         if missing:
             raise ValueError(f"Correction incomplète dans {path} : champ(s) manquant(s) {missing} dans {entry}")
-        armor_skill_fixes.append(ArmorSkillFix(entry["armor_id"], entry["skill_tree_id"], int(entry["points"]),
+        points = entry["points"]
+        if isinstance(points, bool) or not isinstance(points, int):
+            raise ValueError(f"Correction incomplète dans {path} : points doit être un entier dans {entry}")
+        key = (entry["armor_id"], entry["skill_tree_id"])
+        if key in seen_armor_skill_keys:
+            raise ValueError(f"Correction en doublon dans {path} : {key} dans {entry}")
+        seen_armor_skill_keys.add(key)
+        armor_skill_fixes.append(ArmorSkillFix(entry["armor_id"], entry["skill_tree_id"], points,
                                                entry.get("comment", "")))
     return Corrections(
         missing_fr_allowed=set(raw.get("missing_fr_allowed") or []),

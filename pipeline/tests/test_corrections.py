@@ -176,3 +176,24 @@ def test_armor_skill_fix_without_effect_is_a_warning():
         ArmorSkillFix("mh4u:armor:1", "mh4u:skilltree:31", 4, "")]), report)
     assert report.errors == []
     assert len(report.warnings) == 1 and "sans effet" in report.warnings[0]
+
+
+def test_duplicate_armor_skill_fix_raises_value_error(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text("armor_skill_fixes:\n"
+                    "  - {armor_id: 'mh4u:armor:1', skill_tree_id: 'mh4u:skill_tree:1', points: 3}\n"
+                    "  - {armor_id: 'mh4u:armor:1', skill_tree_id: 'mh4u:skill_tree:1', points: 2}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="doublon") as exc:
+        load_corrections(path)
+    assert "c.yaml" in str(exc.value)
+
+
+@pytest.mark.parametrize("points", ["2.5", "'3'", "true", "null", "[1]"])
+def test_non_integer_armor_skill_points_raise_value_error(tmp_path, points):
+    path = tmp_path / "c.yaml"
+    path.write_text("armor_skill_fixes:\n"
+                    f"  - {{armor_id: 'mh4u:armor:1', skill_tree_id: 'mh4u:skill_tree:1', points: {points}}}\n",
+                    encoding="utf-8")
+    with pytest.raises(ValueError, match="Correction incomplète") as exc:
+        load_corrections(path)
+    assert "c.yaml" in str(exc.value)

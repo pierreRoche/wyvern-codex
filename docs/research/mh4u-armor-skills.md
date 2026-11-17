@@ -22,7 +22,7 @@ Scripts (non versionnés, `pipeline/sources/mh4u/research/`) :
 
 ### 1. Résumé Kiranico faux, pièces identiques (20 sets) : rien à corriger
 
-Toutes les pièces concordent avec leur page Kiranico. Seul le total du résumé diffère. Ce sont les sets avec pièces Torse + : Arzuros (Blade, Gunner), Chevalier, Soubrette, Obi noir, Voracité (Blade, Gunner chacun), 伝説Ｊ (Blade, Gunner), Chevalier X (Blade, Gunner), Soubrette X, Exclusif X, Voracité Z (Blade, Gunner), Tempête GX et Céleste GX (ces deux derniers après la correction de la section 2). Exemple Obi noir : le torse, la taille et les jambes ont chacun Chasse +2 ; avec la tête et les bras en Torse +, le jeu donne 2 + 2 + 2 + 2 + 2 = 10. Le résumé affiche 18. Le résumé Kiranico n'applique pas Torse + comme le jeu (une pièce Torse + recopie les points du torse). Le calcul de l'appli (`skillTotals`) est le bon.
+Toutes les pièces concordent avec leur page Kiranico. Seul le total du résumé diffère. Ce sont les sets avec pièces Torse + : Arzuros (Blade, Gunner), Chevalier, Soubrette, Obi noir, Voracité (Blade, Gunner chacun), 伝説Ｊ (Blade, Gunner), Chevalier X (Blade, Gunner), Soubrette X, Exclusif X, Voracité Z (Blade, Gunner), Tempête GX et Céleste GX (ces deux derniers après la correction de la section 2). Exemple Obi noir : le torse, la taille et les jambes ont chacun Chasse +2 ; avec la tête et les bras en Torse +, le jeu donne 2 + 2 + 2 + 2 + 2 = 10. Le résumé affiche 18. Sur ces 20 sets (parmi les 60 qui ont un Torse + et une pièce), le résumé Kiranico diffère pour certains arbres de talent, alors que chaque pièce concorde avec sa propre page ; la cause exacte n'est pas établie. Le calcul de l'appli (`skillTotals`, qui recopie les points du torse) donne les totaux attendus.
 
 ### 2. GHS faux, corrigé depuis Kiranico (16 sets, 148 lignes)
 
@@ -40,7 +40,7 @@ Toutes les pièces concordent avec leur page Kiranico. Seul le total du résumé
 | Ampliplumes | aucun talent | Druide 6 | — |
 | 40 pièces GX (Chasseur, Voracité, Tempête/Céleste, Fatalis rouge ; Blade et Gunner) | aucun talent | talents de la page | — |
 
-Pour toutes ces pièces, les pages Kiranico des pièces s'additionnent exactement aux totaux du résumé : Kiranico est cohérent avec lui-même. Les quatre cas **non confirmés** suivent Kiranico (données extraites du jeu), mais leur pièce Manieur de lame donne la valeur GHS. Une recherche web rapide n'a pas trouvé de troisième source. À revoir si une source en jeu les contredit (retirer la ligne YAML correspondante).
+Pour la plupart de ces pièces, les pages Kiranico des pièces s'additionnent aux totaux du résumé ; ce n'est pas le cas pour Arzuros (Gunner), Tempête GX et Céleste GX. Les trois cas **non confirmés** (Duramboros, Rhenoplos X, Lagombi X) suivent Kiranico (données extraites du jeu), mais leur pièce Manieur de lame donne la valeur GHS. Une recherche web rapide n'a pas trouvé de troisième source. À revoir si une source en jeu les contredit (retirer la ligne YAML correspondante). Zamtrios S est un cas partiel (la pièce Manieur de lame confirme seulement deux valeurs sur trois).
 
 ### 3. Kiranico incohérent, GHS gardé (4 sets) : écarts restants
 
