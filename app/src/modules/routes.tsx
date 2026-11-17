@@ -5,6 +5,7 @@ import type { Assumptions } from "../domain/assumptions";
 import type { MaterialFilters } from "../domain/materialFilters";
 import type { ProgressMap, ProgressState } from "../domain/forgeTypes";
 import { WeaponProgressBar } from "./collection/WeaponProgressBar";
+import { CanteenQuestLine } from "./canteen/CanteenQuestLine";
 import { EntityPage } from "./EntityPage";
 import { ItemPage } from "./item/ItemPage";
 import { MonsterPage } from "./monster/MonsterPage";
@@ -37,6 +38,7 @@ export function renderEntityPage(ctx: EntityPageContext): ReactNode {
         <>
           <QuestDoneBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} />
           <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
+          <CanteenQuestLine db={ctx.db} id={ctx.id} />
           <QuestUnlockSections db={ctx.db} id={ctx.id} progress={ctx.progress}
             hunterRank={ctx.hunterRank} onOpen={ctx.onOpen} />
         </>

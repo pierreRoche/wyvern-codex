@@ -1,0 +1,40 @@
+# pipeline/tests/fixtures/canteen_mini.yaml — cantine de la base de test (valeurs de test, pas celles du jeu)
+skills:
+  - {name_en: "Daily Skill", name_fr: "Talent du jour", description_fr: "Un talent tiré au hasard (test).", source: "test", verified: true}
+  - {name_en: "Felyne Carver (Lo)", name_fr: "Félyne dépeceur", description_fr: "Dépeçage supplémentaire parfois (test).", source: "test", verified: true}
+  - {name_en: "Felyne Carver (Hi)", name_fr: "Félyne dépeceur+", description_fr: "Dépeçage supplémentaire souvent (test).", source: "test", verified: true}
+  - {name_en: "Felyne Polisher", verified: false}
+ingredients:
+  - {name_en: "Thorny Meat", name_fr: "Viande épineuse", source: "test", verified: true}
+  - {name_en: "Popo Tongue", name_fr: "Langue de Popo", source: "test", verified: true}
+  - {name_en: "Algae Jellyfish", name_fr: "Méduse algue", source: "test", verified: true}
+  - {name_en: "Queen Shrimp", name_fr: "Crevette reine", source: "test", verified: true}
+categories:
+  - {name_en: "Meat", name_fr: "Viande", source: "test", verified: true}
+  - {name_en: "Fish", name_fr: "Poisson", source: "test", verified: true}
+cookings:
+  - {name_en: "Saute", name_fr: "Sauté", source: "test", verified: true}
+  - {name_en: "Fry", name_fr: "Frit", source: "test", verified: true}
+bonuses:
+  - {name_en: "Attack Up", name_fr: "Attaque +", source: "test", verified: true}
+  - {name_en: "Fire Res Up", name_fr: "Résistance au feu +", source: "test", verified: true}
+rules:
+  - key: skill_chance
+    value: {basis: none, thresholds: [{min: 0, by_slot: [1, 0.5, null]}]}
+    source: "test"
+    verified: true
+  - key: bonus_size
+    value: {basis: sum, thresholds: [{min: 0, size_fr: "(P)"}, {min: 2, size_fr: "(M)"}]}
+    source: "test"
+    verified: true
+  - key: daily_skill
+    value: {text_fr: "Un talent tiré au hasard chaque jour (test).", pool: all}
+    source: "test"
+    verified: true
+  - key: tipsy
+    value: {text_fr: "Effet à vérifier (test)."}
+    verified: false
+  - key: "note:nombre"
+    value: {title_fr: "Nombre d'ingrédients", text_fr: "Sans effet sur les talents (test)."}
+    source: "test"
+    verified: true

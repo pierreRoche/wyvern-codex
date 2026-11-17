@@ -3,6 +3,7 @@ import sqlite3
 from pathlib import Path
 
 from pipeline.build import write_atomic, write_meta
+from pipeline.canteen import import_canteen, load_canteen
 from pipeline.importers.mh4u.drops import compute_drop_ranks, load_kiranico_drops
 from pipeline.importers.mh4u.ghs import load_ghs
 from pipeline.importers.mh4u.mappings import Mh4uMappings
@@ -104,6 +105,7 @@ def build_fixture_db(out: Path) -> None:
     validate_rules(rules, conn, report)
     write_rules(conn, rules, "mh4u")
     import_unlocks(conn, load_unlocks(PIPELINE_DIR / "tests" / "fixtures" / "unlocks_mini.yaml"), "mh4u", report)
+    import_canteen(conn, load_canteen(PIPELINE_DIR / "tests" / "fixtures" / "canteen_mini.yaml"), "mh4u", report)
     if report.errors:
         raise ValueError(f"Base de test invalide : {report.errors}")
     write_meta(conn, "mh4u", {"fixture": "ghs_mini"})

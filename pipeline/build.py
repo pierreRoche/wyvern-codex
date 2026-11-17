@@ -5,6 +5,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+from pipeline.canteen import import_canteen, load_canteen
 from pipeline.corrections import apply_corrections, load_corrections
 from pipeline.report import Report
 from pipeline.rules import load_rules, validate_rules, write_rules
@@ -72,6 +73,8 @@ def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> 
                 write_rules(conn, rules, importer.game)
             unlocks = load_unlocks(Path(pipeline_dir) / "rules" / f"{importer.game}-unlocks.yaml")
             import_unlocks(conn, unlocks, importer.game, report)
+            canteen = load_canteen(Path(pipeline_dir) / "rules" / f"{importer.game}-cantine.yaml")
+            import_canteen(conn, canteen, importer.game, report)
             validate(conn, corrections.missing_fr_allowed, report,
                      vocabularies=getattr(importer, "vocabularies", dict)())
             if report.ok:

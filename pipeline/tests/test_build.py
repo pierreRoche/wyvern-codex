@@ -133,3 +133,20 @@ def test_deblocage_reference_inconnue_fait_echouer_le_build(tmp_path):
     report = Report()
     assert build_game(FakeImporter(), tmp_path / "pipeline", tmp_path / "data", report) is None
     assert "quête inconnue" in (tmp_path / "data" / "test.report.md").read_text(encoding="utf-8")
+
+
+def test_build_cree_les_tables_de_cantine(tmp_path):
+    target = build_game(FakeImporter(), tmp_path / "pipeline", tmp_path / "data", Report())
+    conn = sqlite3.connect(target)
+    for table in ("felyne_skills", "food_ingredients", "food_combos", "food_rules", "food_labels"):
+        assert conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
+
+
+def test_cantine_reference_inconnue_fait_echouer_le_build(tmp_path):
+    rules = tmp_path / "pipeline" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "test-cantine.yaml").write_text(
+        "skills:\n  - {name_en: Felyne Nobody, name_fr: x, description_fr: x, source: s, verified: true}\n",
+        encoding="utf-8")
+    assert build_game(FakeImporter(), tmp_path / "pipeline", tmp_path / "data", Report()) is None
+    assert "inconnu de la base GHS" in (tmp_path / "data" / "test.report.md").read_text(encoding="utf-8")

@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "6"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "7"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -75,4 +75,18 @@ def test_fixture_deblocage(tmp_path):
         ("mh4u:quest:5", "monster", "mh4u:monster:72", "test", 1),
     ]
     assert conn.execute("SELECT hub, stars, quest_id FROM star_unlocks").fetchall() == [("caravan", 1, "mh4u:quest:1")]
+    conn.close()
+
+
+def test_fixture_cantine(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    assert [conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+            for t in ("felyne_skills", "food_ingredients", "food_combos", "food_labels")] == [4, 4, 4, 6]
+    assert conn.execute("SELECT name_fr FROM felyne_skills WHERE id = 'mh4u:felyne_skill:11'").fetchone()[0] == "Félyne dépeceur+"
+    assert conn.execute("SELECT unlock_quest_id FROM food_ingredients "
+                        "WHERE id = 'mh4u:food_ingredient:2'").fetchone()[0] == "mh4u:quest:2"
+    assert [r[0] for r in conn.execute("SELECT key FROM food_rules ORDER BY key")] == [
+        "bonus_size", "daily_skill", "note:nombre", "skill_chance", "tipsy"]
     conn.close()

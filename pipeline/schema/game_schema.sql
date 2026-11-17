@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 6.
+-- Schéma commun des bases <jeu>.game.db — version 7.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -136,6 +136,49 @@ CREATE TABLE star_unlocks (
   source TEXT NOT NULL DEFAULT '',
   verified INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (hub, stars, quest_id)
+);
+
+-- Cantine : tables GHS (noms anglais) + pipeline/rules/<jeu>-cantine.yaml (voir LIRE_LES_DONNEES.md §10).
+CREATE TABLE felyne_skills (
+  id TEXT PRIMARY KEY,
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  description_fr TEXT,
+  description_en TEXT
+);
+
+CREATE TABLE food_ingredients (
+  id TEXT PRIMARY KEY,
+  category TEXT NOT NULL,           -- code anglais GHS (Meat, Fish…) ; libellé dans food_labels
+  name_fr TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  level INTEGER NOT NULL CHECK (level BETWEEN 0 AND 3),
+  unlock_quest_id TEXT REFERENCES quests(id)   -- NULL : disponible d'emblée
+);
+
+CREATE TABLE food_combos (
+  id TEXT PRIMARY KEY,
+  category1 TEXT NOT NULL,
+  category2 TEXT NOT NULL,
+  cooking TEXT NOT NULL,            -- code anglais GHS (Saute, Stew, Steam, Fry)
+  bonus TEXT NOT NULL,              -- code anglais GHS (Attack Up…)
+  skill1_id TEXT REFERENCES felyne_skills(id),
+  skill2_id TEXT REFERENCES felyne_skills(id),
+  skill3_id TEXT REFERENCES felyne_skills(id)
+);
+
+CREATE TABLE food_rules (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,              -- JSON
+  source TEXT NOT NULL DEFAULT '',
+  verified INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE food_labels (
+  kind TEXT NOT NULL CHECK (kind IN ('category', 'cooking', 'bonus')),
+  name_en TEXT NOT NULL,
+  name_fr TEXT NOT NULL,
+  PRIMARY KEY (kind, name_en)
 );
 
 CREATE TABLE weapons (
@@ -301,7 +344,7 @@ CREATE TABLE weapon_options (
 CREATE TABLE sources (
   table_name TEXT NOT NULL,
   row_id TEXT NOT NULL,
-  source TEXT NOT NULL CHECK (source IN ('ghs', 'kiranico', 'manual', 'fallback_en')),
+  source TEXT NOT NULL CHECK (source IN ('ghs', 'kiranico', 'manual', 'fallback_en', 'unverified')),
   ref TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (table_name, row_id, source, ref)
 );

@@ -98,7 +98,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "6"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "7"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -393,3 +393,19 @@ def test_aucune_piece_d_armure_sans_talent_hors_exceptions(db):
     vides = [r[0] for r in db.execute("SELECT a.name_en FROM armor a WHERE NOT EXISTS "
                                       "(SELECT 1 FROM armor_skills s WHERE s.armor_id = a.id)")]
     assert vides == ["Chakra Earring", "Chakra Necklace", "Chakra Bracelet", "Chakra Waistlet", "Chakra Anklet"]
+
+
+def test_cantine(db):
+    counts = [db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+              for t in ("felyne_skills", "food_ingredients", "food_combos", "food_labels")]
+    assert counts == [67, 24, 84, 6 + 4 + 9]
+    assert db.execute("SELECT COUNT(*) FROM felyne_skills WHERE TRIM(name_fr) = ''").fetchone()[0] == 0
+    assert db.execute("SELECT COUNT(*) FROM food_ingredients WHERE unlock_quest_id IS NOT NULL").fetchone()[0] > 0
+    ingredients = db.execute("SELECT id, name_fr, name_en FROM food_ingredients").fetchall()
+    assert len(ingredients) == 24 and all(name_fr and name_fr.strip() for _, name_fr, _ in ingredients)
+    flagged = {r[0] for r in db.execute("SELECT row_id FROM sources WHERE table_name = 'food_ingredients' "
+                                        "AND source = 'fallback_en' AND ref = 'name_fr'")}
+    assert all(name_fr != name_en or id_ in flagged for id_, name_fr, name_en in ingredients)
+    assert db.execute("SELECT COUNT(*) FROM felyne_skills WHERE name_en = 'Felyne Carver (Hi)'").fetchone()[0] == 1
+    assert db.execute("SELECT COUNT(*) FROM food_ingredients WHERE unlock_quest_id IS NOT NULL "
+                      "AND unlock_quest_id NOT IN (SELECT id FROM quests)").fetchone()[0] == 0

@@ -5,6 +5,7 @@ import pytest
 from pipeline.schema import SCHEMA_VERSION, create_schema
 
 EXPECTED_TABLES = {
+    "felyne_skills", "food_ingredients", "food_combos", "food_rules", "food_labels",
     "quest_unlocks", "star_unlocks",
     "meta", "locations", "items", "monsters", "monster_hitzones", "monster_status",
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
@@ -14,8 +15,15 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_6():
-    assert SCHEMA_VERSION == 6
+def test_schema_version_is_7():
+    assert SCHEMA_VERSION == 7
+
+
+def test_food_ingredients_niveau_controle():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO food_ingredients (id, category, name_fr, name_en, level) VALUES ('i', 'Meat', 'x', 'x', 4)")
 
 
 def test_quest_unlocks_kind_controle():
