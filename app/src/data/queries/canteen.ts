@@ -5,13 +5,13 @@ type Raw = Record<string, unknown>;
 
 export type LabelKind = "category" | "cooking" | "bonus";
 export type SkillSlots = [string | null, string | null, string | null];
-export interface FelyneSkill { id: string; nameFr: string; nameEn: string; descriptionFr: string | null; descriptionEn: string | null }
+export interface FelyneSkill { id: string; nameFr: string; nameFrUnverified: boolean; nameEn: string; descriptionFr: string | null; descriptionEn: string | null }
 export interface FoodIngredient {
-  id: string; category: string; nameFr: string; nameEn: string; level: number; unlockQuestId: string | null; unlockQuestNameFr: string | null;
+  id: string; category: string; nameFr: string; nameFrUnverified: boolean; nameEn: string; level: number; unlockQuestId: string | null; unlockQuestNameFr: string | null;
 }
 export interface FoodCombo { id: string; number: number; category1: string; category2: string; cooking: string; bonus: string; skills: SkillSlots }
 export interface FoodRule { key: string; value: unknown; source: string; verified: boolean }
-export interface FoodLabel { kind: LabelKind; nameEn: string; nameFr: string }
+export interface FoodLabel { kind: LabelKind; nameEn: string; nameFr: string; nameFrUnverified: boolean }
 export interface CanteenData { skills: FelyneSkill[]; ingredients: FoodIngredient[]; combos: FoodCombo[]; rules: FoodRule[]; labels: FoodLabel[] }
 
 export const CANTEEN_TABLES: readonly string[] = ["felyne_skills", "food_ingredients", "food_combos", "food_rules", "food_labels"];
@@ -22,6 +22,10 @@ export function entityNumber(id: string): number {
 }
 
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+/** Sous-requête : le nom français est un repli anglais (ligne « fallback_en » dans sources). */
+const fallbackFlag = (table: string, rowId: string) =>
+  `EXISTS (SELECT 1 FROM sources s WHERE s.table_name = '${table}' AND s.row_id = ${rowId} AND s.source = 'fallback_en' AND s.ref = 'name_fr') AS fr_fallback`;
+
 const byNumber = (a: { id: string }, b: { id: string }) => entityNumber(a.id) - entityNumber(b.id);
 
 function parseJson(raw: unknown): unknown {
@@ -44,18 +48,19 @@ export async function hasCanteenTables(db: Db): Promise<boolean> {
 /** Talents, ingrédients, combinaisons, règles et libellés de la cantine ; null si la base est trop ancienne. */
 export async function loadCanteenData(db: Db): Promise<CanteenData | null> {
   if (!(await hasCanteenTables(db))) return null;
-  const skills = (await db.select<Raw>("SELECT id, name_fr, name_en, description_fr, description_en FROM felyne_skills"))
+  const skills = (await db.select<Raw>("SELECT id, name_fr, name_en, description_fr, description_en, " + fallbackFlag("felyne_skills", "felyne_skills.id") + " FROM felyne_skills"))
     .map((r): FelyneSkill => ({
-      id: String(r.id), nameFr: String(r.name_fr), nameEn: String(r.name_en),
+      id: String(r.id), nameFr: String(r.name_fr), nameFrUnverified: Number(r.fr_fallback) === 1, nameEn: String(r.name_en),
       descriptionFr: text(r.description_fr), descriptionEn: text(r.description_en),
     }))
     .sort(byNumber);
   const ingredients = (await db.select<Raw>(
-    "SELECT i.id, i.category, i.name_fr, i.name_en, i.level, i.unlock_quest_id, q.name_fr AS quest_name_fr "
+    "SELECT i.id, i.category, i.name_fr, i.name_en, i.level, i.unlock_quest_id, q.name_fr AS quest_name_fr, "
+    + fallbackFlag("food_ingredients", "i.id") + " "
     + "FROM food_ingredients i LEFT JOIN quests q ON q.id = i.unlock_quest_id",
   ))
     .map((r): FoodIngredient => ({
-      id: String(r.id), category: String(r.category), nameFr: String(r.name_fr), nameEn: String(r.name_en),
+      id: String(r.id), category: String(r.category), nameFr: String(r.name_fr), nameFrUnverified: Number(r.fr_fallback) === 1, nameEn: String(r.name_en),
       level: Number(r.level), unlockQuestId: text(r.unlock_quest_id), unlockQuestNameFr: text(r.quest_name_fr),
     }))
     .sort(byNumber);
@@ -69,7 +74,7 @@ export async function loadCanteenData(db: Db): Promise<CanteenData | null> {
     .sort((a, b) => a.number - b.number);
   const rules = (await db.select<Raw>("SELECT key, value, source, verified FROM food_rules ORDER BY key"))
     .map((r): FoodRule => ({ key: String(r.key), value: parseJson(r.value), source: String(r.source), verified: Number(r.verified) === 1 }));
-  const labels = (await db.select<Raw>("SELECT kind, name_en, name_fr FROM food_labels ORDER BY kind, name_en"))
-    .map((r): FoodLabel => ({ kind: String(r.kind) as LabelKind, nameEn: String(r.name_en), nameFr: String(r.name_fr) }));
+  const labels = (await db.select<Raw>("SELECT kind, name_en, name_fr, " + fallbackFlag("food_labels", "(food_labels.kind || ':' || food_labels.name_en)") + " FROM food_labels ORDER BY kind, name_en"))
+    .map((r): FoodLabel => ({ kind: String(r.kind) as LabelKind, nameEn: String(r.name_en), nameFr: String(r.name_fr), nameFrUnverified: Number(r.fr_fallback) === 1 }));
   return { skills, ingredients, combos, rules, labels };
 }
