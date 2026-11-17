@@ -30,6 +30,7 @@ import {
   defaultBuildProfile, EMPTY_SAVED, isArmorSlot, jewelRemovedMessage, parseSavedBuilds, parseTalismans, placeArmorInBuild, type BuildData, type Talisman,
 } from "./domain/build";
 import { loadBuildData } from "./data/queries/builds";
+import { DEFAULT_SEARCH, parseSearchRequest } from "./domain/buildSearchRequest";
 import type { ArmorPiece } from "./domain/forgeTypes";
 import { appendToComparator } from "./domain/buildToComparator";
 import type { EntityKind } from "./data/search";
@@ -63,6 +64,8 @@ function App() {
   const [savedBuilds, setSavedBuilds, savedBuildsLoaded] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
   const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
+  const [searchRequest, setSearchRequest, searchLoaded] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -189,7 +192,8 @@ function App() {
   else if (route.view === "builds")
     content = <BuildsPage key={data.game ?? ""} db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
-      onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans} />;
+      onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans}
+      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;

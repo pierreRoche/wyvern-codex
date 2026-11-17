@@ -21,6 +21,7 @@ import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
+import { compareResults, prepareSearch, satisfies, searchBuilds, type SearchRequest } from "../../src/domain/buildSearch";
 import { buildToComparator } from "../../src/domain/buildToComparator";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
@@ -213,5 +214,72 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(out.config.weaponId).toBe("mh4u:weapon:6705");
     expect(out.config.modifierIds).toEqual(["mh4u:modifier:attack_up_m"]);
     expect(out.ignored).toEqual(["Restauration -"]);
+  });
+
+  it("recherche de builds : Attaque +3 (Attaque 20), Rang G, Lame, sans talisman ; demande impossible ; durée", async () => {
+    const data = await loadBuildData(db);
+    const request: SearchRequest = {
+      hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, weaponId: null, talismanId: null,
+      wanted: ["mh4u:skill:48"], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
+    };
+    const input = { data, talismans: [], progress: new Map(), showHidden: false, request };
+    const started = performance.now();
+    const out = searchBuilds(input);
+    const elapsed = performance.now() - started;
+    expect(out.status).toBe("complete");
+    expect(out.rejected).toBe(0);
+    expect(out.results).toHaveLength(50);
+    // Meilleure défense : set Wroth complet (Attaque +3 sans joyau), défense 600 → 780.
+    expect(out.results[0].armor).toEqual({
+      Head: "mh4u:armor:4713", Body: "mh4u:armor:4714", Arms: "mh4u:armor:4715", Waist: "mh4u:armor:4716", Legs: "mh4u:armor:4717",
+    });
+    expect(out.results[0].result.defense).toEqual({ base: 600, max: 780 });
+    const prep = prepareSearch(input);
+    for (const r of out.results) {
+      const b = { ...newBuild("x", "Blade", "Male", "x"), armor: r.armor, jewels: r.jewels };
+      const check = computeBuild(b, data, []);
+      expect(satisfies(check, prep, request)).toBe(true);
+      expect(check.active.some((s) => s.skillId === "mh4u:skill:48")).toBe(true);
+    }
+    // Mesuré à 4–13 ms sur le poste de développement (2026-11-13) ; seuil large pour une machine lente,
+    // mais bien en dessous d'une recherche non élaguée (plus de 60 s sur une demande difficile).
+    expect(elapsed).toBeLessThan(2000);
+
+    // Vision critique (Expert 30) en Rang Bas : au mieux 28 points.
+    const impossible = searchBuilds({ ...input, request: { ...request, rank: "LR", wanted: ["mh4u:skill:76"] } });
+    expect(impossible.status).toBe("complete");
+    expect(impossible.results).toEqual([]);
+    expect(impossible.diagnosis!.map((d) => d.text)).toEqual(["Vision critique (Expert 30) impossible avec ces filtres : au mieux 28 points."]);
+    expect(impossible.elapsedMs).toBeLessThan(2000);
+
+    // Aucun talent négatif, 3 talents (demande (c) mesurée à 0,6 s) : complet, contrôlé, aucun talent négatif actif.
+    const hard: SearchRequest = { ...request, noNegative: true, wanted: ["mh4u:skill:48", "mh4u:skill:80", "mh4u:skill:139"] };
+    const hardInput = { ...input, request: hard };
+    const hardOut = searchBuilds(hardInput);
+    expect(hardOut.status).toBe("complete");
+    expect(hardOut.rejected).toBe(0);
+    expect(hardOut.results.length).toBeGreaterThan(0);
+    for (const r of hardOut.results) expect(r.result.active.some((s) => s.negative)).toBe(false);
+    expect(hardOut.elapsedMs).toBeLessThan(10_000);
+
+    // Top 50 exact : une demande moins contrainte (seul « Restauration - » interdit) classe chacun de ses 50 builds au moins aussi
+    // bien que le build de même rang de la demande « aucun talent négatif » (tout build valide pour l'une l'est pour l'autre).
+    const skill = (nameFr: string) => [...data.trees.values()].flatMap((t) => t.thresholds).find((s) => s.nameFr === nameFr)!.skillId;
+    const three = ["mh4u:skill:48", skill("Œil critique +2"), "mh4u:skill:139"];
+    const strict = searchBuilds({ ...input, request: { ...request, wanted: three, noNegative: true } });
+    const loose = searchBuilds({ ...input, request: { ...request, wanted: three, forbidden: ["mh4u:skill:194"] } });
+    for (const o of [strict, loose]) {
+      expect(o.status).toBe("complete");
+      expect(o.rejected).toBe(0);
+      expect(o.results).toHaveLength(50);
+    }
+    strict.results.forEach((r, i) => expect(compareResults(loose.results[i], r, "defense", "fire")).toBeLessThanOrEqual(0));
+    expect(loose.results.map((r) => r.result.defense.max)).toContain(763);
+
+    // Attaque +3 sans talent négatif : beaucoup de pièces à défense égale ; les passages à seuil gardent la recherche rapide.
+    const noNeg = searchBuilds({ ...input, request: { ...request, noNegative: true } });
+    expect(noNeg.status).toBe("complete");
+    expect(noNeg.results).toHaveLength(50);
+    expect(noNeg.elapsedMs).toBeLessThan(10_000);
   });
 });
