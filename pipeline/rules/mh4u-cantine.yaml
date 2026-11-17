@@ -1,0 +1,423 @@
+# Cantine — Monster Hunter 4 Ultimate (MH4U).
+# Clés : noms anglais exacts de la base GHS (pipeline/sources/mh4u/mh4u.db), une seule entrée par nom et par section.
+# Chaque entrée a verified (true/false) ; source (URL ou référence précise) obligatoire si verified: true.
+# verified: false sans name_fr : le nom anglais est affiché (tracé « fallback_en » dans la table sources).
+# Combinaisons, niveaux et quêtes de déblocage viennent de GHS : ne pas les répéter ici.
+#
+# Recherche : docs/research/mh4u-cantine.md (sources, contradictions, points ouverts).
+
+skills:              # les 67 talents de felyne_skills (skill_name)
+  - name_en: "Daily Skill"
+    name_fr: "Talent du jour"
+    description_fr: "Talent tiré parmi les talents du jour, qui changent après chaque quête."
+    source: "MGG, colonne « Talents du jour » du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2, et texte de https://www.millenium.org/guide/184579.html (« talents du jour […] varient après chaque quête ») ; https://primagames.com/tips/monster-hunter-4-cooking-guide (« Daily skills change after every quest ») (consultés 2026-11-17)"
+    verified: true
+  - name_en: "Cool Cat"
+    name_fr: "Repos"
+    description_fr: "Augmente l'attaque après avoir utilisé l'emote \"Repos\"."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Crazy Lucky Cat"
+    name_fr: "Crésus"
+    description_fr: "Augmente la quantité d'argent à la fin d'une quête."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; cité nommément dans https://www.millenium.org/guide/184579.html (repas avec boisson : « Chanceux », « Ultra chanceux », « Crésus », « Dépeceur » et « Dépeceur +1 ») ; descriptions concordantes avec https://kiranico.com/en/mh4u/wiki/kitchen"
+    verified: true
+  - name_en: "Felyne Acrobat"
+    name_fr: "Agile"
+    description_fr: "Améliore la récupération après avoir été projeté dans les airs."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Black Belt"
+    name_fr: "Karatéka"
+    description_fr: "Réduit la diminution de stamina pour les actions en consommant."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Blaster"
+    name_fr: "Artificier"
+    description_fr: "Augmente la durée d'effet des bombes felvines et garantit le succès de leur combinaison."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Bombardier"
+    name_fr: "Bombardier"
+    description_fr: "Augmente les dégâts infligés par les munitions canon/baliste/explosives et les fioles de volto-hache."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Booster"
+    name_fr: "Booster"
+    description_fr: "Augmente l'attaque et la défense en début de quête pendant une durée limitée."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Bulldozer"
+    name_fr: "Bulldozer"
+    description_fr: "Augmente le tranchant en ripostant après que l'attaque ait été détournée."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Carver (Lo)"
+    name_fr: "Dépeceur"
+    description_fr: "Augmente parfois le nombre de dépeçages possibles."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Carver (Hi)"
+    name_fr: "Dépeceur +1"
+    description_fr: "Augmente souvent le nombre de dépeçages possibles."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; cité nommément dans https://www.millenium.org/guide/184579.html (repas avec boisson : « Chanceux », « Ultra chanceux », « Crésus », « Dépeceur » et « Dépeceur +1 ») ; descriptions concordantes avec https://kiranico.com/en/mh4u/wiki/kitchen"
+    verified: true
+  - name_en: "Felyne Charisma"
+    name_fr: "Charmeur"
+    description_fr: "Augmente le nombre de fois où l'on peut parler à l'Ancien au légume."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Climber (Lo)"
+    name_fr: "Agrippeur"
+    description_fr: "Permet d'encaisser quelques attaques en escaladant un mur."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Climber (Hi)"
+    name_fr: "Grimpeur"
+    description_fr: "Réduit la diminution de stamina en cas d'évasion sur un mur et permet d'encaisser quelques attaques."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Combiner (Lo)"
+    name_fr: "Alchimiste"
+    description_fr: "Augmente de 10% les chances de succès des combinaisons."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Combiner (Hi)"
+    name_fr: "Alchimiste +1"
+    description_fr: "Augmente de 20% les chances de succès des combinaisons."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Courage"
+    name_fr: "Courageux"
+    description_fr: "Empêche d'être effrayé en étant repéré par un grand monstre."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Defender (Lo)"
+    name_fr: "Paladin"
+    description_fr: "Diminue parfois les dégâts reçus."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Defender (Hi)"
+    name_fr: "Paladin +1"
+    description_fr: "Diminue souvent les dégâts reçus."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Deflector"
+    name_fr: "Déflecteur"
+    description_fr: "Conserve le tranchant de l'arme quand l'attaque rebondit."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Dragonslayer"
+    name_fr: "Maître-dragon"
+    description_fr: "Augmente la résistance au dragon."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Dungmaster"
+    name_fr: "Bousier"
+    description_fr: "Augmente la durée d'effet des bombes de bouse et garantit le succès de leur combinaison."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Escape Artist"
+    name_fr: "Escapologiste"
+    description_fr: "Réduit la diminution de stamina en fuyant un grand monstre."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Exchanger"
+    name_fr: "Marchand"
+    description_fr: "Augmente le nombre de points chasseur obtenus à la fin de la quête."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Explorer"
+    name_fr: "Explorateur"
+    description_fr: "Garantit de commencer dans la zone cachée en partant dans une quête au point de départ aléatoire."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Feet"
+    name_fr: "Immuable"
+    description_fr: "Empêche d'être perturbé par les attaques des autres chasseurs et par les attaques faibles des monstres."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Fighter"
+    name_fr: "Guerrier"
+    description_fr: "Augmente les dégâts infligés par l'emote \"Boxeur\"."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Firestarter"
+    name_fr: "Maître-feu"
+    description_fr: "Augmente la résistance au feu."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Fisher"
+    name_fr: "Pêcheur"
+    description_fr: "Augmente la probabilité que les poissons mordent à l'hameçon."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Foodie"
+    name_fr: "Gourmet"
+    description_fr: "Permet de conserver les effets de la nourriture même après un évanouissement."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Fur Coating"
+    name_fr: "Protecteur"
+    description_fr: "Protège des dégâts liés à l'environnement (exemple : la lave)."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Gamechanger"
+    name_fr: "Catalyseur"
+    description_fr: "Garantit l'apparition d'un grand monstre quand l'environnement est instable."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Gatherer"
+    name_fr: "Collecteur"
+    description_fr: "Augmente parfois le nombre d'objets ramassés aux points de collecte."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Groomer"
+    name_fr: "Soigneur"
+    description_fr: "Réduit de moitié la durée de la baisse de défense et de résistance élémentaire, et diminue de moitié la durée des fléaux."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Heroics"
+    name_fr: "Héroïque"
+    description_fr: "Augmente grandement l'attaque quand la jauge de vie est au plus bas."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Hornblower"
+    name_fr: "Musicien"
+    description_fr: "Diminue la probabilité que les flutes cassent."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Hurler"
+    name_fr: "Lanceur"
+    description_fr: "Augmente les dégâts des projectiles comme les pierre, les couteaux de lancer, ou les boomerangs."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Icebreaker"
+    name_fr: "Maître-glace"
+    description_fr: "Augmente la résistance à la glace."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; description corrigée (MGG écrit « résistance à la foudre » pour Maître-glace, coquille)"
+    verified: true
+  - name_en: "Felyne Insomniac"
+    name_fr: "Insomniaque"
+    description_fr: "Empêche de dormir pendant une quêtes, même sur le lit du camp de base."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Kickboxer"
+    name_fr: "Kickboxeur"
+    description_fr: "Augmente la puissance des coups de pied."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Lander"
+    name_fr: "Acrobate"
+    description_fr: "Empêche de vaciller en sautant d'endroits élevés."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Medic"
+    name_fr: "Médecin"
+    description_fr: "Augmente la récupération de vie et garantit le succès de combinaison des antidotes."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Moxie"
+    name_fr: "Vaillant"
+    description_fr: "Empêche de s'évanouir une fois quand les dégâts subis excèdent la jauge de vie."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Oracle"
+    name_fr: "Oracle"
+    description_fr: "Affiche les grands monstres sur la carte au début de la quête pendant une durée limitée."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Polisher"
+    name_fr: "Forgeron"
+    description_fr: "Accélère souvent la durée d'aiguisage."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Pyro"
+    name_fr: "Pyro"
+    description_fr: "Augmente la puissance des bombes baril et des attaques explosives."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Reporter"
+    name_fr: "Reporter"
+    description_fr: "Augmente fortement les chances d'apparition des Quêtes Guildes lors des expéditions."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Riser (Lo)"
+    name_fr: "Invincible"
+    description_fr: "Allonge la durée d'invincibilité en se relevant après avoir été projeté au sol."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Riser (Hi)"
+    name_fr: "Invincible +1"
+    description_fr: "Allonge grandement la durée d'invincibilité en se relevant après avoir été projeté au sol."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Searcher"
+    name_fr: "Écologiste"
+    description_fr: "Augmente le taux de découverte d'expéditions rares en atteignant l'objectif de l'expédition."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Sharpshooter"
+    name_fr: "Sniper"
+    description_fr: "Augmente la puissance des munitions normales."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Slider"
+    name_fr: "Houdini"
+    description_fr: "Facilite l'évasion en étant immobilisé par un grand monstre."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Slugger"
+    name_fr: "Boxeur"
+    description_fr: "Augmente la probabilité d'étourdir les monstres."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Specialist"
+    name_fr: "Spécialiste"
+    description_fr: "Augmente l'efficacité des attaques de statut."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Strongcat"
+    name_fr: "Hercule"
+    description_fr: "Empêche de se faire renverser pendant le transport d'un objet lourd."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Supercarver"
+    name_fr: "Superdépeceur"
+    description_fr: "Empêche d'être dérangé en dépeçant."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; correspondance par description avec https://kiranico.com/en/mh4u/wiki/kitchen et la description GHS (talent absent des recettes)"
+    verified: true
+  - name_en: "Felyne Supercat"
+    name_fr: "Superchat"
+    description_fr: "La stamina diminue moins vite pendant en courant en transportant un objet lourd, et empêche de casser cet objet en tombant de trop haut."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Supplier"
+    name_fr: "Fournisseur"
+    description_fr: "Donne immédiatement accès à des fournitures supplémentaires."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Temper"
+    name_fr: "Berserker"
+    description_fr: "Augmente les dégâts du fusarbalète mais aussi la déviation des balles."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Thundercaller"
+    name_fr: "Maître-foudre"
+    description_fr: "Augmente la résistance à la foudre."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Trainer"
+    name_fr: "Entraineur"
+    description_fr: "Accélère la croissance du camarade."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Waterbearer"
+    name_fr: "Maître-eau"
+    description_fr: "Augmente la résistance à l'eau."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Weakener"
+    name_fr: "Sapeur"
+    description_fr: "Augmente la probabilité que les grands monstres de la quête soient faibles."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Felyne Woodsman"
+    name_fr: "Menuisier"
+    description_fr: "Diminue la probabilité que les pioches et les filinsectes cassent."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Lucky Cat"
+    name_fr: "Chanceux"
+    description_fr: "Augmente parfois le nombre de récompenses obtenues à la fin d'une quête."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+  - name_en: "Ultra Lucky Cat"
+    name_fr: "Ultra chanceux"
+    description_fr: "Augmente souvent le nombre de récompenses obtenues à la fin d'une quête."
+    source: "MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17) ; cité nommément dans https://www.millenium.org/guide/184579.html (repas avec boisson : « Chanceux », « Ultra chanceux », « Crésus », « Dépeceur » et « Dépeceur +1 ») ; descriptions concordantes avec https://kiranico.com/en/mh4u/wiki/kitchen"
+    verified: true
+  - name_en: "Unlucky Cat"
+    name_fr: "Porte-malheur"
+    description_fr: "Peut diminuer grandement la jauge de vie ou de stamina au début d'une quête."
+    source: "MGG, tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (même place que dans food_combos GHS) ; MGG, « Monster Hunter 4 Ultimate : La cuisine », tableau Talents journaliers, https://www.millenium.org/guide/184579.html?page=3 (consulté 2026-11-17)"
+    verified: true
+ingredients:         # les 24 ingrédients (ingredients.name) — aucun nom français trouvé
+  - {name_en: "Thorny Meat", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Popo Tongue", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "King Turkey", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Dragon Head", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Algae Jellyfish", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Queen Shrimp", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Hairy Tuna", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Pink Caviar", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Crust Bread", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Jumbo Bread", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Heaven Bread", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Megabagel", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Cudgel Onion", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Rapscallion", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Fatty Tomato", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "King Truffle", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Moss Cheese", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Buffalo Butter", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Royal Cheese", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Kirin Butter", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Master Cola", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Panish", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Blessed Wine", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+  - {name_en: "Goldenfish Brew", source: "aucune source française trouvée (voir docs/research/mh4u-cantine.md)", verified: false}
+categories:          # 6 catégories (ingredients.ingredient)
+  - {name_en: "Meat", name_fr: "Viande", source: "MGG, colonne Ingrédients du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (au pluriel « Viandes », « Poissons »… dans https://www.millenium.org/guide/184579.html)", verified: true}
+  - {name_en: "Fish", name_fr: "Poisson", source: "MGG, colonne Ingrédients du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (au pluriel « Viandes », « Poissons »… dans https://www.millenium.org/guide/184579.html)", verified: true}
+  - {name_en: "Grain", name_fr: "Céréale", source: "MGG, colonne Ingrédients du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (au pluriel « Viandes », « Poissons »… dans https://www.millenium.org/guide/184579.html)", verified: true}
+  - {name_en: "Vegetable", name_fr: "Légume", source: "MGG, colonne Ingrédients du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (au pluriel « Viandes », « Poissons »… dans https://www.millenium.org/guide/184579.html)", verified: true}
+  - {name_en: "Dairy", name_fr: "Laitage", source: "MGG, colonne Ingrédients du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (au pluriel « Viandes », « Poissons »… dans https://www.millenium.org/guide/184579.html)", verified: true}
+  - {name_en: "Drink", name_fr: "Boisson", source: "MGG, colonne Ingrédients du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (au pluriel « Viandes », « Poissons »… dans https://www.millenium.org/guide/184579.html)", verified: true}
+cookings:            # 4 cuissons (food_combos.cooked)
+  - {name_en: "Saute", name_fr: "Sauté", source: "MGG, colonne Cuisson du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (talents à la même place que GHS pour chaque cuisson)", verified: true}
+  - {name_en: "Stew", name_fr: "Ragoût", source: "MGG, colonne Cuisson du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (talents à la même place que GHS pour chaque cuisson)", verified: true}
+  - {name_en: "Steam", name_fr: "Vapeur", source: "MGG, colonne Cuisson du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (talents à la même place que GHS pour chaque cuisson)", verified: true}
+  - {name_en: "Fry", name_fr: "Frit", source: "MGG, colonne Cuisson du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2 (talents à la même place que GHS pour chaque cuisson)", verified: true}
+bonuses:             # 9 bonus (food_combos.bonus)
+  - {name_en: "Attack Up", name_fr: "Attaque +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Fire Res Up", name_fr: "Rés. Feu +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Water Res Up", name_fr: "Rés. Eau +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Thunder Res Up", name_fr: "Rés. Foudre +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Ice Res Up", name_fr: "Rés. Glace +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Defense Up", name_fr: "Défense +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Daily Skill", name_fr: "Talent du jour", source: "déduit : MGG laisse la colonne Bonus vide pour ces repas (https://www.millenium.org/guide/184579.html?page=2) ; nom repris de la colonne « Talents du jour »", verified: false}
+  - {name_en: "Dragon Res Up", name_fr: "Rés. Dragon +", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+  - {name_en: "Tipsy", name_fr: "Pompette", source: "MGG, colonne Bonus du tableau des recettes, https://www.millenium.org/guide/184579.html?page=2", verified: true}
+rules:               # règles de la cantine
+  - key: skill_chance
+    value:
+      basis: none
+      thresholds:
+        - {min: 0, by_slot: [null, null, null]}
+    source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (« Ils augmentent également les chances d'activation des talents », « En payant avec un coupon gourmet, tous les talents nourriture seront activés ») ; manuel EN https://game.capcom.com/manual/MH4U/en/page-133.html ; https://primagames.com/tips/monster-hunter-4-cooking-guide (« You won't always activate food skills ») ; https://www.millenium.org/guide/184579.html (« rien ne garantit que vous ne repartiez avec les talents annoncés ») ; activation non garantie, aucune probabilité chiffrée trouvée"
+    verified: true
+  - key: daily_skill
+    value:
+      text_fr: "Les talents du jour changent après chaque quête et diffèrent selon le repas et la cuisson : le jeu les affiche au moment de choisir la cuisson. Ils donnent accès à des talents absents des recettes fixes (Chanceux, Ultra chanceux, Crésus, Dépeceur, Dépeceur +1…). Comme les autres talents, leur activation n'est pas garantie."
+      pool: all
+    source: "https://www.millenium.org/guide/184579.html (talents prédéterminés et talents du jour, « varient après chaque quête », « La cuisson variera selon les talents qu'elle a à offrir », « pour certains introuvables dans des recettes normales ») ; liste de tous les talents sous le titre « Talents journaliers », https://www.millenium.org/guide/184579.html?page=3 ; https://primagames.com/tips/monster-hunter-4-cooking-guide (« Daily skills change after every quest and can be somewhat random ») ; pool « all » = lecture de la liste MGG, aucune source ne détaille le tirage"
+    verified: true
+  - key: "note:activation"
+    value:
+      title_fr: "Activation des talents"
+      text_fr: "Les talents d'un repas ne s'activent pas toujours. Les ingrédients frais (« Frais » ou « Extra ») augmentent la stamina et les chances d'activation ; payer avec un coupon rend tous les ingrédients frais ; payer avec un coupon gourmet active tous les talents du repas. En multijoueur, le coupon ou le coupon gourmet profite à tous les joueurs. Aucune source ne chiffre les chances."
+    source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (sections « Ingrédients frais » et « Coupons ») ; https://www.millenium.org/guide/184579.html ; https://primagames.com/tips/monster-hunter-4-cooking-guide"
+    verified: true
+  - key: "note:niveau-ingredients"
+    value:
+      title_fr: "Niveau des ingrédients"
+      text_fr: "Le niveau (★) d'un ingrédient augmente avec certaines quêtes. Des ingrédients de plus haut niveau augmentent la vie maximum et donnent « de meilleurs effets » (manuel), sans détail : aucune source trouvée ne dit que le niveau change la taille du bonus ni qu'il remplace un talent (Lo) par (Hi)."
+    source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (section « Niveau des ingrédients ») ; https://kiranico.com/en/mh4u/wiki/kitchen (« Higher ingredients levels increase your max Health ») ; https://primagames.com/tips/monster-hunter-4-cooking-guide"
+    verified: true
+  - key: "note:nombre-ingredients"
+    value:
+      title_fr: "Nombre d'ingrédients"
+      text_fr: "Un repas se compose toujours de deux ingrédients et d'une méthode de cuisson ; les deux catégories et la cuisson déterminent le bonus et les talents."
+    source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (« vous devez choisir deux ingrédients et une méthode de cuisson »)"
+    verified: true
