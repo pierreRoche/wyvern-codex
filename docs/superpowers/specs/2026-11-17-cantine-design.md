@@ -62,5 +62,11 @@ Première tâche du plan, confiée à un agent dédié : noms français (Kiranic
 
 - **Pipeline** : import ; refus des références inconnues et des sources manquantes ; quêtes de déblocage existantes.
 - **Domaine** (cas calculés à la main) : combinaisons d'un talent et leur classement ; repas composé (ordre des catégories indifférent, combinaison absente) ; ingrédients débloqués après une quête faite ; taille du bonus selon le niveau.
-- **Vraie base** : « Félyne dépeceur+ » (Felyne Carver (Hi)) a au moins une combinaison ; les 24 ingrédients ont un nom français ; toutes les quêtes de déblocage existent.
-- **De bout en bout** : chercher « Félyne dépeceur+ » → combinaisons ; composer un repas ; cocher la quête d'un ingrédient dans la Progression → ingrédient débloqué dans la Cantine.
+- **Vraie base** : « Dépeceur +1 » (Felyne Carver (Hi)) est trouvable (au moins via le talent du jour) ; les 24 ingrédients ont un nom affiché (français, ou anglais marqué « nom FR à confirmer ») ; toutes les quêtes de déblocage existent.
+- **De bout en bout** : chercher « Dépeceur +1 » → combinaisons (section « Possible via le talent du jour ») ; composer un repas ; cocher la quête d'un ingrédient dans la Progression → ingrédient débloqué dans la Cantine.
+
+## Décisions du joueur après la recherche (2026-11-17)
+
+- Noms des talents de félyne : ceux du guide Millenium (MGG), seule source française trouvée (ex. « Dépeceur +1 ») ; le joueur signalera les noms exacts du jeu s'ils diffèrent.
+- Ingrédients : aucun nom français trouvé ; le nom anglais est affiché avec la mention « nom FR à confirmer », en attendant les noms donnés par le joueur.
+- Talent du jour : dans « Chercher un talent », les recettes qui donnent le talent directement d'abord, puis une section repliable « Possible via le talent du jour » (tirage aléatoire).
