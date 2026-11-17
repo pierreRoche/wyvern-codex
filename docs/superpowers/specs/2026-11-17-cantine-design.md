@@ -70,3 +70,18 @@ Première tâche du plan, confiée à un agent dédié : noms français (Kiranic
 - Noms des talents de félyne : ceux du guide Millenium (MGG), seule source française trouvée (ex. « Dépeceur +1 ») ; le joueur signalera les noms exacts du jeu s'ils diffèrent.
 - Ingrédients : aucun nom français trouvé ; le nom anglais est affiché avec la mention « nom FR à confirmer », en attendant les noms donnés par le joueur.
 - Talent du jour : dans « Chercher un talent », les recettes qui donnent le talent directement d'abord, puis une section repliable « Possible via le talent du jour » (tirage aléatoire).
+
+## Écarts d'implémentation
+
+- Les libellés français des catégories, cuissons et bonus sont dans une table `food_labels` (kind, name_en, name_fr) ; catégories, cuissons et bonus sont stockés sous leur code anglais GHS.
+- Identifiants : `mh4u:felyne_skill:<n>`, `mh4u:food_ingredient:<n>`, `mh4u:food_combo:<n>` (numéros GHS).
+- Règles de `food_rules` : `skill_chance`, `bonus_size`, `skill_upgrades`, `daily_skill`, `tipsy`, `note:<nom>` ; chance et taille dépendent d'une valeur de niveau (somme, plus petit ou plus grand niveau des deux ingrédients, selon la règle). Dans la vraie base, seules les règles `skill_chance`, `daily_skill` et trois notes existent : la taille du bonus, les améliorations de talents et Pompette sont inconnues (affichées « inconnu (règle non trouvée, non vérifié) », aucun chiffre inventé).
+- Felyne Carver (Hi) (« Dépeceur +1 ») et 12 autres talents n'apparaissent dans aucune combinaison GHS : « combinaisons pour un talent » compte aussi les repas où le talent arrive par amélioration selon le niveau (`skill_upgrades`) ou par le Talent du jour (`daily_skill`), classés après les repas où il est listé à chance égale. Dans la vraie base, Dépeceur +1 n'est atteignable que par la section « Possible via le talent du jour » (ouverte par défaut quand il n'y a aucune combinaison directe, avec le message `canteen-no-combo`).
+- Les noms des talents viennent du guide Millenium (MGG), forme courte (ex. « Dépeceur +1 »).
+- Les 24 ingrédients n'ont pas de nom français : repli sur le nom anglais, affiché avec « nom FR à confirmer » (tracé `fallback_en` dans `sources`). Un nom non trouvé marqué `verified: false` est affiché en anglais.
+- Le marqueur `unverified` dans `sources` signale un nom français non vérifié (ex. le libellé « Talent du jour ») ; l'appli l'affiche « (non vérifié) ».
+- `app/src/modules/canteen/names.ts` regroupe les fonctions d'affichage des noms et des marques « non vérifié » (ingrédient, talent, libellé, « via »).
+- « Composer un repas » choisit aussi un ingrédient par catégorie (le meilleur débloqué par défaut) pour connaître les niveaux.
+- La fiche de quête dit « Débloque les ingrédients : … » quand une quête en débloque plusieurs.
+- Le test « vraie base » repère Dépeceur +1 par son nom anglais, vérifie qu'il n'a aucune combinaison directe mais au moins une via le talent du jour, et que les 24 ingrédients ont un nom affiché (repli anglais) ; le test de bout en bout lit les noms dans la vraie base.
+- `app/scripts/prepare-game-db.mjs` n'acceptait que le schéma 6 : il accepte désormais le schéma 7 (corrigé à la Task 6, commit séparé).

@@ -23,6 +23,9 @@ import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
 import { compareResults, prepareSearch, satisfies, searchBuilds, type SearchRequest } from "../../src/domain/buildSearch";
 import { buildToComparator } from "../../src/domain/buildToComparator";
+import { loadCanteenData } from "../../src/data/queries/canteen";
+import { combosForSkill, createCanteen, ingredientsUnlockedBy } from "../../src/domain/canteen";
+import { ingredientName } from "../../src/modules/canteen/names";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -281,5 +284,32 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(noNeg.status).toBe("complete");
     expect(noNeg.results).toHaveLength(50);
     expect(noNeg.elapsedMs).toBeLessThan(10_000);
+  });
+  it("cantine : Dépeceur +1 (Felyne Carver (Hi)) n'est atteint que par le talent du jour ; 24 ingrédients nommés (repli anglais) ; quêtes de déblocage existantes", async () => {
+    const data = (await loadCanteenData(db))!;
+    expect(data).not.toBeNull();
+    expect(data.combos).toHaveLength(84);
+    const canteen = createCanteen(data, new Map());
+    const fallbacks = await db.select<{ table_name: string; row_id: string }>(
+      "SELECT table_name, row_id FROM sources WHERE source = 'fallback_en' AND table_name IN (?1, ?2)",
+      ["felyne_skills", "food_ingredients"],
+    );
+    // Nom français du talent trouvé (pas de repli) ; aucune combinaison directe, uniquement via le talent du jour.
+    const carver = data.skills.find((s) => s.nameEn === "Felyne Carver (Hi)")!;
+    expect(carver.nameFr).toBe("Dépeceur +1");
+    expect(fallbacks.map((r) => r.row_id)).not.toContain(carver.id);
+    const combos = combosForSkill(canteen, carver.id);
+    expect(combos.length).toBeGreaterThan(0);
+    expect(combos.filter((e) => e.via === "direct")).toEqual([]);
+    expect(combos.filter((e) => e.via === "daily").length).toBeGreaterThan(0);
+    // Les 24 ingrédients sont en repli anglais : chacun a un nom affiché non vide (pas de nom français exigé).
+    expect(data.ingredients).toHaveLength(24);
+    expect(fallbacks.filter((r) => r.table_name === "food_ingredients")).toHaveLength(24);
+    for (const i of data.ingredients) expect(ingredientName(i).trim()).not.toBe("");
+    const withQuest = data.ingredients.filter((i) => i.unlockQuestId !== null);
+    expect(withQuest.length).toBeGreaterThan(0);
+    expect(withQuest.filter((i) => i.unlockQuestNameFr === null)).toEqual([]);
+    // GHS : la quête 25 débloque Jumbo Bread et Rapscallion.
+    expect(ingredientsUnlockedBy(canteen, "mh4u:quest:25").map((i) => i.nameEn).sort()).toEqual(["Jumbo Bread", "Rapscallion"]);
   });
 });

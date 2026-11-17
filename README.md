@@ -84,6 +84,16 @@ Onglet « Recherche » : profil, personnage, rang, « seulement mes pièces forg
 
 Builds, talismans et dernière demande de recherche sont enregistrés par jeu dans `user.db` (réglages `build.saved`, `build.talismans` et `build.search` ; les résultats de recherche ne sont pas enregistrés) ; aucune donnée n'est écrite dans la base de jeu.
 
+## Cantine
+
+Accès : entrée « Cantine » de la barre latérale. Trois onglets :
+
+- « Chercher un talent » : on tape le nom d'un talent de félyne ; l'appli liste les repas qui le donnent (catégories, cuisson, bonus, autres talents, chance), garantis d'abord, puis par chance décroissante. Pour chaque catégorie, les ingrédients concrets sont marqués ✓ (débloqué) ou ✗ (à débloquer, avec un lien vers la quête). Les repas où le talent n'arrive que par le « Talent du jour » sont regroupés à part.
+- « Composer un repas » : deux catégories, un ingrédient par catégorie (le meilleur débloqué par défaut) et une cuisson donnent le bonus (avec sa taille selon le niveau des ingrédients quand la règle est connue) et les talents possibles (avec leur chance, sinon « non vérifiée »).
+- « Ingrédients » : les 24 ingrédients par catégorie et niveau, débloqués ou non, avec leur quête de déblocage et le compteur « N / 24 débloqués ».
+
+Les noms des ingrédients n'ont pas de version française connue : le nom anglais est affiché avec « nom FR à confirmer ». Les règles (Talent du jour, Pompette, chances, taille des bonus, améliorations) sont rappelées en bas de l'écran avec leurs sources ; une règle non confirmée est marquée « non vérifié ». Un ingrédient se débloque quand sa quête est cochée « faite » (Progression ou fiche de quête) ; la fiche d'une quête de déblocage affiche « Débloque l'ingrédient : … ». Noms et règles viennent de `pipeline/rules/mh4u-cantine.yaml` (recherche : `docs/research/mh4u-cantine.md`) ; après une correction, reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`. Une base de schéma 5 ou 6 affiche « base à mettre à jour » dans cet écran.
+
 ## Tests
 
 ```bash
@@ -95,7 +105,7 @@ npm run test:e2e                     # bout en bout (Playwright, compile l'appli
 
 Les tests de bout en bout ont besoin de la vraie base de jeu : exécuter d'abord l'étape « Générer la base de jeu ».
 
-`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v6, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
+`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v7, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
 
 Variables d'environnement utiles (tests et débogage) :
 
