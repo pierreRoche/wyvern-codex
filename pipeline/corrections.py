@@ -22,11 +22,21 @@ class Fix:
     comment: str
 
 
+@dataclass(frozen=True)
+class ArmorSkillFix:
+    """Points d'une pièce d'armure dans un arbre de talent (armor_skills, clé composée) ; 0 retire la ligne."""
+    armor_id: str
+    skill_tree_id: str
+    points: int
+    comment: str
+
+
 @dataclass
 class Corrections:
     missing_fr_allowed: set[str] = field(default_factory=set)
     fixes: list[Fix] = field(default_factory=list)
     quest_monster_additions: list[dict] = field(default_factory=list)
+    armor_skill_fixes: list[ArmorSkillFix] = field(default_factory=list)
 
 
 def load_corrections(path: Path) -> Corrections:
@@ -40,10 +50,26 @@ def load_corrections(path: Path) -> Corrections:
         if missing:
             raise ValueError(f"Correction incomplète dans {path} : champ(s) manquant(s) {missing} dans {entry}")
         fixes.append(Fix(entry["table"], entry["id"], entry["field"], entry["value"], entry.get("comment", "")))
+    armor_skill_fixes = []
+    seen_armor_skill_keys = set()
+    for entry in raw.get("armor_skill_fixes") or []:
+        missing = [k for k in ("armor_id", "skill_tree_id", "points") if k not in entry]
+        if missing:
+            raise ValueError(f"Correction incomplète dans {path} : champ(s) manquant(s) {missing} dans {entry}")
+        points = entry["points"]
+        if isinstance(points, bool) or not isinstance(points, int):
+            raise ValueError(f"Correction incomplète dans {path} : points doit être un entier dans {entry}")
+        key = (entry["armor_id"], entry["skill_tree_id"])
+        if key in seen_armor_skill_keys:
+            raise ValueError(f"Correction en doublon dans {path} : {key} dans {entry}")
+        seen_armor_skill_keys.add(key)
+        armor_skill_fixes.append(ArmorSkillFix(entry["armor_id"], entry["skill_tree_id"], points,
+                                               entry.get("comment", "")))
     return Corrections(
         missing_fr_allowed=set(raw.get("missing_fr_allowed") or []),
         fixes=fixes,
         quest_monster_additions=list(raw.get("quest_monster_additions") or []),
+        armor_skill_fixes=armor_skill_fixes,
     )
 
 
@@ -79,4 +105,34 @@ def apply_corrections(conn: sqlite3.Connection, corrections: Corrections, report
             "INSERT OR REPLACE INTO sources (table_name, row_id, source, ref) VALUES (?, ?, 'manual', ?)",
             (fix.table, fix.id, f"{fix.field}: {fix.comment}"),
         )
+    for fix in corrections.armor_skill_fixes:
+        _apply_armor_skill_fix(conn, fix, report)
     conn.commit()
+
+
+def _apply_armor_skill_fix(conn: sqlite3.Connection, fix: ArmorSkillFix, report: Report) -> None:
+    where = f"armor_skills ({fix.armor_id}, {fix.skill_tree_id})"
+    if conn.execute("SELECT 1 FROM armor WHERE id = ?", (fix.armor_id,)).fetchone() is None:
+        report.error(f"Correction orpheline, pièce d'armure introuvable : {where}")
+        return
+    if conn.execute("SELECT 1 FROM skill_trees WHERE id = ?", (fix.skill_tree_id,)).fetchone() is None:
+        report.error(f"Correction orpheline, arbre de talent introuvable : {where}")
+        return
+    row = conn.execute("SELECT points FROM armor_skills WHERE armor_id = ? AND skill_tree_id = ?",
+                       (fix.armor_id, fix.skill_tree_id)).fetchone()
+    if fix.points == 0 and row is None:
+        report.error(f"Correction orpheline, ligne à retirer introuvable : {where}")
+        return
+    if row is not None and row[0] == fix.points:
+        report.warn(f"Correction sans effet (valeur déjà présente) : {where} = {fix.points}", "Corrections")
+    if fix.points == 0:
+        conn.execute("DELETE FROM armor_skills WHERE armor_id = ? AND skill_tree_id = ?",
+                     (fix.armor_id, fix.skill_tree_id))
+    else:
+        conn.execute("INSERT INTO armor_skills (armor_id, skill_tree_id, points) VALUES (?, ?, ?) "
+                     "ON CONFLICT (armor_id, skill_tree_id) DO UPDATE SET points = excluded.points",
+                     (fix.armor_id, fix.skill_tree_id, fix.points))
+    conn.execute(
+        "INSERT OR REPLACE INTO sources (table_name, row_id, source, ref) VALUES ('armor_skills', ?, 'manual', ?)",
+        (f"{fix.armor_id}/{fix.skill_tree_id}", f"points: {fix.comment}"),
+    )

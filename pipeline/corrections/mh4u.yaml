@@ -56,3 +56,160 @@ fixes:
 quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiranico, déduits de l'objectif
   - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}
   - {quest_id: "mh4u:quest:525", monster_id: "mh4u:monster:71", quantity: 1, comment: "Royal Restoration : « Hunt a Gold Rathian »"}
+
+# Points de talent des pièces d'armure (armor_skills, clé armor_id + skill_tree_id) ; points 0 = retirer la ligne.
+# Source : pages Kiranico FR des pièces (/fr/mh4u/armure/<partie>/<slug>, JSON window.js_vars.armor, en cache),
+# relevées le 2026-11-16 ; leurs sommes concordent avec les totaux du résumé « ensemble/tout ». Le commentaire
+# cite la pièce Kiranico et, pour une pièce Artilleur, la pièce Manieur de lame équivalente quand elle tranche.
+# GX (Chasseur, Voracité, Tempête/Céleste, Fatalis rouge) et Ampliplumes : aucun talent dans GHS.
+# GHS gardé (Kiranico incohérent) : Anat et « of Rage » (hérétique) — voir docs/research/mh4u-armor-skills.md.
+# Généré par pipeline/sources/mh4u/research/gen_armor_skill_fixes.py ; contrôle : compare_armor_skills.py.
+armor_skill_fixes:
+  - {armor_id: "mh4u:armor:2167", skill_tree_id: "mh4u:skilltree:90", points: 3, comment: "Arzuros Guards Chapardeur : GHS 1, Kiranico pièce 254 3 ; Avant-bras Arzuros (Blade) identiques à Kiranico"}
+  - {armor_id: "mh4u:armor:2167", skill_tree_id: "mh4u:skilltree:98", points: 1, comment: "Arzuros Guards Gastronome : GHS 3, Kiranico pièce 254 1 ; Avant-bras Arzuros (Blade) identiques à Kiranico"}
+  - {armor_id: "mh4u:armor:2168", skill_tree_id: "mh4u:skilltree:90", points: 2, comment: "Arzuros Coat Chapardeur : GHS 1, Kiranico pièce 255 2 ; Tassette Arzuros (Blade) : Chapardeur 2, Gastronome 1 comme Kiranico"}
+  - {armor_id: "mh4u:armor:2168", skill_tree_id: "mh4u:skilltree:98", points: 1, comment: "Arzuros Coat Gastronome : GHS 2, Kiranico pièce 255 1 ; Tassette Arzuros (Blade) : Chapardeur 2, Gastronome 1 comme Kiranico"}
+  - {armor_id: "mh4u:armor:2177", skill_tree_id: "mh4u:skilltree:49", points: 1, comment: "Ludroth Guards Stamina : GHS 3, Kiranico pièce 264 1 ; Avant-bras Ludroth (Blade) identiques à Kiranico"}
+  - {armor_id: "mh4u:armor:2177", skill_tree_id: "mh4u:skilltree:80", points: 3, comment: "Ludroth Guards Eau : GHS 1, Kiranico pièce 264 3 ; Avant-bras Ludroth (Blade) identiques à Kiranico"}
+  - {armor_id: "mh4u:armor:2178", skill_tree_id: "mh4u:skilltree:49", points: 2, comment: "Ludroth Coat Stamina : GHS 1, Kiranico pièce 265 2"}
+  - {armor_id: "mh4u:armor:2178", skill_tree_id: "mh4u:skilltree:80", points: 1, comment: "Ludroth Coat Eau : GHS 2, Kiranico pièce 265 1"}
+  - {armor_id: "mh4u:armor:2388", skill_tree_id: "mh4u:skilltree:31", points: 1, comment: "Duramboros Coat Attaque : GHS 2, Kiranico pièce 475 1 ; Tassette Duramboros (Blade) : Attaque 2 comme GHS, non confirmé"}
+  - {armor_id: "mh4u:armor:2827", skill_tree_id: "mh4u:skilltree:50", points: 3, comment: "Zamtrios Leggings S Destruction : GHS 2, Kiranico pièce 914 3 ; Grèves Zamtrios S (Blade) : Destruction 3, Glace 2 comme Kiranico, Carnivore 3 comme GHS"}
+  - {armor_id: "mh4u:armor:2827", skill_tree_id: "mh4u:skilltree:82", points: 2, comment: "Zamtrios Leggings S Glace : GHS 1, Kiranico pièce 914 2 ; Grèves Zamtrios S (Blade) : Destruction 3, Glace 2 comme Kiranico, Carnivore 3 comme GHS"}
+  - {armor_id: "mh4u:armor:2827", skill_tree_id: "mh4u:skilltree:97", points: 1, comment: "Zamtrios Leggings S Carnivore : GHS 3, Kiranico pièce 914 1 ; Grèves Zamtrios S (Blade) : Destruction 3, Glace 2 comme Kiranico, Carnivore 3 comme GHS"}
+  - {armor_id: "mh4u:armor:3776", skill_tree_id: "mh4u:skilltree:38", points: 3, comment: "Rhenoplos Vest X Artillerie : GHS 2, Kiranico pièce 1863 3 ; Cotte Rhenoplos X (Blade) : Artillerie 2 comme GHS, non confirmé"}
+  - {armor_id: "mh4u:armor:3805", skill_tree_id: "mh4u:skilltree:51", points: 3, comment: "Lagombi Cap X Esquive : GHS 2, Kiranico pièce 1892 3 ; Heaume Lagombi X (Blade) : Esquive 2 comme GHS, non confirmé"}
+  - {armor_id: "mh4u:armor:4127", skill_tree_id: "mh4u:skilltree:40", points: 5, comment: "Umi Ocean Hakama Vie : GHS 4, Kiranico pièce 2214 5 ; Hakama Hokushin (Blade) : Vie 5 comme Kiranico"}
+  - {armor_id: "mh4u:armor:4539", skill_tree_id: "mh4u:skilltree:14", points: 6, comment: "Amplifeathers Druide : GHS 0, Kiranico pièce 2626 6"}
+  - {armor_id: "mh4u:armor:4961", skill_tree_id: "mh4u:skilltree:45", points: -4, comment: "GX Hunter's Casque Aiguiseur : GHS 0, Kiranico pièce 3048 -4"}
+  - {armor_id: "mh4u:armor:4961", skill_tree_id: "mh4u:skilltree:52", points: 6, comment: "GX Hunter's Casque Rengainage : GHS 0, Kiranico pièce 3048 6"}
+  - {armor_id: "mh4u:armor:4962", skill_tree_id: "mh4u:skilltree:20", points: 3, comment: "GX Hunter's Armor Dégainage : GHS 0, Kiranico pièce 3049 3"}
+  - {armor_id: "mh4u:armor:4962", skill_tree_id: "mh4u:skilltree:27", points: 4, comment: "GX Hunter's Armor Constance : GHS 0, Kiranico pièce 3049 4"}
+  - {armor_id: "mh4u:armor:4962", skill_tree_id: "mh4u:skilltree:45", points: -4, comment: "GX Hunter's Armor Aiguiseur : GHS 0, Kiranico pièce 3049 -4"}
+  - {armor_id: "mh4u:armor:4963", skill_tree_id: "mh4u:skilltree:26", points: 6, comment: "GX Hunter's Arms Courage : GHS 0, Kiranico pièce 3050 6"}
+  - {armor_id: "mh4u:armor:4963", skill_tree_id: "mh4u:skilltree:113", points: -3, comment: "GX Hunter's Arms Protection : GHS 0, Kiranico pièce 3050 -3"}
+  - {armor_id: "mh4u:armor:4964", skill_tree_id: "mh4u:skilltree:53", points: 6, comment: "GX Hunter's Base Charge : GHS 0, Kiranico pièce 3051 6"}
+  - {armor_id: "mh4u:armor:4964", skill_tree_id: "mh4u:skilltree:113", points: -3, comment: "GX Hunter's Base Protection : GHS 0, Kiranico pièce 3051 -3"}
+  - {armor_id: "mh4u:armor:4965", skill_tree_id: "mh4u:skilltree:51", points: 6, comment: "GX Hunter's Cuisses Esquive : GHS 0, Kiranico pièce 3052 6"}
+  - {armor_id: "mh4u:armor:4965", skill_tree_id: "mh4u:skilltree:113", points: -4, comment: "GX Hunter's Cuisses Protection : GHS 0, Kiranico pièce 3052 -4"}
+  - {armor_id: "mh4u:armor:4966", skill_tree_id: "mh4u:skilltree:22", points: -4, comment: "GX Hunter's Coif Fusilier : GHS 0, Kiranico pièce 3053 -4"}
+  - {armor_id: "mh4u:armor:4966", skill_tree_id: "mh4u:skilltree:23", points: 6, comment: "GX Hunter's Coif Tirailleur : GHS 0, Kiranico pièce 3053 6"}
+  - {armor_id: "mh4u:armor:4967", skill_tree_id: "mh4u:skilltree:22", points: -4, comment: "GX Hunter's Pizane Fusilier : GHS 0, Kiranico pièce 3054 -4"}
+  - {armor_id: "mh4u:armor:4967", skill_tree_id: "mh4u:skilltree:24", points: 3, comment: "GX Hunter's Pizane Mitrailleur : GHS 0, Kiranico pièce 3054 3"}
+  - {armor_id: "mh4u:armor:4967", skill_tree_id: "mh4u:skilltree:27", points: 4, comment: "GX Hunter's Pizane Constance : GHS 0, Kiranico pièce 3054 4"}
+  - {armor_id: "mh4u:armor:4968", skill_tree_id: "mh4u:skilltree:26", points: 6, comment: "GX Hunter's Bands Courage : GHS 0, Kiranico pièce 3055 6"}
+  - {armor_id: "mh4u:armor:4968", skill_tree_id: "mh4u:skilltree:113", points: -3, comment: "GX Hunter's Bands Protection : GHS 0, Kiranico pièce 3055 -3"}
+  - {armor_id: "mh4u:armor:4969", skill_tree_id: "mh4u:skilltree:56", points: 6, comment: "GX Hunter's Tuilles Bravoure : GHS 0, Kiranico pièce 3056 6"}
+  - {armor_id: "mh4u:armor:4969", skill_tree_id: "mh4u:skilltree:113", points: -3, comment: "GX Hunter's Tuilles Protection : GHS 0, Kiranico pièce 3056 -3"}
+  - {armor_id: "mh4u:armor:4970", skill_tree_id: "mh4u:skilltree:51", points: 6, comment: "GX Hunter's Jambs Esquive : GHS 0, Kiranico pièce 3057 6"}
+  - {armor_id: "mh4u:armor:4970", skill_tree_id: "mh4u:skilltree:113", points: -4, comment: "GX Hunter's Jambs Protection : GHS 0, Kiranico pièce 3057 -4"}
+  - {armor_id: "mh4u:armor:4971", skill_tree_id: "mh4u:skilltree:29", points: 3, comment: "GX Esurient Casque Supplice : GHS 0, Kiranico pièce 3058 3"}
+  - {armor_id: "mh4u:armor:4971", skill_tree_id: "mh4u:skilltree:34", points: 4, comment: "GX Esurient Casque Dépeçage : GHS 0, Kiranico pièce 3058 4"}
+  - {armor_id: "mh4u:armor:4971", skill_tree_id: "mh4u:skilltree:35", points: 4, comment: "GX Esurient Casque Destin : GHS 0, Kiranico pièce 3058 4"}
+  - {armor_id: "mh4u:armor:4971", skill_tree_id: "mh4u:skilltree:37", points: -4, comment: "GX Esurient Casque Expert : GHS 0, Kiranico pièce 3058 -4"}
+  - {armor_id: "mh4u:armor:4972", skill_tree_id: "mh4u:skilltree:29", points: 1, comment: "GX Esurient Armor Supplice : GHS 0, Kiranico pièce 3059 1"}
+  - {armor_id: "mh4u:armor:4972", skill_tree_id: "mh4u:skilltree:34", points: 2, comment: "GX Esurient Armor Dépeçage : GHS 0, Kiranico pièce 3059 2"}
+  - {armor_id: "mh4u:armor:4972", skill_tree_id: "mh4u:skilltree:35", points: 4, comment: "GX Esurient Armor Destin : GHS 0, Kiranico pièce 3059 4"}
+  - {armor_id: "mh4u:armor:4972", skill_tree_id: "mh4u:skilltree:37", points: -4, comment: "GX Esurient Armor Expert : GHS 0, Kiranico pièce 3059 -4"}
+  - {armor_id: "mh4u:armor:4973", skill_tree_id: "mh4u:skilltree:29", points: 3, comment: "GX Esurient Arms Supplice : GHS 0, Kiranico pièce 3060 3"}
+  - {armor_id: "mh4u:armor:4973", skill_tree_id: "mh4u:skilltree:34", points: 5, comment: "GX Esurient Arms Dépeçage : GHS 0, Kiranico pièce 3060 5"}
+  - {armor_id: "mh4u:armor:4973", skill_tree_id: "mh4u:skilltree:35", points: 3, comment: "GX Esurient Arms Destin : GHS 0, Kiranico pièce 3060 3"}
+  - {armor_id: "mh4u:armor:4973", skill_tree_id: "mh4u:skilltree:37", points: -3, comment: "GX Esurient Arms Expert : GHS 0, Kiranico pièce 3060 -3"}
+  - {armor_id: "mh4u:armor:4974", skill_tree_id: "mh4u:skilltree:29", points: 2, comment: "GX Esurient Base Supplice : GHS 0, Kiranico pièce 3061 2"}
+  - {armor_id: "mh4u:armor:4974", skill_tree_id: "mh4u:skilltree:34", points: 4, comment: "GX Esurient Base Dépeçage : GHS 0, Kiranico pièce 3061 4"}
+  - {armor_id: "mh4u:armor:4974", skill_tree_id: "mh4u:skilltree:35", points: 4, comment: "GX Esurient Base Destin : GHS 0, Kiranico pièce 3061 4"}
+  - {armor_id: "mh4u:armor:4974", skill_tree_id: "mh4u:skilltree:37", points: -4, comment: "GX Esurient Base Expert : GHS 0, Kiranico pièce 3061 -4"}
+  - {armor_id: "mh4u:armor:4975", skill_tree_id: "mh4u:skilltree:29", points: 1, comment: "GX Esurient Cuisses Supplice : GHS 0, Kiranico pièce 3062 1"}
+  - {armor_id: "mh4u:armor:4975", skill_tree_id: "mh4u:skilltree:34", points: 5, comment: "GX Esurient Cuisses Dépeçage : GHS 0, Kiranico pièce 3062 5"}
+  - {armor_id: "mh4u:armor:4975", skill_tree_id: "mh4u:skilltree:35", points: 5, comment: "GX Esurient Cuisses Destin : GHS 0, Kiranico pièce 3062 5"}
+  - {armor_id: "mh4u:armor:4975", skill_tree_id: "mh4u:skilltree:37", points: -5, comment: "GX Esurient Cuisses Expert : GHS 0, Kiranico pièce 3062 -5"}
+  - {armor_id: "mh4u:armor:4976", skill_tree_id: "mh4u:skilltree:29", points: 2, comment: "GX Esurient Coif Supplice : GHS 0, Kiranico pièce 3063 2"}
+  - {armor_id: "mh4u:armor:4976", skill_tree_id: "mh4u:skilltree:34", points: 4, comment: "GX Esurient Coif Dépeçage : GHS 0, Kiranico pièce 3063 4"}
+  - {armor_id: "mh4u:armor:4976", skill_tree_id: "mh4u:skilltree:35", points: 4, comment: "GX Esurient Coif Destin : GHS 0, Kiranico pièce 3063 4"}
+  - {armor_id: "mh4u:armor:4976", skill_tree_id: "mh4u:skilltree:37", points: -3, comment: "GX Esurient Coif Expert : GHS 0, Kiranico pièce 3063 -3"}
+  - {armor_id: "mh4u:armor:4977", skill_tree_id: "mh4u:skilltree:29", points: 1, comment: "GX Esurient Pizane Supplice : GHS 0, Kiranico pièce 3064 1"}
+  - {armor_id: "mh4u:armor:4977", skill_tree_id: "mh4u:skilltree:34", points: 2, comment: "GX Esurient Pizane Dépeçage : GHS 0, Kiranico pièce 3064 2"}
+  - {armor_id: "mh4u:armor:4977", skill_tree_id: "mh4u:skilltree:35", points: 4, comment: "GX Esurient Pizane Destin : GHS 0, Kiranico pièce 3064 4"}
+  - {armor_id: "mh4u:armor:4977", skill_tree_id: "mh4u:skilltree:37", points: -4, comment: "GX Esurient Pizane Expert : GHS 0, Kiranico pièce 3064 -4"}
+  - {armor_id: "mh4u:armor:4978", skill_tree_id: "mh4u:skilltree:29", points: 2, comment: "GX Esurient Bands Supplice : GHS 0, Kiranico pièce 3065 2"}
+  - {armor_id: "mh4u:armor:4978", skill_tree_id: "mh4u:skilltree:34", points: 5, comment: "GX Esurient Bands Dépeçage : GHS 0, Kiranico pièce 3065 5"}
+  - {armor_id: "mh4u:armor:4978", skill_tree_id: "mh4u:skilltree:35", points: 3, comment: "GX Esurient Bands Destin : GHS 0, Kiranico pièce 3065 3"}
+  - {armor_id: "mh4u:armor:4978", skill_tree_id: "mh4u:skilltree:37", points: -3, comment: "GX Esurient Bands Expert : GHS 0, Kiranico pièce 3065 -3"}
+  - {armor_id: "mh4u:armor:4979", skill_tree_id: "mh4u:skilltree:29", points: 2, comment: "GX Esurient Tuilles Supplice : GHS 0, Kiranico pièce 3066 2"}
+  - {armor_id: "mh4u:armor:4979", skill_tree_id: "mh4u:skilltree:34", points: 4, comment: "GX Esurient Tuilles Dépeçage : GHS 0, Kiranico pièce 3066 4"}
+  - {armor_id: "mh4u:armor:4979", skill_tree_id: "mh4u:skilltree:35", points: 4, comment: "GX Esurient Tuilles Destin : GHS 0, Kiranico pièce 3066 4"}
+  - {armor_id: "mh4u:armor:4979", skill_tree_id: "mh4u:skilltree:37", points: -4, comment: "GX Esurient Tuilles Expert : GHS 0, Kiranico pièce 3066 -4"}
+  - {armor_id: "mh4u:armor:4980", skill_tree_id: "mh4u:skilltree:29", points: 3, comment: "GX Esurient Jambs Supplice : GHS 0, Kiranico pièce 3067 3"}
+  - {armor_id: "mh4u:armor:4980", skill_tree_id: "mh4u:skilltree:34", points: 5, comment: "GX Esurient Jambs Dépeçage : GHS 0, Kiranico pièce 3067 5"}
+  - {armor_id: "mh4u:armor:4980", skill_tree_id: "mh4u:skilltree:35", points: 5, comment: "GX Esurient Jambs Destin : GHS 0, Kiranico pièce 3067 5"}
+  - {armor_id: "mh4u:armor:4980", skill_tree_id: "mh4u:skilltree:37", points: -5, comment: "GX Esurient Jambs Expert : GHS 0, Kiranico pièce 3067 -5"}
+  - {armor_id: "mh4u:armor:4981", skill_tree_id: "mh4u:skilltree:19", points: 1, comment: "GX Tempest Diadem Artisanat : GHS 0, Kiranico pièce 3068 1"}
+  - {armor_id: "mh4u:armor:4981", skill_tree_id: "mh4u:skilltree:39", points: 4, comment: "GX Tempest Diadem Évasion : GHS 0, Kiranico pièce 3068 4"}
+  - {armor_id: "mh4u:armor:4981", skill_tree_id: "mh4u:skilltree:40", points: -2, comment: "GX Tempest Diadem Vie : GHS 0, Kiranico pièce 3068 -2"}
+  - {armor_id: "mh4u:armor:4981", skill_tree_id: "mh4u:skilltree:51", points: 2, comment: "GX Tempest Diadem Esquive : GHS 0, Kiranico pièce 3068 2"}
+  - {armor_id: "mh4u:armor:4982", skill_tree_id: "mh4u:skilltree:19", points: 2, comment: "GX Tempest Vesture Artisanat : GHS 0, Kiranico pièce 3069 2"}
+  - {armor_id: "mh4u:armor:4982", skill_tree_id: "mh4u:skilltree:39", points: 3, comment: "GX Tempest Vesture Évasion : GHS 0, Kiranico pièce 3069 3"}
+  - {armor_id: "mh4u:armor:4982", skill_tree_id: "mh4u:skilltree:40", points: -3, comment: "GX Tempest Vesture Vie : GHS 0, Kiranico pièce 3069 -3"}
+  - {armor_id: "mh4u:armor:4982", skill_tree_id: "mh4u:skilltree:45", points: 2, comment: "GX Tempest Vesture Aiguiseur : GHS 0, Kiranico pièce 3069 2"}
+  - {armor_id: "mh4u:armor:4982", skill_tree_id: "mh4u:skilltree:51", points: 2, comment: "GX Tempest Vesture Esquive : GHS 0, Kiranico pièce 3069 2"}
+  - {armor_id: "mh4u:armor:4983", skill_tree_id: "mh4u:skilltree:1", points: 1, comment: "GX Tempest Trails Torse + : GHS 0, Kiranico pièce 3070 1"}
+  - {armor_id: "mh4u:armor:4984", skill_tree_id: "mh4u:skilltree:1", points: 1, comment: "GX Tempest Truss Torse + : GHS 0, Kiranico pièce 3071 1"}
+  - {armor_id: "mh4u:armor:4985", skill_tree_id: "mh4u:skilltree:39", points: 4, comment: "GX Tempest Wingpleats Évasion : GHS 0, Kiranico pièce 3072 4"}
+  - {armor_id: "mh4u:armor:4985", skill_tree_id: "mh4u:skilltree:40", points: -3, comment: "GX Tempest Wingpleats Vie : GHS 0, Kiranico pièce 3072 -3"}
+  - {armor_id: "mh4u:armor:4985", skill_tree_id: "mh4u:skilltree:45", points: 2, comment: "GX Tempest Wingpleats Aiguiseur : GHS 0, Kiranico pièce 3072 2"}
+  - {armor_id: "mh4u:armor:4985", skill_tree_id: "mh4u:skilltree:51", points: 2, comment: "GX Tempest Wingpleats Esquive : GHS 0, Kiranico pièce 3072 2"}
+  - {armor_id: "mh4u:armor:4986", skill_tree_id: "mh4u:skilltree:39", points: 4, comment: "GX Welkin Diadem Évasion : GHS 0, Kiranico pièce 3073 4"}
+  - {armor_id: "mh4u:armor:4986", skill_tree_id: "mh4u:skilltree:40", points: -2, comment: "GX Welkin Diadem Vie : GHS 0, Kiranico pièce 3073 -2"}
+  - {armor_id: "mh4u:armor:4986", skill_tree_id: "mh4u:skilltree:51", points: 2, comment: "GX Welkin Diadem Esquive : GHS 0, Kiranico pièce 3073 2"}
+  - {armor_id: "mh4u:armor:4986", skill_tree_id: "mh4u:skilltree:57", points: 1, comment: "GX Welkin Diadem Armurier : GHS 0, Kiranico pièce 3073 1"}
+  - {armor_id: "mh4u:armor:4987", skill_tree_id: "mh4u:skilltree:39", points: 3, comment: "GX Welkin Vesture Évasion : GHS 0, Kiranico pièce 3074 3"}
+  - {armor_id: "mh4u:armor:4987", skill_tree_id: "mh4u:skilltree:40", points: -3, comment: "GX Welkin Vesture Vie : GHS 0, Kiranico pièce 3074 -3"}
+  - {armor_id: "mh4u:armor:4987", skill_tree_id: "mh4u:skilltree:51", points: 2, comment: "GX Welkin Vesture Esquive : GHS 0, Kiranico pièce 3074 2"}
+  - {armor_id: "mh4u:armor:4987", skill_tree_id: "mh4u:skilltree:57", points: 2, comment: "GX Welkin Vesture Armurier : GHS 0, Kiranico pièce 3074 2"}
+  - {armor_id: "mh4u:armor:4987", skill_tree_id: "mh4u:skilltree:103", points: 2, comment: "GX Welkin Vesture Inventeur : GHS 0, Kiranico pièce 3074 2"}
+  - {armor_id: "mh4u:armor:4988", skill_tree_id: "mh4u:skilltree:1", points: 1, comment: "GX Welkin Trails Torse + : GHS 0, Kiranico pièce 3075 1"}
+  - {armor_id: "mh4u:armor:4989", skill_tree_id: "mh4u:skilltree:1", points: 1, comment: "GX Welkin Truss Torse + : GHS 0, Kiranico pièce 3076 1"}
+  - {armor_id: "mh4u:armor:4990", skill_tree_id: "mh4u:skilltree:39", points: 4, comment: "GX Welkin Wingpleats Évasion : GHS 0, Kiranico pièce 3077 4"}
+  - {armor_id: "mh4u:armor:4990", skill_tree_id: "mh4u:skilltree:40", points: -3, comment: "GX Welkin Wingpleats Vie : GHS 0, Kiranico pièce 3077 -3"}
+  - {armor_id: "mh4u:armor:4990", skill_tree_id: "mh4u:skilltree:51", points: 2, comment: "GX Welkin Wingpleats Esquive : GHS 0, Kiranico pièce 3077 2"}
+  - {armor_id: "mh4u:armor:4990", skill_tree_id: "mh4u:skilltree:103", points: 2, comment: "GX Welkin Wingpleats Inventeur : GHS 0, Kiranico pièce 3077 2"}
+  - {armor_id: "mh4u:armor:4991", skill_tree_id: "mh4u:skilltree:2", points: 2, comment: "GX Fatalis Crimsonhelm Shogun : GHS 0, Kiranico pièce 3078 2"}
+  - {armor_id: "mh4u:armor:4991", skill_tree_id: "mh4u:skilltree:56", points: 3, comment: "GX Fatalis Crimsonhelm Bravoure : GHS 0, Kiranico pièce 3078 3"}
+  - {armor_id: "mh4u:armor:4991", skill_tree_id: "mh4u:skilltree:99", points: -4, comment: "GX Fatalis Crimsonhelm Athlète : GHS 0, Kiranico pièce 3078 -4"}
+  - {armor_id: "mh4u:armor:4991", skill_tree_id: "mh4u:skilltree:140", points: 2, comment: "GX Fatalis Crimsonhelm Arcane : GHS 0, Kiranico pièce 3078 2"}
+  - {armor_id: "mh4u:armor:4992", skill_tree_id: "mh4u:skilltree:2", points: 2, comment: "GX Fatalis Crimsonarmor Shogun : GHS 0, Kiranico pièce 3079 2"}
+  - {armor_id: "mh4u:armor:4992", skill_tree_id: "mh4u:skilltree:56", points: 1, comment: "GX Fatalis Crimsonarmor Bravoure : GHS 0, Kiranico pièce 3079 1"}
+  - {armor_id: "mh4u:armor:4992", skill_tree_id: "mh4u:skilltree:99", points: -3, comment: "GX Fatalis Crimsonarmor Athlète : GHS 0, Kiranico pièce 3079 -3"}
+  - {armor_id: "mh4u:armor:4992", skill_tree_id: "mh4u:skilltree:140", points: 2, comment: "GX Fatalis Crimsonarmor Arcane : GHS 0, Kiranico pièce 3079 2"}
+  - {armor_id: "mh4u:armor:4993", skill_tree_id: "mh4u:skilltree:2", points: 3, comment: "GX Fatalis Crimsonarms Shogun : GHS 0, Kiranico pièce 3080 3"}
+  - {armor_id: "mh4u:armor:4993", skill_tree_id: "mh4u:skilltree:56", points: 1, comment: "GX Fatalis Crimsonarms Bravoure : GHS 0, Kiranico pièce 3080 1"}
+  - {armor_id: "mh4u:armor:4993", skill_tree_id: "mh4u:skilltree:99", points: -2, comment: "GX Fatalis Crimsonarms Athlète : GHS 0, Kiranico pièce 3080 -2"}
+  - {armor_id: "mh4u:armor:4993", skill_tree_id: "mh4u:skilltree:140", points: 1, comment: "GX Fatalis Crimsonarms Arcane : GHS 0, Kiranico pièce 3080 1"}
+  - {armor_id: "mh4u:armor:4994", skill_tree_id: "mh4u:skilltree:2", points: 2, comment: "GX Fatalis Crimsonbase Shogun : GHS 0, Kiranico pièce 3081 2"}
+  - {armor_id: "mh4u:armor:4994", skill_tree_id: "mh4u:skilltree:56", points: 2, comment: "GX Fatalis Crimsonbase Bravoure : GHS 0, Kiranico pièce 3081 2"}
+  - {armor_id: "mh4u:armor:4994", skill_tree_id: "mh4u:skilltree:99", points: -3, comment: "GX Fatalis Crimsonbase Athlète : GHS 0, Kiranico pièce 3081 -3"}
+  - {armor_id: "mh4u:armor:4994", skill_tree_id: "mh4u:skilltree:140", points: 3, comment: "GX Fatalis Crimsonbase Arcane : GHS 0, Kiranico pièce 3081 3"}
+  - {armor_id: "mh4u:armor:4995", skill_tree_id: "mh4u:skilltree:2", points: 1, comment: "GX Fatalis Crimsonboots Shogun : GHS 0, Kiranico pièce 3082 1"}
+  - {armor_id: "mh4u:armor:4995", skill_tree_id: "mh4u:skilltree:56", points: 3, comment: "GX Fatalis Crimsonboots Bravoure : GHS 0, Kiranico pièce 3082 3"}
+  - {armor_id: "mh4u:armor:4995", skill_tree_id: "mh4u:skilltree:99", points: -3, comment: "GX Fatalis Crimsonboots Athlète : GHS 0, Kiranico pièce 3082 -3"}
+  - {armor_id: "mh4u:armor:4995", skill_tree_id: "mh4u:skilltree:140", points: 2, comment: "GX Fatalis Crimsonboots Arcane : GHS 0, Kiranico pièce 3082 2"}
+  - {armor_id: "mh4u:armor:4996", skill_tree_id: "mh4u:skilltree:3", points: 2, comment: "GX Fatalis Crimsoncoif Fermeté : GHS 0, Kiranico pièce 3083 2"}
+  - {armor_id: "mh4u:armor:4996", skill_tree_id: "mh4u:skilltree:56", points: 3, comment: "GX Fatalis Crimsoncoif Bravoure : GHS 0, Kiranico pièce 3083 3"}
+  - {armor_id: "mh4u:armor:4996", skill_tree_id: "mh4u:skilltree:99", points: -4, comment: "GX Fatalis Crimsoncoif Athlète : GHS 0, Kiranico pièce 3083 -4"}
+  - {armor_id: "mh4u:armor:4996", skill_tree_id: "mh4u:skilltree:144", points: 2, comment: "GX Fatalis Crimsoncoif Furtif : GHS 0, Kiranico pièce 3083 2"}
+  - {armor_id: "mh4u:armor:4997", skill_tree_id: "mh4u:skilltree:3", points: 2, comment: "GX Fatalis Crimsonpizane Fermeté : GHS 0, Kiranico pièce 3084 2"}
+  - {armor_id: "mh4u:armor:4997", skill_tree_id: "mh4u:skilltree:56", points: 1, comment: "GX Fatalis Crimsonpizane Bravoure : GHS 0, Kiranico pièce 3084 1"}
+  - {armor_id: "mh4u:armor:4997", skill_tree_id: "mh4u:skilltree:99", points: -3, comment: "GX Fatalis Crimsonpizane Athlète : GHS 0, Kiranico pièce 3084 -3"}
+  - {armor_id: "mh4u:armor:4997", skill_tree_id: "mh4u:skilltree:144", points: 2, comment: "GX Fatalis Crimsonpizane Furtif : GHS 0, Kiranico pièce 3084 2"}
+  - {armor_id: "mh4u:armor:4998", skill_tree_id: "mh4u:skilltree:3", points: 3, comment: "GX Fatalis Crimsonbands Fermeté : GHS 0, Kiranico pièce 3085 3"}
+  - {armor_id: "mh4u:armor:4998", skill_tree_id: "mh4u:skilltree:56", points: 1, comment: "GX Fatalis Crimsonbands Bravoure : GHS 0, Kiranico pièce 3085 1"}
+  - {armor_id: "mh4u:armor:4998", skill_tree_id: "mh4u:skilltree:99", points: -2, comment: "GX Fatalis Crimsonbands Athlète : GHS 0, Kiranico pièce 3085 -2"}
+  - {armor_id: "mh4u:armor:4998", skill_tree_id: "mh4u:skilltree:144", points: 1, comment: "GX Fatalis Crimsonbands Furtif : GHS 0, Kiranico pièce 3085 1"}
+  - {armor_id: "mh4u:armor:4999", skill_tree_id: "mh4u:skilltree:3", points: 2, comment: "GX Fatalis Crimsontuilles Fermeté : GHS 0, Kiranico pièce 3086 2"}
+  - {armor_id: "mh4u:armor:4999", skill_tree_id: "mh4u:skilltree:56", points: 2, comment: "GX Fatalis Crimsontuilles Bravoure : GHS 0, Kiranico pièce 3086 2"}
+  - {armor_id: "mh4u:armor:4999", skill_tree_id: "mh4u:skilltree:99", points: -3, comment: "GX Fatalis Crimsontuilles Athlète : GHS 0, Kiranico pièce 3086 -3"}
+  - {armor_id: "mh4u:armor:4999", skill_tree_id: "mh4u:skilltree:144", points: 3, comment: "GX Fatalis Crimsontuilles Furtif : GHS 0, Kiranico pièce 3086 3"}
+  - {armor_id: "mh4u:armor:5000", skill_tree_id: "mh4u:skilltree:3", points: 1, comment: "GX Fatalis Crimsonjambs Fermeté : GHS 0, Kiranico pièce 3087 1"}
+  - {armor_id: "mh4u:armor:5000", skill_tree_id: "mh4u:skilltree:56", points: 3, comment: "GX Fatalis Crimsonjambs Bravoure : GHS 0, Kiranico pièce 3087 3"}
+  - {armor_id: "mh4u:armor:5000", skill_tree_id: "mh4u:skilltree:99", points: -3, comment: "GX Fatalis Crimsonjambs Athlète : GHS 0, Kiranico pièce 3087 -3"}
+  - {armor_id: "mh4u:armor:5000", skill_tree_id: "mh4u:skilltree:144", points: 2, comment: "GX Fatalis Crimsonjambs Furtif : GHS 0, Kiranico pièce 3087 2"}
