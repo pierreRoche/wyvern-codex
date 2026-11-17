@@ -26,6 +26,7 @@ import { ProgressionPage } from "./modules/progression/ProgressionPage";
 import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
 import { DEFAULT_MARGIN, parseInventory, parseMargin, type Inventory } from "./domain/inventory";
 import { BuildsPage } from "./modules/builds/BuildsPage";
+import { CanteenPage } from "./modules/canteen/CanteenPage";
 import {
   defaultBuildProfile, EMPTY_SAVED, isArmorSlot, jewelRemovedMessage, parseSavedBuilds, parseTalismans, placeArmorInBuild, type BuildData, type Talisman,
 } from "./domain/build";
@@ -82,6 +83,7 @@ function App() {
   const openFarm = useCallback(() => setHistory((h) => (current(h).view === "farm" ? h : push(h, { view: "farm" }))), []);
   const openProgression = useCallback(
     () => setHistory((h) => (current(h).view === "progression" ? h : push(h, { view: "progression" }))), []);
+  const openCanteen = useCallback(() => setHistory((h) => (current(h).view === "canteen" ? h : push(h, { view: "canteen" }))), []);
   const openBuilds = useCallback(() => setHistory((h) => (current(h).view === "builds" ? h : push(h, { view: "builds" }))), []);
   const sendToComparator = useCallback((config: DamageConfig) => {
     const next = appendToComparator(comparator, config);
@@ -189,6 +191,8 @@ function App() {
   else if (route.view === "progression")
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
+  else if (route.view === "canteen")
+    content = <CanteenPage db={data.gameDb} progress={progress} onOpen={openEntity} />;
   else if (route.view === "builds")
     content = <BuildsPage key={data.game ?? ""} db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
@@ -227,7 +231,8 @@ function App() {
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
           onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
           onFarm={openFarm} farmActive={route.view === "farm"}
-          onProgression={openProgression} progressionActive={route.view === "progression"} onBuilds={openBuilds} buildsActive={route.view === "builds"} />
+          onProgression={openProgression} progressionActive={route.view === "progression"} onBuilds={openBuilds} buildsActive={route.view === "builds"}
+          onCanteen={openCanteen} canteenActive={route.view === "canteen"} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />

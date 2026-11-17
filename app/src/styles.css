@@ -184,3 +184,8 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .search-result-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .search-result-head button { margin-left: auto; }
 .search-pieces { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; padding-left: 0; margin: 4px 0; }
+.canteen-chip { display: inline-block; margin-right: 12px; }
+.canteen-chip.ko, .canteen-page li.ko { color: var(--muted); }
+.canteen-row { margin-left: 12px; font-size: 12px; }
+.canteen-page dt { font-weight: 600; margin-top: 6px; }
+.canteen-page dd { margin: 0 0 0 12px; }

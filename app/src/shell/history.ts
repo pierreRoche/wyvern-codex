@@ -8,6 +8,7 @@ export type Route =
   | { view: "farm" }
   | { view: "progression" }
   | { view: "builds" }
+  | { view: "canteen" }
   | { view: "home" };
 
 export interface History {
