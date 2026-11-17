@@ -9,17 +9,33 @@
 #            https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp
 #   [NENAIKO] モンスターハンター大辞典 Wiki* (wikiwiki.jp/nenaiko), pages citées une à une (sections MH4(G)).
 #   [GG]     GamerGuides, Monster Hunter 4 Ultimate guide — https://www.gamerguides.com/monster-hunter-4/
+#
+# Sources des règles de tir (sections ranged_shots, ranged_coatings, constantes critical_distance, bow_charge,
+# ranged_star_note ; rapport : docs/research/mh4u-tirs.md) :
+#   [AT-DAN] MH4G@wiki « 弾性能 » (munitions, distance, talents) — https://w.atwiki.jp/3dsmh4g/pages/88.html
+#   [AT-HG]  MH4G ボウガン@wiki « 弾に関して » et « 考察・ネタなど » — https://w.atwiki.jp/heavygunner/pages/72.html,
+#            https://w.atwiki.jp/heavygunner/pages/94.html
+#   [AT-SK]  MH4G@wiki « スキル一覧 » — https://w.atwiki.jp/3dsmh4g/pages/143.html
+#   [KIR-I]  Kiranico, MH4U Wiki « Items » (dégâts fixes) — https://kiranico.com/en/mh4u/wiki/items
+#   [LAX]    Laxaria's Bow Guides (MH4U) — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html,
+#            http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html, http://laxgg.blogspot.com/p/mh4u-bow-armour-skills.html
+#   [YUMI]   MH4G 弓@wiki — https://w.atwiki.jp/mh4_yumi/pages/77.html (ダメージ計算), …/pages/38.html (基本動作),
+#            …/pages/24.html (スキル情報)
 
 constants:
   display_multiplier:
     value: {great_sword: 4.8, long_sword: 3.3, sword_and_shield: 1.4, dual_blades: 1.4, hammer: 5.2,
-            hunting_horn: 5.2, lance: 2.3, gunlance: 2.3, switch_axe: 5.4, charge_blade: 3.6, insect_glaive: 3.1}
+            hunting_horn: 5.2, lance: 2.3, gunlance: 2.3, switch_axe: 5.4, charge_blade: 3.6, insect_glaive: 3.1,
+            bow: 1.2, light_bowgun: 1.3, heavy_bowgun: 1.5}
     ref: >-
       Kiranico MH4U, données des armes (champ weapontype.modifier : gs 4.8, ls 3.3, s 1.4, db 1.4, h 5.2, hh 5.2,
-      l 2.3, gl 2.3, sa 5.4, cb 3.6, ig 3.1), pages d'armes https://kiranico.com/en/mh4u/weapon/… (copies dans
-      pipeline/sources/mh4u/kiranico) ; concordant avec MH4U-Tool, damagecalculator.cpp (weapon_modifier) —
+      l 2.3, gl 2.3, sa 5.4, cb 3.6, ig 3.1, bow 1.2, lb 1.3, hb 1.5), pages d'armes https://kiranico.com/en/mh4u/weapon/… et
+      listes FR /fr/mh4u/arme/arc, …/fusarbaleteleger, …/fusarbaletelourd (copies dans pipeline/sources/mh4u/kiranico) ;
+      concordant avec MH4U-Tool, damagecalculator.cpp (weapon_modifier) —
       https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp, sauf la grande épée
       (4.2 dans ce code, erroné : les 202 attaques de grande épée de la base sont des multiples de 4.8).
+      Arcs et fusarbalètes : mêmes coefficients dans MH4G@wiki « ダメージ計算 » (弓 120 %, ライト 130 %, ヘビィ 150 %,
+      170 % limiteur retiré) — https://w.atwiki.jp/3dsmh4g/pages/90.html
   sharpness_raw:
     value: [0.5, 0.75, 1.0, 1.05, 1.2, 1.32, 1.45]
     ref: "Kiranico, MH4U Wiki « Weapons », tableau Sharpness (Raw) — https://kiranico.com/en/mh4u/wiki/weapons"
@@ -53,6 +69,38 @@ constants:
       MH4U-Tool, damagecalculator.cpp (produit des multiplicateurs d'élément des modificateurs plafonné à 1.2 ;
       l'option de mécanique s'applique par-dessus) —
       https://github.com/eesandoval/MH4U-Tool/blob/master/src/Sources/damagecalculator.cpp
+  critical_distance:
+    value: {inside: 1.5, outside: 1.0}
+    ref: >-
+      MH4G@wiki « 弾性能 », 飛距離補正 : クリティカル距離 150 %, やや遠い 100 % (遠い 80 %, 遠すぎる 50 %) —
+      https://w.atwiki.jp/3dsmh4g/pages/88.html ; même table pour l'arc : Laxaria, MH4U « Bow Mechanics », Critical Distance
+      (1.5x ; 1.0x juste en deçà ou au-delà, puis 0.8x et 0.5x) — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html ;
+      MH4G 弓@wiki « ダメージ計算 » (クリ距離 1.5 倍) — https://w.atwiki.jp/mh4_yumi/pages/77.html. « outside » = 1.0, la
+      tranche la plus proche hors distance critique (0.8 et 0.5 plus loin ne sont pas modélisés).
+  bow_charge:
+    value: {raw: [0.4, 1.0, 1.5, 1.7], element: [0.7, 0.85, 1.0, 1.125]}
+    ref: >-
+      Laxaria, MH4U « Damage Calculation and Motion Values », charge level modifiers (brut 0.4/1.0/1.5/1.7, élément
+      0.7/0.85/1.0/1.125) — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; mêmes valeurs dans
+      MH4G 弓@wiki « ダメージ計算 » (溜め段階補正) — https://w.atwiki.jp/mh4_yumi/pages/77.html ; niveau 4 = 1.7 aussi dans
+      « MH4U: The Magnificent Power Shot Type Bows! » — http://allaboutlivingandplaying.blogspot.com/2015/11/mh4u-magnificent-power-shot-type-bows.html
+  ranged_star_note:
+    value:
+      bow: "Niveau de charge accessible seulement avec le talent Munitions +."
+      bowgun: >-
+        Munition chargeable seulement avec le talent qui l'autorise (Expert munition, Expert perçant, Perçant NV1, Expert
+        grenaille, Grenaille NV1, Expert antiblind., Antiblindage NV1, Expert frag, Frag NV 1, Tranchant +, Explosion +) ;
+        Feu de wyverne : fusarbalète lourde au limiteur retiré.
+    estimate: true
+    ref: >-
+      Arc : Laxaria, MH4U « Armor Skills » (Load Up « Adds another Charge Level to Bows, up to a maximum of 4 ») —
+      http://laxgg.blogspot.com/p/mh4u-bow-armour-skills.html ; MH4G 弓@wiki « 弓スレテンプレ » (niveau entre parenthèses,
+      « 装填数UP必須 ») — https://w.atwiki.jp/mh4_yumi/pages/29.html ; dans la base, le « * » n'est que sur le dernier niveau
+      (146 arcs au niveau 4, 6 au niveau 3). Fusarbalètes : déduit — « * » de GHS = parenthèses de Kiranico ; il ne
+      touche que les munitions ajoutables par les talents 130 à 140 (« Vous pouvez utiliser… ») et Feu de wyverne (93/93),
+      jamais Normal1, les munitions d'élément, d'état ou de soutien ; MH4G@wiki « 弾性能 », 装填数 (« 各弾種追加で本来対応
+      していない弾も装填できる ») — https://w.atwiki.jp/3dsmh4g/pages/88.html ; 竜撃弾 « リミッター解除した ヘビィボウガン
+      のみ使用可能 » (même page). Aucune source ne dit en toutes lettres ce que signifie le « * » de GHS.
 
 combos:
   # Grande épée
@@ -194,8 +242,10 @@ modifiers:
      ref: "モンスターハンター大辞典 « スキル/痛撃 », section MH4(G) — https://wikiwiki.jp/nenaiko/スキル/痛撃 (effet chiffré : constante weakness_exploit, sourcée)"}
   - {id: awaken, kind: skill, skill_id: "mh4u:skill:18", name_fr: "Réveil", group: awaken, rank: 1,
      effects: {awaken: true}, ref: "Kiranico, MH4U « Awaken » : libère l'élément latent — https://kiranico.com/en/mh4u/armor/skill/freeelemnt"}
+  # scope : melee | ranged | both (absent = both). Tranchant +1 : melee (les armes à distance n'ont pas de tranchant :
+  # MH4G@wiki « ダメージ計算 », « 射撃武器では斬れ味補正は存在しない » — https://w.atwiki.jp/3dsmh4g/pages/90.html).
   - {id: sharpness_plus_1, kind: skill, skill_id: "mh4u:skill:21", name_fr: "Tranchant +1", group: sharpness_plus, rank: 1,
-     effects: {sharpness_plus: 1}, ref: "Kiranico, MH4U « Sharpness +1 » : « Increases your weapon's Sharpness » — https://kiranico.com/en/mh4u/armor/skill/handicraft"}
+     scope: melee, effects: {sharpness_plus: 1}, ref: "Kiranico, MH4U « Sharpness +1 » : « Increases your weapon's Sharpness » — https://kiranico.com/en/mh4u/armor/skill/handicraft"}
   # Élémentaire + : ×1,1, cumulable avec l'attaque élémentaire (multiplicateur total plafonné à ×1,2 en jeu : modélisé par la constante element_mult_cap)
   - {id: element_atk_up, kind: skill, skill_id: "mh4u:skill:172", name_fr: "Élémentaire +", group: element_up, rank: 1,
      effects: {element_mult: 1.1},
@@ -296,6 +346,27 @@ modifiers:
   - {id: might_seed, kind: item, name_fr: "Graine de puissance", group: might_seed, rank: 1,
      effects: {attack_add: 10}, estimate: true,
      ref: "モンスターハンター大辞典 « アイテム/怪力の種 » : 武器倍率が3分間+10, groupe distinct du Démoniaque (description générale, MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/アイテム/怪力の種"}
+  # Talents de tir (scope ranged). Groupes de tir : normal = munitions normales et flèches rapides, pierce = munitions et
+  # flèches perçantes, pellet = grenaille et flèches dispersées, crag = antiblindage.
+  - {id: normal_up, kind: skill, skill_id: "mh4u:skill:123", name_fr: "Normale/Rapide +", group: normal_up, rank: 1,
+     scope: ranged, effects: {shot_mult: 1.1, shot_groups: [normal]},
+     ref: "MH4G@wiki « スキル一覧 » : 通常弾・連射矢UP « 通常弾と連射矢の威力1.1倍 » — https://w.atwiki.jp/3dsmh4g/pages/143.html ; MH4G@wiki « 弾性能 » (110 %) — https://w.atwiki.jp/3dsmh4g/pages/88.html ; Laxaria, MH4U « Armor Skills » (RapidUp 1.1x) — http://laxgg.blogspot.com/p/mh4u-bow-armour-skills.html"}
+  - {id: pierce_up, kind: skill, skill_id: "mh4u:skill:124", name_fr: "Perçante/Perç.+", group: pierce_up, rank: 1,
+     scope: ranged, effects: {shot_mult: 1.1, shot_groups: [pierce]},
+     ref: "MH4G@wiki « スキル一覧 » : 貫通弾・貫通矢UP « 貫通弾と貫通矢の威力1.1倍 » — https://w.atwiki.jp/3dsmh4g/pages/143.html ; Laxaria, MH4U « Armor Skills » (PierceUp 1.1x) — http://laxgg.blogspot.com/p/mh4u-bow-armour-skills.html"}
+  - {id: pellet_up, kind: skill, skill_id: "mh4u:skill:125", name_fr: "Plomb/Dispers. +", group: pellet_up, rank: 1,
+     scope: ranged, effects: {shot_mult: 1.2, shot_groups: [pellet]}, estimate: true,
+     ref: "MH4G@wiki « スキル一覧 » : 散弾・拡散矢UP « 散弾の威力1.2倍。拡散矢の威力1.3倍 » — https://w.atwiki.jp/3dsmh4g/pages/143.html ; arc 1.3 aussi dans Laxaria, MH4U « Armor Skills » (SpreadUp 1.3x) et MH4G 弓@wiki « スキル情報 ». Estimé : un seul multiplicateur par talent dans le modèle ; 1.2 (grenaille) retenu, les flèches dispersées sont sous-estimées (1.3 en jeu)."}
+  # Artilleur (砲術) : antiblindage (徹甲榴弾) seulement ; obus de lancecanon non modélisés.
+  - {id: artillery_novice, kind: skill, skill_id: "mh4u:skill:86", name_fr: "Artilleur novice", group: artillery, rank: 1,
+     scope: ranged, effects: {fixed_mult: 1.15, shot_groups: [crag]},
+     ref: "MH4G@wiki « スキル一覧 » : 砲術師 « 徹甲榴弾の威力が1.15倍 » — https://w.atwiki.jp/3dsmh4g/pages/143.html ; MH4G@wiki « 弾性能 » : 砲術師 115 % « 徹甲榴弾の爆発ダメージ » — https://w.atwiki.jp/3dsmh4g/pages/88.html"}
+  - {id: artillery_expert, kind: skill, skill_id: "mh4u:skill:85", name_fr: "Artilleur expert", group: artillery, rank: 2,
+     scope: ranged, effects: {fixed_mult: 1.3, shot_groups: [crag]},
+     ref: "MH4G@wiki « スキル一覧 » : 砲術王 « 徹甲榴弾の威力が1.3倍 » — https://w.atwiki.jp/3dsmh4g/pages/143.html ; MH4G@wiki « 弾性能 » : 砲術王 130 % — https://w.atwiki.jp/3dsmh4g/pages/88.html"}
+  - {id: artillery_god, kind: skill, skill_id: "mh4u:skill:84", name_fr: "Artilleur champion", group: artillery, rank: 3,
+     scope: ranged, effects: {fixed_mult: 1.4, shot_groups: [crag]},
+     ref: "MH4G@wiki « スキル一覧 » : 砲術マスター « 徹甲榴弾の威力が1.4倍 » — https://w.atwiki.jp/3dsmh4g/pages/143.html"}
 
 options:
   # Morpho-hache (switch_axe)
@@ -356,3 +427,534 @@ options:
       https://kiranico.com/en/mh4u/wiki/weapons. Estimation : la table additionne puissance et feu (part feu supposée
       entière, résistance du monstre ignorée) ; obus insensibles aux hitzones (モンスターハンター大辞典 « アクション/砲撃 ») ;
       talent Artillerie non modélisé.
+
+# Tirs des arcs et fusarbalètes : un tir par libellé GHS (weapons.extra.ammo, weapons.extra.charges sans « * »).
+# Sources principales : [AT-DAN], [AT-HG], [KIR-I] (munitions) ; [KIR-W], [LAX], [YUMI] (arcs). Rapport : docs/research/mh4u-tirs.md.
+ranged_shots:
+  - id: normal_1
+    weapon_class: bowgun
+    ghs: "Normal1"
+    name_fr: "Munit. normale NV1"
+    group: normal
+    hits:
+      - {count: 1, mv: 6}
+    critical_distance: true
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 通常弾 威力 6, 1 HIT, 飛距離補正 (距離補正有 : munitions normales et perçantes seulement) ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: normal_2
+    weapon_class: bowgun
+    ghs: "Normal2"
+    name_fr: "Munit. normale NV2"
+    group: normal
+    hits:
+      - {count: 1, mv: 12}
+    critical_distance: true
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 通常弾 威力 12, 1 HIT, 飛距離補正 (距離補正有 : munitions normales et perçantes seulement) ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: normal_3
+    weapon_class: bowgun
+    ghs: "Normal3"
+    name_fr: "Munit. normale NV3"
+    group: normal
+    hits:
+      - {count: 1, mv: 10}
+    critical_distance: true
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV3 通常弾 威力 10, 1 HIT, 飛距離補正 (距離補正有 : munitions normales et perçantes seulement) ; LV3 : 1+α impacts (ricochet, sans distance critique), un impact par défaut ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: pierce_1
+    weapon_class: bowgun
+    ghs: "Pierce1"
+    name_fr: "Balle perçante NV1"
+    group: pierce
+    hits:
+      - {count: 3, mv: 10}
+    critical_distance: true
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 貫通弾 威力 10 × 3 HIT, 飛距離補正 (距離補正有 : munitions normales et perçantes seulement) ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: pierce_2
+    weapon_class: bowgun
+    ghs: "Pierce2"
+    name_fr: "Balle perçante NV2"
+    group: pierce
+    hits:
+      - {count: 4, mv: 9}
+    critical_distance: true
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 貫通弾 威力 9 × 4 HIT, 飛距離補正 (距離補正有 : munitions normales et perçantes seulement) ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: pierce_3
+    weapon_class: bowgun
+    ghs: "Pierce3"
+    name_fr: "Balle perçante NV3"
+    group: pierce
+    hits:
+      - {count: 5, mv: 8}
+    critical_distance: true
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV3 貫通弾 威力 8 × 5 HIT, 飛距離補正 (距離補正有 : munitions normales et perçantes seulement) ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: pellet_1
+    weapon_class: bowgun
+    ghs: "Pellet1"
+    name_fr: "Grenaille NV1"
+    group: pellet
+    hits:
+      - {count: 3, mv: 5}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 散弾 威力 5 × 3 HIT, « クリティカル距離も存在しない » ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: pellet_2
+    weapon_class: bowgun
+    ghs: "Pellet2"
+    name_fr: "Grenaille NV2"
+    group: pellet
+    hits:
+      - {count: 4, mv: 5}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 散弾 威力 5 × 4 HIT, « クリティカル距離も存在しない » ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: pellet_3
+    weapon_class: bowgun
+    ghs: "Pellet3"
+    name_fr: "Grenaille NV3"
+    group: pellet
+    hits:
+      - {count: 5, mv: 5}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV3 散弾 威力 5 × 5 HIT, « クリティカル距離も存在しない » ; mêmes valeurs dans MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html"
+  - id: crag_1
+    weapon_class: bowgun
+    ghs: "Crag1"
+    name_fr: "Antiblindage NV1"
+    group: crag
+    hits:
+      - {count: 1, mv: 3}
+      - {count: 1, fixed: 25}
+      - {count: 1, fixed: 30}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 徹甲榴弾 3 (爆発 25+火30) ; MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html : explosion = « 肉質無視ダメージと固定火ダメージ » ; explosion 25 confirmée par Kiranico, MH4U Wiki « Items », tableau Fixed Damage — https://kiranico.com/en/mh4u/wiki/items (Crag S Lv1 25). Impact sans distance critique (pas de 距離補正) ; le feu de l'explosion est un dégât fixe (固定火ダメージ)."
+  - id: crag_2
+    weapon_class: bowgun
+    ghs: "Crag2"
+    name_fr: "Antiblindage NV2"
+    group: crag
+    hits:
+      - {count: 1, mv: 3}
+      - {count: 1, fixed: 30}
+      - {count: 1, fixed: 45}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 徹甲榴弾 3 (爆発 30+火45) ; MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html : explosion = « 肉質無視ダメージと固定火ダメージ » ; explosion 30 confirmée par Kiranico, MH4U Wiki « Items », tableau Fixed Damage — https://kiranico.com/en/mh4u/wiki/items (Crag S Lv2 30). Impact sans distance critique (pas de 距離補正) ; le feu de l'explosion est un dégât fixe (固定火ダメージ)."
+  - id: crag_3
+    weapon_class: bowgun
+    ghs: "Crag3"
+    name_fr: "Antiblindage NV3"
+    group: crag
+    hits:
+      - {count: 1, mv: 3}
+      - {count: 1, fixed: 40}
+      - {count: 1, fixed: 60}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV3 徹甲榴弾 3 (爆発 40+火60) ; MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html : explosion = « 肉質無視ダメージと固定火ダメージ » ; explosion 40 confirmée par Kiranico, MH4U Wiki « Items », tableau Fixed Damage — https://kiranico.com/en/mh4u/wiki/items (Crag S Lv3 40). Impact sans distance critique (pas de 距離補正) ; le feu de l'explosion est un dégât fixe (固定火ダメージ). Estimé : feu 60 selon MH4G@wiki « 弾性能 », 70 selon MH4G ボウガン@wiki ; 60 retenu."
+    estimate: true
+  - id: clust_1
+    weapon_class: bowgun
+    ghs: "Clust1"
+    name_fr: "Fragmentation NV1"
+    group: clust
+    hits:
+      - {count: 1, mv: 6}
+      - {count: 3, fixed: 32}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 拡散弾 6 puis 3 sous-bombes (25+火2) sans hitzone ; Kiranico, MH4U Wiki « Items », tableau Fixed Damage — https://kiranico.com/en/mh4u/wiki/items : Clust S Lv1 32. Estimé : 32 (Kiranico, MH4U) retenu contre 25 (wikis MH4G, données reprises de MH3G) ; feu « 火2? » (non confirmé par la source) non compté."
+    estimate: true
+  - id: clust_2
+    weapon_class: bowgun
+    ghs: "Clust2"
+    name_fr: "Fragmentation NV2"
+    group: clust
+    hits:
+      - {count: 1, mv: 6}
+      - {count: 4, fixed: 32}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 拡散弾 6 puis 4 sous-bombes (25+火2) sans hitzone ; Kiranico, MH4U Wiki « Items », tableau Fixed Damage — https://kiranico.com/en/mh4u/wiki/items : Clust S Lv2 32. Estimé : 32 (Kiranico, MH4U) retenu contre 25 (wikis MH4G, données reprises de MH3G) ; feu « 火2? » (non confirmé par la source) non compté."
+    estimate: true
+  - id: clust_3
+    weapon_class: bowgun
+    ghs: "Clust3"
+    name_fr: "Fragmentation NV3"
+    group: clust
+    hits:
+      - {count: 1, mv: 6}
+      - {count: 5, fixed: 32}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV3 拡散弾 6 puis 5 sous-bombes (25+火2) sans hitzone ; Kiranico, MH4U Wiki « Items », tableau Fixed Damage — https://kiranico.com/en/mh4u/wiki/items : Clust S Lv3 32. Estimé : 32 (Kiranico, MH4U) retenu contre 25 (wikis MH4G, données reprises de MH3G) ; feu « 火2? » (non confirmé par la source) non compté."
+    estimate: true
+  - id: recov_1
+    weapon_class: bowgun
+    ghs: "Recov1"
+    name_fr: "Guérison NV1"
+    group: support
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 回復弾 威力 0 (soigne les alliés, aucun dégât)"
+  - id: recov_2
+    weapon_class: bowgun
+    ghs: "Recov2"
+    name_fr: "Guérison NV2"
+    group: support
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 回復弾 威力 0 (soigne les alliés, aucun dégât)"
+  - id: poison_1
+    weapon_class: bowgun
+    ghs: "Poison1"
+    name_fr: "Toxique NV1"
+    group: status
+    hits:
+      - {count: 1, mv: 10}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 毒弾 威力 10, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: poison_2
+    weapon_class: bowgun
+    ghs: "Poison2"
+    name_fr: "Toxique NV2"
+    group: status
+    hits:
+      - {count: 1, mv: 15}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 毒弾 威力 15, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: para_1
+    weapon_class: bowgun
+    ghs: "Para1"
+    name_fr: "Paralysant NV1"
+    group: status
+    hits:
+      - {count: 1, mv: 10}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 麻痺弾 威力 10, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: para_2
+    weapon_class: bowgun
+    ghs: "Para2"
+    name_fr: "Paralysant NV2"
+    group: status
+    hits:
+      - {count: 1, mv: 15}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 麻痺弾 威力 15, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: sleep_1
+    weapon_class: bowgun
+    ghs: "Sleep1"
+    name_fr: "Somnifère NV1"
+    group: status
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 睡眠弾 威力 0, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: sleep_2
+    weapon_class: bowgun
+    ghs: "Sleep2"
+    name_fr: "Somnifère NV2"
+    group: status
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 睡眠弾 威力 0, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: exhaust_1
+    weapon_class: bowgun
+    ghs: "Exhaust1"
+    name_fr: "Léthargique NV1"
+    group: status
+    hits:
+      - {count: 1, mv: 15}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV1 減気弾 威力 15, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: exhaust_2
+    weapon_class: bowgun
+    ghs: "Exhaust2"
+    name_fr: "Léthargique NV2"
+    group: status
+    hits:
+      - {count: 1, mv: 20}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : LV2 減気弾 威力 20, 1 HIT (dégâts bruts seulement ; l'accumulation d'état n'est pas comptée), sans distance critique"
+  - id: flaming
+    weapon_class: bowgun
+    ghs: "Flaming"
+    name_fr: "Munition de feu"
+    group: element
+    hits:
+      - {count: 1, mv: 7, element: {type: fire, mode: attack, value: 0.45}}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 火炎弾 7 + 属性 45, 1 HIT, « 属性値は基本攻撃力に比例 » (élément = attaque réelle × 45/100, sans multiplicateur d'arme ni critique) ; même calcul dans MH4G ボウガン@wiki « 考察・ネタなど » (火炎弾 : 武器倍率 × 45/100) — https://w.atwiki.jp/heavygunner/pages/94.html ; sans distance critique (飛距離補正 : munitions normales et perçantes seulement)"
+  - id: water
+    weapon_class: bowgun
+    ghs: "Water"
+    name_fr: "Munition aquatique"
+    group: element
+    hits:
+      - {count: 1, mv: 7, element: {type: water, mode: attack, value: 0.45}}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 水冷弾 7 + 属性 45, 1 HIT, « 属性値は基本攻撃力に比例 » (élément = attaque réelle × 45/100, sans multiplicateur d'arme ni critique) ; même calcul dans MH4G ボウガン@wiki « 考察・ネタなど » (火炎弾 : 武器倍率 × 45/100) — https://w.atwiki.jp/heavygunner/pages/94.html ; sans distance critique (飛距離補正 : munitions normales et perçantes seulement)"
+  - id: thunder
+    weapon_class: bowgun
+    ghs: "Thunder"
+    name_fr: "Munition de foudre"
+    group: element
+    hits:
+      - {count: 1, mv: 7, element: {type: thunder, mode: attack, value: 0.45}}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 電撃弾 7 + 属性 45, 1 HIT, « 属性値は基本攻撃力に比例 » (élément = attaque réelle × 45/100, sans multiplicateur d'arme ni critique) ; même calcul dans MH4G ボウガン@wiki « 考察・ネタなど » (火炎弾 : 武器倍率 × 45/100) — https://w.atwiki.jp/heavygunner/pages/94.html ; sans distance critique (飛距離補正 : munitions normales et perçantes seulement)"
+  - id: freeze
+    weapon_class: bowgun
+    ghs: "Freeze"
+    name_fr: "Munition de glace"
+    group: element
+    hits:
+      - {count: 1, mv: 7, element: {type: ice, mode: attack, value: 0.45}}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 氷結弾 7 + 属性 45, 1 HIT, « 属性値は基本攻撃力に比例 » (élément = attaque réelle × 45/100, sans multiplicateur d'arme ni critique) ; même calcul dans MH4G ボウガン@wiki « 考察・ネタなど » (火炎弾 : 武器倍率 × 45/100) — https://w.atwiki.jp/heavygunner/pages/94.html ; sans distance critique (飛距離補正 : munitions normales et perçantes seulement)"
+  - id: dragon
+    weapon_class: bowgun
+    ghs: "Dragon"
+    name_fr: "Munition anti-dragon"
+    group: element
+    hits:
+      - {count: 5, mv: 1, element: {type: dragon, mode: attack, value: 0.4}}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 滅龍弾 1 + 龍属性 40, 5 HIT (élément = attaque réelle × 40/100 par impact) ; le « Blast » de GHS rangé avant Tranq est cette munition (Kiranico FR : champ dragon, « Munition anti-dragon », 3 au plus, comme 滅龍弾 所持数 3)"
+  - id: tranq
+    weapon_class: bowgun
+    ghs: "Tranq"
+    name_fr: "Tranquillisant"
+    group: support
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 捕獲用麻酔弾 威力 0 (capture)"
+  - id: paint
+    weapon_class: bowgun
+    ghs: "Paint"
+    name_fr: "Paintball"
+    group: support
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : ペイント弾 威力 0 (marquage)"
+  - id: demon
+    weapon_class: bowgun
+    ghs: "Demon"
+    name_fr: "Munition démoniaque"
+    group: support
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 鬼人弾 威力 0 (bonus d'attaque des alliés)"
+  - id: armor
+    weapon_class: bowgun
+    ghs: "Armor"
+    name_fr: "Munition défensive"
+    group: support
+    hits: []
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 硬化弾 威力 0 (bonus de défense des alliés)"
+  - id: slicing
+    weapon_class: bowgun
+    ghs: "Slicing"
+    name_fr: "Munition tranchante"
+    group: slicing
+    hits:
+      - {count: 1, mv: 1}
+      - {count: 3, mv: 8}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 斬裂弾 1 (8), 1 (3) HIT : impact 1 puis 3 éclats de 8 (斬撃) qui suivent la partie touchée en MH4G. Estimé : les éclats sont des dégâts tranchants (hitzone de coupe en jeu), le modèle leur applique la hitzone de tir ; sans distance critique."
+    estimate: true
+  - id: blast
+    weapon_class: bowgun
+    ghs: "Blast"
+    name_fr: "Munition explosive"
+    group: status
+    hits:
+      - {count: 1, mv: 10}
+    critical_distance: false
+    ref: "MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 爆破弾 威力 10, 1 HIT, 爆破 蓄積値 25 (explosion d'état non comptée) ; le « Blast » de GHS rangé après Slicing est cette munition (Kiranico FR : champ slime, « Munition explosive », 12 au plus, comme 爆破弾 所持数 12)"
+  - id: wyvernfire
+    weapon_class: bowgun
+    ghs: "WyvernFire"
+    name_fr: "Feu de wyverne"
+    group: special
+    hits:
+      - {count: 2, mv: 25, fixed: 35}
+    critical_distance: false
+    ref: "MH4G ボウガン@wiki « 弾に関して » — https://w.atwiki.jp/heavygunner/pages/72.html : 竜撃弾 « ボウガンの武器倍率×25/100の肉質無視ダメージと火固定ダメージからなる爆発が最大2ヒット » ; MH4G@wiki « 弾性能 » — https://w.atwiki.jp/3dsmh4g/pages/88.html : 25+火35 (火35は固定値), 2 HIT. Estimé : en jeu la part 25 ignore la hitzone, le modèle lui applique la hitzone de tir ; distance critique ignorée ; utilisable seulement sur fusarbalète lourde au limiteur retiré (リミッター解除)."
+    estimate: true
+  - id: bow_rapid_1
+    weapon_class: bow
+    ghs: "Rapid L1"
+    name_fr: "Flèches rapides NV1"
+    group: normal
+    hits:
+      - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Rapid Lv1 12 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_rapid_2
+    weapon_class: bow
+    ghs: "Rapid L2"
+    name_fr: "Flèches rapides NV2"
+    group: normal
+    hits:
+      - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Rapid Lv2 12, 4 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_rapid_3
+    weapon_class: bow
+    ghs: "Rapid L3"
+    name_fr: "Flèches rapides NV3"
+    group: normal
+    hits:
+      - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 3, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Rapid Lv3 12, 4, 3 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_rapid_4
+    weapon_class: bow
+    ghs: "Rapid L4"
+    name_fr: "Flèches rapides NV4"
+    group: normal
+    hits:
+      - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 3, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 2, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Rapid Lv4 12, 4, 3, 2 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_rapid_5
+    weapon_class: bow
+    ghs: "Rapid L5"
+    name_fr: "Flèches rapides NV5"
+    group: normal
+    hits:
+      - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 3, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 3, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Rapid Lv5 12, 4, 3, 3 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_spread_1
+    weapon_class: bow
+    ghs: "Spread L1"
+    name_fr: "Flèches dispersées NV1"
+    group: pellet
+    hits:
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Spread Lv1 4, 5, 4 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_spread_2
+    weapon_class: bow
+    ghs: "Spread L2"
+    name_fr: "Flèches dispersées NV2"
+    group: pellet
+    hits:
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 6, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Spread Lv2 5, 6, 5 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_spread_3
+    weapon_class: bow
+    ghs: "Spread L3"
+    name_fr: "Flèches dispersées NV3"
+    group: pellet
+    hits:
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Spread Lv3 4, 5, 5, 5, 4 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_spread_4
+    weapon_class: bow
+    ghs: "Spread L4"
+    name_fr: "Flèches dispersées NV4"
+    group: pellet
+    hits:
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 6, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Spread Lv4 4, 5, 6, 5, 4 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_spread_5
+    weapon_class: bow
+    ghs: "Spread L5"
+    name_fr: "Flèches dispersées NV5"
+    group: pellet
+    hits:
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 6, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+      - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Spread Lv5 5, 5, 6, 5, 5 ; identique dans Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; élément de l'arc entier sur chaque flèche (« True Element x … x Number of Arrows », Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html ; formule sans valeur de mouvement : MH4G弓@wiki « ダメージ計算 » — https://w.atwiki.jp/mh4_yumi/pages/77.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+  - id: bow_pierce_1
+    weapon_class: bow
+    ghs: "Pierce L1"
+    name_fr: "Flèche perçante NV1"
+    group: pierce
+    hits:
+      - {count: 3, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Pierce Lv1 4*3 (puissance). Estimé : sources contradictoires — Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html : 5 × 3 ; Laxaria's Bow Guides, « MH4U Bow Compendium » — http://laxgg.blogspot.com/p/laxarias-bow-compendium.html : 6 × 3 ; Kiranico retenu. Élément de l'arc sur chaque impact : lecture de « Number of Arrows » (Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+    estimate: true
+  - id: bow_pierce_2
+    weapon_class: bow
+    ghs: "Pierce L2"
+    name_fr: "Flèche perçante NV2"
+    group: pierce
+    hits:
+      - {count: 4, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Pierce Lv2 4*4 (puissance). Estimé : sources contradictoires — Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html : 4 × 4 ; Laxaria's Bow Guides, « MH4U Bow Compendium » — http://laxgg.blogspot.com/p/laxarias-bow-compendium.html : 6 × 4 ; Kiranico retenu. Élément de l'arc sur chaque impact : lecture de « Number of Arrows » (Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+    estimate: true
+  - id: bow_pierce_3
+    weapon_class: bow
+    ghs: "Pierce L3"
+    name_fr: "Flèche perçante NV3"
+    group: pierce
+    hits:
+      - {count: 5, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Pierce Lv3 4*5 (puissance). Estimé : sources contradictoires — Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html : 4 × 5 ; Laxaria's Bow Guides, « MH4U Bow Compendium » — http://laxgg.blogspot.com/p/laxarias-bow-compendium.html : 6 × 5 ; Kiranico retenu. Élément de l'arc sur chaque impact : lecture de « Number of Arrows » (Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+    estimate: true
+  - id: bow_pierce_4
+    weapon_class: bow
+    ghs: "Pierce L4"
+    name_fr: "Flèche perçante NV4"
+    group: pierce
+    hits:
+      - {count: 5, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Pierce Lv4 4*5 (puissance). Estimé : sources contradictoires — Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html : 4 × 5 ; Laxaria's Bow Guides, « MH4U Bow Compendium » — http://laxgg.blogspot.com/p/laxarias-bow-compendium.html : 6 × 5 ; Kiranico retenu. Élément de l'arc sur chaque impact : lecture de « Number of Arrows » (Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+    estimate: true
+  - id: bow_pierce_5
+    weapon_class: bow
+    ghs: "Pierce L5"
+    name_fr: "Flèche perçante NV5"
+    group: pierce
+    hits:
+      - {count: 5, mv: 4, element: {mode: weapon, value: 1.0}}
+    critical_distance: true
+    ref: "Kiranico, MH4U Wiki « Weapons », Bow, Shot Type — https://kiranico.com/en/mh4u/wiki/weapons : Pierce Lv5 4*5 (puissance). Estimé : sources contradictoires — Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html : 4 × 5 ; Laxaria's Bow Guides, « MH4U Bow Compendium » — http://laxgg.blogspot.com/p/laxarias-bow-compendium.html : 6 × 5 ; Kiranico retenu. Élément de l'arc sur chaque impact : lecture de « Number of Arrows » (Laxaria's Bow Guides, MH4U « Damage Calculation and Motion Values » — http://laxgg.blogspot.com/p/mh4u-bow-damage-calculation-and-motion.html) ; noms : flèches « rapides / dispersées / perçantes » des descriptions françaises des talents 123 à 125, Kiranico FR « Rap. / Dis. / Per. »"
+    estimate: true
+
+ranged_coatings:
+  # Effet sur les dégâts seulement (statut, marquage et épuisement non comptés). Noms : fioles Kiranico FR (« Fiole de
+  # combat » : « augmente l'attaque et le tranchant des armes de mêlée » = C. Range ; « Fiole de faiblesse » : « drainer le
+  # stamina » = Exhaust) — https://kiranico.com/fr/mh4u/article/fiole-de-combat, …/fiole-de-faiblesse.
+  - {id: power, ghs: Power, name_fr: "Fiole de force", effects: {raw_mult: 1.5},
+     ref: "Laxaria, MH4U « Bow Mechanics », Coatings : Power Coating « 1.5x Raw Multiplier » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html ; MH4G 弓@wiki « 予備知識 » : 強撃ビン « 物理ダメージを1.5倍 » — https://w.atwiki.jp/mh4_yumi/pages/38.html"}
+  - {id: poison, ghs: Poison, name_fr: "Fiole de poison", effects: {element_mult: 0},
+     ref: "MH4G 弓@wiki « 予備知識 » : 状態異常属性付与 (毒・麻痺・睡眠・減気・爆破ビン) « 武器の固有属性が一時的に上書きされる（消える） » — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » : « Bow Coatings will override the element » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html. Poison non compté."}
+  - {id: para, ghs: Para, name_fr: "Fiole de paralysie", effects: {element_mult: 0},
+     ref: "MH4G 弓@wiki « 予備知識 » : 麻痺ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html"}
+  - {id: sleep, ghs: Sleep, name_fr: "Fiole de sommeil", effects: {element_mult: 0},
+     ref: "MH4G 弓@wiki « 予備知識 » : 睡眠ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html"}
+  - {id: close_range, ghs: "C. Range", name_fr: "Fiole de combat", effects: {},
+     ref: "Laxaria, MH4U « Bow Mechanics » : Close Range Coating « Turns shorter than critical distance shots into critical distance shots », « does not add additional shot damage » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html ; MH4G 弓@wiki « 予備知識 » : 接撃ビン « 厳密には威力上昇ではない » — https://w.atwiki.jp/mh4_yumi/pages/38.html. Sans effet dans le modèle (distance critique supposée atteinte) ; le bonus 1.5x des arcs Seregios (« Close Range Coating Boost ») n'est pas modélisé."}
+  - {id: paint, ghs: Paint, name_fr: "Fiole de peinture", effects: {}, estimate: true,
+     ref: "Laxaria, MH4U « Bow Mechanics » : Paint Coating « Applies a paintball effect » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html. Estimé : la même page dit que les fioles remplacent l'élément de l'arc, mais MH4G 弓@wiki ne le dit que des fioles d'état (https://w.atwiki.jp/mh4_yumi/pages/38.html) ; élément gardé."}
+  - {id: exhaust, ghs: Exhaust, name_fr: "Fiole de faiblesse", effects: {element_mult: 0},
+     ref: "MH4G 弓@wiki « 予備知識 » : 減気ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » (8 épuisement et 4 KO par flèche, non comptés) — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html"}
+  - {id: blast, ghs: Blast, name_fr: "Fiole explosive", effects: {element_mult: 0},
+     ref: "MH4G 弓@wiki « 予備知識 » : 爆破ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html. Explosion non comptée."}
