@@ -64,6 +64,7 @@ describe("recherche dans un worker", () => {
 
   it("échec du worker : erreur", async () => {
     expect((await run(() => fakeWorker((post) => post({ type: "error", message: "boum" })))).error).toBe("boum");
+    expect((await run(() => fakeWorker((post) => post({ type: "error", message: "  " })))).error).toBe("erreur du worker");
     const crashing = fakeWorker(() => {});
     crashing.postMessage = () => {
       setTimeout(() => crashing.onerror?.({ message: "script introuvable" }), 0);

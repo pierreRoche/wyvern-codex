@@ -417,6 +417,18 @@ describe("correctifs du moteur", () => {
     data, talismans: [], progress: new Map(), showHidden: false, request: { ...REQ, weaponId: "wp", talismanId: null, ...r },
   });
 
+  it("pièce à défense inconnue : le cumul de défense reste fini et la borne de tri élague toujours", () => {
+    const unknown = piece("hx", "Head", 0, 3, [sp("t:atk", 12)], { defense: null, maxDefense: null });
+    const withUnknown: BuildData = { ...DATA, armor: new Map([...DATA.armor, [unknown.id, unknown]]) };
+    const r = { wanted: ["s:atk3"], noNegative: true, minRes: { fire: 3 } };
+    const out = searchBuilds({ ...input(r), data: withUnknown }, { limit: 50 });
+    expect(out.status).toBe("complete");
+    expect(out.rejected).toBe(0);
+    expect(out.results).toHaveLength(50);
+    // Sans le correctif, le cumul devenait NaN après la pièce inconnue et plus aucune branche n'était élaguée (199 feuilles au lieu de 145).
+    expect(out.stats.leaves).toBeLessThan(170);
+  });
+
   it("Torse + et talents négatifs : les joyaux du torse comptent (1 + Torse +) fois dans la marge à risque", () => {
     // Torse : 3 emplacements, Attaque 2, Défense -1 ; 4 pièces Torse + (×5) ; arme à 1 emplacement.
     // Seul build valide : a1 dans le torse (Attaque 15, Défense -10) + dd dans l'arme (Défense -7).

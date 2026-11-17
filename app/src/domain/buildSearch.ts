@@ -413,7 +413,7 @@ export function solveJewels(prep: Prepared, deficit: readonly number[], bins: Bi
     for (let t = 0; t < T; t++) {
       const g = Math.max(0, items[j].gain[t]);
       perJewel[j][t] = Math.max(perJewel[j + 1][t], g);
-      perSlot[j][t] = Math.max(perSlot[j + 1][t], g / items[j].size);
+      perSlot[j][t] = Math.max(perSlot[j + 1][t], g / (items[j].size * (items[j].body ? mult : 1)));
     }
   }
   const cur = [...deficit];
@@ -846,11 +846,12 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
         pureAcc[t] += pure[t];
       }
       for (let k = 0; k < resIdx.length; k++) resAcc[k] += c.res[resIdx[k]];
+      const prevPrimary = primaryAcc;
       primaryAcc += primary(c);
       slotAcc += slots;
       visit(d + 1);
       slotAcc -= slots;
-      primaryAcc -= primary(c);
+      primaryAcc = prevPrimary;
       for (let k = 0; k < resIdx.length; k++) resAcc[k] -= c.res[resIdx[k]];
       for (let t = 0; t < T; t++) {
         acc[t] -= gain[t];

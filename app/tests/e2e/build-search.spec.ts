@@ -70,23 +70,18 @@ test("recherche : annulation d'une recherche longue ; diagnostic d'une demande i
   try {
     const page = app.page;
     await openSearch(page);
-    // Quatre talents, tous les rangs, aucun talent négatif, tri par nombre de joyaux : environ 9 s sur la vraie base (mesure Node).
-    for (const label of ["Attaque +2 (Attaque 15)", "Œil critique +1 (Expert 10)", "Tranchant + (Tranchant 10)", "Garde +1 (Garde 10)"]) {
+    // Cinq talents, tous les rangs, aucun talent négatif, tri par nombre de joyaux : recherche qui dure bien plus que le clic sur « Annuler ».
+    for (const label of ["Attaque +2 (Attaque 15)", "Œil critique +1 (Expert 10)", "Tranchant + (Tranchant 10)", "Garde +1 (Garde 10)", "Esquive + (Esquive 10)"]) {
       await addSkill(page, label);
     }
     await page.getByTestId("search-no-negative").check();
     await page.getByTestId("search-sort").selectOption("jewels");
     await page.getByTestId("search-run").click();
-    // Le clic sur « Annuler » échoue si la recherche est déjà finie (le bouton a disparu) : elle doit alors être complète, sans erreur.
-    const clicked = await page.getByTestId("search-cancel").click({ timeout: 5_000 }).then(() => true, () => false);
+    // Le bouton « Annuler » doit exister (recherche en cours) et le clic doit avoir lieu : pas de repli sur une recherche terminée.
+    await page.getByTestId("search-cancel").click({ timeout: 5_000 });
     const status = page.getByTestId("search-status");
-    await expect(status).toHaveAttribute("data-state", /^(cancelled|complete)$/);
-    if ((await status.getAttribute("data-state")) === "cancelled") {
-      expect(clicked).toBe(true);
-      await expect(status).toContainText("Recherche annulée : résultats partiels");
-    } else {
-      await expect(status).toHaveText(/^\d+ builds? trouvés?\.$/);
-    }
+    await expect(status).toHaveAttribute("data-state", "cancelled");
+    await expect(status).toContainText("Recherche annulée : résultats partiels");
     await expect(page.getByTestId("search-cancel")).toHaveCount(0);
     await expect(page.getByTestId("search-run")).toBeEnabled();
     // Demande impossible : Vision critique (Expert 30) en Rang Bas.

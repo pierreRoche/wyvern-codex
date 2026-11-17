@@ -76,7 +76,7 @@ export function startSearch(input: SearchInput, on: SearchHandlers, factory?: Wo
       on.done(m.outcome);
     } else {
       finish();
-      on.error(m.message);
+      on.error(messageOf(m.message));
     }
   };
   const fail = (message: string | undefined) => {
