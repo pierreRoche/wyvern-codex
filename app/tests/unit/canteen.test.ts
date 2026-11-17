@@ -96,6 +96,8 @@ describe("combinaisons d'un talent", () => {
     expect(viaText(C, list[1])).toBe("amélioration de « Dépeceur » (plus petit niveau ≥ 3)");
     expect(viaText(C, list[4])).toBe("si « Talent du jour » tombe sur ce talent");
     expect(dailySkillName(C)).toBe("Talent du jour");
+    const unvDaily = createCanteen({ ...DATA, skills: DATA.skills.map((x) => (x.id === sk(1) ? { ...x, nameFrUnverified: true } : x)) }, new Map());
+    expect(dailySkillName(unvDaily)).toBe("Talent du jour (non vérifié)");
   });
 
   it("sans règle : talents listés seulement, dans l'ordre GHS ; talent inconnu : aucune", () => {
@@ -141,7 +143,13 @@ describe("repas composé", () => {
     expect(bonusText(C, m)).toBe("Attaque + (taille non vérifiée)");
     expect(mealRows(m)).toEqual([[0, sk(10), null, false, 1], [1, sk(11), null, false, 0.75]]);
     const bare = createCanteen({ ...DATA, rules: [] }, new Map());
-    expect(bonusText(bare, composeMeal(bare, "Fish", "Fish", "Saute", [3, 3]))).toBe("Fire Res Up (taille non vérifiée)");
+    // Libellé de bonus absent de food_labels : repli anglais, donc marqué « non vérifié ».
+    expect(bonusText(bare, composeMeal(bare, "Fish", "Fish", "Saute", [3, 3]))).toBe("Fire Res Up (non vérifié) (taille non vérifiée)");
+  });
+
+  it("libellé de bonus non vérifié : marqué dans le texte du bonus", () => {
+    const unv = createCanteen({ ...DATA, labels: DATA.labels.map((l) => (l.nameEn === "Attack Up" ? { ...l, nameFrUnverified: true } : l)) }, new Map());
+    expect(bonusText(unv, composeMeal(unv, "Meat", "Fish", "Saute", [0, 0]))).toBe("Attaque + (non vérifié) (P)");
   });
 });
 
@@ -173,6 +181,9 @@ describe("ingrédients", () => {
     expect(searchSkills(C, "depeceur").map((s) => s.nameFr)).toEqual(["Dépeceur", "Dépeceur+"]);
     expect(searchSkills(C, "Carver (Hi)").map((s) => s.nameFr)).toEqual(["Dépeceur+"]);
     expect(searchSkills(C, "  ")).toEqual([]);
+    // Le méta-talent « Talent du jour » n'est pas un talent à chercher.
+    expect(searchSkills(C, "talent du jour")).toEqual([]);
+    expect(searchSkills(C, "daily")).toEqual([]);
   });
 });
 

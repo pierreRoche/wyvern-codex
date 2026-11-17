@@ -106,8 +106,14 @@ export function labelInfo(c: Canteen, kind: LabelKind, nameEn: string): { name: 
   return l ? { name: l.nameFr, unverified: l.nameFrUnverified } : { name: nameEn, unverified: true };
 }
 
+/** Nom français d'un talent, avec « (non vérifié) » quand il l'est. */
+export function skillName(s: FelyneSkill): string {
+  return s.nameFrUnverified ? `${s.nameFr} (non vérifié)` : s.nameFr;
+}
+
 export function dailySkillName(c: Canteen): string {
-  return (c.dailySkillId !== null ? c.skills.get(c.dailySkillId)?.nameFr : undefined) ?? "Talent du jour";
+  const s = c.dailySkillId !== null ? c.skills.get(c.dailySkillId) : undefined;
+  return s ? skillName(s) : "Talent du jour";
 }
 
 export function levelValue(basis: LevelBasis, levels: Levels): number {
@@ -188,7 +194,9 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 export function searchSkills(c: Canteen, query: string): FelyneSkill[] {
   const q = fold(query.trim());
   if (q === "") return [];
+  // Le méta-talent « Talent du jour » n'est pas un talent à chercher : il est expliqué par les règles.
   return c.data.skills
+    .filter((s) => s.id !== c.dailySkillId)
     .filter((s) => fold(s.nameFr).includes(q) || fold(s.nameEn).includes(q))
     .sort((a, b) => a.nameFr.localeCompare(b.nameFr, "fr"));
 }
@@ -269,7 +277,8 @@ export function composeMeal(c: Canteen, category1: string, category2: string, co
 
 export function bonusText(c: Canteen, meal: Meal): string {
   if (meal.combo === null) return "";
-  const name = label(c, "bonus", meal.combo.bonus);
+  const info = labelInfo(c, "bonus", meal.combo.bonus);
+  const name = info.unverified ? `${info.name} (non vérifié)` : info.name;
   const rule = c.rules.bonusSize;
   if (rule === null || meal.bonusSize === null) return `${name} (taille non vérifiée)`;
   return `${name} ${meal.bonusSize}${rule.verified ? "" : " (non vérifié)"}`;

@@ -80,7 +80,7 @@ test("cantine : chercher un talent → combinaisons ; composer un repas", async 
     await app.page.getByTestId("canteen-cat1").selectOption(facts.dailyCombo.category1);
     await app.page.getByTestId("canteen-cat2").selectOption(facts.dailyCombo.category2);
     await app.page.getByTestId("canteen-cooking").selectOption(facts.dailyCombo.cooking);
-    await expect(app.page.getByTestId("canteen-meal-bonus")).toContainText("Talent du jour");
+    await expect(app.page.getByTestId("canteen-meal-bonus")).toContainText("Talent du jour (non vérifié)");
   } finally {
     await app.close();
   }

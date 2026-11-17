@@ -8,7 +8,7 @@ import {
   type Canteen, type Levels, type RuleMeta, type SkillCombo,
 } from "../../domain/canteen";
 import { useCanteenData } from "./useCanteenData";
-import { ingredientName, labelText, skillName, skillNameById, viaLabel } from "./names";
+import { ingredientName, labelText, skillName, mealSkillNote, skillNameById, viaLabel } from "./names";
 
 type CanteenTab = "search" | "compose" | "ingredients";
 const TABS: { id: CanteenTab; label: string }[] = [
@@ -162,17 +162,18 @@ function ComposeTab({ canteen }: { canteen: Canteen }) {
   const i2 = chooseIngredient(canteen, cat2, ing2);
   const levels: Levels | null = i1 !== null && i2 !== null ? [i1.level, i2.level] : null;
   const meal = composeMeal(canteen, cat1, cat2, cooking, levels);
-  const categorySelect = (testId: string, value: string, set: (v: string) => void) => (
-    <select data-testid={testId} value={value} onChange={(e) => set(e.target.value)}>
+  // Changer de catégorie réinitialise l'ingrédient choisi (le meilleur débloqué de la nouvelle catégorie).
+  const categorySelect = (testId: string, value: string, set: (v: string) => void, resetIngredient: () => void) => (
+    <select data-testid={testId} value={value} onChange={(e) => { set(e.target.value); resetIngredient(); }}>
       {cats.map((c) => <option key={c} value={c}>{labelText(canteen, "category", c)}</option>)}
     </select>
   );
   return (
     <section data-testid="canteen-compose">
       <div className="filters-row">
-        <label>Catégorie 1 {categorySelect("canteen-cat1", cat1, setCat1)}</label>
+        <label>Catégorie 1 {categorySelect("canteen-cat1", cat1, setCat1, () => setIng1(null))}</label>
         <label>Ingrédient <IngredientSelect canteen={canteen} category={cat1} value={i1} testId="canteen-ing1" onChange={setIng1} /></label>
-        <label>Catégorie 2 {categorySelect("canteen-cat2", cat2, setCat2)}</label>
+        <label>Catégorie 2 {categorySelect("canteen-cat2", cat2, setCat2, () => setIng2(null))}</label>
         <label>Ingrédient <IngredientSelect canteen={canteen} category={cat2} value={i2} testId="canteen-ing2" onChange={setIng2} /></label>
         <label>
           Cuisson{" "}
@@ -191,9 +192,8 @@ function ComposeTab({ canteen }: { canteen: Canteen }) {
               {meal.skills.map((s) => (
                 <li key={s.slot} data-testid="canteen-meal-skill" data-id={s.skill.id}>
                   {skillName(s.skill)}
-                  {s.upgradedFrom !== null ? ` (amélioration de « ${skillName(s.upgradedFrom)} »)` : ""}
                   <span className="detail">
-                    {" "}— {chanceLabel(canteen, s.chance)}{s.daily ? " · talent tiré au hasard chaque jour (voir les règles)" : ""}
+                    {" "}— {chanceLabel(canteen, s.chance)}{mealSkillNote(canteen, s) !== "" ? ` · ${mealSkillNote(canteen, s)}` : ""}
                   </span>
                 </li>
               ))}
