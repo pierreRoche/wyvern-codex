@@ -401,5 +401,11 @@ def test_cantine(db):
     assert counts == [67, 24, 84, 6 + 4 + 9]
     assert db.execute("SELECT COUNT(*) FROM felyne_skills WHERE TRIM(name_fr) = ''").fetchone()[0] == 0
     assert db.execute("SELECT COUNT(*) FROM food_ingredients WHERE unlock_quest_id IS NOT NULL").fetchone()[0] > 0
+    ingredients = db.execute("SELECT id, name_fr, name_en FROM food_ingredients").fetchall()
+    assert len(ingredients) == 24 and all(name_fr and name_fr.strip() for _, name_fr, _ in ingredients)
+    flagged = {r[0] for r in db.execute("SELECT row_id FROM sources WHERE table_name = 'food_ingredients' "
+                                        "AND source = 'fallback_en' AND ref = 'name_fr'")}
+    assert all(name_fr != name_en or id_ in flagged for id_, name_fr, name_en in ingredients)
+    assert db.execute("SELECT COUNT(*) FROM felyne_skills WHERE name_en = 'Felyne Carver (Hi)'").fetchone()[0] == 1
     assert db.execute("SELECT COUNT(*) FROM food_ingredients WHERE unlock_quest_id IS NOT NULL "
                       "AND unlock_quest_id NOT IN (SELECT id FROM quests)").fetchone()[0] == 0

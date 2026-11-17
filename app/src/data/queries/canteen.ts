@@ -22,9 +22,9 @@ export function entityNumber(id: string): number {
 }
 
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
-/** Sous-requête : le nom français est un repli anglais (ligne « fallback_en » dans sources). */
+/** Sous-requête : le nom français est un repli anglais ou non vérifié (ligne « fallback_en » ou « unverified » dans sources). */
 const fallbackFlag = (table: string, rowId: string) =>
-  `EXISTS (SELECT 1 FROM sources s WHERE s.table_name = '${table}' AND s.row_id = ${rowId} AND s.source = 'fallback_en' AND s.ref = 'name_fr') AS fr_fallback`;
+  `EXISTS (SELECT 1 FROM sources s WHERE s.table_name = '${table}' AND s.row_id = ${rowId} AND s.source IN ('fallback_en', 'unverified') AND s.ref = 'name_fr') AS fr_fallback`;
 
 const byNumber = (a: { id: string }, b: { id: string }) => entityNumber(a.id) - entityNumber(b.id);
 

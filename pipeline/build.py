@@ -5,11 +5,11 @@ import os
 import sqlite3
 from pathlib import Path
 
+from pipeline.canteen import import_canteen, load_canteen
 from pipeline.corrections import apply_corrections, load_corrections
 from pipeline.report import Report
 from pipeline.rules import load_rules, validate_rules, write_rules
 from pipeline.schema import SCHEMA_VERSION, create_schema
-from pipeline.canteen import import_canteen, load_canteen
 from pipeline.unlocks import import_unlocks, load_unlocks
 from pipeline.validate import validate
 

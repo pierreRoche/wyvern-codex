@@ -55,13 +55,15 @@ describe("données de la cantine", () => {
     const raw = new DatabaseSync(path);
     raw.exec("INSERT INTO sources (table_name, row_id, source, ref) VALUES "
       + "('food_ingredients', 'mh4u:food_ingredient:6', 'fallback_en', 'name_fr'), "
-      + "('food_labels', 'bonus:Attack Up', 'fallback_en', 'name_fr')");
+      + "('food_labels', 'bonus:Attack Up', 'fallback_en', 'name_fr'), "
+      + "('food_labels', 'category:Meat', 'unverified', 'name_fr')");
     raw.close();
     const fb = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
     const data = (await loadCanteenData(fb))!;
     expect(data.ingredients.map((i) => i.nameFrUnverified)).toEqual([false, false, false, true]);
     expect(data.labels.filter((l) => l.nameFrUnverified)).toEqual([
       { kind: "bonus", nameEn: "Attack Up", nameFr: "Attaque +", nameFrUnverified: true },
+      { kind: "category", nameEn: "Meat", nameFr: "Viande", nameFrUnverified: true },
     ]);
     expect(data.skills.map((s) => s.nameFrUnverified)).toEqual([false, false, false, true]);
     await fb.close();

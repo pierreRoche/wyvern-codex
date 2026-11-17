@@ -23,6 +23,9 @@ def load_canteen_ghs(ghs: sqlite3.Connection, out: sqlite3.Connection, report: R
                     "VALUES (?1, ?2, ?2, NULL, ?3)", (_sid("felyne_skill", _id), name, description or None))
     for _id, category, name, level, quest in ghs.execute(
             "SELECT _id, ingredient, name, level, quest_id FROM ingredients ORDER BY _id"):
+        if category is None:
+            report.error(f"Cantine : ingrédient GHS {_id} « {name} » sans catégorie")
+            continue
         if level is None:
             report.error(f"Cantine : ingrédient GHS {_id} « {name} » sans niveau")
             continue

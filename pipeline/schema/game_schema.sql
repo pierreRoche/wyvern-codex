@@ -344,7 +344,7 @@ CREATE TABLE weapon_options (
 CREATE TABLE sources (
   table_name TEXT NOT NULL,
   row_id TEXT NOT NULL,
-  source TEXT NOT NULL CHECK (source IN ('ghs', 'kiranico', 'manual', 'fallback_en')),
+  source TEXT NOT NULL CHECK (source IN ('ghs', 'kiranico', 'manual', 'fallback_en', 'unverified')),
   ref TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (table_name, row_id, source, ref)
 );

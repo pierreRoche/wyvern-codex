@@ -82,9 +82,17 @@ def _entries(entries: list, section: str, known: set[str], report: Report) -> di
     return valid
 
 
-def _fallback(conn: sqlite3.Connection, table: str, row_id: str) -> None:
+def _flag_name(conn: sqlite3.Connection, table: str, row_id: str, entry: dict) -> None:
+    """Trace d'un nom français non fiable dans sources : « fallback_en » (nom anglais de repli) ou
+    « unverified » (nom français présent mais verified: false)."""
+    if _text(entry.get("name_fr")) is None:
+        marker = "fallback_en"
+    elif not entry["verified"]:
+        marker = "unverified"
+    else:
+        return
     conn.execute("INSERT OR IGNORE INTO sources (table_name, row_id, source, ref) "
-                 "VALUES (?1, ?2, 'fallback_en', 'name_fr')", (table, row_id))
+                 "VALUES (?1, ?2, ?3, 'name_fr')", (table, row_id, marker))
 
 
 def _merge_skills(conn: sqlite3.Connection, entries: list, report: Report) -> None:
@@ -95,8 +103,7 @@ def _merge_skills(conn: sqlite3.Connection, entries: list, report: Report) -> No
             report.error(f"Cantine : talent « {name_en} » : description_fr manquante (ou verified: false)")
             continue
         name_fr = _text(entry.get("name_fr"))
-        if name_fr is None:
-            _fallback(conn, "felyne_skills", ids[name_en])
+        _flag_name(conn, "felyne_skills", ids[name_en], entry)
         conn.execute("UPDATE felyne_skills SET name_fr = ?1, description_fr = ?2 WHERE id = ?3",
                      (name_fr or name_en, description, ids[name_en]))
 
@@ -105,8 +112,7 @@ def _merge_ingredients(conn: sqlite3.Connection, entries: list, report: Report) 
     ids = {name_en: row_id for row_id, name_en in conn.execute("SELECT id, name_en FROM food_ingredients")}
     for name_en, entry in _entries(entries, "ingrédient", set(ids), report).items():
         name_fr = _text(entry.get("name_fr"))
-        if name_fr is None:
-            _fallback(conn, "food_ingredients", ids[name_en])
+        _flag_name(conn, "food_ingredients", ids[name_en], entry)
         conn.execute("UPDATE food_ingredients SET name_fr = ?1 WHERE id = ?2", (name_fr or name_en, ids[name_en]))
 
 
@@ -120,8 +126,7 @@ def _labels(conn: sqlite3.Connection, canteen: Canteen, report: Report) -> None:
     for kind, (section, attr) in LABELS.items():
         for name_en, entry in _entries(getattr(canteen, attr), section, used[kind], report).items():
             name_fr = _text(entry.get("name_fr"))
-            if name_fr is None:
-                _fallback(conn, "food_labels", f"{kind}:{name_en}")
+            _flag_name(conn, "food_labels", f"{kind}:{name_en}", entry)
             conn.execute("INSERT INTO food_labels (kind, name_en, name_fr) VALUES (?1, ?2, ?3)",
                          (kind, name_en, name_fr or name_en))
 

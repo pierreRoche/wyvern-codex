@@ -211,3 +211,56 @@ def test_talent_et_categorie_de_combinaison_inconnus(loaded, tmp_path):
     import_canteen(conn, _canteen(tmp_path, BASE), "mh4u", report)
     assert "Cantine : combinaison mh4u:food_combo:5 : talent inconnu « mh4u:felyne_skill:404 »" in report.errors
     assert any("catégorie inconnue « Drink »" in e for e in report.errors)
+
+
+def _flags(conn) -> set:
+    return set(conn.execute("SELECT table_name, row_id, source, ref FROM sources WHERE ref = 'name_fr'"))
+
+
+def test_repli_anglais_ingredient_et_libelle(loaded, tmp_path):
+    conn, _ = loaded
+    content = copy.deepcopy(BASE)
+    entry = _entry(content, "ingredients", "Popo Tongue")
+    del entry["name_fr"]
+    entry.update(verified=False)
+    label = _entry(content, "bonuses", "Attack Up")
+    del label["name_fr"]
+    label.update(verified=False)
+    report = Report()
+    import_canteen(conn, _canteen(tmp_path, content), "mh4u", report)
+    assert report.errors == []
+    assert conn.execute("SELECT name_fr FROM food_ingredients WHERE id = 'mh4u:food_ingredient:2'").fetchone()[0] == "Popo Tongue"
+    assert conn.execute("SELECT name_fr FROM food_labels WHERE kind = 'bonus' AND name_en = 'Attack Up'").fetchone()[0] == "Attack Up"
+    assert {("food_ingredients", "mh4u:food_ingredient:2", "fallback_en", "name_fr"),
+            ("food_labels", "bonus:Attack Up", "fallback_en", "name_fr")} <= _flags(conn)
+
+
+def test_nom_francais_non_verifie_trace(loaded, tmp_path):
+    conn, _ = loaded
+    content = copy.deepcopy(BASE)
+    _entry(content, "bonuses", "Attack Up")["verified"] = False
+    _entry(content, "ingredients", "Queen Shrimp")["verified"] = False
+    report = Report()
+    import_canteen(conn, _canteen(tmp_path, content), "mh4u", report)
+    assert report.errors == []
+    assert conn.execute("SELECT name_fr FROM food_labels WHERE name_en = 'Attack Up'").fetchone()[0] == "Attaque +"
+    flags = _flags(conn)
+    assert ("food_labels", "bonus:Attack Up", "unverified", "name_fr") in flags
+    assert ("food_ingredients", "mh4u:food_ingredient:6", "unverified", "name_fr") in flags
+    assert not any(f[2] == "fallback_en" and f[1] in ("bonus:Attack Up", "mh4u:food_ingredient:6") for f in flags)
+
+
+def test_ingredient_ghs_sans_categorie():
+    ghs = sqlite3.connect(":memory:")
+    ghs.executescript(
+        "CREATE TABLE felyne_skills (_id INTEGER PRIMARY KEY, skill_name TEXT, description TEXT);"
+        "CREATE TABLE food_combos (_id INTEGER PRIMARY KEY, ingredient1 TEXT, ingredient2 TEXT, cooked TEXT, bonus TEXT,"
+        " skill1_id INTEGER, skill2_id INTEGER, skill3_id INTEGER);"
+        "CREATE TABLE ingredients (_id INTEGER PRIMARY KEY, ingredient TEXT, name TEXT, level INTEGER, quest_id INTEGER);"
+        "INSERT INTO ingredients VALUES (1, NULL, 'Mystery', 0, 0), (2, 'Meat', 'Thorny Meat', 0, 0);")
+    out = sqlite3.connect(":memory:")
+    create_schema(out)
+    report = Report()
+    load_canteen_ghs(ghs, out, report)
+    assert len(report.errors) == 1 and "sans catégorie" in report.errors[0] and "Mystery" in report.errors[0]
+    assert out.execute("SELECT COUNT(*) FROM food_ingredients").fetchone()[0] == 1
