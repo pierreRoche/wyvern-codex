@@ -6,6 +6,7 @@ import sqlite3
 from pipeline.report import Report
 from pipeline.text import norm_key
 
+from .canteen import load_canteen_ghs
 from .fields import parse_affinity, parse_elements, parse_sharpness, to_int, weapon_extra
 from .mappings import Mh4uMappings
 from .names import FrNames
@@ -448,4 +449,5 @@ class _Loader:
 def load_ghs(ghs: sqlite3.Connection, out: sqlite3.Connection, fr: FrNames, maps: Mh4uMappings,
              report: Report) -> None:
     _Loader(ghs, out, fr, maps, report).run()
+    load_canteen_ghs(ghs, out, report)
     out.commit()

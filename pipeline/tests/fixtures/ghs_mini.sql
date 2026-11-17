@@ -110,3 +110,23 @@ INSERT INTO quests VALUES (4, '', '', 'Event', 'Normal', 10, 2, 50, 0, 0, 0, NUL
 CREATE TABLE gathering (_id INTEGER PRIMARY KEY, item_id INTEGER, location_id INTEGER, area TEXT, site TEXT,
   rank TEXT, quantity INTEGER, percentage INTEGER);
 INSERT INTO gathering VALUES (1, 3, 1, 'Area 3', 'Mine', 'LR', 1, 36), (2, 5, 1, 'Camp', 'Gather', 'HR', 2, '');
+
+CREATE TABLE felyne_skills (_id INTEGER PRIMARY KEY, skill_name TEXT, description TEXT);
+INSERT INTO felyne_skills VALUES
+  (1, 'Daily Skill', 'Random Pick'),
+  (10, 'Felyne Carver (Lo)', 'Grants a 25% chance to increase the number of times you can carve.'),
+  (11, 'Felyne Carver (Hi)', 'Grants a 50% chance to increase the number of times you can carve.'),
+  (45, 'Felyne Polisher', 'Often speeds up sharpening time.');
+CREATE TABLE ingredients (_id INTEGER PRIMARY KEY, ingredient TEXT, name TEXT, level INTEGER, quest_id INTEGER);
+INSERT INTO ingredients VALUES
+  (1, 'Meat', 'Thorny Meat', 0, 0),
+  (2, 'Meat', 'Popo Tongue', 1, 2),
+  (5, 'Fish', 'Algae Jellyfish', 0, 0),
+  (6, 'Fish', 'Queen Shrimp', 1, 1);
+CREATE TABLE food_combos (_id INTEGER PRIMARY KEY, ingredient1 TEXT, ingredient2 TEXT, cooked TEXT, bonus TEXT,
+  skill1_id INTEGER, skill2_id INTEGER, skill3_id INTEGER);
+INSERT INTO food_combos VALUES
+  (1, 'Meat', 'Meat', 'Saute', 'Attack Up', 1, 1, 0),
+  (5, 'Meat', 'Fish', 'Saute', 'Attack Up', 45, 1, 0),
+  (8, 'Meat', 'Fish', 'Fry', 'Attack Up', 10, 11, 0),
+  (25, 'Fish', 'Fish', 'Saute', 'Fire Res Up', 11, 0, 0);
