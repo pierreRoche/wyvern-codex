@@ -41,7 +41,7 @@ describe("requêtes du constructeur de build", () => {
 
   it("armes, joyaux, arbres et paliers ; pas d'arbre Torse + dans la base de test", async () => {
     const d = await loadBuildData(db);
-    expect(d.weapons.size).toBe(7);
+    expect(d.weapons.size).toBe(10);
     expect(d.weapons.get("mh4u:weapon:6635")).toEqual({
       id: "mh4u:weapon:6635", nameFr: "Lame garde d'élite +", type: "charge_blade", rank: "LR", slots: 1, jpOnly: false,
     });

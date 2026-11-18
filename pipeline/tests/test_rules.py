@@ -21,6 +21,9 @@ def conn():
     for wid, wtype in (("mh4u:weapon:1", "charge_blade"), ("mh4u:weapon:2", "dual_blades")):
         c.execute("INSERT INTO weapons (id, name_fr, name_en, weapon_type, attack) VALUES (?, 'A', 'A', ?, 100)",
                   (wid, wtype))
+    # fusarbalète visée par l'ammo_corrections de rules_mini.yaml
+    c.execute("INSERT INTO weapons (id, name_fr, name_en, weapon_type, attack, extra) "
+              "VALUES ('mh4u:weapon:9006', 'A', 'A', 'heavy_bowgun', 100, '{\"ammo\": \"Normal2 4|Pierce3 3|Pellet1 2|Tranq 1|\"}')")
     yield c
     c.close()
 

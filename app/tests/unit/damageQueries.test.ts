@@ -29,7 +29,7 @@ describe("requêtes du comparateur", () => {
     expect(ref).toMatchObject({ id: "mh4u:combo:charge_blade_sword", hits: [{ mv: 20, type: "cut" }, { mv: 30, type: "cut" }], elementMult: 1, estimate: false });
     expect(r.combos.find((c) => c.id === "mh4u:combo:dual_blades_combo")).toMatchObject({ elementMult: 0.7, estimate: true });
     expect(r.modifiers.find((m) => m.id === "mh4u:modifier:mega_demondrug")).toEqual({
-      id: "mh4u:modifier:mega_demondrug", kind: "item", skillId: null, nameFr: "Méga démoniaque", group: "demondrug", rank: 2, effects: { attack_add: 5 }, estimate: false,
+      id: "mh4u:modifier:mega_demondrug", kind: "item", skillId: null, nameFr: "Méga démoniaque", group: "demondrug", rank: 2, effects: { attack_add: 5 }, estimate: false, scope: "both",
     });
     expect(r.options[0]).toEqual({
       id: "mh4u:option:cb_element_phial", nameFr: "Hache, fiole Élément", weaponTypes: ["charge_blade"], condition: { phial: "Element" },
@@ -60,7 +60,7 @@ describe("requêtes du comparateur", () => {
     const page = (await loadMonsterPage(db, "mh4u:monster:72"))!;
     const parts = partHitzones(page.hitzones, "normal");
     expect(parts.map((p) => p.part)).toEqual(["Tête", "Queue", "Aile"]);
-    expect(parts[0].values).toEqual({ cut: 65, impact: 65, fire: 0, water: 10, thunder: 15, ice: 10, dragon: 20 });
+    expect(parts[0].values).toEqual({ cut: 65, impact: 65, shot: 55, fire: 0, water: 10, thunder: 15, ice: 10, dragon: 20 });
     expect(partHitzones(page.hitzones, "enraged").map((p) => p.part)).toEqual(["Tête"]);
   });
 });

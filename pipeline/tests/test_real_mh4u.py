@@ -98,7 +98,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "7"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "8"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -409,3 +409,76 @@ def test_cantine(db):
     assert db.execute("SELECT COUNT(*) FROM felyne_skills WHERE name_en = 'Felyne Carver (Hi)'").fetchone()[0] == 1
     assert db.execute("SELECT COUNT(*) FROM food_ingredients WHERE unlock_quest_id IS NOT NULL "
                       "AND unlock_quest_id NOT IN (SELECT id FROM quests)").fetchone()[0] == 0
+
+
+RANGED = ("bow", "light_bowgun", "heavy_bowgun")
+
+
+def test_tirs_toutes_les_armes_a_distance_ont_leurs_tirs(db):
+    (n,) = one(db, "SELECT COUNT(*) FROM weapons WHERE weapon_type IN ('bow', 'light_bowgun', 'heavy_bowgun') "
+                   "AND id NOT IN (SELECT weapon_id FROM weapon_shots)")
+    assert n == 0
+    (bows,) = one(db, "SELECT COUNT(*) FROM weapons WHERE weapon_type = 'bow' "
+                      "AND id NOT IN (SELECT weapon_id FROM weapon_coatings)")
+    assert bows == 0
+
+
+def test_tirs_dragon_libellee_blast_par_ghs(db):
+    counts = dict(db.execute("SELECT shot_id, COUNT(*) FROM weapon_shots WHERE shot_id IN "
+                             "('mh4u:shot:dragon', 'mh4u:shot:blast') GROUP BY shot_id").fetchall())
+    assert counts == {"mh4u:shot:dragon": 56, "mh4u:shot:blast": 288}
+    # Asservisseur Fatalis : Kiranico donne dragon 3 et munition explosive 2 (GHS : « Blast 3 » puis « Blast 2 »).
+    caps = dict(db.execute("SELECT shot_id, capacity FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:7159'").fetchall())
+    assert caps["mh4u:shot:dragon"] == 3 and caps["mh4u:shot:blast"] == 2
+
+
+def test_tirs_capacite_illisible_gardee_inconnue(db):
+    (cap,) = one(db, "SELECT capacity FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:7063' "
+                     "AND shot_id = 'mh4u:shot:exhaust_2'")
+    assert cap is None
+
+
+def test_tirs_arc_niveaux_de_charge_et_enrobages(db):
+    rows = db.execute("SELECT position, shot_id, starred FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:7160' "
+                      "ORDER BY position").fetchall()
+    assert rows == [(1, "mh4u:shot:bow_rapid_1", 0), (2, "mh4u:shot:bow_rapid_1", 0),
+                    (3, "mh4u:shot:bow_rapid_2", 0), (4, "mh4u:shot:bow_spread_2", 1)]
+    coatings = [r[0] for r in db.execute("SELECT coating_id FROM weapon_coatings WHERE weapon_id = 'mh4u:weapon:7160' "
+                                         "ORDER BY position")]
+    assert coatings == ["mh4u:coating:power", "mh4u:coating:poison", "mh4u:coating:para", "mh4u:coating:sleep",
+                        "mh4u:coating:paint"]
+
+
+def test_tirs_sources_et_constantes(db):
+    for table in ("ranged_shots", "ranged_coatings"):
+        (empty,) = one(db, f"SELECT COUNT(*) FROM {table} WHERE TRIM(ref) = ''")
+        assert empty == 0, table
+    assert one(db, "SELECT COUNT(*) FROM ranged_shots")[0] == 52
+    assert one(db, "SELECT COUNT(*) FROM ranged_coatings")[0] == 8
+    keys = {r[0] for r in db.execute("SELECT key FROM rules_constants")}
+    assert {"critical_distance", "bow_charge", "ranged_star_note", "ranged_raw_correction"} <= keys
+    display = json.loads(one(db, "SELECT value FROM rules_constants WHERE key = 'display_multiplier'")[0])
+    assert all(t in display for t in RANGED)
+    value, estimate = db.execute("SELECT value, estimate FROM rules_constants WHERE key = 'ranged_raw_correction'").fetchone()
+    assert json.loads(value) == {"bow": 1.0, "light_bowgun": 1.3, "heavy_bowgun": 1.48} and estimate == 1
+
+
+def test_tirs_portee_des_modificateurs(db):
+    scopes = dict(db.execute("SELECT id, scope FROM modifiers").fetchall())
+    assert scopes["mh4u:modifier:sharpness_plus_1"] == "melee"
+    for mid in ("mh4u:modifier:normal_up", "mh4u:modifier:pierce_up", "mh4u:modifier:pellet_up"):
+        assert scopes[mid] == "ranged", mid
+    effects = json.loads(one(db, "SELECT effects FROM modifiers WHERE id = 'mh4u:modifier:pellet_up'")[0])
+    assert effects["shot_mult_by_class"] == {"bow": 1.3}
+
+
+def test_tirs_corrections_des_fusarbaletes_lourdes_7035_a_7040(db):
+    def ammo(wid):
+        return {r[0]: (r[1], r[2]) for r in db.execute(
+            "SELECT shot_id, capacity, starred FROM weapon_shots WHERE weapon_id = ?1", (wid,))}
+    a = ammo("mh4u:weapon:7035")
+    assert a["mh4u:shot:recov_2"] == (1, 1) and a["mh4u:shot:blast"] == (3, 0) and "mh4u:shot:recov_1" not in a
+    for n in range(7036, 7041):
+        a = ammo(f"mh4u:weapon:{n}")
+        assert a["mh4u:shot:recov_2"] == (3, 0) and a["mh4u:shot:blast"] == (2, 0), n
+        assert "mh4u:shot:recov_1" not in a, n

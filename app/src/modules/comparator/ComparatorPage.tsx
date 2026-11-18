@@ -5,13 +5,15 @@ import { listEntities } from "../../data/entities";
 import type { GameDb } from "../../data/gameDb";
 import { loadDamageRules } from "../../data/queries/damageRules";
 import { loadMonsterPage, type MonsterPageData } from "../../data/queries/monster";
-import { listMeleeWeapons, loadWeapon, partHitzones, type WeaponListEntry } from "../../data/queries/weapon";
+import { loadRangedLoadout } from "../../data/queries/rangedRules";
+import { listComparatorWeapons, loadWeapon, partHitzones, type WeaponListEntry } from "../../data/queries/weapon";
 import {
-  addConfig, duplicateConfig, fromNamed, MAX_CONFIGS, removeConfig, saveNamed, updateConfig,
+  addConfig, duplicateConfig, fromNamed, MAX_CONFIGS, rangedOf, removeConfig, saveNamed, updateConfig,
   type ComparatorState, type NamedConfig,
 } from "../../domain/comparatorState";
 import { computeDamage } from "../../domain/damage";
-import type { DamageRules, WeaponStats } from "../../domain/damageTypes";
+import type { ComparatorResult, DamageRules, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
+import { computeRangedDamage, weaponClassOf } from "../../domain/rangedDamage";
 import { ConfigColumn } from "./ConfigColumn";
 import { ResultsTable } from "./ResultsTable";
 
@@ -30,13 +32,14 @@ export function ComparatorPage(p: ComparatorPageProps) {
   const [weapons, setWeapons] = useState<WeaponListEntry[]>([]);
   const [monster, setMonster] = useState<MonsterPageData | null>(null);
   const [weaponStats, setWeaponStats] = useState<Record<string, WeaponStats | null>>({});
+  const [loadouts, setLoadouts] = useState<Record<string, RangedLoadout | null>>({});
   const [monsterText, setMonsterText] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [monsterFailed, setMonsterFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadDamageRules(p.db), listEntities(p.db, "monster", p.showHidden), listMeleeWeapons(p.db, p.showHidden)])
+    Promise.all([loadDamageRules(p.db), listEntities(p.db, "monster", p.showHidden), listComparatorWeapons(p.db, p.showHidden)])
       .then(([r, m, w]) => {
         if (cancelled) return;
         setRules(r);
@@ -96,6 +99,31 @@ export function ComparatorPage(p: ComparatorPageProps) {
     };
   }, [p.db, weaponIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Munitions et enrobages des armes à distance (base de schéma 8 seulement).
+  const rangedIds = weaponIds.filter((id) => {
+    const w = weaponStats[id];
+    return !!w && weaponClassOf(w.type) !== null;
+  });
+  useEffect(() => {
+    let cancelled = false;
+    if (!rules?.ranged) return;
+    const missing = rangedIds.filter((id) => !(id in loadouts));
+    for (const id of missing) {
+      loadRangedLoadout(p.db, id)
+        .then((l) => [id, l] as const)
+        .catch((e) => {
+          void error(`Comparateur : munitions illisibles : ${String(e)}`).catch(() => {});
+          return [id, null] as const;
+        })
+        .then(([wid, l]) => {
+          if (!cancelled) setLoadouts((prev) => ({ ...prev, [wid]: l }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [p.db, rules, rangedIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const states = useMemo(() => {
     const out: { state: string; stateFr: string }[] = [];
     for (const h of monster?.hitzones ?? []) if (!out.some((s) => s.state === h.state)) out.push({ state: h.state, stateFr: h.stateFr });
@@ -104,10 +132,15 @@ export function ComparatorPage(p: ComparatorPageProps) {
   const state = states.some((s) => s.state === p.state.state) ? p.state.state : (states[0]?.state ?? "normal");
   const parts = useMemo(() => (monster ? partHitzones(monster.hitzones, state) : []), [monster, state]);
 
-  const results = p.state.configs.map((c) => {
+  const results: (ComparatorResult | null)[] = p.state.configs.map((c) => {
     if (!rules || !c.weaponId || parts.length === 0) return null;
     const w = weaponStats[c.weaponId];
     if (!w) return null;
+    if (weaponClassOf(w.type) !== null) {
+      const loadout = loadouts[c.weaponId];
+      if (!rules.ranged || !loadout) return null;
+      return computeRangedDamage(w, loadout, { ...rangedOf(c), modifierIds: c.modifierIds }, parts, rules, rules.ranged);
+    }
     return computeDamage(w, { sharpness: c.sharpness, optionId: c.optionId, modifierIds: c.modifierIds }, parts, rules);
   });
 
@@ -152,6 +185,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
             config={c}
             weapons={weapons}
             weapon={c.weaponId ? (c.weaponId in weaponStats ? weaponStats[c.weaponId] : undefined) : undefined}
+            loadout={c.weaponId && c.weaponId in loadouts ? loadouts[c.weaponId] : undefined}
             rules={rules}
             result={results[i]}
             named={p.named}
@@ -161,13 +195,14 @@ export function ComparatorPage(p: ComparatorPageProps) {
             onDuplicate={() => p.onState(duplicateConfig(p.state, c.id))}
             onRemove={() => p.onState(removeConfig(p.state, c.id))}
             onSave={(name) => p.onNamed(saveNamed(p.named, name, c))}
-            onLoad={(n) => p.onState(updateConfig(p.state, c.id, { ...fromNamed(n, c.id) }))}
+            onLoad={(n) => p.onState(updateConfig(p.state, c.id, { ranged: undefined, ...fromNamed(n, c.id) }))}
           />
         ))}
       </div>
       <ResultsTable configs={p.state.configs} results={results} />
       <p className="meta">
-        Dégâts par coup moyen du combo de référence de chaque arme, hors défense de la quête, sans usure du tranchant.
+        Corps à corps : dégâts par coup moyen du combo de référence, sans usure du tranchant. Arcs et fusarbalètes : dégâts
+        d'un tir complet, distance critique atteinte sauf case cochée. Hors défense de la quête.
       </p>
     </article>
   );

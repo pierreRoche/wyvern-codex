@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "7"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "8"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -43,7 +43,7 @@ def test_fixture_regles_et_armes(tmp_path):
     build_fixture_db(out)
     conn = sqlite3.connect(out)
     assert conn.execute("SELECT COUNT(*) FROM motion_values WHERE is_reference = 1").fetchone()[0] == 2
-    assert conn.execute("SELECT COUNT(*) FROM modifiers").fetchone()[0] == 5
+    assert conn.execute("SELECT COUNT(*) FROM modifiers").fetchone()[0] == 6
     assert conn.execute("SELECT weapon_type FROM weapons WHERE id = 'mh4u:weapon:9000'").fetchone()[0] == "dual_blades"
     assert conn.execute("SELECT extra FROM weapons WHERE id = 'mh4u:weapon:9001'").fetchone()[0] == '{"phial": "Element"}'
     conn.close()
@@ -89,4 +89,21 @@ def test_fixture_cantine(tmp_path):
                         "WHERE id = 'mh4u:food_ingredient:2'").fetchone()[0] == "mh4u:quest:2"
     assert [r[0] for r in conn.execute("SELECT key FROM food_rules ORDER BY key")] == [
         "bonus_size", "daily_skill", "note:nombre", "skill_chance", "tipsy"]
+    conn.close()
+
+
+def test_fixture_tirs(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    one = lambda sql: conn.execute(sql).fetchone()[0]
+    assert one("SELECT COUNT(*) FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:9004'") == 8
+    assert one("SELECT shot_id FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:9004' AND position = 5") == "mh4u:shot:dragon"
+    assert one("SELECT COUNT(*) FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:9005' AND starred = 1") == 1
+    assert one("SELECT COUNT(*) FROM weapon_coatings WHERE weapon_id = 'mh4u:weapon:9005'") == 4
+    assert one("SELECT COUNT(*) FROM ranged_shots") == 12
+    assert one("SELECT scope FROM modifiers WHERE id = 'mh4u:modifier:normal_up'") == "ranged"
+    assert conn.execute("SELECT shot_id, capacity, starred FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:9006' "
+                        "ORDER BY position").fetchall() == [
+        ("mh4u:shot:normal_2", 4, 0), ("mh4u:shot:pierce_3", 5, 1), ("mh4u:shot:flaming", 2, 0), ("mh4u:shot:tranq", 1, 0)]
     conn.close()

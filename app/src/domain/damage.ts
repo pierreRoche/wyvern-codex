@@ -1,9 +1,7 @@
 // app/src/domain/damage.ts
-import {
-  DAMAGE_ELEMENTS, type DamageInput, type DamageResult, type DamageRules, type Effects, type ModifierDef,
-  type PartDamage, type PartHitzones, type WeaponOption, type WeaponStats,
-} from "./damageTypes";
-import { optionApplies, stackModifiers } from "./modifierStack";
+import { critFactor, selectModifiers, sum, trueAttack, weakSpot, weaponElements } from "./damageCommon";
+import type { DamageInput, DamageResult, DamageRules, Effects, PartDamage, PartHitzones, WeaponOption, WeaponStats } from "./damageTypes";
+import { optionApplies } from "./modifierStack";
 
 /** Indices de couleur (0 = rouge … 6 = violet) présents dans la barre de tranchant. */
 export function availableSharpness(weapon: WeaponStats, plus: boolean): number[] {
@@ -12,25 +10,13 @@ export function availableSharpness(weapon: WeaponStats, plus: boolean): number[]
   return bar.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
 }
 
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const product = (xs: number[]) => xs.reduce((a, b) => a * b, 1);
-const appliesTo = (e: Effects, element: string) => !e.element_types || e.element_types.includes(element);
-
 export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: PartHitzones[], rules: DamageRules): DamageResult {
   const c = rules.constants;
   const display = c.displayMultiplier[weapon.type];
   if (display === undefined) return { ok: false, error: "Type d'arme non pris en charge par le comparateur." };
-  const warnings: string[] = [];
 
-  // Modificateurs cochés (inconnus signalés) puis règles de cumul.
-  const byId = new Map(rules.modifiers.map((m) => [m.id, m]));
-  const selected: ModifierDef[] = [];
-  for (const id of [...new Set(input.modifierIds)]) {
-    const def = byId.get(id);
-    if (def) selected.push(def);
-    else warnings.push(`Modificateur inconnu ignoré : ${id}.`);
-  }
-  const { applied, rejected } = stackModifiers(selected);
+  // Modificateurs cochés (inconnus et réservés au tir signalés) puis règles de cumul.
+  const { applied, rejected, warnings } = selectModifiers(input.modifierIds, rules, false);
 
   // Option de mécanique.
   let option: WeaponOption | null = null;
@@ -49,30 +35,10 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
     : rules.combos.find((k) => k.weaponType === weapon.type && k.isReference);
   if (!combo) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
 
-  // Attaque (ordre MH4U-Tool) : (base + additions) × multiplicateurs.
-  const attack = (weapon.displayAttack / display + sum(effects.map((e) => e.attack_add ?? 0))) * product(effects.map((e) => e.attack_mult ?? 1));
+  const attack = trueAttack(weapon.displayAttack, display, effects);
   const affinity = weapon.affinity + sum(effects.map((e) => e.affinity_add ?? 0));
-  const awaken = effects.some((e) => e.awaken);
   const weaknessExploit = effects.some((e) => e.weakness_exploit);
-
-  // Éléments de dégâts actifs.
-  const elements: { type: string; value: number }[] = [];
-  for (const el of weapon.elements) {
-    if (!(DAMAGE_ELEMENTS as readonly string[]).includes(el.type)) continue;
-    if (el.awaken && !awaken) {
-      warnings.push("Élément à éveiller ignoré (talent Réveil absent).");
-      continue;
-    }
-    const mods = effects.filter((e) => appliesTo(e, el.type));
-    // Plafond sur le produit des modificateurs ; l'option s'applique par-dessus, sans plafond.
-    const modMult = product(applied.map((m) => m.effects).filter((e) => appliesTo(e, el.type)).map((e) => e.element_mult ?? 1));
-    const optMult = option && appliesTo(option.effects, el.type) ? (option.effects.element_mult ?? 1) : 1;
-    const mult = (c.elementMultCap === undefined ? modMult : Math.min(modMult, c.elementMultCap)) * optMult;
-    elements.push({
-      type: el.type,
-      value: (el.value / c.elementDivisor) * mult + sum(mods.map((e) => e.element_add ?? 0)),
-    });
-  }
+  const elements = weaponElements(weapon, applied, option, c, warnings);
 
   // Tranchant.
   const plus = sum(effects.map((e) => e.sharpness_plus ?? 0)) >= 1;
@@ -91,8 +57,6 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
     sharpElem = c.sharpnessElement[sharpness];
   }
 
-  const crit = (aff: number) =>
-    aff >= 0 ? 1 + (Math.min(aff, 100) / 100) * (c.critMultiplier - 1) : 1 - (Math.min(-aff, 100) / 100) * (1 - c.negativeCritMultiplier);
   const fixedTable = option?.effects.fixed_damage_table;
   let fixed = 0;
   if (fixedTable) {
@@ -103,14 +67,10 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
 
   const out: PartDamage[] = parts.map((p) => {
     const raws = combo.hits.map((hit) => {
-      const base = p.values[hit.type] ?? 0;
-      const weak = weaknessExploit && base >= c.weaknessExploit.threshold;
-      const zone = base + (weak ? (c.weaknessExploit.hitzone_add ?? 0) : 0);
-      const aff = affinity + (weak ? (c.weaknessExploit.affinity ?? 0) : 0);
-      return attack * (hit.mv / 100) * sharpRaw * crit(aff) * (zone / 100);
+      const spot = weakSpot(p.values[hit.type] ?? 0, affinity, weaknessExploit, c);
+      return attack * (hit.mv / 100) * sharpRaw * critFactor(spot.affinity, c) * (spot.zone / 100);
     });
-    const firstZone = p.values[combo.hits[0].type] ?? 0;
-    const partAffinity = affinity + (weaknessExploit && firstZone >= c.weaknessExploit.threshold ? (c.weaknessExploit.affinity ?? 0) : 0);
+    const partAffinity = weakSpot(p.values[combo.hits[0].type] ?? 0, affinity, weaknessExploit, c).affinity;
     // Moyenne sur tous les emplacements d'élément (statut compris : les lames doubles alternent les éléments à chaque coup).
     const element = elements.length
       ? (sum(elements.map((el) => el.value * sharpElem * ((p.values[el.type as keyof typeof p.values] ?? 0) / 100))) / weapon.elements.length) * combo.elementMult
@@ -127,7 +87,7 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   };
   const estimate = rules.constantsEstimate || combo.estimate || (option?.estimate ?? false) || applied.some((m) => m.estimate);
   return {
-    ok: true, combo, option, attack, affinity, elements, sharpness, maxSharpness, parts: out, average,
+    ok: true, kind: "melee", combo, option, attack, affinity, elements, sharpness, maxSharpness, parts: out, average,
     applied, rejected, warnings: [...new Set(warnings)], estimate,
   };
 }

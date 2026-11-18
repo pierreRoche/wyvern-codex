@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import type { WeaponListEntry } from "../../data/queries/weapon";
 import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
 import { availableSharpness } from "../../domain/damage";
-import type { DamageResult, DamageRules, ModifierKind, WeaponStats } from "../../domain/damageTypes";
-import { optionApplies } from "../../domain/modifierStack";
-import { toggleModifier, type DamageConfig, type NamedConfig } from "../../domain/comparatorState";
+import type { ComparatorResult, DamageRules, ModifierKind, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
+import { modifierOffered, optionApplies } from "../../domain/modifierStack";
+import { pickShot, weaponClassOf } from "../../domain/rangedDamage";
+import { changeShot, changeWeapon, rangedOf, toggleModifier, updateRanged, type DamageConfig, type NamedConfig } from "../../domain/comparatorState";
 
 const COLORS = ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Blanc", "Violet"];
 const KIND_LABELS: Record<ModifierKind, string> = { skill: "Talents", item: "Objets", food: "Repas", felyne: "Talents Félyne", other: "Autres" };
@@ -15,8 +16,9 @@ export interface ConfigColumnProps {
   config: DamageConfig;
   weapons: WeaponListEntry[];
   weapon: WeaponStats | null | undefined; // undefined = pas d'arme choisie ; null = arme introuvable
+  loadout: RangedLoadout | null | undefined; // arme à distance : undefined = en chargement ; null = illisible
   rules: DamageRules;
-  result: DamageResult | null;
+  result: ComparatorResult | null;
   named: NamedConfig[];
   canAdd: boolean;
   canRemove: boolean;
@@ -38,12 +40,21 @@ export function ConfigColumn(p: ConfigColumnProps) {
     if (listLoaded) setText(current?.label ?? "");
   }, [c.weaponId, listLoaded, current?.label]); // eslint-disable-line react-hooks/exhaustive-deps
   const [saveName, setSaveName] = useState<string | null>(null);
-  const plus = p.result && p.result.ok ? p.result.applied.some((m) => (m.effects.sharpness_plus ?? 0) >= 1) : false;
-  const colors = p.weapon ? availableSharpness(p.weapon, plus) : [];
-  const shown = p.result && p.result.ok ? p.result.sharpness : null;
-  const options = p.weapon ? p.rules.options.filter((o) => optionApplies(o, p.weapon as WeaponStats)) : [];
+  const cls = p.weapon ? weaponClassOf(p.weapon.type) : null;
+  const ranged = p.rules.ranged ?? null;
+  const melee = p.result && p.result.ok && p.result.kind === "melee" ? p.result : null;
+  const plus = melee ? melee.applied.some((m) => (m.effects.sharpness_plus ?? 0) >= 1) : false;
+  const colors = p.weapon && !cls ? availableSharpness(p.weapon, plus) : [];
+  const shown = melee ? melee.sharpness : null;
+  const options = p.weapon && !cls ? p.rules.options.filter((o) => optionApplies(o, p.weapon as WeaponStats)) : [];
   const listId = `weapons-${c.id}`;
+  const choice = rangedOf(c);
+  const shotName = (id: string) => ranged?.shots.find((s) => s.id === id)?.nameFr ?? id;
+  const loadout = cls && ranged && p.loadout ? p.loadout : null;
+  const picked = cls && loadout ? pickShot(cls, loadout, choice, shotName).shot : null;
+  const pickedShot = picked ? (ranged?.shots.find((s) => s.id === picked.shotId) ?? null) : null;
 
+  const multi = (pickedShot?.hits.length ?? 0) > 1; // Fragmentation, Grappe, Tranchante… : saisie des impacts désactivée
   return (
     <section className="config-column" data-testid="config-column">
       <input className="config-name" data-testid="config-name" value={c.name} onChange={(e) => p.onChange({ ...c, name: e.target.value })} />
@@ -55,8 +66,9 @@ export function ConfigColumn(p: ConfigColumnProps) {
         onChange={(e) => {
           setText(e.target.value);
           const w = p.weapons.find((x) => x.label === e.target.value);
-          if (w) p.onChange({ ...c, weaponId: w.id, sharpness: null, optionId: null });
-          else if (e.target.value === "" && c.weaponId) p.onChange({ ...c, weaponId: null, sharpness: null, optionId: null });
+          const shots = ranged?.shots ?? [];
+          if (w) p.onChange(changeWeapon(c, w.id, weaponClassOf(w.type), p.rules.modifiers, shots));
+          else if (e.target.value === "" && c.weaponId) p.onChange(changeWeapon(c, null, null, p.rules.modifiers, shots));
         }}
       />
       <datalist id={listId}>
@@ -70,6 +82,60 @@ export function ConfigColumn(p: ConfigColumnProps) {
           {p.weapon.affinity ? ` · affinité ${p.weapon.affinity} %` : ""}
           {p.weapon.elements.length ? ` · ${p.weapon.elements.map((e) => `${e.type} ${e.value}${e.awaken ? " (éveil)" : ""}`).join(", ")}` : ""}
         </p>
+      ) : null}
+      {cls && !ranged ? (
+        <p className="warn" data-testid="config-outdated">Arcs et fusarbalètes : base à mettre à jour (reconstruire la base de jeu avec le pipeline).</p>
+      ) : null}
+      {cls && ranged && p.loadout === null ? <p className="warn" data-testid="config-error">Munitions de l'arme illisibles.</p> : null}
+      {cls === "bowgun" && loadout ? (
+        <div className="filters-row">
+          <label>
+            Munition{" "}
+            <select data-testid="config-shot" value={picked?.shotId ?? ""} onChange={(e) => p.onChange(changeShot(c, e.target.value))}>
+              {loadout.shots.map((s) => (
+                <option key={s.position} value={s.shotId}>{shotName(s.shotId)} ({s.capacity ?? "?"}){s.starred ? " *" : ""}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Nombre d'impacts{" "}
+            <input type="number" min={1} max={99} data-testid="config-hits" value={multi ? "" : (choice.hits ?? "")}
+              disabled={multi}
+              title={multi ? "Tir à plusieurs composantes : nombre d'impacts fixé par les règles du jeu" : undefined}
+              placeholder={pickedShot && pickedShot.hits.length ? String(multi ? pickedShot.hits.reduce((t, h) => t + h.count, 0) : pickedShot.hits[0].count) : ""}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                p.onChange(updateRanged(c, { hits: e.target.value !== "" && Number.isInteger(n) && n >= 1 && n <= 99 ? n : null }));
+              }} />
+          </label>
+        </div>
+      ) : null}
+      {cls === "bow" && loadout && ranged ? (
+        <div className="filters-row">
+          <label>
+            Niveau de charge{" "}
+            <select data-testid="config-charge" value={picked ? String(picked.position) : ""} onChange={(e) => p.onChange(updateRanged(c, { charge: Number(e.target.value) }))}>
+              {loadout.shots.map((s) => (
+                <option key={s.position} value={String(s.position)}>Niveau {s.position} : {shotName(s.shotId)}{s.starred ? " *" : ""}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Enrobage{" "}
+            <select data-testid="config-coating" value={choice.coatingId ?? ""} onChange={(e) => p.onChange(updateRanged(c, { coatingId: e.target.value || null }))}>
+              <option value="">Sans enrobage</option>
+              {loadout.coatingIds.map((id) => <option key={id} value={id}>{ranged.coatings.find((x) => x.id === id)?.nameFr ?? id}</option>)}
+            </select>
+          </label>
+        </div>
+      ) : null}
+      {cls && ranged && picked?.starred ? <p className="meta" data-testid="config-star-note">* {ranged.constants.starNote[cls]}</p> : null}
+      {cls && loadout ? (
+        <label className="check">
+          <input type="checkbox" data-testid="config-out-of-range" checked={choice.outOfRange}
+            onChange={(e) => p.onChange(updateRanged(c, { outOfRange: e.target.checked }))} />
+          {" "}Hors distance critique
+        </label>
       ) : null}
       {colors.length ? (
         <div className="chips" role="group" aria-label="Tranchant">
@@ -89,7 +155,8 @@ export function ConfigColumn(p: ConfigColumnProps) {
         <p className="meta" data-testid="config-hint">Morpho-hache : la fiole s'applique en mode épée — choisir l'option de fiole.</p>
       ) : null}
       {KIND_ORDER.map((kind) => {
-        const mods = p.rules.modifiers.filter((m) => m.kind === kind);
+        // Avec une arme : seulement les talents et objets qui s'appliquent à elle (corps à corps ou tir).
+        const mods = p.rules.modifiers.filter((m) => m.kind === kind && (!p.weapon || modifierOffered(m, cls, ranged?.shots ?? [])));
         if (mods.length === 0) return null;
         return (
           <details key={kind} open={kind === "skill"}>

@@ -69,6 +69,15 @@ APP_STATEMENTS = [
     "('mh4u:weapon:9003', 'upgrade', 'mh4u:item:1', 1), ('mh4u:weapon:9003', 'upgrade', 'mh4u:item:2', 1), "
     "('mh4u:weapon:9003', 'create', 'mh4u:item:3', 10), "
     "('mh4u:armor:9100', 'create', 'mh4u:item:2', 2)",
+    # Armes à distance (sous-projet 8) : la munition Dragon est libellée « Blast » par GHS (avant Tranq).
+    "INSERT INTO weapons (id, name_fr, name_en, weapon_type, attack, affinity, elements, sharpness, extra) VALUES "
+    "('mh4u:weapon:9004', 'Fusarbalète test', 'Bowgun test', 'light_bowgun', 260, 0, '[]', NULL, "
+    "'{\"ammo\": \"Normal2 4|Pierce3 3*|Pellet1 5|Flaming 3|Blast 1|Tranq 2|Slicing 2|Blast 2*|\", \"rapid_fire\": \"4\"}'), "
+    "('mh4u:weapon:9005', 'Arc test', 'Bow test', 'bow', 240, 10, "
+    "'[{\"type\": \"fire\", \"value\": 200, \"awaken\": false}]', NULL, "
+    "'{\"charges\": \"Rapid L2|Rapid L3|Spread L3|Pierce L4*\", \"coatings\": \"Power|Poison|-|-|C. Range|Paint|-|-\"}'), "
+    "('mh4u:weapon:9006', 'Fusarbalète lourde test', 'Heavy bowgun test', 'heavy_bowgun', 300, 0, '[]', NULL, "
+    "'{\"ammo\": \"Normal2 4|Pierce3 3|Pellet1 2|Tranq 1|\"}')",
     "INSERT INTO armor_sets (id, name_fr, name_en, rank, hunter_type, rarity) VALUES "
     "('mh4u:armor_set:1', 'Test', 'Test', 'HR', 'Blade', 5), ('mh4u:armor_set:2', 'Test', 'Test', 'HR', 'Gunner', 5)",
 ]

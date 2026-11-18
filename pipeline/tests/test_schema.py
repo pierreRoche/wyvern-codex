@@ -6,7 +6,7 @@ from pipeline.schema import SCHEMA_VERSION, create_schema
 
 EXPECTED_TABLES = {
     "felyne_skills", "food_ingredients", "food_combos", "food_rules", "food_labels",
-    "quest_unlocks", "star_unlocks",
+    "quest_unlocks", "star_unlocks", "ranged_shots", "ranged_coatings", "weapon_shots", "weapon_coatings",
     "meta", "locations", "items", "monsters", "monster_hitzones", "monster_status",
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
     "quest_prereqs", "weapons", "weapon_recipes", "skill_trees", "skills", "armor",
@@ -15,8 +15,17 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_7():
-    assert SCHEMA_VERSION == 7
+def test_schema_version_is_8():
+    assert SCHEMA_VERSION == 8
+
+
+def test_portee_des_modificateurs_controlee():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO modifiers (id, source_kind, name_fr, effects, stack_group) VALUES ('m', 'item', 'M', '{}', 'g')")
+    assert conn.execute("SELECT scope FROM modifiers").fetchone()[0] == "both"
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE modifiers SET scope = 'partout'")
 
 
 def test_food_ingredients_niveau_controle():
