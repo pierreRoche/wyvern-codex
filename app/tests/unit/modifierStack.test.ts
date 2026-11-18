@@ -1,7 +1,7 @@
 // app/tests/unit/modifierStack.test.ts
 import { describe, expect, it } from "vitest";
 import type { ModifierDef, WeaponOption, WeaponStats } from "../../src/domain/damageTypes";
-import { optionApplies, stackModifiers } from "../../src/domain/modifierStack";
+import { modifierOffered, optionApplies, stackModifiers } from "../../src/domain/modifierStack";
 
 const mod = (id: string, group: string, rank: number, nameFr = id): ModifierDef =>
   ({ id, kind: "item", skillId: null, nameFr, group, rank, effects: {}, estimate: false });
@@ -28,5 +28,23 @@ describe("options d'arme", () => {
     expect(optionApplies(opt(["charge_blade"], { phial: "Impact" }), weapon)).toBe(false);
     expect(optionApplies(opt(["charge_blade"], { shelling_type: "Normal" }), weapon)).toBe(true);
     expect(optionApplies(opt(["charge_blade"], { shelling_type: "Long" }), weapon)).toBe(false);
+  });
+});
+
+describe("modificateurs proposés pour une arme", () => {
+  const m = (scope: "melee" | "ranged" | "both" | undefined, groups?: string[]): ModifierDef =>
+    ({ ...mod("x", "g", 1), scope, effects: groups ? { shot_groups: groups } : {} });
+  const shots = [{ weaponClass: "bow" as const, group: "normal" }, { weaponClass: "bowgun" as const, group: "crag" }];
+  it("portée corps à corps / tir", () => {
+    expect(modifierOffered(m("melee"), null, shots)).toBe(true);
+    expect(modifierOffered(m("melee"), "bow", shots)).toBe(false);
+    expect(modifierOffered(m("ranged"), null, shots)).toBe(false);
+    expect(modifierOffered(m(undefined), "bowgun", shots)).toBe(true);
+  });
+  it("un talent de groupes de tirs n'est proposé que si une munition de la classe en fait partie", () => {
+    expect(modifierOffered(m("ranged", ["crag"]), "bow", shots)).toBe(false);
+    expect(modifierOffered(m("ranged", ["crag"]), "bowgun", shots)).toBe(true);
+    expect(modifierOffered(m("ranged", ["normal"]), "bow", shots)).toBe(true);
+    expect(modifierOffered(m("ranged", ["normal"]), "bowgun", shots)).toBe(false);
   });
 });

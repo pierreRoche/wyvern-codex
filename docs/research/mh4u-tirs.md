@@ -30,7 +30,7 @@ Pages inaccessibles (non contournées) : https://gamefaqs.gamespot.com/boards/76
 
 Règle `estimate` : valeur lue telle quelle pour MH4U, ou pour MH4G sur une page MH4G : pas d'`estimate`. Valeur déduite, interprétée, choisie entre sources contradictoires ou approximée par le modèle : `estimate: true`, raison dans `ref`. Les wikis MH4G disent avoir repris une partie de leurs tables de MH3G puis corrigé : leurs valeurs sont gardées comme sourcées (pages MH4G, deux wikis concordants pour les munitions physiques), mais c'est une faiblesse connue.
 
-Bilan : 52 tirs (11 estimés : `crag_3`, `clust_1–3`, `slicing`, `wyvernfire`, `bow_pierce_1–5`), 8 enrobages (1 estimé : `paint`), constante `ranged_star_note` estimée, modificateur `pellet_up` estimé.
+Bilan : 52 tirs (11 estimés : `crag_3`, `clust_1–3`, `slicing`, `wyvernfire`, `bow_pierce_1–5`), 8 enrobages (1 estimé : `paint`), constante `ranged_star_note` estimée. `pellet_up` n'est plus estimé (`estimate: false`, décision du joueur du 2026-11-18 : `shot_mult_by_class`).
 
 ## Munitions des fusarbalètes
 
@@ -146,11 +146,11 @@ Talents de tir ajoutés (`scope: ranged`) :
 |---|---|---|---|---|
 | normal_up | Normale/Rapide + (123) | `shot_mult: 1.1` | normal (munitions normales, flèches rapides) | [AT-SK] « 通常弾と連射矢の威力1.1倍 » ; [AT-DAN] ; [LAX] |
 | pierce_up | Perçante/Perç.+ (124) | `shot_mult: 1.1` | pierce | [AT-SK] ; [LAX] |
-| pellet_up | Plomb/Dispers. + (125) | `shot_mult: 1.2` (estimé) | pellet (grenaille, flèches dispersées) | [AT-SK] « 散弾の威力1.2倍。拡散矢の威力1.3倍 » ; [LAX], [YUMI24] : arc 1,3 |
+| pellet_up | Plomb/Dispers. + (125) | `shot_mult: 1.2`, `shot_mult_by_class: {bow: 1.3}` (non estimé) | pellet (grenaille, flèches dispersées) | [AT-SK] « 散弾の威力1.2倍。拡散矢の威力1.3倍 » ; [LAX], [YUMI24] : arc 1,3 |
 | artillery_novice / _expert / _god | Artilleur novice / expert / champion (86/85/84) | `fixed_mult: 1.15 / 1.3 / 1.4` | crag | [AT-SK] ; [AT-DAN] (砲術師 115 %, 砲術王 130 %) |
 
 - `pellet_up` : le modèle n'admet qu'un multiplicateur par talent ; 1,2 (grenaille) retenu, les flèches dispersées (1,3 en jeu) sont sous-estimées de 8 %. Correction possible à la Task 2 : un second modificateur du talent 125 limité aux arcs, ou un champ `shot_mult` par classe d'arme.
-- **Artilleur** : ajout non demandé par le plan, mais sourcé et utile (antiblindage) ; à retirer si le joueur préfère. [AT-HG] dit que Feu de wyverne n'est pas concerné (la description du jeu cite « Wyvern's Fire », probablement l'attaque de la lancecanon).
+- **Artilleur** : l'appli ne le propose que pour les fusarbalètes (ses tirs visés sont les munitions antiblindage ; filtre par groupe de tirs, jamais proposé pour un arc). Effet sur Fragmentation et Feu de wyverne : non vérifié, non modélisé. Ajout non demandé par le plan, mais sourcé et utile (antiblindage) ; à retirer si le joueur préfère. [AT-HG] dit que Feu de wyverne n'est pas concerné (la description du jeu cite « Wyvern's Fire », probablement l'attaque de la lancecanon).
 - **Bombardier (108)** : non ajouté. [AT-SK] : « 爆弾系のダメージが1.3倍 » (bombes, et accumulation d'explosion × 1,2) ; aucune source ne chiffre son effet sur les munitions (fragmentation, antiblindage) ; [LAXM] : les tirs en cloche explosifs de l'arc ne sont pas concernés.
 - **Attaque élémentaire, Élémentaire +** : s'appliquent aux munitions élémentaires ([AT-SK] « 火属性攻撃と火炎弾の威力が上がる (1.05倍+40) » ; [AT-HG2] « 武器倍率×弾属性威力／１００に補正を加える ») et à l'élément de l'arc ([LAX]). Le modèle applique les `element_mult` (plafond 1,2) ; le `+4/+6/+9` sur les munitions n'est pas appliqué par la formule `attack` (sous-estimation légère ; [AT-HG2] note que la règle exacte est mal connue).
 - Hors talents : « ネコの射撃術 » (repas, × 1,1 sur munitions normales et perçantes, cité par [AT-HG2]) non modélisé ; « Munitions + » (122) et « Expert … » (130–140) : chargement seulement.
@@ -180,7 +180,7 @@ Comparaison du Step 1 : 292 fusarbalètes, **41 écarts sur 8 noms d'armes**. Au
 | Long feu de reine (7036), Long vol de reine (7037), Scion de reine (7038), Cerisier impérial (7039), Fleur impériale (7040) | Recov1 2, (pas de Recov2), Blast 3 | recov1 0, recov2 3, slime (explosive) 2 |
 | Tetsu Pyrothéose (7035) | Recov1 3, (pas de Recov2), Blast 1* | recov1 0, recov2 (1), slime 3 |
 
-Dans les 6 cas, la valeur GHS de Recov1 est la valeur Kiranico de la munition explosive, et la valeur GHS de Blast celle de Recov2 (étoile comprise pour Tetsu). Une des deux sources a décalé deux colonnes. Source la plus crédible : **Kiranico** (données extraites du jeu ; GHS est un tableur communautaire et le décalage se reproduit sur une même lignée). Correction proposée, non appliquée (`pipeline/corrections/mh4u.yaml`, format à adapter à celui du fichier) : pour 7036–7040, `ammo` « …|Recov2 3|…|Blast 2|… » sans Recov1 ; pour 7035, « …|Recov2 1*|…|Blast 3|… » sans Recov1.
+Dans les 6 cas, la valeur GHS de Recov1 est la valeur Kiranico de la munition explosive, et la valeur GHS de Blast celle de Recov2 (étoile comprise pour Tetsu). Une des deux sources a décalé deux colonnes. Source la plus crédible : **Kiranico** (données extraites du jeu ; GHS est un tableur communautaire et le décalage se reproduit sur une même lignée). Correction appliquée (section `ammo_corrections` de `pipeline/rules/mh4u.yaml`, décision du joueur du 2026-11-18) : pour 7036–7040, `ammo` « …|Recov2 3|…|Blast 2|… » sans Recov1 ; pour 7035, « …|Recov2 1*|…|Blast 3|… » sans Recov1.
 
 **3. Briseur explosif + (7052) : 1 écart.** Kiranico `exhaust_1` vide, GHS « Exhaust1 2 ». Kiranico n'a pas de valeur : GHS plus crédible, rien à corriger.
 

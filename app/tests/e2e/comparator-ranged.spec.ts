@@ -77,8 +77,9 @@ test("fusarbalète : munition, résultats, nombre d'impacts, hors distance ; ret
   }
 });
 
-test("arc et épée longue côte à côte : niveau de charge, enrobage, talents filtrés", async () => {
-  const app = await launch();
+test("arc et épée longue côte à côte : niveau de charge, enrobage, talents filtrés ; arc retrouvé après redémarrage", async () => {
+  const userDir = makeTempDir("mhapp-user-");
+  let app = await launch(userDir);
   try {
     const page = app.page;
     await openComparator(page, "Tetsucabra féroce");
@@ -95,11 +96,45 @@ test("arc et épée longue côte à côte : niveau de charge, enrobage, talents 
     const sword = page.getByTestId("config-column").nth(1);
     await expect(bow.getByTestId("config-modifier-mh4u:modifier:sharpness_plus_1")).toHaveCount(0);
     await expect(bow.getByTestId("config-modifier-mh4u:modifier:normal_up")).toHaveCount(1);
+    await expect(bow.getByTestId("config-modifier-mh4u:modifier:artillery_novice")).toHaveCount(0);
     await expect(sword.getByTestId("config-modifier-mh4u:modifier:sharpness_plus_1")).toHaveCount(1);
     await expect(sword.getByTestId("config-modifier-mh4u:modifier:normal_up")).toHaveCount(0);
     await expect(bow.getByTestId("config-sharpness-0")).toHaveCount(0);
     await headCell(page, 0).click();
     await expect(page.getByTestId("result-detail")).toContainText("par tir complet");
+  } finally {
+    await app.close();
+  }
+  app = await launch(userDir);
+  try {
+    const page = app.page;
+    await page.getByTestId("sidebar-comparator").click();
+    await expect(page.getByTestId("config-weapon").first()).toHaveValue(BOW);
+    await expect(page.getByTestId("config-charge").first()).toHaveValue("3");
+    await expect(page.getByTestId("config-coating").first()).toHaveValue("mh4u:coating:power");
+    await expect(page.getByTestId("config-weapon").nth(1)).toHaveValue(LONG_SWORD);
+  } finally {
+    await app.close();
+  }
+});
+
+test("fusarbalète : changer de munition remet le nombre d'impacts par défaut", async () => {
+  const n2 = normal2Hits();
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openComparator(page, "Tetsucabra féroce");
+    await page.getByTestId("config-weapon").first().fill(LBG);
+    await page.getByTestId("config-shot").selectOption(NORMAL_2);
+    await page.getByTestId("config-hits").fill(String(n2.first + 2));
+    await expect(page.getByTestId("result-impacts")).toHaveText(impacts(n2.first + 2 + n2.others));
+    const other = await page.getByTestId("config-shot").locator("option").evaluateAll(
+      (o, current) => (o as HTMLOptionElement[]).map((x) => x.value).find((v) => v !== current), NORMAL_2);
+    expect(other).toBeTruthy();
+    await page.getByTestId("config-shot").selectOption(other!);
+    await expect(page.getByTestId("config-hits")).toHaveValue("");
+    await page.getByTestId("config-shot").selectOption(NORMAL_2);
+    await expect(page.getByTestId("result-impacts")).toHaveText(impacts(n2.first + n2.others));
   } finally {
     await app.close();
   }

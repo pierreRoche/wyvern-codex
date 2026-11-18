@@ -213,6 +213,9 @@ def test_corrections_de_munitions_invalides(conn):
         "libellé inconnu": [{**ok, "ammo": {"Inconnue9": "1"}}],
         "valeur invalide": [{**ok, "ammo": {"Pellet1": "beaucoup"}}],
         "sans effet": [{**ok, "ammo": {"Flaming": None}}],
+        "arme invalide": [{**ok, "weapon": ["mh4u:weapon:9006"]}],
+        "valeur invalide pour « Pellet1 » ('0'": [{**ok, "ammo": {"Pellet1": "0"}}],
+        "valeur invalide pour « Pellet1 » ('0*'": [{**ok, "ammo": {"Pellet1": "0*"}}],
     }
     for message, corrections in cases.items():
         errors = corrections_errors(conn, *corrections)

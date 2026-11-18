@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { GAME_SETTING_KEYS } from "../../src/data/userDb";
 import {
-  addConfig, DEFAULT_COMPARATOR, DEFAULT_RANGED, duplicateConfig, fromNamed, MAX_CONFIGS, newConfig, parseComparator, parseNamedConfigs,
+  addConfig, changeShot, changeWeapon, DEFAULT_COMPARATOR, DEFAULT_RANGED, duplicateConfig, fromNamed, MAX_CONFIGS, newConfig, parseComparator, parseNamedConfigs,
   rangedOf, removeConfig, saveNamed, toggleModifier, updateConfig, updateRanged, type ComparatorState,
 } from "../../src/domain/comparatorState";
 import type { ModifierDef } from "../../src/domain/damageTypes";
@@ -71,10 +71,37 @@ describe("état du comparateur", () => {
     const s = { monsterId: null, state: "normal", configs: [u, c] };
     expect(parseComparator(JSON.stringify(s))).toEqual({ value: s, error: false });
     const bad = parseComparator(JSON.stringify({ ...s, configs: [{ ...u, ranged: { ...u.ranged, hits: 0 } }, c] }));
-    expect(bad).toEqual({ value: { ...s, configs: [c] }, error: true });
+    expect(bad).toEqual({ value: { ...s, configs: [{ ...u, ranged: DEFAULT_RANGED }, c] }, error: true });
     expect(parseComparator(JSON.stringify({ ...s, configs: [{ ...u, ranged: { shotId: null } }] })).error).toBe(true);
     const bow = updateRanged(c, { charge: 4, coatingId: "mh4u:coating:power" });
     expect(parseNamedConfigs(JSON.stringify([{ name: "Arc", config: bow }]))).toEqual({ value: [{ name: "Arc", config: bow }], error: false });
     expect(duplicateConfig({ ...s, configs: [u] }, "a", "b").configs[1].ranged).toEqual(u.ranged);
+  });
+  it("changer de munition remet le nombre d'impacts par défaut", () => {
+    const c = updateRanged(newConfig("A", "a"), { shotId: "mh4u:shot:normal_2", hits: 5, outOfRange: true });
+    expect(changeShot(c, "mh4u:shot:pierce_3").ranged).toEqual({ ...c.ranged, shotId: "mh4u:shot:pierce_3", hits: null });
+  });
+  it("changer d'arme réinitialise le tir (sauf hors distance) et élague les talents hors portée", () => {
+    const scoped = (id: string, scope: "melee" | "ranged" | "both", groups?: string[]): ModifierDef =>
+      ({ ...mod(id, id), scope, effects: groups ? { shot_groups: groups } : {} });
+    const mods = [scoped("sharp", "melee"), scoped("normalUp", "ranged", ["normal"]), scoped("crag", "ranged", ["crag"]), scoped("atk", "both")];
+    const shots = [{ weaponClass: "bow" as const, group: "normal" }, { weaponClass: "bowgun" as const, group: "crag" }, { weaponClass: "bowgun" as const, group: "normal" }];
+    const base = { ...updateRanged(newConfig("A", "a"), { shotId: "s", charge: 2, coatingId: "c", hits: 4, outOfRange: true }), weaponId: "w1", sharpness: 3, optionId: "o", modifierIds: ["sharp", "normalUp", "crag", "atk"] };
+    const bow = changeWeapon(base, "w2", "bow", mods, shots);
+    expect(bow).toMatchObject({ weaponId: "w2", sharpness: null, optionId: null, modifierIds: ["normalUp", "atk"] });
+    expect(bow.ranged).toEqual({ ...DEFAULT_RANGED, outOfRange: true });
+    expect(changeWeapon(base, "w3", "bowgun", mods, shots).modifierIds).toEqual(["normalUp", "crag", "atk"]);
+    expect(changeWeapon(base, "w4", null, mods, shots).modifierIds).toEqual(["sharp", "atk"]);
+  });
+  it("un choix de tir mal formé retombe sur le défaut sans perdre la configuration", () => {
+    const u = updateRanged(newConfig("A", "a"), { shotId: "mh4u:shot:normal_2", hits: 3 });
+    const s = { monsterId: "m", state: "normal", configs: [{ ...u, ranged: { ...u.ranged, hits: 0 } }, newConfig("B", "b")] };
+    const r = parseComparator(JSON.stringify(s));
+    expect(r.error).toBe(true);
+    expect(r.value.configs).toHaveLength(2);
+    expect(r.value.configs[0]).toMatchObject({ id: "a", ranged: DEFAULT_RANGED });
+    const named = parseNamedConfigs(JSON.stringify([{ name: "X", config: { ...u, ranged: { shotId: 4 } } }]));
+    expect(named.error).toBe(true);
+    expect(named.value[0].config.ranged).toEqual(DEFAULT_RANGED);
   });
 });

@@ -1,4 +1,5 @@
-import type { ModifierDef } from "./damageTypes";
+import type { ModifierDef, WeaponClass } from "./damageTypes";
+import { modifierOffered } from "./modifierStack";
 
 export const MAX_CONFIGS = 4;
 
@@ -62,6 +63,26 @@ export function updateRanged(config: DamageConfig, patch: Partial<RangedChoice>)
   return { ...config, ranged: { ...rangedOf(config), ...patch } };
 }
 
+/** Changer de munition remet le nombre d'impacts à la valeur par défaut de la nouvelle munition. */
+export function changeShot(config: DamageConfig, shotId: string): DamageConfig {
+  return updateRanged(config, { shotId, hits: null });
+}
+
+/**
+ * Changer d'arme : tranchant, mécanique et choix de tir (munition, charge, enrobage, impacts) repartent de zéro
+ * (« hors distance critique » est gardé) et les talents qui ne s'appliquent pas à la nouvelle arme sont retirés.
+ * `cls` = classe de la nouvelle arme (null = corps à corps) ; sans arme (`weaponId` null), aucun talent n'est retiré.
+ */
+export function changeWeapon(
+  config: DamageConfig, weaponId: string | null, cls: WeaponClass | null, modifiers: ModifierDef[],
+  shots: readonly { weaponClass: WeaponClass; group: string }[],
+): DamageConfig {
+  const byId = new Map(modifiers.map((m) => [m.id, m]));
+  const modifierIds = weaponId === null ? config.modifierIds
+    : config.modifierIds.filter((id) => { const m = byId.get(id); return !m || modifierOffered(m, cls, shots); });
+  return { ...config, weaponId, sharpness: null, optionId: null, modifierIds, ranged: { ...DEFAULT_RANGED, outOfRange: rangedOf(config).outOfRange } };
+}
+
 /** Cocher décoche les autres modificateurs du même groupe de cumul ; décocher retire le modificateur. */
 export function toggleModifier(config: DamageConfig, modifierId: string, all: ModifierDef[]): DamageConfig {
   if (config.modifierIds.includes(modifierId)) return { ...config, modifierIds: config.modifierIds.filter((m) => m !== modifierId) };
@@ -102,8 +123,12 @@ function isConfig(v: unknown): v is DamageConfig {
     && (c.weaponId === null || typeof c.weaponId === "string")
     && (c.sharpness === null || (Number.isInteger(c.sharpness) && (c.sharpness as number) >= 0 && (c.sharpness as number) <= 6))
     && (c.optionId === null || typeof c.optionId === "string")
-    && Array.isArray(c.modifierIds) && c.modifierIds.every((m) => typeof m === "string")
-    && (c.ranged === undefined || isRangedChoice(c.ranged));
+    && Array.isArray(c.modifierIds) && c.modifierIds.every((m) => typeof m === "string");
+}
+
+/** Un choix de tir mal formé retombe sur le défaut ; `fixed` dit si la configuration a été corrigée. */
+function repaired(c: DamageConfig): { config: DamageConfig; fixed: boolean } {
+  return c.ranged === undefined || isRangedChoice(c.ranged) ? { config: c, fixed: false } : { config: { ...c, ranged: DEFAULT_RANGED }, fixed: true };
 }
 
 export function parseComparator(raw: string | null): { value: ComparatorState; error: boolean } {
@@ -111,11 +136,12 @@ export function parseComparator(raw: string | null): { value: ComparatorState; e
   try {
     const o = JSON.parse(raw) as Record<string, unknown>;
     if (typeof o !== "object" || o === null || !Array.isArray(o.configs)) return { value: DEFAULT_COMPARATOR, error: true };
-    const configs = o.configs.filter(isConfig).slice(0, MAX_CONFIGS);
+    const fixes = o.configs.filter(isConfig).map(repaired);
+    const configs = fixes.map((f) => f.config).slice(0, MAX_CONFIGS);
     if (configs.length === 0) return { value: DEFAULT_COMPARATOR, error: true };
     const monsterId = typeof o.monsterId === "string" ? o.monsterId : null;
     const state = typeof o.state === "string" ? o.state : "normal";
-    const error = configs.length !== o.configs.length || (o.monsterId !== null && typeof o.monsterId !== "string") || typeof o.state !== "string";
+    const error = configs.length !== o.configs.length || fixes.some((f) => f.fixed) || (o.monsterId !== null && typeof o.monsterId !== "string") || typeof o.state !== "string";
     return { value: { monsterId, state, configs }, error };
   } catch {
     return { value: DEFAULT_COMPARATOR, error: true };
@@ -127,9 +153,11 @@ export function parseNamedConfigs(raw: string | null): { value: NamedConfig[]; e
   try {
     const list = JSON.parse(raw) as unknown;
     if (!Array.isArray(list)) return { value: [], error: true };
-    const value = list.filter((n): n is NamedConfig =>
+    const valid = list.filter((n): n is NamedConfig =>
       typeof n === "object" && n !== null && typeof (n as NamedConfig).name === "string" && isConfig((n as NamedConfig).config));
-    return { value, error: value.length !== list.length };
+    const fixes = valid.map((n) => ({ n, ...repaired(n.config) }));
+    const value = fixes.map((f) => (f.fixed ? { ...f.n, config: f.config } : f.n));
+    return { value, error: value.length !== list.length || fixes.some((f) => f.fixed) };
   } catch {
     return { value: [], error: true };
   }

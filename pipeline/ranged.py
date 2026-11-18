@@ -189,6 +189,9 @@ def _check_corrections(rules, conn: sqlite3.Connection, order: list, report: Rep
             continue
         wid = entry["weapon"]
         where = f"Règles : ammo_corrections[{i}] ({wid}) : "
+        if not isinstance(wid, str):
+            report.error(where + "arme invalide (identifiant texte attendu)")
+            continue
         ok = True
         if not _has_ref(entry):
             report.error(where + "sans source (ref)")
@@ -213,8 +216,8 @@ def _check_corrections(rules, conn: sqlite3.Connection, order: list, report: Rep
             if label not in order:
                 report.error(where + f"libellé inconnu « {label} »")
                 ok = False
-            elif value is not None and not (isinstance(value, str) and re.fullmatch(r"\d+\*?", value)):
-                report.error(where + f"valeur invalide pour « {label} » ({value!r} : null, « N » ou « N* » attendu)")
+            elif value is not None and not (isinstance(value, str) and re.fullmatch(r"[1-9]\d*\*?", value)):
+                report.error(where + f"valeur invalide pour « {label} » ({value!r} : null, « N » ou « N* » attendu, N ≥ 1)")
                 ok = False
             elif value is None and label not in current:
                 report.error(where + f"correction sans effet : « {label} » n'est pas dans la chaîne GHS")
