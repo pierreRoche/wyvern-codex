@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 7.
+-- Schéma commun des bases <jeu>.game.db — version 8.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -325,6 +325,7 @@ CREATE TABLE modifiers (
   effects TEXT NOT NULL,
   stack_group TEXT NOT NULL,
   stack_rank INTEGER NOT NULL DEFAULT 0,
+  scope TEXT NOT NULL DEFAULT 'both' CHECK (scope IN ('melee', 'ranged', 'both')),
   estimate INTEGER NOT NULL DEFAULT 0,
   ref TEXT NOT NULL DEFAULT ''
 );
@@ -338,6 +339,46 @@ CREATE TABLE weapon_options (
   effects TEXT NOT NULL,
   estimate INTEGER NOT NULL DEFAULT 0,
   ref TEXT NOT NULL DEFAULT ''
+);
+
+-- Tirs des arcs et fusarbalètes (contenu : sections ranged_shots et ranged_coatings de pipeline/rules/<jeu>.yaml).
+CREATE TABLE ranged_shots (
+  id TEXT PRIMARY KEY,
+  weapon_class TEXT NOT NULL CHECK (weapon_class IN ('bow', 'bowgun')),
+  ghs TEXT NOT NULL,
+  name_fr TEXT NOT NULL,
+  shot_group TEXT NOT NULL,
+  hits TEXT NOT NULL,
+  critical_distance TEXT NOT NULL DEFAULT 'true',
+  estimate INTEGER NOT NULL DEFAULT 0,
+  ref TEXT NOT NULL DEFAULT '',
+  UNIQUE (weapon_class, ghs)
+);
+
+CREATE TABLE ranged_coatings (
+  id TEXT PRIMARY KEY,
+  ghs TEXT NOT NULL UNIQUE,
+  name_fr TEXT NOT NULL,
+  effects TEXT NOT NULL DEFAULT '{}',
+  estimate INTEGER NOT NULL DEFAULT 0,
+  ref TEXT NOT NULL DEFAULT ''
+);
+
+-- Munitions (fusarbalètes) et niveaux de charge (arcs) de chaque arme, lus par le pipeline dans weapons.extra.
+CREATE TABLE weapon_shots (
+  weapon_id TEXT NOT NULL REFERENCES weapons(id),
+  position INTEGER NOT NULL,
+  shot_id TEXT NOT NULL REFERENCES ranged_shots(id),
+  capacity INTEGER,
+  starred INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (weapon_id, position)
+);
+
+CREATE TABLE weapon_coatings (
+  weapon_id TEXT NOT NULL REFERENCES weapons(id),
+  position INTEGER NOT NULL,
+  coating_id TEXT NOT NULL REFERENCES ranged_coatings(id),
+  PRIMARY KEY (weapon_id, coating_id)
 );
 
 -- Provenance des données qui ne viennent pas de la source par défaut (GHS).
@@ -360,3 +401,4 @@ CREATE INDEX idx_hitzones_monster ON monster_hitzones(monster_id);
 CREATE INDEX idx_recipes_weapon ON weapon_recipes(weapon_id);
 CREATE INDEX idx_gathering_item ON gathering_points(item_id);
 CREATE INDEX idx_quest_unlocks_value ON quest_unlocks(value);
+CREATE INDEX idx_weapon_shots_shot ON weapon_shots(shot_id);

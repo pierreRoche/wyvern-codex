@@ -1,10 +1,11 @@
 import type { OpenDb, Row } from "./executor";
 import type { FileOps } from "./fileOps";
 
-/** Versions lisibles : la 5 n'a pas les tables de déblocage, la 6 pas celles de la cantine (écrans concernés : « base à mettre à jour »). */
-export const SUPPORTED_SCHEMA_VERSIONS: readonly string[] = ["5", "6", "7"];
+/** Versions lisibles : la 5 n'a pas les tables de déblocage, la 6 pas celles de la cantine, la 7 pas celles des tirs
+ * (écrans ou armes concernés : « base à mettre à jour »). */
+export const SUPPORTED_SCHEMA_VERSIONS: readonly string[] = ["5", "6", "7", "8"];
 /** Version attendue, affichée quand la base est incompatible. */
-export const SUPPORTED_SCHEMA_VERSION = "7";
+export const SUPPORTED_SCHEMA_VERSION = "8";
 
 export class MissingGameDb extends Error {
   readonly path: string;

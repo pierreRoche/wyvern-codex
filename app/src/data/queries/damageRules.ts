@@ -1,5 +1,6 @@
 import type { Combo, ComboHit, DamageConstants, DamageRules, Effects, ModifierDef, ModifierKind, WeaponOption } from "../../domain/damageTypes";
 import type { GameDb } from "../gameDb";
+import { RANGED_CONSTANT_KEYS } from "./rangedRules";
 
 type Db = Pick<GameDb, "select">;
 type Raw = Record<string, unknown>;
@@ -53,5 +54,9 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
       condition: json<WeaponOption["condition"]>(r.condition, {}), effects, estimate: Number(r.estimate) === 1,
     };
   });
-  return { constants, constantsEstimate: constRows.some((r) => Number(r.estimate) === 1), combos, modifiers, options };
+  return {
+    constants,
+    constantsEstimate: constRows.some((r) => !RANGED_CONSTANT_KEYS.includes(String(r.key)) && Number(r.estimate) === 1),
+    combos, modifiers, options,
+  };
 }

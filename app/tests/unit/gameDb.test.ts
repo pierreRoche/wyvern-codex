@@ -33,7 +33,7 @@ describe("openGameDb", () => {
     const error = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p)).catch((e) => e);
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
-    expect(error.expected).toBe("7");
+    expect(error.expected).toBe("8");
   });
 
   it("accepte encore une base de schéma 5 (sans tables de déblocage)", async () => {
@@ -53,6 +53,18 @@ describe("openGameDb", () => {
     const raw = new DatabaseSync(path);
     raw.exec("DROP TABLE food_combos; DROP TABLE food_rules; DROP TABLE food_labels; DROP TABLE food_ingredients; "
       + "DROP TABLE felyne_skills; UPDATE meta SET value = '6' WHERE key = 'schema_version'");
+    raw.close();
+    const db = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    expect(db.game).toBe("mh4u");
+    await db.close();
+  });
+
+  it("accepte encore une base de schéma 7 (sans tables de tir)", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mh-")), "v7.game.db");
+    copyFileSync(FIXTURE, path);
+    const raw = new DatabaseSync(path);
+    raw.exec("DROP TABLE weapon_shots; DROP TABLE weapon_coatings; DROP TABLE ranged_shots; DROP TABLE ranged_coatings; "
+      + "ALTER TABLE modifiers DROP COLUMN scope; UPDATE meta SET value = '7' WHERE key = 'schema_version'");
     raw.close();
     const db = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
     expect(db.game).toBe("mh4u");

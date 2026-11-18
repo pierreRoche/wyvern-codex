@@ -6,6 +6,7 @@ from pathlib import Path
 
 import yaml
 
+from pipeline.ranged import RANGED_TYPES, SHOT_GROUPS, validate_ranged, write_ranged
 from pipeline.report import Report
 
 MELEE_TYPES = ("great_sword", "long_sword", "sword_and_shield", "dual_blades", "hammer", "hunting_horn",
@@ -13,9 +14,11 @@ MELEE_TYPES = ("great_sword", "long_sword", "sword_and_shield", "dual_blades", "
 CONSTANT_KEYS = ("display_multiplier", "sharpness_raw", "sharpness_element", "crit_multiplier",
                  "negative_crit_multiplier", "element_divisor", "weakness_exploit")
 EFFECT_KEYS = {"attack_add", "attack_mult", "affinity_add", "element_add", "element_mult", "element_types",
-               "sharpness_plus", "awaken", "weakness_exploit", "combo", "fixed_damage_table", "fixed_share"}
+               "sharpness_plus", "awaken", "weakness_exploit", "combo", "fixed_damage_table", "fixed_share",
+               "shot_mult", "shot_groups", "fixed_mult", "shot_mult_by_class"}
 CONDITION_KEYS = {"phial", "shelling_type"}
 MODIFIER_KINDS = ("skill", "item", "food", "felyne", "other")
+MODIFIER_SCOPES = ("melee", "ranged", "both")
 HIT_TYPES = ("cut", "impact")
 
 
@@ -25,6 +28,9 @@ class Rules:
     combos: list = field(default_factory=list)
     modifiers: list = field(default_factory=list)
     options: list = field(default_factory=list)
+    shots: list = field(default_factory=list)
+    coatings: list = field(default_factory=list)
+    ammo_corrections: list = field(default_factory=list)
 
 
 def load_rules(path: Path) -> Rules | None:
@@ -33,7 +39,9 @@ def load_rules(path: Path) -> Rules | None:
         return None
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return Rules(constants=dict(raw.get("constants") or {}), combos=list(raw.get("combos") or []),
-                 modifiers=list(raw.get("modifiers") or []), options=list(raw.get("options") or []))
+                 modifiers=list(raw.get("modifiers") or []), options=list(raw.get("options") or []),
+                 shots=list(raw.get("ranged_shots") or []), coatings=list(raw.get("ranged_coatings") or []),
+                 ammo_corrections=list(raw.get("ammo_corrections") or []))
 
 
 def _has_ref(entry: dict) -> bool:
@@ -49,6 +57,15 @@ def _check_effects(where: str, effects, combo_ids: set, report: Report) -> None:
             report.error(f"Règles : {where} : effet inconnu « {key} »")
     if "combo" in effects and effects["combo"] not in combo_ids:
         report.error(f"Règles : {where} : combo inconnu « {effects['combo']} »")
+    groups = effects.get("shot_groups")
+    if groups is not None and (not isinstance(groups, list) or any(g not in SHOT_GROUPS for g in groups)):
+        report.error(f"Règles : {where} : shot_groups invalide {groups}")
+    by_class = effects.get("shot_mult_by_class")
+    if "shot_mult_by_class" in effects and (
+            not isinstance(by_class, dict) or not by_class
+            or any(k not in ("bow", "bowgun") or isinstance(v, bool) or not isinstance(v, (int, float))
+                   for k, v in by_class.items())):
+        report.error(f"Règles : {where} : shot_mult_by_class invalide {by_class}")
 
 
 def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> None:
@@ -92,6 +109,9 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             report.error(f"Règles : pas de combo de référence pour « {wtype} »")
         if wtype not in multipliers:
             report.error(f"Règles : pas de multiplicateur d'affichage pour « {wtype} »")
+    for wtype in RANGED_TYPES:
+        if wtype in present and wtype not in multipliers:
+            report.error(f"Règles : pas de multiplicateur d'affichage pour « {wtype} »")
 
     skills = {r[0] for r in conn.execute("SELECT id FROM skills")}
     modifier_ids: set = set()
@@ -106,6 +126,8 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             report.error(f"Règles : {where} : type inconnu « {mod.get('kind')} »")
         if not mod.get("group") or not isinstance(mod.get("rank"), int):
             report.error(f"Règles : {where} : group et rank (entier) obligatoires")
+        if mod.get("scope", "both") not in MODIFIER_SCOPES:
+            report.error(f"Règles : {where} : portée inconnue « {mod.get('scope')} » (melee, ranged ou both)")
         if mod.get("kind") == "skill" and mod.get("skill_id") not in skills:
             report.error(f"Règles : {where} : talent inconnu « {mod.get('skill_id')} »")
         _check_effects(where, mod.get("effects"), combo_ids, report)
@@ -130,6 +152,8 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
         if not _has_ref(opt):
             report.error(f"Règles : {where} sans source (ref)")
 
+    validate_ranged(rules, conn, report)
+
 
 def _flag(entry: dict) -> int:
     return 1 if entry.get("estimate") else 0
@@ -150,11 +174,11 @@ def write_rules(conn: sqlite3.Connection, rules: Rules, game: str) -> None:
              combo.get("element_mult"), 1 if combo.get("reference") else 0, _flag(combo), combo.get("ref", "")))
     for mod in rules.modifiers:
         conn.execute(
-            "INSERT INTO modifiers (id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, estimate, ref) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO modifiers (id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, scope, "
+            "estimate, ref) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             (f"{game}:modifier:{mod['id']}", mod.get("kind"), mod.get("skill_id"), mod.get("name_fr", ""),
              json.dumps(mod.get("effects") or {}, ensure_ascii=False), mod.get("group", ""), mod.get("rank", 0),
-             _flag(mod), mod.get("ref", "")))
+             mod.get("scope", "both"), _flag(mod), mod.get("ref", "")))
     for opt in rules.options:
         conn.execute(
             "INSERT INTO weapon_options (id, name_fr, weapon_types, condition, effects, estimate, ref) "
@@ -162,4 +186,5 @@ def write_rules(conn: sqlite3.Connection, rules: Rules, game: str) -> None:
             (f"{game}:option:{opt['id']}", opt.get("name_fr", ""), json.dumps(opt.get("weapon_types") or []),
              json.dumps(opt.get("condition") or {}, ensure_ascii=False),
              json.dumps(opt.get("effects") or {}, ensure_ascii=False), _flag(opt), opt.get("ref", "")))
+    write_ranged(conn, rules, game)
     conn.commit()
