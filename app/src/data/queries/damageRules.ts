@@ -1,6 +1,6 @@
-import type { Combo, ComboHit, DamageConstants, DamageRules, Effects, ModifierDef, ModifierKind, WeaponOption } from "../../domain/damageTypes";
+import type { Combo, ComboHit, DamageConstants, DamageRules, Effects, ModifierDef, ModifierKind, ModifierScope, WeaponOption } from "../../domain/damageTypes";
 import type { GameDb } from "../gameDb";
-import { RANGED_CONSTANT_KEYS } from "./rangedRules";
+import { hasModifierScope, loadRangedRules, RANGED_CONSTANT_KEYS } from "./rangedRules";
 
 type Db = Pick<GameDb, "select">;
 type Raw = Record<string, unknown>;
@@ -37,12 +37,14 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
     elementMult: r.element_mult === null || r.element_mult === undefined ? 1 : Number(r.element_mult),
     isReference: Number(r.is_reference) === 1, estimate: Number(r.estimate) === 1,
   }));
+  // Base de schéma 7 ou plus ancienne : pas de colonne scope, tous les modificateurs valent pour les deux.
+  const scope = (await hasModifierScope(db)) ? "scope" : "'both' AS scope";
   const modifiers: ModifierDef[] = (await db.select<Raw>(
-    "SELECT id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, estimate FROM modifiers ORDER BY rowid",
+    `SELECT id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, estimate, ${scope} FROM modifiers ORDER BY rowid`,
   )).map((r) => ({
     id: String(r.id), kind: String(r.source_kind) as ModifierKind, skillId: r.source_id ? String(r.source_id) : null,
     nameFr: String(r.name_fr), group: String(r.stack_group), rank: Number(r.stack_rank), effects: json<Effects>(r.effects, {}),
-    estimate: Number(r.estimate) === 1,
+    estimate: Number(r.estimate) === 1, scope: String(r.scope) as ModifierScope,
   }));
   const options: WeaponOption[] = (await db.select<Raw>(
     "SELECT id, name_fr, weapon_types, condition, effects, estimate FROM weapon_options ORDER BY rowid",
@@ -58,5 +60,6 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
     constants,
     constantsEstimate: constRows.some((r) => !RANGED_CONSTANT_KEYS.includes(String(r.key)) && Number(r.estimate) === 1),
     combos, modifiers, options,
+    ranged: await loadRangedRules(db),
   };
 }

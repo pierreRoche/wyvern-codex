@@ -37,7 +37,7 @@ const cb = (over: Partial<WeaponStats> = {}): WeaponStats => ({
   sharpness: { base: [5, 5, 5, 5, 5, 0, 0], plus1: [5, 5, 5, 5, 5, 5, 0] }, phial: "Element", shellingType: "Normal 4", ...over,
 });
 const hz = (part: string, cut: number | null, ice: number | null, fire: number | null = 0): PartHitzones =>
-  ({ part, values: { cut, impact: cut, fire, water: 0, thunder: 0, ice, dragon: 0 } });
+  ({ part, values: { cut, impact: cut, shot: cut, fire, water: 0, thunder: 0, ice, dragon: 0 } });
 const HEAD = hz("Tête", 65, 10, 10);
 const TAIL = hz("Queue", 40, 20, 20);
 const input = (over: Partial<DamageInput> = {}): DamageInput => ({ sharpness: null, optionId: null, modifierIds: [], ...over });
@@ -166,7 +166,7 @@ describe("moteur de dégâts", () => {
     expect(r.warnings).toContain("Tranchant inconnu : calcul sans multiplicateur de tranchant.");
   });
   it("modificateur inconnu signalé ; hitzone NULL = 0 ; moyenne des parties ; estimation propagée", () => {
-    const wing: PartHitzones = { part: "Aile", values: { cut: null, impact: null, fire: null, water: null, thunder: null, ice: null, dragon: null } };
+    const wing: PartHitzones = { part: "Aile", values: { cut: null, impact: null, shot: null, fire: null, water: null, thunder: null, ice: null, dragon: null } };
     const r = ok(computeDamage(cb(), input({ modifierIds: ["absent", "est"] }), [HEAD, wing], RULES));
     expect(r.warnings).toContain("Modificateur inconnu ignoré : absent.");
     expect(r.parts[1].total).toBe(0);

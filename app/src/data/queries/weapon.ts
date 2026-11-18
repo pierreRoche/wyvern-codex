@@ -9,6 +9,7 @@ export const MELEE_TYPES = [
   "great_sword", "long_sword", "sword_and_shield", "dual_blades", "hammer", "hunting_horn",
   "lance", "gunlance", "switch_axe", "charge_blade", "insect_glaive",
 ];
+export const RANGED_TYPES = ["bow", "light_bowgun", "heavy_bowgun"];
 export const WEAPON_TYPE_LABELS: Record<string, string> = {
   great_sword: "Grande épée", long_sword: "Épée longue", sword_and_shield: "Épée et bouclier", dual_blades: "Lames doubles",
   hammer: "Marteau", hunting_horn: "Corne de chasse", lance: "Lance", gunlance: "Lancecanon", switch_axe: "Morpho-hache",
@@ -24,7 +25,6 @@ const parse = <T>(v: unknown, fallback: T): T => {
     return fallback;
   }
 };
-const marks = MELEE_TYPES.map((_, i) => `?${i + 1}`).join(", ");
 
 export async function loadWeapon(db: Db, id: string): Promise<WeaponStats | null> {
   const rows = await db.select<Raw>(
@@ -42,10 +42,11 @@ export async function loadWeapon(db: Db, id: string): Promise<WeaponStats | null
   };
 }
 
-export async function listMeleeWeapons(db: Db, showHidden: boolean): Promise<WeaponListEntry[]> {
+async function listWeapons(db: Db, types: string[], showHidden: boolean): Promise<WeaponListEntry[]> {
+  const marks = types.map((_, i) => `?${i + 1}`).join(", ");
   const rows = await db.select<Raw>(
     `SELECT id, name_fr, weapon_type FROM weapons WHERE weapon_type IN (${marks})${showHidden ? "" : " AND jp_only = 0"}`,
-    MELEE_TYPES,
+    types,
   );
   return rows
     .map((r) => {
@@ -55,10 +56,22 @@ export async function listMeleeWeapons(db: Db, showHidden: boolean): Promise<Wea
     .sort((a, b) => a.label.localeCompare(b.label, "fr"));
 }
 
-/** Hitzones d'un état, au format du moteur (`shot` et `ko` ne servent pas au corps à corps). */
+export function listMeleeWeapons(db: Db, showHidden: boolean): Promise<WeaponListEntry[]> {
+  return listWeapons(db, MELEE_TYPES, showHidden);
+}
+
+/** Armes proposées par le comparateur : corps à corps, arcs et fusarbalètes. */
+export function listComparatorWeapons(db: Db, showHidden: boolean): Promise<WeaponListEntry[]> {
+  return listWeapons(db, [...MELEE_TYPES, ...RANGED_TYPES], showHidden);
+}
+
+/** Hitzones d'un état, au format du moteur (`ko` ne sert pas au calcul). */
 export function partHitzones(rows: HitzoneRow[], state: string): PartHitzones[] {
   return rows.filter((r) => r.state === state).map((r) => ({
     part: r.part,
-    values: { cut: r.values.cut, impact: r.values.impact, fire: r.values.fire, water: r.values.water, thunder: r.values.thunder, ice: r.values.ice, dragon: r.values.dragon },
+    values: {
+      cut: r.values.cut, impact: r.values.impact, shot: r.values.shot, fire: r.values.fire, water: r.values.water,
+      thunder: r.values.thunder, ice: r.values.ice, dragon: r.values.dragon,
+    },
   }));
 }

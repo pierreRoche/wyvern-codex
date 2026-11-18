@@ -4,14 +4,16 @@ export type DamageElement = (typeof DAMAGE_ELEMENTS)[number];
 export interface DamageConstants { displayMultiplier: Record<string, number>; sharpnessRaw: number[]; sharpnessElement: number[]; critMultiplier: number; negativeCritMultiplier: number; elementDivisor: number; weaknessExploit: { threshold: number; affinity?: number; hitzone_add?: number }; elementMultCap?: number }
 export interface ComboHit { mv: number; type: HitType }
 export interface Combo { id: string; weaponType: string; nameFr: string; hits: ComboHit[]; elementMult: number; isReference: boolean; estimate: boolean }
-export interface Effects { attack_add?: number; attack_mult?: number; affinity_add?: number; element_add?: number; element_mult?: number; element_types?: string[]; sharpness_plus?: number; awaken?: boolean; weakness_exploit?: boolean; combo?: string; fixed_damage_table?: Record<string, number>; fixed_share?: number }
+export interface Effects { attack_add?: number; attack_mult?: number; affinity_add?: number; element_add?: number; element_mult?: number; element_types?: string[]; sharpness_plus?: number; awaken?: boolean; weakness_exploit?: boolean; combo?: string; fixed_damage_table?: Record<string, number>; fixed_share?: number; shot_mult?: number; shot_mult_by_class?: Partial<Record<WeaponClass, number>>; shot_groups?: string[]; fixed_mult?: number }
 export type ModifierKind = "skill" | "item" | "food" | "felyne" | "other";
-export interface ModifierDef { id: string; kind: ModifierKind; skillId: string | null; nameFr: string; group: string; rank: number; effects: Effects; estimate: boolean }
+/** Portée d'un modificateur : corps à corps, tir ou les deux (absent = les deux). */
+export type ModifierScope = "melee" | "ranged" | "both";
+export interface ModifierDef { id: string; kind: ModifierKind; skillId: string | null; nameFr: string; group: string; rank: number; effects: Effects; estimate: boolean; scope?: ModifierScope }
 export interface WeaponOption { id: string; nameFr: string; weaponTypes: string[]; condition: { phial?: string; shelling_type?: string }; effects: Effects; estimate: boolean }
-export interface DamageRules { constants: DamageConstants; constantsEstimate: boolean; combos: Combo[]; modifiers: ModifierDef[]; options: WeaponOption[] }
+export interface DamageRules { constants: DamageConstants; constantsEstimate: boolean; combos: Combo[]; modifiers: ModifierDef[]; options: WeaponOption[]; ranged?: RangedRules | null }
 export interface WeaponElement { type: string; value: number; awaken: boolean }
 export interface WeaponStats { id: string; nameFr: string; type: string; displayAttack: number; affinity: number; elements: WeaponElement[]; sharpness: { base: number[]; plus1: number[] } | null; phial: string | null; shellingType: string | null }
-export type PartKey = "cut" | "impact" | DamageElement;
+export type PartKey = "cut" | "impact" | "shot" | DamageElement;
 export interface PartHitzones { part: string; values: Record<PartKey, number | null> }
 export interface DamageInput { sharpness: number | null; optionId: string | null; modifierIds: string[] }
 export interface PartDamage { part: string; raw: number; element: number; fixed: number; total: number; affinity: number }
@@ -20,3 +22,19 @@ export interface RejectedModifier { modifier: ModifierDef; reason: string }
 export type DamageResult =
   | { ok: true; combo: Combo; option: WeaponOption | null; attack: number; affinity: number; elements: { type: string; value: number }[]; sharpness: number | null; maxSharpness: number | null; parts: PartDamage[]; average: DamageTotals; applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[]; estimate: boolean }
   | { ok: false; error: string };
+
+// Tir : arcs et fusarbalètes.
+export type WeaponClass = "bow" | "bowgun";
+/** fixed : élément par impact ; attack : attaque réelle × valeur ; weapon (arc) : élément de l'arc × valeur. */
+export type ShotElementMode = "fixed" | "attack" | "weapon";
+export interface ShotElement { type: DamageElement | null; mode: ShotElementMode; value: number }
+export interface ShotHit { count: number; mv: number; element: ShotElement | null; fixed: number }
+export interface Distance { inside: number; outside: number }
+export interface RangedShot { id: string; weaponClass: WeaponClass; ghs: string; nameFr: string; group: string; hits: ShotHit[]; criticalDistance: boolean | Distance; estimate: boolean }
+export interface CoatingEffects { raw_mult?: number; element_mult?: number }
+export interface RangedCoating { id: string; ghs: string; nameFr: string; effects: CoatingEffects; estimate: boolean }
+export interface RangedConstants { criticalDistance: Distance; bowCharge: { raw: number[]; element: number[] }; rawCorrection: Record<string, number>; starNote: Record<WeaponClass, string> }
+export interface RangedRules { constants: RangedConstants; constantsEstimate: boolean; rawCorrectionEstimate: boolean; shots: RangedShot[]; coatings: RangedCoating[] }
+/** Munition (fusarbalète : position dans la liste GHS) ou niveau de charge (arc : position = niveau). */
+export interface WeaponShot { position: number; shotId: string; capacity: number | null; starred: boolean }
+export interface RangedLoadout { shots: WeaponShot[]; coatingIds: string[] }
