@@ -60,9 +60,6 @@ export function ResultPanel({ result, notices, onClearNotices, exported, rulesMi
       {exported && exported.ignored.length ? (
         <p className="meta" data-testid="build-comparator-ignored">Ignorés par le comparateur : {exported.ignored.join(", ")}.</p>
       ) : null}
-      {exported && exported.weaponIgnored ? (
-        <p className="meta" data-testid="build-comparator-weapon">Arme à distance : le comparateur ne gère que le corps à corps, la configuration sera créée sans arme.</p>
-      ) : null}
     </section>
   );
 }

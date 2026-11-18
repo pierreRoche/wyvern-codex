@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { GAME_SETTING_KEYS } from "../../src/data/userDb";
 import {
-  addConfig, DEFAULT_COMPARATOR, duplicateConfig, fromNamed, MAX_CONFIGS, newConfig, parseComparator, parseNamedConfigs,
-  removeConfig, saveNamed, toggleModifier, updateConfig, type ComparatorState,
+  addConfig, DEFAULT_COMPARATOR, DEFAULT_RANGED, duplicateConfig, fromNamed, MAX_CONFIGS, newConfig, parseComparator, parseNamedConfigs,
+  rangedOf, removeConfig, saveNamed, toggleModifier, updateConfig, updateRanged, type ComparatorState,
 } from "../../src/domain/comparatorState";
 import type { ModifierDef } from "../../src/domain/damageTypes";
 
@@ -60,5 +60,21 @@ describe("état du comparateur", () => {
     expect(bad.value.configs).toEqual(s.configs);
     expect(parseNamedConfigs(null)).toEqual({ value: [], error: false });
     expect(parseNamedConfigs(JSON.stringify([{ name: "A", config: s.configs[0] }, { name: 1 }]))).toEqual({ value: [{ name: "A", config: s.configs[0] }], error: true });
+  });
+  it("choix de tir : défaut, mise à jour, ancienne configuration lue sans changement, valeurs invalides refusées", () => {
+    const c = newConfig("A", "a");
+    expect(c.ranged).toBeUndefined();
+    expect(rangedOf(c)).toEqual(DEFAULT_RANGED);
+    const u = updateRanged(c, { shotId: "mh4u:shot:normal_2", hits: 3 });
+    expect(u.ranged).toEqual({ shotId: "mh4u:shot:normal_2", charge: null, coatingId: null, hits: 3, outOfRange: false });
+    expect(updateRanged(u, { outOfRange: true }).ranged).toEqual({ ...u.ranged, outOfRange: true });
+    const s = { monsterId: null, state: "normal", configs: [u, c] };
+    expect(parseComparator(JSON.stringify(s))).toEqual({ value: s, error: false });
+    const bad = parseComparator(JSON.stringify({ ...s, configs: [{ ...u, ranged: { ...u.ranged, hits: 0 } }, c] }));
+    expect(bad).toEqual({ value: { ...s, configs: [c] }, error: true });
+    expect(parseComparator(JSON.stringify({ ...s, configs: [{ ...u, ranged: { shotId: null } }] })).error).toBe(true);
+    const bow = updateRanged(c, { charge: 4, coatingId: "mh4u:coating:power" });
+    expect(parseNamedConfigs(JSON.stringify([{ name: "Arc", config: bow }]))).toEqual({ value: [{ name: "Arc", config: bow }], error: false });
+    expect(duplicateConfig({ ...s, configs: [u] }, "a", "b").configs[1].ranged).toEqual(u.ranged);
   });
 });

@@ -2,6 +2,16 @@ import type { ModifierDef } from "./damageTypes";
 
 export const MAX_CONFIGS = 4;
 
+/** Choix de tir d'une configuration (arcs et fusarbalètes). */
+export interface RangedChoice {
+  shotId: string | null; // fusarbalète : munition (null = première de l'arme)
+  charge: number | null; // arc : niveau de charge (null = premier)
+  coatingId: string | null; // arc : enrobage (null = aucun)
+  hits: number | null; // fusarbalète : nombre d'impacts (null = valeur des règles)
+  outOfRange: boolean; // hors distance critique
+}
+export const DEFAULT_RANGED: RangedChoice = { shotId: null, charge: null, coatingId: null, hits: null, outOfRange: false };
+
 export interface DamageConfig {
   id: string;
   name: string;
@@ -9,6 +19,8 @@ export interface DamageConfig {
   sharpness: number | null;
   optionId: string | null;
   modifierIds: string[];
+  /** Absent dans les configurations enregistrées avant le sous-projet 8 (= DEFAULT_RANGED). */
+  ranged?: RangedChoice;
 }
 export interface ComparatorState { monsterId: string | null; state: string; configs: DamageConfig[] }
 export interface NamedConfig { name: string; config: DamageConfig }
@@ -42,6 +54,14 @@ export function updateConfig(s: ComparatorState, configId: string, patch: Partia
   return { ...s, configs: s.configs.map((c) => (c.id === configId ? { ...c, ...patch } : c)) };
 }
 
+export function rangedOf(config: DamageConfig): RangedChoice {
+  return config.ranged ?? DEFAULT_RANGED;
+}
+
+export function updateRanged(config: DamageConfig, patch: Partial<RangedChoice>): DamageConfig {
+  return { ...config, ranged: { ...rangedOf(config), ...patch } };
+}
+
 /** Cocher décoche les autres modificateurs du même groupe de cumul ; décocher retire le modificateur. */
 export function toggleModifier(config: DamageConfig, modifierId: string, all: ModifierDef[]): DamageConfig {
   if (config.modifierIds.includes(modifierId)) return { ...config, modifierIds: config.modifierIds.filter((m) => m !== modifierId) };
@@ -63,6 +83,18 @@ export function fromNamed(named: NamedConfig, id: string = makeId()): DamageConf
   return { ...named.config, id, name: named.name, modifierIds: [...named.config.modifierIds] };
 }
 
+const nullable = (v: unknown, ok: (x: unknown) => boolean) => v === null || ok(v);
+
+function isRangedChoice(v: unknown): v is RangedChoice {
+  if (typeof v !== "object" || v === null) return false;
+  const r = v as Record<string, unknown>;
+  return nullable(r.shotId, (x) => typeof x === "string")
+    && nullable(r.charge, (x) => Number.isInteger(x) && (x as number) >= 1)
+    && nullable(r.coatingId, (x) => typeof x === "string")
+    && nullable(r.hits, (x) => Number.isInteger(x) && (x as number) >= 1 && (x as number) <= 99)
+    && typeof r.outOfRange === "boolean";
+}
+
 function isConfig(v: unknown): v is DamageConfig {
   if (typeof v !== "object" || v === null) return false;
   const c = v as Record<string, unknown>;
@@ -70,7 +102,8 @@ function isConfig(v: unknown): v is DamageConfig {
     && (c.weaponId === null || typeof c.weaponId === "string")
     && (c.sharpness === null || (Number.isInteger(c.sharpness) && (c.sharpness as number) >= 0 && (c.sharpness as number) <= 6))
     && (c.optionId === null || typeof c.optionId === "string")
-    && Array.isArray(c.modifierIds) && c.modifierIds.every((m) => typeof m === "string");
+    && Array.isArray(c.modifierIds) && c.modifierIds.every((m) => typeof m === "string")
+    && (c.ranged === undefined || isRangedChoice(c.ranged));
 }
 
 export function parseComparator(raw: string | null): { value: ComparatorState; error: boolean } {
