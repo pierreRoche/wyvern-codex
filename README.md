@@ -40,11 +40,11 @@ La première compilation prend quelques minutes. Si `cargo` est introuvable dans
 
 ## Comparateur de dégâts
 
-Accès : entrée « Comparateur » de la barre latérale, ou bouton « Comparer sur ce monstre » sur une fiche monstre. On choisit un monstre et son état, puis 1 à 4 configurations (arme de corps à corps, tranchant, mécanique, talents, objets, repas) ; le tableau donne les dégâts moyens par partie, avec la meilleure case en évidence et un détail du calcul. Les configurations peuvent être enregistrées sous un nom et rechargées ; la dernière comparaison est retrouvée au redémarrage.
+Accès : entrée « Comparateur » de la barre latérale, ou bouton « Comparer sur ce monstre » sur une fiche monstre. On choisit un monstre et son état, puis 1 à 4 configurations : une arme de corps à corps (tranchant, mécanique), un arc (niveau de charge, enrobage) ou une fusarbalète (munition avec sa capacité, nombre d'impacts), avec talents, objets et repas — seuls ceux qui s'appliquent à l'arme sont proposés. Le tableau donne les dégâts par partie : par coup moyen du combo de référence pour le corps à corps, par tir complet pour les arcs et fusarbalètes (« par tir complet : N impacts »), distance critique atteinte sauf si la case « Hors distance critique » est cochée. La meilleure case est en évidence et un détail du calcul s'ouvre au clic. Les configurations peuvent être enregistrées sous un nom et rechargées ; la dernière comparaison est retrouvée au redémarrage. Depuis l'assembleur de build, « Envoyer au comparateur » accepte toutes les armes.
 
-Limites (rappelées sous le tableau) : dégâts par coup moyen du combo de référence, hors défense de quête, sans recharge de tranchant ; arcs et fusarbalètes exclus. Les valeurs non confirmées portent un badge « estimation ».
+Limites (rappelées sous le tableau) : hors défense de quête, sans recharge de tranchant ; tir rapide et tir accroupi des fusarbalètes non comptés. Une munition ou un niveau de charge marqué « * » demande un talent (note affichée sous le choix). Les valeurs non confirmées portent un badge « estimation » ; c'est le cas du brut des fusarbalètes (correction ×1,3 légère, ×1,48 lourde). Une base de schéma 7 ou plus ancienne affiche « base à mettre à jour » pour les arcs et fusarbalètes.
 
-Corriger un chiffre : modifier `pipeline/rules/mh4u.yaml` (chaque valeur a sa source), puis reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`.
+Corriger un chiffre : modifier `pipeline/rules/mh4u.yaml` (chaque valeur a sa source ; tirs : sections `ranged_shots`, `ranged_coatings` et `ammo_corrections`, recherche dans `docs/research/mh4u-tirs.md`), puis reconstruire la base : `.venv/Scripts/python -m pipeline build mh4u --offline`.
 
 ## Collection
 
@@ -105,7 +105,7 @@ npm run test:e2e                     # bout en bout (Playwright, compile l'appli
 
 Les tests de bout en bout ont besoin de la vraie base de jeu : exécuter d'abord l'étape « Générer la base de jeu ».
 
-`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v7, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
+`npm test` inclut aussi des tests sur la vraie base (`app/tests/unit/realDb.test.ts`), sautés si `data/mh4u.game.db` n'existe pas. Après le passage au schéma v8, la base doit être reconstruite (`python -m pipeline build mh4u --offline`).
 
 Variables d'environnement utiles (tests et débogage) :
 

@@ -15,7 +15,10 @@ import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
 import { loadWeapon, MELEE_TYPES, partHitzones } from "../../src/data/queries/weapon";
+import { loadRangedLoadout } from "../../src/data/queries/rangedRules";
 import { computeDamage } from "../../src/domain/damage";
+import { computeRangedDamage } from "../../src/domain/rangedDamage";
+import type { RangedShot } from "../../src/domain/damageTypes";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { rankQuests } from "../../src/domain/materialRanking";
@@ -87,6 +90,53 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(b.parts[head].element).toBeCloseTo(3.19, 2);
     expect(b.parts[head].total).toBeCloseTo(34.76, 2);
     expect(rules.constants.elementMultCap).toBe(1.2);
+  });
+
+  it("comparateur à distance : Fusarbalète croix (Munit. normale NV2) et Arc de chasse I (niveau 3, enrobage de puissance) sur la tête du Tetsucabra féroce, recalcul manuel", async () => {
+    const rules = (await loadDamageRules(db))!;
+    const ranged = rules.ranged!;
+    expect(ranged).not.toBeNull();
+    const c = rules.constants;
+    const parts = partHitzones((await loadMonsterPage(db, "mh4u:monster:51"))!.hitzones, "normal");
+    const head = parts.findIndex((p) => p.part === "Tête");
+    const zone = parts[head].values.shot!;
+    expect(zone).toBe(55);
+    expect(ranged.constants.rawCorrection).toEqual({ bow: 1, light_bowgun: 1.3, heavy_bowgun: 1.48 });
+    const crit = (a: number) => (a >= 0 ? 1 + (Math.min(a, 100) / 100) * (c.critMultiplier - 1) : 1 - (Math.min(-a, 100) / 100) * (1 - c.negativeCritMultiplier));
+    const inside = (s: RangedShot) => (s.criticalDistance === false ? 1 : s.criticalDistance === true ? ranged.constants.criticalDistance.inside : s.criticalDistance.inside);
+    const mvSum = (s: RangedShot) => s.hits.reduce((t, h) => t + h.count * h.mv, 0);
+    const none = { charge: null, coatingId: null, hits: null, outOfRange: false, modifierIds: [] };
+
+    // Fusarbalète croix (GHS : « Normal2 4 ») : brut seul, Munit. normale NV2 sans élément, avec la correction du brut de la légère.
+    const lbg = (await loadWeapon(db, "mh4u:weapon:6868"))!;
+    const lbgLoad = await loadRangedLoadout(db, lbg.id);
+    expect(lbgLoad.shots.find((s) => s.shotId === "mh4u:shot:normal_2")).toMatchObject({ capacity: 4, starred: false });
+    const normal2 = ranged.shots.find((s) => s.id === "mh4u:shot:normal_2")!;
+    const r1 = computeRangedDamage(lbg, lbgLoad, { ...none, shotId: normal2.id }, parts, rules, ranged);
+    if (!r1.ok) throw new Error(r1.error);
+    const attack1 = lbg.displayAttack / c.displayMultiplier.light_bowgun;
+    expect(r1.attack).toBeCloseTo(attack1, 6);
+    expect(r1.parts[head].raw).toBeCloseTo(attack1 * (mvSum(normal2) / 100) * ranged.constants.rawCorrection.light_bowgun * crit(lbg.affinity) * (zone / 100) * inside(normal2), 6);
+    expect(r1.parts[head].fixed).toBeCloseTo(normal2.hits.reduce((t, h) => t + h.count * h.fixed, 0), 6);
+    expect(r1.impacts).toBe(normal2.hits.reduce((t, h) => t + h.count, 0));
+
+    // Arc de chasse I (GHS : « Rapid L1|Rapid L1|Rapid L2|Spread L2* », sans élément) : niveau 3 = Rapide NV2.
+    const bow = (await loadWeapon(db, "mh4u:weapon:7160"))!;
+    expect(bow.elements).toEqual([]);
+    const bowLoad = await loadRangedLoadout(db, bow.id);
+    expect(bowLoad.shots.map((s) => [s.shotId, s.starred])).toEqual([
+      ["mh4u:shot:bow_rapid_1", false], ["mh4u:shot:bow_rapid_1", false], ["mh4u:shot:bow_rapid_2", false], ["mh4u:shot:bow_spread_2", true],
+    ]);
+    expect(bowLoad.coatingIds).toContain("mh4u:coating:power");
+    const rapid2 = ranged.shots.find((s) => s.id === "mh4u:shot:bow_rapid_2")!;
+    const power = ranged.coatings.find((x) => x.id === "mh4u:coating:power")!;
+    const r2 = computeRangedDamage(bow, bowLoad, { ...none, shotId: null, charge: 3, coatingId: power.id }, parts, rules, ranged);
+    if (!r2.ok) throw new Error(r2.error);
+    const attack2 = bow.displayAttack / c.displayMultiplier.bow;
+    expect(r2.parts[head].raw).toBeCloseTo(
+      attack2 * (mvSum(rapid2) / 100) * ranged.constants.rawCorrection.bow * crit(bow.affinity) * (zone / 100) * inside(rapid2) * (power.effects.raw_mult ?? 1) * ranged.constants.bowCharge.raw[2], 6);
+    expect(r2.parts[head].element).toBe(0);
+    expect(r2.warnings).toEqual([]);
   });
 
   it("comparateur : un combo de référence par type de corps à corps", async () => {
