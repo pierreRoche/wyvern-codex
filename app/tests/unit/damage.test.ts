@@ -173,6 +173,14 @@ describe("moteur de dégâts", () => {
     expect(r.average.total).toBeCloseTo(r.parts[0].total / 2);
     expect(r.estimate).toBe(true);
   });
+  it("modificateur réservé au tir : ignoré au corps à corps, avec un message", () => {
+    const rules: DamageRules = { ...RULES, modifiers: [...RULES.modifiers, { ...m("tir", { attack_add: 50 }, "tir", 1, "Normale/Rapide +"), scope: "ranged" }] };
+    const r = ok(computeDamage(cb(), input({ modifierIds: ["tir", "atk"] }), [HEAD], rules));
+    expect(r.kind).toBe("melee");
+    expect(r.attack).toBeCloseTo(210);
+    expect(r.applied.map((x) => x.id)).toEqual(["atk"]);
+    expect(r.warnings).toContain("« Normale/Rapide + » ne s'applique pas au corps à corps : ignoré.");
+  });
   it("type d'arme non pris en charge ; pas de combo", () => {
     expect(computeDamage(cb({ type: "bow" }), input(), [HEAD], RULES)).toEqual({ ok: false, error: "Type d'arme non pris en charge par le comparateur." });
     expect(computeDamage(cb(), input(), [HEAD], { ...RULES, combos: [] })).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });

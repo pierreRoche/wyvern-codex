@@ -24,3 +24,9 @@ export function optionApplies(option: WeaponOption, weapon: WeaponStats): boolea
   if (option.condition.shelling_type !== undefined && !(weapon.shellingType ?? "").startsWith(option.condition.shelling_type)) return false;
   return true;
 }
+
+/** Un modificateur s'applique au corps à corps (ranged = false) ou au tir selon sa portée (absente = les deux). */
+export function modifierFits(m: ModifierDef, ranged: boolean): boolean {
+  const scope = m.scope ?? "both";
+  return scope === "both" || scope === (ranged ? "ranged" : "melee");
+}

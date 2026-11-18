@@ -1,0 +1,72 @@
+// app/src/domain/damageCommon.ts — règles communes au corps à corps et au tir.
+import {
+  DAMAGE_ELEMENTS, type DamageConstants, type DamageRules, type Effects, type ModifierDef, type RejectedModifier,
+  type WeaponOption, type WeaponStats,
+} from "./damageTypes";
+import { modifierFits, stackModifiers } from "./modifierStack";
+
+export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+export const product = (xs: number[]) => xs.reduce((a, b) => a * b, 1);
+export const appliesTo = (e: Effects, element: string) => !e.element_types || e.element_types.includes(element);
+
+/** Modificateurs cochés : inconnus et hors portée signalés puis ignorés, puis règles de cumul. */
+export function selectModifiers(ids: readonly string[], rules: DamageRules, ranged: boolean):
+  { applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[] } {
+  const byId = new Map(rules.modifiers.map((m) => [m.id, m]));
+  const selected: ModifierDef[] = [];
+  const warnings: string[] = [];
+  for (const id of [...new Set(ids)]) {
+    const def = byId.get(id);
+    if (!def) warnings.push(`Modificateur inconnu ignoré : ${id}.`);
+    else if (!modifierFits(def, ranged)) warnings.push(`« ${def.nameFr} » ne s'applique pas ${ranged ? "au tir" : "au corps à corps"} : ignoré.`);
+    else selected.push(def);
+  }
+  return { ...stackModifiers(selected), warnings };
+}
+
+/** Attaque réelle (ordre MH4U-Tool) : (attaque affichée ÷ multiplicateur d'affichage + additions) × multiplicateurs. */
+export function trueAttack(displayAttack: number, display: number, effects: readonly Effects[]): number {
+  return (displayAttack / display + sum(effects.map((e) => e.attack_add ?? 0))) * product(effects.map((e) => e.attack_mult ?? 1));
+}
+
+/** Facteur moyen des coups critiques (affinité positive) ou faibles (affinité négative). */
+export function critFactor(affinity: number, c: DamageConstants): number {
+  return affinity >= 0
+    ? 1 + (Math.min(affinity, 100) / 100) * (c.critMultiplier - 1)
+    : 1 - (Math.min(-affinity, 100) / 100) * (1 - c.negativeCritMultiplier);
+}
+
+/** Produit des element_mult des modificateurs pour un élément, plafonné par element_mult_cap. */
+export function modifierElementMult(applied: readonly ModifierDef[], element: string, c: DamageConstants): number {
+  const mult = product(applied.map((m) => m.effects).filter((e) => appliesTo(e, element)).map((e) => e.element_mult ?? 1));
+  return c.elementMultCap === undefined ? mult : Math.min(mult, c.elementMultCap);
+}
+
+/** Éléments de dégâts actifs de l'arme (valeur réelle) ; statuts ignorés ; élément à éveiller seulement avec Réveil. */
+export function weaponElements(weapon: WeaponStats, applied: readonly ModifierDef[], option: WeaponOption | null,
+  c: DamageConstants, warnings: string[]): { type: string; value: number }[] {
+  const effects = [...applied.map((m) => m.effects), ...(option ? [option.effects] : [])];
+  const awaken = effects.some((e) => e.awaken);
+  const out: { type: string; value: number }[] = [];
+  for (const el of weapon.elements) {
+    if (!(DAMAGE_ELEMENTS as readonly string[]).includes(el.type)) continue;
+    if (el.awaken && !awaken) {
+      warnings.push("Élément à éveiller ignoré (talent Réveil absent).");
+      continue;
+    }
+    // Plafond sur le produit des modificateurs ; l'option s'applique par-dessus, sans plafond.
+    const optMult = option && appliesTo(option.effects, el.type) ? (option.effects.element_mult ?? 1) : 1;
+    const adds = sum(effects.filter((e) => appliesTo(e, el.type)).map((e) => e.element_add ?? 0));
+    out.push({ type: el.type, value: (el.value / c.elementDivisor) * modifierElementMult(applied, el.type, c) * optMult + adds });
+  }
+  return out;
+}
+
+/** Point faible : hitzone (et affinité, selon le jeu) d'un coup sur une partie. */
+export function weakSpot(zone: number, affinity: number, weaknessExploit: boolean, c: DamageConstants): { zone: number; affinity: number } {
+  const weak = weaknessExploit && zone >= c.weaknessExploit.threshold;
+  return {
+    zone: zone + (weak ? (c.weaknessExploit.hitzone_add ?? 0) : 0),
+    affinity: affinity + (weak ? (c.weaknessExploit.affinity ?? 0) : 0),
+  };
+}
