@@ -1,6 +1,6 @@
 # Recherche : tirs MH4U (munitions, arcs, enrobages, distance critique)
 
-Date : 2026-11-17. Produit : ajouts à `pipeline/rules/mh4u.yaml` (constantes `display_multiplier` complétée, `critical_distance`, `bow_charge`, `ranged_star_note` ; `scope` de Tranchant +1 ; modificateurs `normal_up`, `pierce_up`, `pellet_up`, `artillery_*` ; sections `ranged_shots`, 52 entrées, et `ranged_coatings`, 8 entrées) et `app/tests/fixtures/ranged-community.json` (1 exemple, voir la section « Exemples communautaires »). Mise à jour du 2026-11-18 (constante `ranged_raw_correction`, section `ammo_corrections`, effet `shot_mult_by_class`, 3 exemples) : voir la dernière section, « Décisions du joueur (2026-11-18) », qui prime sur le reste du rapport.
+Date : 2026-11-17. Produit : ajouts à `pipeline/rules/mh4u.yaml` (constantes `display_multiplier` complétée, `critical_distance`, `bow_charge`, `ranged_star_note` ; `scope` de Tranchant +1 ; modificateurs `normal_up`, `pierce_up`, `pellet_up`, `artillery_*` ; sections `ranged_shots`, 52 entrées, et `ranged_coatings`, 8 entrées) et `app/tests/fixtures/ranged-community.json` (1 exemple, voir la section « Exemples communautaires »). Mise à jour du 2026-11-18 (constante `ranged_raw_correction`, section `ammo_corrections`, effet `shot_mult_by_class`, 5 exemples) : voir la dernière section, « Décisions du joueur (2026-11-18) », qui prime sur le reste du rapport.
 
 > **Point le plus important pour la suite.** Trois sources MH4G indépendantes disent que les **munitions physiques des fusarbalètes** reçoivent un « 武器補正 » égal au coefficient d'affichage : leurs dégâts bruts se calculent sur l'**attaque affichée** (attaque réelle × 1,3 légère, × 1,5 lourde, × 1,7 lourde au limiteur retiré), alors que l'élément des munitions élémentaires se calcule sur l'attaque réelle. Le modèle de calcul du plan (brut = attaque réelle × mv) sous-estime donc tous les tirs de fusarbalète d'un facteur 1,3 ou 1,5. Les arcs, eux, utilisent bien l'attaque réelle. Voir « Trouvé / non trouvé / contradictoire » et « Exemples communautaires ». Aucune constante n'a été ajoutée au YAML pour cela : décision à prendre au point de contrôle. **Décidé le 2026-11-18** : constante `ranged_raw_correction` ajoutée (voir « Décisions du joueur (2026-11-18) »).
 
@@ -255,37 +255,39 @@ Après le point de contrôle, le joueur a pris trois décisions. Les données so
 
 ### 1. Correction du brut des fusarbalètes : `ranged_raw_correction`
 
-Constante `ranged_raw_correction` = `{bow: 1.0, light_bowgun: 1.3, heavy_bowgun: 1.5}`, `estimate: true`.
+Constante `ranged_raw_correction` = `{bow: 1.0, light_bowgun: 1.3, heavy_bowgun: 1.48}`, `estimate: true`. La lourde a d'abord été fixée à 1.5, puis le joueur a choisi **1.48** le même jour, au vu des mesures de kuroyonhon.
 
 - **Application.** Elle multiplie la part brute (`mv`) de chaque composante d'un tir de fusarbalète. Les munitions élémentaires sont comprises (part brute de 7). Elle ne touche ni l'élément ni les dégâts fixes. Les arcs restent à 1.0.
-- **Sources du 1.3 / 1.5.** [AT-DMG] : « 物理弾には武器係数と同じ値の武器補正が乗る ». bassy-mh.info : « ヘビィボウガンには1.48倍（MH4・4Gは1.5倍） ».
-- **Variante 1.48 (écrite dans `ref`).** [AT-DAN] : « 武器係数はライト130%、ヘビィ148%(リミッター解除で170%) ». [AT-HG2] et kuroyonhon calculent aussi avec 1,48.
-- **Pourquoi `estimate: true`.** Les sources se contredisent pour la lourde, et 1.5 est le choix du joueur. Les mesures de kuroyonhon penchent pour 1,48 (voir les exemples ci-dessous).
-- **Limiteur retiré (1,7).** Non modélisé. Une lourde au limiteur retiré est calculée avec 1,5.
+- **Sources du 1.3 / 1.48.** [AT-DAN] : « 武器係数はライト130%、ヘビィ148%(リミッター解除で170%) ». [AT-HG2] et kuroyonhon calculent aussi avec 1,48, et les mesures de kuroyonhon le confirment (exemples 2 à 4).
+- **Variante 1.5 (écrite dans `ref`).** [AT-DMG] : « 物理弾には武器係数と同じ値の武器補正が乗る », avec le coefficient d'affichage de la lourde, 150 %. bassy-mh.info : « ヘビィボウガンには1.48倍（MH4・4Gは1.5倍） ».
+- **Pourquoi `estimate: true`.** Les sources se contredisent pour la lourde.
+- **Coefficient d'affichage inchangé.** Le multiplicateur d'affichage de la lourde reste 1.5 (Kiranico) : attaque réelle = affichée ÷ 1.5, puis brut × 1.48.
+- **Limiteur retiré (1,7).** Non modélisé. Une lourde au limiteur retiré est calculée avec 1,48.
 - **Part brute des munitions élémentaires.** [AT-HG2] la corrige (feu : « 2.20 × 1.067 × 1.3 × 7 »). bassy-mh.info dit le contraire : « 属性弾には、物理ダメージ部分にもボウガン補正が掛からない ». [AT-HG2] est suivi. L'écart est faible, 7 de valeur de mouvement contre 45 % de l'attaque en élément.
 - **Feu de wyverne.** La correction s'applique aussi à sa part `mv: 25`, déjà estimée.
 
-**Exemples communautaires** : `ranged-community.json` contient maintenant **3 exemples**, tous reproduits. Le format gagne le champ `rawCorrection`, qui vaut `ranged_raw_correction[weaponType]`. Le calcul de contrôle est refait par `check_tirs_yaml.py` avec les formules de la spec et cette correction.
+**Exemples communautaires** : `ranged-community.json` contient maintenant **5 exemples**, tous reproduits. Le format gagne le champ `rawCorrection`, qui vaut `ranged_raw_correction[weaponType]`. Le calcul de contrôle est refait par `check_tirs_yaml.py` avec les formules de la spec et cette correction.
+
+Pour les exemples 2 à 4, la valeur attendue est le dégât en jeu. La source donne son calcul avec 1,48 et le dit conforme au jeu ; le jeu tronque ce calcul. La tolérance de 1,0 couvre cette troncature.
 
 | # | Exemple | Source | Modèle | Attendu | Tolérance | Résultat |
 |---|---|---|---|---|---|---|
 | 1 | Arc Révolte Kama (inchangé, `rawCorrection: 1.0`) | blog AnotherMeek | 256,82 | 256,8 | 1,0 | reproduit |
-| 2 | Lourde, attaque réelle 100 (150 affichée), Munit. normale NV2, distance critique, hitzone 85 | kuroyonhon, « ヘビィの与ダメ補正 », sous « これはあってる » | 100 × 0,12 × 1,5 × 1,5 × 0,85 = 22,95 | 22 (dégât en jeu : 22,644 calculé par la source, tronqué par le jeu) | 1,0 (troncature) | reproduit (22,95 tronqué = 22) |
-| 3 | Légère 260 affichée (200 réelle), munition de feu, feu 30 : part élémentaire seule | bassy-mh.info, « 属性部分の計算 » : « 200÷100 × 45 = 90 », « 90 × 30％ ＝ 27 » | 200 × 0,45 × 0,30 = 27,0 | 27 | 0,5 | reproduit |
+| 2 | Lourde, attaque réelle 100 (150 affichée), Munit. normale NV2, distance critique, hitzone 85 | kuroyonhon, « ヘビィの与ダメ補正 », sous « これはあってる » | 100 × 0,12 × 1,48 × 1,5 × 0,85 = 22,644 | 22 | 1,0 | reproduit |
+| 3 | Même arme, Munit. normale NV2, hitzone 45 | idem | 11,988 | 11 | 1,0 | reproduit |
+| 4 | Même arme, Munit. normale NV1, hitzone 45 | idem | 5,994 | 5 | 1,0 | reproduit |
+| 5 | Légère 260 affichée (200 réelle), munition de feu, feu 30 : part élémentaire seule | bassy-mh.info, « 属性部分の計算 » : « 200÷100 × 45 = 90 », « 90 × 30％ ＝ 27 » | 200 × 0,45 × 0,30 = 27,0 | 27 | 0,5 | reproduit |
 
 Remarques sur les exemples :
 
-- **Exemple 3.** La source ne calcule que la part élémentaire. La hitzone de tir est donc mise à 0 dans l'exemple pour annuler la part brute. L'exemple vérifie que l'élément se calcule sur l'attaque réelle, sans correction. Il n'exerce pas la correction du brut.
-- **Exemple 2.** C'est le seul exemple qui exerce la correction.
+- **Exemples 2 à 4.** Ce sont les seuls exemples qui exercent la correction, et tous les trois concernent la lourde. Aucun exemple ne teste le 1,3 de la légère sur une part brute.
+- **Exemples 3 et 4, marge étroite.** L'écart vaut 0,988 et 0,994 pour une tolérance de 1,0. Avec 1,5, le modèle donnerait 12,15 et 6,075 : ces deux exemples échoueraient, c'est voulu.
+- **Exemple 5.** La source ne calcule que la part élémentaire. La hitzone de tir est donc mise à 0 dans l'exemple pour annuler la part brute. L'exemple vérifie que l'élément se calcule sur l'attaque réelle, sans correction.
+- **Doublon écarté.** Le cas NV1 sur hitzone 85 (11,322 contre 11) est reproduit mais pas ajouté, car il fait doublon avec l'exemple 2.
 
 Non reproduits, gardés ici et hors du JSON (aucun chiffre ajusté) :
 
-- **kuroyonhon, hitzone 45.**
-  - Munit. normale NV2 : le modèle à 1,5 donne 12,15, tronqué à 12. La source calcule 11,988 et le jeu donne 11. L'écart (1,15) dépasse la tolérance.
-  - Munit. normale NV1 : le modèle donne 6,075, tronqué à 6. La source calcule 5,994 et le jeu donne 5. L'écart vaut 1,075.
-  - Avec 1,48, ces deux cas seraient reproduits.
-  - Le cas NV1 sur hitzone 85 (11,475 contre 11) est reproduit mais pas ajouté, car il fait doublon avec l'exemple 2.
-- **kuroyonhon, attaque 110** (« 実際は23ダメ »). Le modèle donne 25,2, la source 24,9 avec 1,48. Aucune des deux valeurs n'explique la mesure.
+- **kuroyonhon, attaque 110** (« 実際は23ダメ »). Le modèle donne 24,9, comme la source. La mesure (23) n'est pas expliquée.
 - **[AT-HG2], lourde au limiteur retiré (77).** Elle demande × 1,7, le canon et le repas ネコの射撃術, tous non modélisés.
 - **[AT-HG2], munition de feu en tir rapide.** Le tir rapide est hors périmètre.
 
@@ -325,4 +327,4 @@ Règles d'application :
 - l'effet `shot_mult_by_class` et la valeur de `pellet_up` ;
 - le champ `rawCorrection` des exemples, et le recalcul de chaque exemple.
 
-Sortie : `OK (52 tirs, 8 enrobages, 12 estimé(s), 3 exemple(s), 6 correction(s) de munitions)`.
+Sortie : `OK (52 tirs, 8 enrobages, 12 estimé(s), 5 exemple(s), 6 correction(s) de munitions)`.

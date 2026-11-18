@@ -71,11 +71,11 @@ Rapport : `docs/research/mh4u-tirs.md`, section « Décisions du joueur (2026-11
 
 ### 1. Correction du brut des fusarbalètes (`ranged_raw_correction`)
 
-- Nouvelle constante `rules_constants.ranged_raw_correction` = `{bow: 1.0, light_bowgun: 1.3, heavy_bowgun: 1.5}`, sourcée, `estimate: true` (lourde : 1.5 ou 1.48 selon les sources, 1.5 retenu ; limiteur retiré, 1.7, non modélisé).
+- Nouvelle constante `rules_constants.ranged_raw_correction` = `{bow: 1.0, light_bowgun: 1.3, heavy_bowgun: 1.48}`, sourcée, `estimate: true`. Lourde : 1.48 retenu par le joueur, confirmé par des mesures ; 1.5 est une variante d'autres sources. Le multiplicateur d'affichage de la lourde reste 1.5. Limiteur retiré (1.7) non modélisé.
 - **Quand elle s'applique** : à la part brute (`mv`) de **chaque composante** d'un tir, selon le type de l'arme (`weapon.type`), munitions élémentaires comprises (leur part brute de 7). Jamais à l'élément (modes `attack`, `fixed`, `weapon`), jamais aux dégâts fixes (`fixed`). Arc : 1.0, sans effet.
 - **Pipeline (Task 2)** : `RANGED_CONSTANT_KEYS` (Python et TypeScript) gagne `ranged_raw_correction` ; contrôle : `{bow, light_bowgun, heavy_bowgun}`, nombres > 0, source ; constante absente alors que la base a des armes à distance → échec du build.
-- **Calcul (Task 4)** : brut d'une composante = `count` × attaque réelle × `mv`/100 × **`ranged_raw_correction[type de l'arme]`** × facteur critique × hitzone `shot`/100 × distance × `raw_mult` de l'enrobage × `shot_mult` × `bow_charge.raw` (arc). La marque « estimé » de cette constante ne vaut que pour les fusarbalètes.
-- Exemples communautaires : champ `rawCorrection` ajouté au format de `ranged-community.json` ; 3 exemples (arc, fusarbalète lourde, fusarbalète légère), tous reproduits.
+- **Calcul (Task 4)** : brut d'une composante = `count` × attaque réelle × `mv`/100 × **`ranged_raw_correction[type de l'arme]`** × facteur critique × hitzone `shot`/100 × distance × `raw_mult` de l'enrobage × `shot_mult` × `bow_charge.raw` (arc). La marque « estimé » de cette constante ne vaut que pour les fusarbalètes (`rawCorrectionEstimate`). `ranged_star_note`, un texte affiché, ne rend aucun résultat « estimé ».
+- Exemples communautaires : champ `rawCorrection` ajouté au format de `ranged-community.json` ; 5 exemples (1 arc, 3 fusarbalètes lourdes, 1 fusarbalète légère), tous reproduits.
 
 ### 2. Corrections des munitions (`ammo_corrections`)
 
