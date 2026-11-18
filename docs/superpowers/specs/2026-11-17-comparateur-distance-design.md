@@ -64,3 +64,27 @@ Date : 2026-11-17. Dépend du sous-projet 2 (comparateur de dégâts, corps à c
 - **Calcul** (cas faits à la main, dont 2 ou 3 recalculés depuis une source communautaire) : Normal 2 sur une partie ; Perforante 3 avec 3 impacts ; Grenaille ; tir d'arc avec enrobage de puissance ; distance critique on/off ; munition élémentaire ; Explosive à dégâts fixes.
 - **Vraie base** : une fusarbalète et un arc réels donnent des dégâts identiques au calcul manuel.
 - **De bout en bout** : fusarbalète + munition → résultats ; changer le nombre d'impacts ; arc et épée longue côte à côte ; envoyer un build d'arc depuis l'assembleur ; tout retrouvé après redémarrage.
+
+## Décisions du joueur après la recherche (2026-11-18)
+
+Rapport : `docs/research/mh4u-tirs.md`, section « Décisions du joueur (2026-11-18) ». Les trois décisions changent les données (`pipeline/rules/mh4u.yaml`, `app/tests/fixtures/ranged-community.json`), le pipeline (Task 2) et le calcul (Task 4) ; la lecture des règles (Task 3) suit.
+
+### 1. Correction du brut des fusarbalètes (`ranged_raw_correction`)
+
+- Nouvelle constante `rules_constants.ranged_raw_correction` = `{bow: 1.0, light_bowgun: 1.3, heavy_bowgun: 1.5}`, sourcée, `estimate: true` (lourde : 1.5 ou 1.48 selon les sources, 1.5 retenu ; limiteur retiré, 1.7, non modélisé).
+- **Quand elle s'applique** : à la part brute (`mv`) de **chaque composante** d'un tir, selon le type de l'arme (`weapon.type`), munitions élémentaires comprises (leur part brute de 7). Jamais à l'élément (modes `attack`, `fixed`, `weapon`), jamais aux dégâts fixes (`fixed`). Arc : 1.0, sans effet.
+- **Pipeline (Task 2)** : `RANGED_CONSTANT_KEYS` (Python et TypeScript) gagne `ranged_raw_correction` ; contrôle : `{bow, light_bowgun, heavy_bowgun}`, nombres > 0, source ; constante absente alors que la base a des armes à distance → échec du build.
+- **Calcul (Task 4)** : brut d'une composante = `count` × attaque réelle × `mv`/100 × **`ranged_raw_correction[type de l'arme]`** × facteur critique × hitzone `shot`/100 × distance × `raw_mult` de l'enrobage × `shot_mult` × `bow_charge.raw` (arc). La marque « estimé » de cette constante ne vaut que pour les fusarbalètes.
+- Exemples communautaires : champ `rawCorrection` ajouté au format de `ranged-community.json` ; 3 exemples (arc, fusarbalète lourde, fusarbalète légère), tous reproduits.
+
+### 2. Corrections des munitions (`ammo_corrections`)
+
+- Nouvelle section de premier niveau de `mh4u.yaml` : `ammo_corrections: [{weapon, ammo: {libellé GHS: "N" | "N*" | null}, ref}]`. 6 entrées (`mh4u:weapon:7035` à `7040`) : Guérison NV1 retirée, Guérison NV2 et munition explosive aux capacités de Kiranico (GHS a interverti les deux colonnes).
+- **Pipeline (Task 2)** : la correction s'applique à la liste lue par `parse_bowgun_ammo` (munition Dragon déjà reconnue), avant les contrôles et l'écriture de `weapon_shots` ; `null` retire la munition, une valeur remplace capacité et étoile en gardant la place, une munition ajoutée prend sa place dans l'ordre des munitions bowgun de `ranged_shots` (= ordre GHS). Contrôles (échec du build) : arme inconnue ou pas une fusarbalète, libellé absent de `ranged_shots`, valeur invalide, correction sans effet (munition retirée absente, capacité déjà égale), arme en double, source manquante.
+- **Calcul (Task 4)** : aucun changement (il lit `weapon_shots`).
+
+### 3. Plomb/Dispers. + par type de tir (`shot_mult_by_class`)
+
+- Nouvel effet de modificateur `shot_mult_by_class: {bow?: nombre, bowgun?: nombre}` : pour un tir de cette classe, il **remplace** `shot_mult` ; `shot_groups` filtre toujours les tirs. `pellet_up` : `{shot_mult: 1.2, shot_groups: [pellet], shot_mult_by_class: {bow: 1.3}}` (grenaille × 1.2, flèches dispersées × 1.3, sourcé ; plus estimé).
+- **Pipeline (Task 2)** : `EFFECT_KEYS` gagne `shot_mult_by_class` ; contrôle : dictionnaire non vide, clés `bow` / `bowgun`, nombres ; écrit tel quel dans `modifiers.effects`.
+- **Calcul (Task 4)** : multiplicateur d'un modificateur retenu pour le tir = `shot_mult_by_class[classe du tir] ?? shot_mult ?? 1`.
