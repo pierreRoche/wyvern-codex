@@ -552,3 +552,6 @@ inaccessible (403). Aucun calcul n'a donc été refait ; aucun écart à signale
 - **Tranchant violet** (hors périmètre, relevé en passant) : MH4G@wiki « ダメージ計算 » 1,44 ↔ Kiranico et `mh4u.yaml` 1,45.
 - **Manuel FR de la volto-hache** : « Méga attaque élémentaire » sert à la fois pour « Amped » et « Super Amped Element
   Discharge » (le manuel EN les distingue) ; les deux coups « Élément + » sont donc à confirmer.
+- **Fatalis rouge (`mh4u:monster:105`)** : ses hitzones sont toutes nulles dans la base de jeu (lacune antérieure au
+  sous-projet 9, à reprendre côté pipeline) ; le comparateur affiche donc 0 dégât pour ce monstre, quels que soient le
+  coup et la défense de quête.
