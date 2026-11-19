@@ -33,7 +33,7 @@ describe("openGameDb", () => {
     const error = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p)).catch((e) => e);
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
-    expect(error.expected).toBe("8");
+    expect(error.expected).toBe("9");
   });
 
   it("accepte encore une base de schéma 5 (sans tables de déblocage)", async () => {
@@ -65,6 +65,20 @@ describe("openGameDb", () => {
     const raw = new DatabaseSync(path);
     raw.exec("DROP TABLE weapon_shots; DROP TABLE weapon_coatings; DROP TABLE ranged_shots; DROP TABLE ranged_coatings; "
       + "ALTER TABLE modifiers DROP COLUMN scope; UPDATE meta SET value = '7' WHERE key = 'schema_version'");
+    raw.close();
+    const db = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    expect(db.game).toBe("mh4u");
+    await db.close();
+  });
+
+  it("accepte encore une base de schéma 8 (sans coups exacts ni défense de quête)", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mh-")), "v8.game.db");
+    copyFileSync(FIXTURE, path);
+    const raw = new DatabaseSync(path);
+    raw.exec("DELETE FROM motion_values WHERE kind = 'move'; ALTER TABLE motion_values DROP COLUMN kind; "
+      + "ALTER TABLE motion_values DROP COLUMN mode_fr; ALTER TABLE motion_values DROP COLUMN sort_order; "
+      + "ALTER TABLE motion_values DROP COLUMN name_to_confirm; DROP TABLE quest_monster_mods; "
+      + "UPDATE meta SET value = '8' WHERE key = 'schema_version'");
     raw.close();
     const db = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
     expect(db.game).toBe("mh4u");

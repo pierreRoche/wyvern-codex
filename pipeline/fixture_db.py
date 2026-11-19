@@ -8,6 +8,7 @@ from pipeline.importers.mh4u.drops import compute_drop_ranks, load_kiranico_drop
 from pipeline.importers.mh4u.ghs import load_ghs
 from pipeline.importers.mh4u.mappings import Mh4uMappings
 from pipeline.importers.mh4u.rewards import load_quest_rewards
+from pipeline.quest_mods import import_quest_mods, load_quest_mods
 from pipeline.report import Report
 from pipeline.rules import load_rules, validate_rules, write_rules
 from pipeline.schema import create_schema
@@ -115,6 +116,7 @@ def build_fixture_db(out: Path) -> None:
     write_rules(conn, rules, "mh4u")
     import_unlocks(conn, load_unlocks(PIPELINE_DIR / "tests" / "fixtures" / "unlocks_mini.yaml"), "mh4u", report)
     import_canteen(conn, load_canteen(PIPELINE_DIR / "tests" / "fixtures" / "canteen_mini.yaml"), "mh4u", report)
+    import_quest_mods(conn, load_quest_mods(PIPELINE_DIR / "tests" / "fixtures" / "quest_mods_mini.yaml"), "mh4u", report)
     if report.errors:
         raise ValueError(f"Base de test invalide : {report.errors}")
     write_meta(conn, "mh4u", {"fixture": "ghs_mini"})

@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from pipeline.rules import MELEE_TYPES
+
 ROOT = Path(__file__).resolve().parents[2]
 DB = ROOT / "data" / "mh4u.game.db"
 GOLDEN = yaml.safe_load((Path(__file__).parent / "golden" / "mh4u.yaml").read_text(encoding="utf-8"))
@@ -98,7 +100,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "8"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "9"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -482,3 +484,36 @@ def test_tirs_corrections_des_fusarbaletes_lourdes_7035_a_7040(db):
         a = ammo(f"mh4u:weapon:{n}")
         assert a["mh4u:shot:recov_2"] == (3, 0) and a["mh4u:shot:blast"] == (2, 0), n
         assert "mh4u:shot:recov_1" not in a, n
+
+
+COMBOS = {"great_sword_basic": 1, "long_sword_basic": 1, "sword_and_shield_basic": 1, "dual_blades_basic": 1,
+          "hammer_basic": 1, "hunting_horn_basic": 1, "lance_basic": 1, "gunlance_basic": 1, "gunlance_shelling": 0,
+          "switch_axe_sword": 1, "switch_axe_axe": 0, "charge_blade_sword": 1, "charge_blade_axe": 0,
+          "insect_glaive_basic": 1, "insect_glaive_red": 0}
+
+
+def test_coups_chaque_type_de_corps_a_corps(db):
+    counts = dict(db.execute("SELECT weapon_type, COUNT(*) FROM motion_values WHERE kind = 'move' GROUP BY weapon_type"))
+    assert all(counts.get(t, 0) > 0 for t in MELEE_TYPES), counts
+    (bad,) = one(db, "SELECT COUNT(*) FROM motion_values WHERE kind = 'move' AND (TRIM(ref) = '' "
+                     "OR TRIM(COALESCE(mode_fr, '')) = '' OR is_reference = 1 OR sort_order < 1)")
+    assert bad == 0
+
+
+def test_coups_combinaisons_de_reference_inchangees(db):
+    rows = dict(db.execute("SELECT id, is_reference FROM motion_values WHERE kind = 'combo'"))
+    assert rows == {f"mh4u:combo:{cid}": ref for cid, ref in COMBOS.items()}
+
+
+def test_defense_de_quete_conforme_au_yaml(db):
+    entries = yaml.safe_load((ROOT / "pipeline" / "rules" / "mh4u-quest-mods.yaml").read_text(encoding="utf-8"))["quest_mods"]
+    rows = {(q, m): rest for q, m, *rest in db.execute(
+        "SELECT quest_id, monster_id, defense, hp, attack, estimate, source FROM quest_monster_mods")}
+    assert len(entries) > 0 and len(rows) == len(entries)
+    for e in entries:
+        key = (f"mh4u:quest:{e['quest']}", f"mh4u:monster:{e['monster']}")
+        assert rows[key] == [float(e["defense"]), e.get("hp"), None if e.get("attack") is None else float(e["attack"]),
+                             1 if e.get("estimate") else 0, e["source"].strip()], key
+    (orphans,) = one(db, "SELECT COUNT(*) FROM quest_monster_mods m LEFT JOIN quest_monsters qm "
+                         "ON qm.quest_id = m.quest_id AND qm.monster_id = m.monster_id WHERE qm.quest_id IS NULL")
+    assert orphans == 0

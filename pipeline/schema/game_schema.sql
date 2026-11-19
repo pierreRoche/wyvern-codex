@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 8.
+-- Schéma commun des bases <jeu>.game.db — version 9.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -100,6 +100,20 @@ CREATE TABLE quest_monsters (
   unstable INTEGER NOT NULL DEFAULT 0,
   drop_rank TEXT,
   PRIMARY KEY (quest_id, monster_id)
+);
+
+-- Multiplicateurs d'un monstre dans une quête (contenu : pipeline/rules/<jeu>-quest-mods.yaml).
+-- defense : facteur des dégâts reçus (brut, élément, fixe) ; hp, attack : facultatifs (NULL = inconnu).
+CREATE TABLE quest_monster_mods (
+  quest_id TEXT NOT NULL,
+  monster_id TEXT NOT NULL,
+  defense REAL NOT NULL CHECK (defense > 0),
+  hp INTEGER,
+  attack REAL,
+  estimate INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL,
+  PRIMARY KEY (quest_id, monster_id),
+  FOREIGN KEY (quest_id, monster_id) REFERENCES quest_monsters(quest_id, monster_id)
 );
 
 CREATE TABLE quest_rewards (
@@ -296,6 +310,7 @@ CREATE TABLE gathering_points (
 );
 
 -- Règles de calcul des dégâts (contenu : pipeline/rules/<jeu>.yaml).
+-- motion_values : combos (kind 'combo', section combos) et coups (kind 'move', section moves).
 CREATE TABLE motion_values (
   id TEXT PRIMARY KEY,
   weapon_type TEXT NOT NULL,
@@ -306,6 +321,10 @@ CREATE TABLE motion_values (
   element_mult REAL,
   extra TEXT NOT NULL DEFAULT '{}',
   is_reference INTEGER NOT NULL DEFAULT 0,
+  kind TEXT NOT NULL DEFAULT 'combo' CHECK (kind IN ('combo', 'move')),
+  mode_fr TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  name_to_confirm INTEGER NOT NULL DEFAULT 0,
   estimate INTEGER NOT NULL DEFAULT 0,
   ref TEXT NOT NULL DEFAULT ''
 );
@@ -402,3 +421,4 @@ CREATE INDEX idx_recipes_weapon ON weapon_recipes(weapon_id);
 CREATE INDEX idx_gathering_item ON gathering_points(item_id);
 CREATE INDEX idx_quest_unlocks_value ON quest_unlocks(value);
 CREATE INDEX idx_weapon_shots_shot ON weapon_shots(shot_id);
+CREATE INDEX idx_quest_monster_mods_monster ON quest_monster_mods(monster_id);
