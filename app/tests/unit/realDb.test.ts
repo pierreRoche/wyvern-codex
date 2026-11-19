@@ -16,6 +16,9 @@ import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
 import { loadWeapon, MELEE_TYPES, partHitzones } from "../../src/data/queries/weapon";
 import { loadRangedLoadout } from "../../src/data/queries/rangedRules";
+import { loadMoves } from "../../src/data/queries/moves";
+import { loadQuestDefenses } from "../../src/data/queries/questDefense";
+import { effectiveDefense } from "../../src/domain/questDefense";
 import { computeDamage } from "../../src/domain/damage";
 import { computeRangedDamage } from "../../src/domain/rangedDamage";
 import type { RangedShot } from "../../src/domain/damageTypes";
@@ -142,6 +145,47 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
   it("comparateur : un combo de référence par type de corps à corps", async () => {
     const rules = (await loadDamageRules(db))!;
     for (const t of MELEE_TYPES) expect(rules.combos.some((c) => c.weaponType === t && c.isReference)).toBe(true);
+  });
+
+  it("comparateur : coups de chaque type de corps à corps ; coup choisi = recalcul manuel ; une quête connue donne son multiplicateur", async () => {
+    for (const t of MELEE_TYPES) {
+      const list = await loadMoves(db, t);
+      expect(list.length, t).toBeGreaterThan(0);
+      expect(list.every((m) => m.weaponType === t && m.modeFr.trim() !== "" && m.hits.length > 0 && !m.isReference), t).toBe(true);
+    }
+    const rules = (await loadDamageRules(db))!;
+    expect(rules.combos).toHaveLength(15);
+    expect(rules.combos.filter((x) => x.isReference)).toHaveLength(11);
+    const c = rules.constants;
+    const parts = partHitzones((await loadMonsterPage(db, "mh4u:monster:51"))!.hitzones, "normal");
+    const head = parts.findIndex((p) => p.part === "Tête");
+    const casca = (await loadWeapon(db, "mh4u:weapon:6705"))!;
+    const moves = await loadMoves(db, "charge_blade");
+    // Coup au plus grand nombre d'impacts (le premier en cas d'égalité) : brut recalculé impact par impact.
+    const move = moves.reduce((a, b) => (b.hits.length > a.hits.length ? b : a));
+    const base = { sharpness: null, optionId: null, modifierIds: [] };
+    const ref = computeDamage(casca, base, parts, rules, moves);
+    const r = computeDamage(casca, { ...base, moveId: move.id }, parts, rules, moves);
+    if (!ref.ok || !r.ok) throw new Error("calcul impossible");
+    expect(r.move!.id).toBe(move.id);
+    expect(r.warnings).not.toContain("Coup enregistré introuvable pour cette arme : combinaison de référence utilisée.");
+    const crit = (a: number) => (a >= 0 ? 1 + (Math.min(a, 100) / 100) * (c.critMultiplier - 1) : 1 - (Math.min(-a, 100) / 100) * (1 - c.negativeCritMultiplier));
+    const sharp = c.sharpnessRaw[r.sharpness!];
+    expect(r.parts[head].raw).toBeCloseTo(
+      move.hits.reduce((t, h) => t + r.attack * (h.mv / 100) * sharp * crit(casca.affinity) * ((parts[head].values[h.type] ?? 0) / 100), 0), 6);
+    expect(r.parts[head].element).toBeCloseTo((ref.parts[head].element / ref.combo.elementMult) * move.elementMult * move.hits.length, 6);
+
+    // Défense de quête : la première ligne de quest_monster_mods, lue comme le fait l'écran.
+    const [row] = await db.select<{ quest_id: string; monster_id: string; defense: number }>(
+      "SELECT quest_id, monster_id, defense FROM quest_monster_mods ORDER BY rowid LIMIT 1");
+    expect(row).toBeDefined();
+    const quests = await loadQuestDefenses(db, row.monster_id, true);
+    expect(quests.find((q) => q.questId === row.quest_id)?.defense).toBe(row.defense);
+    const info = effectiveDefense(row.quest_id, null, quests);
+    expect(info).toMatchObject({ factor: row.defense, origin: "quest" });
+    const withQuest = computeDamage(casca, base, parts, rules, moves, info.factor);
+    if (!withQuest.ok) throw new Error(withQuest.error);
+    expect(withQuest.parts[head].total).toBeCloseTo(ref.parts[head].total * row.defense, 6);
   });
 
   it("collection : arbres, chemin d'un objectif sans arme forgée, sets d'armure", async () => {

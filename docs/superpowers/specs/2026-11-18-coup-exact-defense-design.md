@@ -49,3 +49,18 @@ Dans le comparateur, pouvoir choisir le coup exact de chaque arme de corps à co
 - **Calcul** (cas faits à la main) : coup isolé à la place de la référence ; coup à plusieurs impacts ; défense de quête sur brut, élémentaire et fixe, en corps à corps et à distance ; 2 exemples communautaires si la recherche en trouve.
 - **Vraie base** : chaque type d'arme de corps à corps a sa liste de coups ; une quête connue donne le bon multiplicateur.
 - **De bout en bout** : choisir un coup → résultats différents ; choisir une quête → multiplicateur appliqué ; saisie manuelle ; tout retrouvé après redémarrage.
+
+## Écarts d'implémentation
+
+- Coups dans `motion_values` (section `moves` de `mh4u.yaml`) : colonnes ajoutées `kind` (`combo` ou `move`), `mode_fr`, `sort_order` (ordre du fichier), `name_to_confirm` ; identifiants `mh4u:move:<id>`. Les 15 combinaisons gardent leur identifiant et leur marque de référence ; l'appli lit les coups à part (`loadMoves`).
+- Un coup choisi se calcule en entier (somme de ses impacts, élément et dégâts fixes comptés à chaque impact) ; la combinaison de référence reste « par coup moyen » : aucun résultat existant ne change. Le titre de colonne dit ce qui est mesuré. Les deux ne sont donc pas directement comparables : un coup entier est mis face à un coup moyen de la référence, pas à un impact moyen du même coup.
+- Le coup choisi remplace aussi la combinaison imposée par une option (mode hache, extrait rouge, combo avec obus) ; les autres effets de l'option restent.
+- Changer d'arme garde le coup : même type d'arme → coup conservé ; autre type ou coup disparu → combinaison de référence avec le message « Coup enregistré introuvable pour cette arme : combinaison de référence utilisée. ».
+- Défense de quête : `pipeline/quest_mods.py` et table `quest_monster_mods` (clé liée à `quest_monsters`) ; contrôles en plus de la spec : couple en double, défense hors 0,1–2, vie ou attaque invalides, clé inconnue. Vie et attaque sont stockées mais pas affichées.
+- Écran : la valeur saisie prime sur celle de la quête et vaut aussi sans quête ; changer de quête ou de monstre l'oublie ; bouton « Valeur de la quête ». Quête sans donnée : facteur 1 tant que rien n'est saisi. Liste : toutes les quêtes où figure le monstre (intrus marqués), Guilde, Caravane, Événement puis étoiles ; quêtes absentes de la version française masquées sauf option.
+- Format enregistré : `moveId` (configuration), `questId` et `manualDefense` (écran), facultatifs ; une valeur mal formée est oubliée avec le message habituel de réglages corrigés.
+- Base de schéma 8 ou plus ancienne : sélecteur de coup réduit à la combinaison de référence, quêtes listées sans défense (saisie manuelle).
+- Couverture réelle des coups : 197 coups retenus sur les 11 types ; 89 portent un nom français « à confirmer » (traduit faute de nom officiel trouvé). Aucun exemple communautaire de corps à corps n'a été trouvé (0) ; les cas de test sont calculés à la main.
+- Couverture réelle de la défense de quête : minime, 5 couples seulement, tous Fatalis : quêtes 342 et 526 (Fatalis, ×0,85), 187 (Fatalis rouge, ×0,95), 527 et 443 (Fatalis rouge, ×0,80). Les sources essayées et leurs limites sont dans `docs/research/mh4u-coups-defense.md`. Choix du joueur : garder « quête + saisie manuelle » ; pour les autres quêtes, l'appli affiche « défense inconnue, saisis-la ».
+- Contradictions entre sources : la valeur de Kiranico est gardée à chaque fois ; les écarts sont notés dans le rapport de recherche.
+- Mécaniques non modélisées : fiole de puissance (volto-hache), élément+ de la lame chargée, colonne du mode démon, élément chargé de la grande épée.
