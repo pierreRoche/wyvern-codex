@@ -27,10 +27,12 @@ describe("classement des quêtes", () => {
     expect(ranked[1].result.intruderSources).toHaveLength(2);
   });
 
-  it("le contenu non FR apparaît si demandé", async () => {
+  it("une quête qui ne donne l'objet que par un intrus est écartée, même avec le contenu non FR", async () => {
+    // Quête 3 : seul le monstre 72, intrus, donne l'objet. Quête 5 : intrus 72 + monstre principal 900 → gardée, intrus en bonus.
     const s = (await loadMaterialSources(db, "mh4u:item:1"))!;
     const ranked = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS);
-    expect(ranked.map((r) => r.quest.id)).toContain("mh4u:quest:3");
+    expect(ranked.map((r) => r.quest.id)).not.toContain("mh4u:quest:3");
+    expect(ranked.find((r) => r.quest.id === "mh4u:quest:5")!.result.intruderSources.length).toBeGreaterThan(0);
   });
 
   it("tri : chance décroissante puis étoiles croissantes", async () => {
@@ -57,9 +59,9 @@ describe("classement des quêtes", () => {
     const more = rankQuests(s.quests, DEFAULT_FILTERS, { ...DEFAULT_ASSUMPTIONS, gathering: 5 }).find((r) => r.quest.id === "mh4u:quest:1")!;
     expect(more.result.chance).toBeGreaterThan(base.result.chance);
   });
-  it("compte toutes les quêtes possibles, filtres ouverts et contenu non FR compris", async () => {
+  it("compte toutes les quêtes possibles, filtres ouverts et contenu non FR compris, sans les quêtes « intrus seul »", async () => {
     const s = (await loadMaterialSources(db, "mh4u:item:1"))!;
     expect(rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS)).toHaveLength(2);
-    expect(countAllQuests(s.quests, DEFAULT_ASSUMPTIONS)).toBe(3);
+    expect(countAllQuests(s.quests, DEFAULT_ASSUMPTIONS)).toBe(2);
   });
 });

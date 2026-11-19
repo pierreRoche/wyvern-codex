@@ -11,8 +11,10 @@ export function rankQuests(quests: MaterialQuest[], f: MaterialFilters, a: Assum
       quest,
       result: computeQuestChance({ monsters: quest.monsters, sources: quest.sources, hasSubGoal: quest.hasSubGoal }, a),
     }))
-    // Une quête dont il ne reste rien (ex. : boîte secondaire sans objectif secondaire) disparaît.
-    .filter((r) => r.result.sources.length + r.result.unknownSources.length + r.result.intruderSources.length > 0)
+    // Une quête dont il ne reste rien (ex. : boîte secondaire sans objectif secondaire) disparaît. Une quête qui ne donne
+    // l'objet que par un intrus disparaît aussi : personne ne la fait pour ça. Les intrus restent un bonus affiché quand
+    // un monstre principal, la récolte ou une récompense donnent déjà l'objet.
+    .filter((r) => r.result.sources.length + r.result.unknownSources.length > 0)
     .sort((x, y) =>
       y.result.chance - x.result.chance || x.quest.stars - y.quest.stars || x.quest.name.localeCompare(y.quest.name, "fr"));
 }
