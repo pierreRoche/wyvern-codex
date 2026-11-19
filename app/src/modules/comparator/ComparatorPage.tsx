@@ -246,11 +246,11 @@ export function ComparatorPage(p: ComparatorPageProps) {
             }} />
         </label>
         {defenseStatus(defense) ? <span className="meta" data-testid="comparator-defense-status">{defenseStatus(defense)}</span> : null}
-        {defense.origin === "manual" && defense.quest?.defense != null ? (
+        {defense.origin === "manual" ? (
           <button data-testid="comparator-defense-reset" onClick={() => {
             p.onState({ ...p.state, manualDefense: null });
             setDefenseText(defenseInputText(effectiveDefense(questId, null, quests ?? [])));
-          }}>Valeur de la quête</button>
+          }}>{defense.quest?.defense != null ? "Valeur de la quête" : "Effacer la valeur"}</button>
         ) : null}
         <button data-testid="config-add" disabled={p.state.configs.length >= MAX_CONFIGS} onClick={() => p.onState(addConfig(p.state))}>
           Ajouter une configuration

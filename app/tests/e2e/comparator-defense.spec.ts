@@ -115,6 +115,12 @@ test("base de schéma 8 : combinaison de référence seulement, défense saisie 
     await expect(page.getByTestId("comparator-defense-status")).toHaveText("défense inconnue, saisis-la");
     await page.getByTestId("comparator-defense").fill("0,8");
     await expect(page.getByTestId("results-defense")).toHaveText("défense de quête ×0,80 (valeur manuelle)");
+    // Sans donnée de quête, la valeur saisie s'efface quand même (bouton « Effacer la valeur »).
+    await page.getByTestId("comparator-defense-reset").click();
+    await expect(page.getByTestId("comparator-defense")).toHaveValue("");
+    await expect(page.getByTestId("comparator-defense-status")).toHaveText("défense inconnue, saisis-la");
+    await expect(page.getByTestId("results-defense")).toHaveCount(0);
+    await expect(page.getByTestId("comparator-defense-reset")).toHaveCount(0);
   } finally {
     await app.close();
   }

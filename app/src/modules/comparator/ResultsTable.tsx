@@ -2,6 +2,7 @@
 import { Fragment, useState } from "react";
 import type { ComparatorResult } from "../../domain/damageTypes";
 import type { DamageConfig } from "../../domain/comparatorState";
+import { meleeColumnLabel } from "../../domain/moves";
 import { formatDefense, type DefenseInfo } from "../../domain/questDefense";
 
 type Ok = Extract<ComparatorResult, { ok: true }>;
@@ -42,7 +43,7 @@ export function ResultsTable({ configs, results, defense }: { configs: DamageCon
                 {c.name}
                 {r && r.ok && r.kind === "ranged" ? <><br /><small data-testid="result-impacts">{impactsLabel(r.impacts)}</small></> : null}
                 {r && r.ok && r.kind === "melee" ? (
-                  <><br /><small data-testid="result-move">{r.move ? r.move.nameFr : "combinaison de référence"}</small></>
+                  <><br /><small data-testid="result-move">{meleeColumnLabel(r)}</small></>
                 ) : null}
               </th>
             );
