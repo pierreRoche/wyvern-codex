@@ -500,6 +500,25 @@ def test_coups_chaque_type_de_corps_a_corps(db):
     assert bad == 0
 
 
+def test_coups_conformes_au_yaml(db):
+    moves = yaml.safe_load((ROOT / "pipeline" / "rules" / "mh4u.yaml").read_text(encoding="utf-8"))["moves"]
+    (count,) = one(db, "SELECT COUNT(*) FROM motion_values WHERE kind = 'move'")
+    assert count == len(moves) and len(moves) > 0
+    rows = {r[0]: r[1:] for r in db.execute(
+        "SELECT id, weapon_type, attack_fr, attack_en, \"values\", mode_fr, name_to_confirm, sort_order, element_mult "
+        "FROM motion_values WHERE kind = 'move'")}
+    order: dict[str, int] = {}
+    for m in moves:
+        order[m["weapon_type"]] = order.get(m["weapon_type"], 0) + 1
+        wtype, fr, en, values, mode, confirm, sort, elem = rows[f"mh4u:move:{m['id']}"]
+        assert wtype == m["weapon_type"], m["id"]
+        assert (fr, en, mode) == (m["name_fr"], m["name_en"], m["mode_fr"]), m["id"]
+        assert json.loads(values) == m["hits"], m["id"]
+        assert confirm == (1 if m.get("name_to_confirm") else 0), m["id"]
+        assert sort == order[m["weapon_type"]], m["id"]
+        assert elem == m.get("element_mult"), m["id"]
+
+
 def test_coups_combinaisons_de_reference_inchangees(db):
     rows = dict(db.execute("SELECT id, is_reference FROM motion_values WHERE kind = 'combo'"))
     assert rows == {f"mh4u:combo:{cid}": ref for cid, ref in COMBOS.items()}
