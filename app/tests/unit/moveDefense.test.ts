@@ -6,7 +6,7 @@ import { computeDamage } from "../../src/domain/damage";
 import type {
   ComboHit, DamageInput, DamageRules, Effects, Move, PartHitzones, RangedLoadout, RangedRules, WeaponElement, WeaponOption, WeaponStats,
 } from "../../src/domain/damageTypes";
-import { groupMoves, MISSING_MOVE_WARNING, moveLabel, pickMove } from "../../src/domain/moves";
+import { groupMoves, meleeColumnLabel, MISSING_MOVE_WARNING, moveLabel, pickMove } from "../../src/domain/moves";
 import { computeRangedDamage } from "../../src/domain/rangedDamage";
 
 // Volto-hache de test : attaque réelle 200 (720 ÷ 3,6), bleu (brut 1,2, élément 1,0625), glace 300 → 30 réel.
@@ -179,5 +179,32 @@ describe.skipIf(COMMUNITY.length === 0)("exemples communautaires (corps à corps
     const r = computeDamage(weapon, { sharpness: ex.sharpness, optionId: null, modifierIds: rules.modifiers.map((m) => m.id), moveId: "coup" }, [part], rules, [coup], ex.defense);
     if (!r.ok) throw new Error(r.error);
     expect(Math.abs(r.parts[0].total - ex.expectedTotal)).toBeLessThanOrEqual(ex.tolerance);
+  });
+});
+
+describe("coup choisi sans combinaison de référence", () => {
+  const noCombos: DamageRules = { ...RULES, combos: [] };
+  it("le coup suffit : calcul fait, le coup tient lieu de combinaison", () => {
+    const r = computeDamage(cb, input({ moveId: "one" }), [HEAD], noCombos, MOVES);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.kind === "melee") {
+      expect(r.move!.id).toBe("one");
+      expect(r.parts[0].raw).toBeCloseTo(62.4);
+    }
+  });
+  it("sans coup utilisable : toujours l'erreur", () => {
+    expect(computeDamage(cb, input(), [HEAD], noCombos, MOVES)).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
+    expect(computeDamage(cb, input({ moveId: "inconnu" }), [HEAD], noCombos, MOVES)).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
+  });
+});
+
+describe("légende de colonne", () => {
+  it("coup, combinaison de référence ou combinaison d'option", () => {
+    const ref = melee({});
+    expect(meleeColumnLabel(ref)).toBe("combinaison de référence");
+    expect(meleeColumnLabel(melee({ moveId: "one" }))).toBe("one");
+    const axe = melee({ optionId: "phial" });
+    expect(axe.combo.id).toBe("cb_axe");
+    expect(meleeColumnLabel(axe)).toBe("Hache");
   });
 });

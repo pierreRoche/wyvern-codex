@@ -96,6 +96,7 @@ export function changeWeapon(
 
 /** Changer de monstre : état normal, quête et défense saisie oubliées. */
 export function changeMonster(s: ComparatorState, monsterId: string): ComparatorState {
+  if (s.monsterId === monsterId) return s; // même monstre : la quête et la valeur saisie sont conservées
   return { ...s, monsterId, state: "normal", questId: null, manualDefense: null };
 }
 

@@ -26,3 +26,9 @@ export function moveLabel(m: Move): string {
   const n = m.hits.length;
   return `${m.nameFr}${n > 1 ? ` (${n} impacts)` : ""}${m.nameToConfirm ? " — nom à confirmer" : ""}`;
 }
+
+/** Légende d'une colonne de corps à corps : le coup choisi, la combinaison de référence, sinon la combinaison d'une option (mode hache…). */
+export function meleeColumnLabel(r: { move: Move | null; combo: { isReference: boolean; nameFr: string } }): string {
+  if (r.move) return r.move.nameFr;
+  return r.combo.isReference ? "combinaison de référence" : r.combo.nameFr;
+}

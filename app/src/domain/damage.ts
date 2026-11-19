@@ -1,6 +1,6 @@
 // app/src/domain/damage.ts
 import { applyDefense, averageParts, critFactor, selectModifiers, sum, trueAttack, weakSpot, weaponElements } from "./damageCommon";
-import type { DamageInput, DamageResult, DamageRules, Effects, Move, PartDamage, PartHitzones, WeaponOption, WeaponStats } from "./damageTypes";
+import type { Combo, DamageInput, DamageResult, DamageRules, Effects, Move, PartDamage, PartHitzones, WeaponOption, WeaponStats } from "./damageTypes";
 import { optionApplies } from "./modifierStack";
 import { pickMove } from "./moves";
 
@@ -39,13 +39,13 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   const combo = comboId
     ? rules.combos.find((k) => k.id === comboId)
     : rules.combos.find((k) => k.weaponType === weapon.type && k.isReference);
-  if (!combo) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
-
   // Coup choisi : remplace la combinaison (celle de l'option comprise) ; introuvable → combinaison, avec un message.
   const picked = pickMove(input.moveId ?? null, moves, weapon.type);
   if (picked.warning) warnings.push(picked.warning);
   const move = picked.move;
-  const used = move ?? combo;
+  // Une combinaison n'est exigée que si aucun coup n'est utilisé ; sinon le coup tient lieu de combinaison dans le résultat.
+  if (!combo && !move) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
+  const used: Combo = move ?? combo!;
 
   const attack = trueAttack(weapon.displayAttack, display, effects);
   const affinity = weapon.affinity + sum(effects.map((e) => e.affinity_add ?? 0));
@@ -96,7 +96,7 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   const final = applyDefense(out, defense);
   const estimate = rules.constantsEstimate || used.estimate || (option?.estimate ?? false) || applied.some((m) => m.estimate);
   return {
-    ok: true, kind: "melee", combo, move, defense, option, attack, affinity, elements, sharpness, maxSharpness, parts: final,
+    ok: true, kind: "melee", combo: combo ?? used, move, defense, option, attack, affinity, elements, sharpness, maxSharpness, parts: final,
     average: averageParts(final), applied, rejected, warnings: [...new Set(warnings)], estimate,
   };
 }

@@ -75,4 +75,8 @@ describe("format enregistré (sous-projet 9)", () => {
     expect(changeQuest(s, "q5")).toEqual({ ...s, questId: "q5", manualDefense: null });
     expect(DEFAULT_COMPARATOR.questId).toBeUndefined();
   });
+  it("rechoisir le même monstre ne change rien (quête et valeur saisie conservées)", () => {
+    const s: ComparatorState = { ...base, monsterId: "mh4u:monster:51", state: "enraged", questId: "q2", manualDefense: 0.5 };
+    expect(changeMonster(s, "mh4u:monster:51")).toBe(s);
+  });
 });
