@@ -5,14 +5,17 @@ import { listEntities } from "../../data/entities";
 import type { GameDb } from "../../data/gameDb";
 import { loadDamageRules } from "../../data/queries/damageRules";
 import { loadMonsterPage, type MonsterPageData } from "../../data/queries/monster";
+import { loadMoves } from "../../data/queries/moves";
+import { loadQuestDefenses } from "../../data/queries/questDefense";
 import { loadRangedLoadout } from "../../data/queries/rangedRules";
 import { listComparatorWeapons, loadWeapon, partHitzones, type WeaponListEntry } from "../../data/queries/weapon";
 import {
-  addConfig, duplicateConfig, fromNamed, MAX_CONFIGS, rangedOf, removeConfig, saveNamed, updateConfig,
+  addConfig, changeMonster, changeQuest, duplicateConfig, fromNamed, MAX_CONFIGS, rangedOf, removeConfig, saveNamed, updateConfig,
   type ComparatorState, type NamedConfig,
 } from "../../domain/comparatorState";
 import { computeDamage } from "../../domain/damage";
-import type { ComparatorResult, DamageRules, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
+import type { ComparatorResult, DamageRules, Move, QuestDefense, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
+import { defenseInputText, defenseStatus, effectiveDefense, parseDefense, questLabel } from "../../domain/questDefense";
 import { computeRangedDamage, weaponClassOf } from "../../domain/rangedDamage";
 import { ConfigColumn } from "./ConfigColumn";
 import { ResultsTable } from "./ResultsTable";
@@ -33,6 +36,9 @@ export function ComparatorPage(p: ComparatorPageProps) {
   const [monster, setMonster] = useState<MonsterPageData | null>(null);
   const [weaponStats, setWeaponStats] = useState<Record<string, WeaponStats | null>>({});
   const [loadouts, setLoadouts] = useState<Record<string, RangedLoadout | null>>({});
+  const [moves, setMoves] = useState<Record<string, Move[] | null>>({}); // par type d'arme de corps à corps
+  const [quests, setQuests] = useState<QuestDefense[] | null>(null); // quêtes du monstre (null = en chargement)
+  const [defenseText, setDefenseText] = useState("");
   const [monsterText, setMonsterText] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [monsterFailed, setMonsterFailed] = useState(false);
@@ -124,6 +130,52 @@ export function ComparatorPage(p: ComparatorPageProps) {
     };
   }, [p.db, rules, rangedIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Coups des types d'armes de corps à corps choisis (liste vide sur une base de schéma 8 ou plus ancienne).
+  const meleeTypes = [...new Set(weaponIds.map((id) => weaponStats[id])
+    .filter((w): w is WeaponStats => !!w && weaponClassOf(w.type) === null).map((w) => w.type))];
+  useEffect(() => {
+    let cancelled = false;
+    for (const t of meleeTypes.filter((x) => !(x in moves))) {
+      loadMoves(p.db, t)
+        .then((l) => [t, l] as const)
+        .catch((e) => {
+          void error(`Comparateur : coups illisibles : ${String(e)}`).catch(() => {});
+          return [t, null] as const;
+        })
+        .then(([wt, l]) => {
+          if (!cancelled) setMoves((prev) => ({ ...prev, [wt]: l }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [p.db, meleeTypes.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Quêtes du monstre et leur défense (sans donnée sur une base de schéma 8 ou plus ancienne).
+  useEffect(() => {
+    let cancelled = false;
+    setQuests(null);
+    if (!p.state.monsterId) return;
+    loadQuestDefenses(p.db, p.state.monsterId, p.showHidden)
+      .then((q) => {
+        if (!cancelled) setQuests(q);
+      })
+      .catch((e) => {
+        void error(`Comparateur : quêtes illisibles : ${String(e)}`).catch(() => {});
+        if (!cancelled) setQuests([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [p.db, p.state.monsterId, p.showHidden]);
+  const questId = p.state.questId ?? null;
+  const defense = effectiveDefense(questId, p.state.manualDefense ?? null, quests ?? []);
+  // Le champ suit la quête choisie ; une saisie invalide reste affichée (en rouge) sans changer la valeur appliquée.
+  useEffect(() => {
+    setDefenseText(defenseInputText(defense));
+  }, [p.state.monsterId, questId, quests]); // eslint-disable-line react-hooks/exhaustive-deps
+  const defenseInvalid = parseDefense(defenseText) === null && !(defenseText.trim() === "" && defense.origin === "unknown");
+
   const states = useMemo(() => {
     const out: { state: string; stateFr: string }[] = [];
     for (const h of monster?.hitzones ?? []) if (!out.some((s) => s.state === h.state)) out.push({ state: h.state, stateFr: h.stateFr });
@@ -139,9 +191,12 @@ export function ComparatorPage(p: ComparatorPageProps) {
     if (weaponClassOf(w.type) !== null) {
       const loadout = loadouts[c.weaponId];
       if (!rules.ranged || !loadout) return null;
-      return computeRangedDamage(w, loadout, { ...rangedOf(c), modifierIds: c.modifierIds }, parts, rules, rules.ranged);
+      return computeRangedDamage(w, loadout, { ...rangedOf(c), modifierIds: c.modifierIds }, parts, rules, rules.ranged, defense.factor);
     }
-    return computeDamage(w, { sharpness: c.sharpness, optionId: c.optionId, modifierIds: c.modifierIds }, parts, rules);
+    const typeMoves = moves[w.type];
+    if (c.moveId && typeMoves === undefined) return null; // coups en chargement
+    return computeDamage(w, { sharpness: c.sharpness, optionId: c.optionId, modifierIds: c.modifierIds, moveId: c.moveId ?? null },
+      parts, rules, typeMoves ?? [], defense.factor);
   });
 
   if (loadFailed) return <p className="empty" data-testid="comparator-error">Chargement du comparateur impossible.</p>;
@@ -158,7 +213,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
             onChange={(e) => {
               setMonsterText(e.target.value);
               const m = monsters.find((x) => x.nameFr === e.target.value);
-              if (m) p.onState({ ...p.state, monsterId: m.id, state: "normal" });
+              if (m) p.onState(changeMonster(p.state, m.id));
             }} />
           <datalist id="comparator-monsters">
             {monsters.map((m) => <option key={m.id} value={m.nameFr} />)}
@@ -171,6 +226,31 @@ export function ComparatorPage(p: ComparatorPageProps) {
               {states.map((s) => <option key={s.state} value={s.state}>{s.stateFr}</option>)}
             </select>
           </label>
+        ) : null}
+        <label>
+          Quête{" "}
+          <select data-testid="comparator-quest" value={defense.quest ? defense.quest.questId : ""} disabled={!p.state.monsterId}
+            onChange={(e) => p.onState(changeQuest(p.state, e.target.value || null))}>
+            <option value="">Aucune quête</option>
+            {(quests ?? []).map((q) => <option key={q.questId} value={q.questId}>{questLabel(q)}</option>)}
+          </select>
+        </label>
+        <label>
+          Défense ×{" "}
+          <input data-testid="comparator-defense" inputMode="decimal" size={5} value={defenseText} aria-invalid={defenseInvalid}
+            title="Multiplicateur de défense du monstre dans la quête, de 0,1 à 2"
+            onChange={(e) => {
+              setDefenseText(e.target.value);
+              const v = parseDefense(e.target.value);
+              if (v !== null) p.onState({ ...p.state, manualDefense: v });
+            }} />
+        </label>
+        {defenseStatus(defense) ? <span className="meta" data-testid="comparator-defense-status">{defenseStatus(defense)}</span> : null}
+        {defense.origin === "manual" && defense.quest?.defense != null ? (
+          <button data-testid="comparator-defense-reset" onClick={() => {
+            p.onState({ ...p.state, manualDefense: null });
+            setDefenseText(defenseInputText(effectiveDefense(questId, null, quests ?? [])));
+          }}>Valeur de la quête</button>
         ) : null}
         <button data-testid="config-add" disabled={p.state.configs.length >= MAX_CONFIGS} onClick={() => p.onState(addConfig(p.state))}>
           Ajouter une configuration
@@ -186,6 +266,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
             weapons={weapons}
             weapon={c.weaponId ? (c.weaponId in weaponStats ? weaponStats[c.weaponId] : undefined) : undefined}
             loadout={c.weaponId && c.weaponId in loadouts ? loadouts[c.weaponId] : undefined}
+            moves={c.weaponId && weaponStats[c.weaponId] ? moves[weaponStats[c.weaponId]!.type] : undefined}
             rules={rules}
             result={results[i]}
             named={p.named}
@@ -195,14 +276,15 @@ export function ComparatorPage(p: ComparatorPageProps) {
             onDuplicate={() => p.onState(duplicateConfig(p.state, c.id))}
             onRemove={() => p.onState(removeConfig(p.state, c.id))}
             onSave={(name) => p.onNamed(saveNamed(p.named, name, c))}
-            onLoad={(n) => p.onState(updateConfig(p.state, c.id, { ranged: undefined, ...fromNamed(n, c.id) }))}
+            onLoad={(n) => p.onState(updateConfig(p.state, c.id, { ranged: undefined, moveId: undefined, ...fromNamed(n, c.id) }))}
           />
         ))}
       </div>
-      <ResultsTable configs={p.state.configs} results={results} />
+      <ResultsTable configs={p.state.configs} results={results} defense={defense} />
       <p className="meta">
-        Corps à corps : dégâts par coup moyen du combo de référence, sans usure du tranchant. Arcs et fusarbalètes : dégâts
-        d'un tir complet, distance critique atteinte sauf case cochée. Hors défense de la quête.
+        Corps à corps : dégâts par coup moyen de la combinaison de référence, ou du coup choisi en entier (tous ses impacts),
+        sans usure du tranchant. Arcs et fusarbalètes : dégâts d'un tir complet, distance critique atteinte sauf case cochée.
+        Défense de quête : celle de la quête choisie ou la valeur saisie, sinon aucune.
       </p>
     </article>
   );

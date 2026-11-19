@@ -189,3 +189,6 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .canteen-row { margin-left: 12px; font-size: 12px; }
 .canteen-page dt { font-weight: 600; margin-top: 6px; }
 .canteen-page dd { margin: 0 0 0 12px; }
+
+.comparator-page input[aria-invalid="true"] { border-color: #e5534b; }
+.comparator-page table.results caption { caption-side: top; text-align: left; font-size: 12px; }
