@@ -240,6 +240,1494 @@ combos:
            {mv: 14, type: cut}, {mv: 28, type: cut}]
     ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Rising Slash (Attack up) 28, 16, 18 ; Double Slash (Attack up) 16, 14, 28) — https://kiranico.com/en/mh4u/wiki/weapons"
 
+# Coups des armes de corps à corps (section moves ; sous-projet 9, rapport : docs/research/mh4u-coups-defense.md).
+# Ordre du fichier = ordre d'affichage par type d'arme, coups groupés par mode. Valeurs : Kiranico [KIR-W] ligne par ligne
+# (un élément de hits par impact) ; exceptions citées dans ref : Lames doubles « Blade Dance » (impacts de MH4G@wiki
+# « 双剣 » https://w.atwiki.jp/3dsmh4g/pages/76.html) et élément ×0,5 de la charge éclair de la lance (MH4G@wiki « ランス »
+# https://w.atwiki.jp/3dsmh4g/pages/48.html). Noms FR : manuel web officiel MH4U FR (https://game.capcom.com/manual/MH4U/fr/,
+# pages 91, 92, 101 à 109) ; sinon traduction fidèle du nom anglais et name_to_confirm: true.
+moves:
+  # Great Sword
+  - id: great_sword_overhead_slash
+    weapon_type: great_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque verticale"
+    name_en: "Overhead Slash"
+    hits: [{mv: 48, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Overhead Slash 48) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_rising_slash
+    weapon_type: great_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque montante"
+    name_en: "Rising Slash"
+    hits: [{mv: 46, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Rising Slash 46) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_side_slash
+    weapon_type: great_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque horizontale"
+    name_en: "Side Slash"
+    hits: [{mv: 36, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Side Slash 36) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_side_slap
+    weapon_type: great_sword
+    mode_fr: "Coups de base"
+    name_fr: "Coup sur le côté"
+    name_en: "Side Slap"
+    name_to_confirm: true
+    hits: [{mv: 18, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Side Slap 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html) (manuel FR « Coup sur le côté » = EN « Side Kick » à la même place du combo 2)"
+  - id: great_sword_unsheathe_attack
+    weapon_type: great_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque en dégainant"
+    name_en: "Unsheathe Attack"
+    name_to_confirm: true
+    hits: [{mv: 48, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Unsheathe Attack 48) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html)"
+  - id: great_sword_overhead_slash_lv_1
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée NV1"
+    name_en: "Overhead Slash (Lv 1)"
+    hits: [{mv: 65, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Overhead Slash (Lv 1) 65) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (manuel : « Attaque chargée » ; NV1–3 = notation du manuel (marteau))"
+  - id: great_sword_overhead_slash_lv_2
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée NV2"
+    name_en: "Overhead Slash (Lv 2)"
+    hits: [{mv: 77, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Overhead Slash (Lv 2) 77) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (idem)"
+  - id: great_sword_overhead_slash_lv_3
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée NV3"
+    name_en: "Overhead Slash (Lv 3)"
+    hits: [{mv: 110, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Overhead Slash (Lv 3) 110) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (idem)"
+  - id: great_sword_overhead_slash_after_lv_3
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée (surcharge)"
+    name_en: "Overhead Slash (After Lv 3)"
+    name_to_confirm: true
+    hits: [{mv: 77, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Overhead Slash (After Lv 3) 77) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html)"
+  - id: great_sword_strong_charged_slash
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée violente (sans charge)"
+    name_en: "Strong Charged Slash"
+    hits: [{mv: 52, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Charged Slash 52) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_strong_charged_slash_lv_1
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée violente NV1"
+    name_en: "Strong Charged Slash (Lv 1)"
+    hits: [{mv: 70, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Charged Slash (Lv 1) 70) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_strong_charged_slash_lv_2
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée violente NV2"
+    name_en: "Strong Charged Slash (Lv 2)"
+    hits: [{mv: 85, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Charged Slash (Lv 2) 85) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_strong_charged_slash_lv_3
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée violente NV3"
+    name_en: "Strong Charged Slash (Lv 3)"
+    hits: [{mv: 115, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Charged Slash (Lv 3) 115) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html"
+  - id: great_sword_strong_swiping_slash
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Balayage violent (sans charge)"
+    name_en: "Strong Swiping Slash"
+    hits: [{mv: 48, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Swiping Slash 48) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (manuel EN « Strong Wide Slash »)"
+  - id: great_sword_strong_swiping_slash_lv_1
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Balayage violent NV1"
+    name_en: "Strong Swiping Slash (Lv 1)"
+    hits: [{mv: 52, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Swiping Slash (Lv 1) 52) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (idem)"
+  - id: great_sword_strong_swiping_slash_lv_2
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Balayage violent NV2"
+    name_en: "Strong Swiping Slash (Lv 2)"
+    hits: [{mv: 66, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Swiping Slash (Lv 2) 66) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (idem)"
+  - id: great_sword_strong_swiping_slash_lv_3
+    weapon_type: great_sword
+    mode_fr: "Coups chargés"
+    name_fr: "Balayage violent NV3"
+    name_en: "Strong Swiping Slash (Lv 3)"
+    hits: [{mv: 110, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Great Sword (Strong Swiping Slash (Lv 3) 110) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-101.html (idem)"
+  # Long Sword
+  - id: long_sword_step_slash
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Avancer-Attaquer"
+    name_en: "Step Slash"
+    hits: [{mv: 26, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Step Slash 26) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_overhead_slash
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque verticale"
+    name_en: "Overhead Slash"
+    hits: [{mv: 23, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Overhead Slash 23) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_thrust
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Estocade"
+    name_en: "Thrust"
+    hits: [{mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Thrust 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_thrust_after_spirit_blade
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Estocade (après attaque spirituelle)"
+    name_en: "Thrust (After Spirit Blade)"
+    hits: [{mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Thrust (After Spirit Blade) 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_rising_slash
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque montante"
+    name_en: "Rising Slash"
+    hits: [{mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Rising Slash 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_rising_slash_after_evade
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Attaque montante (après esquive)"
+    name_en: "Rising Slash (After Evade)"
+    hits: [{mv: 15, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Rising Slash (After Evade) 15) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_fade_slash
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Esprit vigilant"
+    name_en: "Fade Slash"
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Fade Slash 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html (manuel : actions de base « Fade Slash » = « Esprit vigilant »)"
+  - id: long_sword_side_fade_slash
+    weapon_type: long_sword
+    mode_fr: "Coups de base"
+    name_fr: "Esprit vigilant latéral"
+    name_en: "Side Fade Slash"
+    name_to_confirm: true
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Side Fade Slash 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html)"
+  - id: long_sword_aerial_attack_1
+    weapon_type: long_sword
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque spirituelle sautée 1"
+    name_en: "Aerial Attack 1"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Aerial Attack 1 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html)"
+  - id: long_sword_aerial_attack_1_spirit_gauge_empty
+    weapon_type: long_sword
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque spirituelle sautée 1 (jauge vide)"
+    name_en: "Aerial Attack 1 (Spirit Gauge Empty)"
+    name_to_confirm: true
+    hits: [{mv: 16, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Aerial Attack 1 (Spirit Gauge Empty) 16) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html)"
+  - id: long_sword_aerial_attack_2
+    weapon_type: long_sword
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque spirituelle sautée 2"
+    name_en: "Aerial Attack 2"
+    name_to_confirm: true
+    hits: [{mv: 12, type: cut}, {mv: 36, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Aerial Attack 2 12, 36) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html)"
+  - id: long_sword_aerial_attack_2_spirit_gauge_empty
+    weapon_type: long_sword
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque spirituelle sautée 2 (jauge vide)"
+    name_en: "Aerial Attack 2 (Spirit Gauge Empty)"
+    name_to_confirm: true
+    hits: [{mv: 4, type: cut}, {mv: 16, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Aerial Attack 2 (Spirit Gauge Empty) 4, 16) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html)"
+  - id: long_sword_aerial_attack
+    weapon_type: long_sword
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque sautée"
+    name_en: "Aerial Attack"
+    name_to_confirm: true
+    hits: [{mv: 26, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Aerial Attack 26) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html)"
+  - id: long_sword_step_in_attack
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Esprit rageur"
+    name_en: "Step In Attack"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Step In Attack 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html) (manuel : « Spirit Step Slash » = « Esprit rageur » ; rapprochement avec « Step In Attack » non confirmé)"
+  - id: long_sword_step_in_attack_spirit_gauge_empty
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Esprit rageur (jauge vide)"
+    name_en: "Step In Attack (Spirit Gauge Empty)"
+    name_to_confirm: true
+    hits: [{mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Step In Attack (Spirit Gauge Empty) 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html) (idem)"
+  - id: long_sword_spirit_blade_1
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Attaque spirituelle I"
+    name_en: "Spirit Blade 1"
+    hits: [{mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Spirit Blade 1 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_spirit_blade_1_spirit_gauge_empty
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Attaque spirituelle I (jauge vide)"
+    name_en: "Spirit Blade 1 (Spirit Gauge Empty)"
+    hits: [{mv: 16, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Spirit Blade 1 (Spirit Gauge Empty) 16) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_spirit_blade_2
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Attaque spirituelle II"
+    name_en: "Spirit Blade 2"
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Spirit Blade 2 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_spirit_blade_3
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Attaque spirituelle III"
+    name_en: "Spirit Blade 3"
+    hits: [{mv: 12, type: cut}, {mv: 14, type: cut}, {mv: 34, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Spirit Blade 3 12,14, 34) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  - id: long_sword_spirit_roundslash
+    weapon_type: long_sword
+    mode_fr: "Attaques spirituelles"
+    name_fr: "Esprit tournoyant"
+    name_en: "Spirit Roundslash"
+    hits: [{mv: 42, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Long Sword (Spirit Roundslash 42) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-102.html"
+  # Sword
+  - id: sword_and_shield_forward_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque fulgurante"
+    name_en: "Forward Slash"
+    hits: [{mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Forward Slash 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_rising_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque montante"
+    name_en: "Rising Slash"
+    hits: [{mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Rising Slash 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_chop
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Brise-casque"
+    name_en: "Chop"
+    hits: [{mv: 13, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Chop 13) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_sword_shield_combo
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque spartiate"
+    name_en: "Sword/Shield Combo"
+    hits: [{mv: 10, type: impact}, {mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Sword/Shield Combo 10, 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_roundslash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque tournoyante"
+    name_en: "Roundslash"
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Roundslash 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_side_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque horizontale"
+    name_en: "Side Slash"
+    hits: [{mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Side Slash 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_lateral_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque latérale"
+    name_en: "Lateral Slash"
+    hits: [{mv: 21, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Lateral Slash 21) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_return_stroke
+    weapon_type: sword_and_shield
+    mode_fr: "Coups de base"
+    name_fr: "Attaque retournée"
+    name_en: "Return Stroke"
+    hits: [{mv: 19, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Return Stroke 19) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_shield_attack
+    weapon_type: sword_and_shield
+    mode_fr: "Bouclier"
+    name_fr: "Coup de bouclier"
+    name_en: "Shield Attack"
+    hits: [{mv: 8, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Shield Attack 8) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_shield_bash
+    weapon_type: sword_and_shield
+    mode_fr: "Bouclier"
+    name_fr: "Assaut de bouclier"
+    name_en: "Shield Bash"
+    hits: [{mv: 16, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Shield Bash 16) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_charged_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Bouclier"
+    name_fr: "Attaque chargée"
+    name_en: "Charged Slash"
+    hits: [{mv: 20, type: impact}, {mv: 37, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Charged Slash 20, 37) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_guard_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Bouclier"
+    name_fr: "Attaque en garde"
+    name_en: "Guard Slash"
+    name_to_confirm: true
+    hits: [{mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Guard Slash 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html)"
+  - id: sword_and_shield_jump_forward_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque fulgurante sautée"
+    name_en: "Jump Forward Slash"
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Jump Forward Slash 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html (manuel EN « Jumping Forward Slash »)"
+  - id: sword_and_shield_jumping_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque sautée"
+    name_en: "Jumping Slash"
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Jumping Slash 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  - id: sword_and_shield_jumping_rising_slash
+    weapon_type: sword_and_shield
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque montante sautée"
+    name_en: "Jumping Rising Slash"
+    hits: [{mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Sword (Jumping Rising Slash 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-104.html"
+  # Dual Blades
+  - id: dual_blades_unsheathe_attack
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Attaque en dégainant"
+    name_en: "Unsheathe Attack"
+    name_to_confirm: true
+    hits: [{mv: 7, type: cut}, {mv: 7, type: cut}, {mv: 7, type: cut}, {mv: 7, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Unsheathe Attack 7+7, 7+7) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html)"
+  - id: dual_blades_spinning_blade_dance
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Ballet des lames"
+    name_en: "Spinning Blade Dance"
+    name_to_confirm: true
+    hits: [{mv: 7, type: cut}, {mv: 7, type: cut}, {mv: 7, type: cut}, {mv: 7, type: cut}, {mv: 10, type: cut}, {mv: 10, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Spinning Blade Dance 7, 7, 7, 7, 10+10) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html) (aucun équivalent identifié dans MH4G@wiki)"
+  - id: dual_blades_rising_slash
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Attaque montante"
+    name_en: "Rising Slash"
+    hits: [{mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Rising Slash 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_double_slash
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Double attaque"
+    name_en: "Double Slash"
+    hits: [{mv: 10, type: cut}, {mv: 13, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Double Slash 10, 13) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_double_slash_return_stroke
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Double attaque retournée"
+    name_en: "Double Slash Return Stroke"
+    hits: [{mv: 10, type: cut}, {mv: 12, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Double Slash Return Stroke 10, 12) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_circle_slash
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Cyclone mortel"
+    name_en: "Circle Slash"
+    hits: [{mv: 12, type: cut}, {mv: 14, type: cut}, {mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Circle Slash 12, 14+14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_roundslash
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Attaque tournoyante"
+    name_en: "Roundslash"
+    hits: [{mv: 7, type: cut}, {mv: 10, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Roundslash 7, 10) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_jumping_slash_right
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Attaque sautée (droite)"
+    name_en: "Jumping Slash (Right)"
+    name_to_confirm: true
+    hits: [{mv: 16, type: cut}, {mv: 6, type: cut}, {mv: 8, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Jumping Slash (Right) 16, 6, 8) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html) (MH4G@wiki : 回転斬りα 16+6+8)"
+  - id: dual_blades_jumping_slash_left
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Attaque sautée (gauche)"
+    name_en: "Jumping Slash (Left)"
+    name_to_confirm: true
+    hits: [{mv: 9, type: cut}, {mv: 12, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Jumping Slash (Left) 9, 12) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html) (MH4G@wiki : 左二連斬り 9+12)"
+  - id: dual_blades_jumping_slash_left_2
+    weapon_type: dual_blades
+    mode_fr: "Coups de base"
+    name_fr: "Attaque sautée (gauche, 3 impacts)"
+    name_en: "Jumping Slash (Left)"
+    name_to_confirm: true
+    hits: [{mv: 16, type: cut}, {mv: 6, type: cut}, {mv: 8, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Jumping Slash (Left) 16, 6, 8) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html) (même nom Kiranico que la ligne précédente)"
+  - id: dual_blades_demon_mode_jumping_slashes_right
+    weapon_type: dual_blades
+    mode_fr: "Mode démon"
+    name_fr: "Attaques sautées (droite)"
+    name_en: "Demon Mode: Jumping Slashes (Right)"
+    name_to_confirm: true
+    hits: [{mv: 18, type: cut}, {mv: 6, type: cut}, {mv: 10, type: cut}, {mv: 16, type: cut}, {mv: 6, type: cut}, {mv: 8, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Demon Mode: Jumping Slashes (Right) 18, 6, 10, 16, 6, 8) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html) (MH4G@wiki : 二回転斬り)"
+  - id: dual_blades_demon_mode_jumping_slashes_left
+    weapon_type: dual_blades
+    mode_fr: "Mode démon"
+    name_fr: "Attaques sautées (gauche)"
+    name_en: "Demon Mode: Jumping Slashes (Left)"
+    name_to_confirm: true
+    hits: [{mv: 18, type: cut}, {mv: 6, type: cut}, {mv: 10, type: cut}, {mv: 16, type: cut}, {mv: 6, type: cut}, {mv: 8, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Demon Mode: Jumping Slashes (Left) 18, 6, 10, 16, 6, 8) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html)"
+  - id: dual_blades_demon_mode_basic_combo
+    weapon_type: dual_blades
+    mode_fr: "Mode démon"
+    name_fr: "Combo de base (mode démon)"
+    name_en: "Demon Mode: Basic Combo"
+    name_to_confirm: true
+    hits: [{mv: 6, type: cut}, {mv: 8, type: cut}, {mv: 6, type: cut}, {mv: 8, type: cut}, {mv: 14, type: cut}, {mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Demon Mode: Basic Combo 6, 8, 6, 8, 14+14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html)"
+  - id: dual_blades_blade_dance
+    weapon_type: dual_blades
+    mode_fr: "Mode démon"
+    name_fr: "Danse des lames"
+    name_en: "Blade Dance"
+    hits: [{mv: 29, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 4, type: cut}, {mv: 18, type: cut}, {mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Blade Dance 29, 4*(4+4), 6, 18+18) — https://kiranico.com/en/mh4u/wiki/weapons ; impacts de MH4G@wiki « 双剣 », モーション値 : 乱舞 29+4*4+4*4+(18*2), 11 HIT — https://w.atwiki.jp/3dsmh4g/pages/76.html ; Kiranico « 29, 4*(4+4), 6, 18+18 » (12 valeurs pour « 11 » impacts) non retenu ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_demon_flurry
+    weapon_type: dual_blades
+    mode_fr: "Mode archidémon"
+    name_fr: "Fureur du démon"
+    name_en: "Demon Flurry"
+    hits: [{mv: 8, type: cut}, {mv: 8, type: cut}, {mv: 6, type: cut}, {mv: 8, type: cut}, {mv: 8, type: cut}, {mv: 6, type: cut}, {mv: 20, type: cut}, {mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Demon Flurry 8+8, 6, 8, 8, 6, 20+20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html (MH4G@wiki : 鬼人連斬 (état 鬼人強化))"
+  - id: dual_blades_double_slash_aerial
+    weapon_type: dual_blades
+    mode_fr: "Coups aériens"
+    name_fr: "Double attaque sautée"
+    name_en: "Double Slash (Aerial)"
+    name_to_confirm: true
+    hits: [{mv: 10, type: cut}, {mv: 13, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Double Slash (Aerial) 10, 13) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html)"
+  - id: dual_blades_aerial_spinning_blade_dance
+    weapon_type: dual_blades
+    mode_fr: "Coups aériens"
+    name_fr: "Valse des lames aérienne"
+    name_en: "Aerial Spinning Blade Dance"
+    hits: [{mv: 12, type: cut}, {mv: 15, type: cut}, {mv: 15, type: cut}, {mv: 12, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Aerial Spinning Blade Dance 12, 15, 15, 12) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  - id: dual_blades_aerial_spinning_blade_dance_finisher
+    weapon_type: dual_blades
+    mode_fr: "Coups aériens"
+    name_fr: "Valse des lames aérienne finale"
+    name_en: "Aerial Spinning Blade Dance Finisher"
+    hits: [{mv: 23, type: cut}, {mv: 23, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Dual Blades (Aerial Spinning Blade Dance Finisher 23, 23) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-105.html"
+  # Hammer
+  - id: hammer_unsheathe_attack
+    weapon_type: hammer
+    mode_fr: "Coups de base"
+    name_fr: "Attaque en dégainant"
+    name_en: "Unsheathe Attack"
+    name_to_confirm: true
+    hits: [{mv: 20, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Unsheathe Attack 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html)"
+  - id: hammer_ground_smash
+    weapon_type: hammer
+    mode_fr: "Coups de base"
+    name_fr: "Coup au sol"
+    name_en: "Ground Smash"
+    hits: [{mv: 42, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Ground Smash 42) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html"
+  - id: hammer_repeat_ground_smash
+    weapon_type: hammer
+    mode_fr: "Coups de base"
+    name_fr: "Aplatissement"
+    name_en: "Repeat Ground Smash"
+    hits: [{mv: 20, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Repeat Ground Smash 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html"
+  - id: hammer_side_smash
+    weapon_type: hammer
+    mode_fr: "Coups de base"
+    name_fr: "Coup latéral"
+    name_en: "Side Smash"
+    hits: [{mv: 15, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Side Smash 15) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html"
+  - id: hammer_upswing
+    weapon_type: hammer
+    mode_fr: "Coups de base"
+    name_fr: "Uppercut"
+    name_en: "Upswing"
+    hits: [{mv: 90, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Upswing 90) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html"
+  - id: hammer_rising_smash_charge_lv_1
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée NV1 extra"
+    name_en: "Rising Smash (Charge Lv 1)"
+    name_to_confirm: true
+    hits: [{mv: 25, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Rising Smash (Charge Lv 1) 25) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html) (rapproché du 溜め1追撃 (振り上げ) de MH4G@wiki)"
+  - id: hammer_forward_smash_charge_lv_2
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Frappe avant (charge NV2)"
+    name_en: "Forward Smash (Charge Lv 2)"
+    name_to_confirm: true
+    hits: [{mv: 20, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Forward Smash (Charge Lv 2) 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html)"
+  - id: hammer_uppercut_smash_charge_lv_2
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée NV2"
+    name_en: "Uppercut Smash (Charge Lv 2)"
+    name_to_confirm: true
+    hits: [{mv: 40, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Uppercut Smash (Charge Lv 2) 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html) (rapproché du 溜め2攻撃 (カチ上げ))"
+  - id: hammer_superpound_charge_lv_3
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Attaque chargée NV3"
+    name_en: "Superpound (Charge Lv 3)"
+    name_to_confirm: true
+    hits: [{mv: 15, type: impact}, {mv: 76, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Superpound (Charge Lv 3) 15, 76) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html) (rapproché du 溜め3攻撃 (スタンプ))"
+  - id: hammer_spinning_bludgeon
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Tourbillon fulgurant"
+    name_en: "Spinning Bludgeon"
+    hits: [{mv: 20, type: impact}, {mv: 10, type: impact}, {mv: 10, type: impact}, {mv: 10, type: impact}, {mv: 10, type: impact}, {mv: 10, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Spinning Bludgeon 20, 10, 10, 10, 10, 10) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html"
+  - id: hammer_spinning_bludgeon_hook
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Tourbillon fulgurant : crochet"
+    name_en: "Spinning Bludgeon Hook"
+    name_to_confirm: true
+    hits: [{mv: 60, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Spinning Bludgeon Hook 60) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html)"
+  - id: hammer_spinning_bludgeon_upswing
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Tourbillon fulgurant : uppercut"
+    name_en: "Spinning Bludgeon Upswing"
+    name_to_confirm: true
+    hits: [{mv: 90, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Spinning Bludgeon Upswing 90) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html)"
+  - id: hammer_spinning_bludgeon_slam
+    weapon_type: hammer
+    mode_fr: "Coups chargés"
+    name_fr: "Tourbillon fulgurant : frappe finale"
+    name_en: "Spinning Bludgeon Slam"
+    name_to_confirm: true
+    hits: [{mv: 40, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Spinning Bludgeon Slam 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html)"
+  - id: hammer_aerial_unsheathe_attack
+    weapon_type: hammer
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque sautée en dégainant"
+    name_en: "Aerial Unsheathe Attack"
+    name_to_confirm: true
+    hits: [{mv: 42, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Aerial Unsheathe Attack 42) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html)"
+  - id: hammer_aerial_attack_charge_lv_1
+    weapon_type: hammer
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque chargée (durant un saut) NV1"
+    name_en: "Aerial Attack (Charge Lv 1)"
+    hits: [{mv: 65, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Aerial Attack (Charge Lv 1) 65) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html (manuel EN « Jumping Charged Attack »)"
+  - id: hammer_aerial_attack_charge_lv_2
+    weapon_type: hammer
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque chargée (durant un saut) NV2"
+    name_en: "Aerial Attack (Charge Lv 2)"
+    hits: [{mv: 70, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Aerial Attack (Charge Lv 2) 70) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html (idem)"
+  - id: hammer_aerial_attack_charge_lv_3
+    weapon_type: hammer
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque chargée (durant un saut) NV3"
+    name_en: "Aerial Attack (Charge Lv 3)"
+    hits: [{mv: 80, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hammer (Aerial Attack (Charge Lv 3) 80) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-106.html (idem)"
+  # Hunting Horn
+  - id: hunting_horn_jumping_slam
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe sautée"
+    name_en: "Jumping Slam"
+    name_to_confirm: true
+    hits: [{mv: 36, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Jumping Slam 36) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_right
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (droite)"
+    name_en: "Slam (Right)"
+    name_to_confirm: true
+    hits: [{mv: 30, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Right) 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_right_after_bounced_attack
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (droite, après rebond)"
+    name_en: "Slam (Right, after bounced attack)"
+    name_to_confirm: true
+    hits: [{mv: 27, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Right, after bounced attack) 27) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_left
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (gauche)"
+    name_en: "Slam (Left)"
+    name_to_confirm: true
+    hits: [{mv: 30, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Left) 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_left_after_bounced_attack
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (gauche, après rebond)"
+    name_en: "Slam (Left, after bounced attack)"
+    name_to_confirm: true
+    hits: [{mv: 27, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Left, after bounced attack) 27) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_forward
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (avant)"
+    name_en: "Slam (Forward)"
+    name_to_confirm: true
+    hits: [{mv: 33, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Forward) 33) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_backward
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (arrière)"
+    name_en: "Slam (Backward)"
+    name_to_confirm: true
+    hits: [{mv: 45, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Backward) 45) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_slam_backward_after_bounced_attack
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe (arrière, après rebond)"
+    name_en: "Slam (Backward, after bounced attack)"
+    name_to_confirm: true
+    hits: [{mv: 27, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Slam (Backward, after bounced attack) 27) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_hilt_stab
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Coup de garde"
+    name_en: "Hilt Stab"
+    hits: [{mv: 10, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Hilt Stab 10) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html"
+  - id: hunting_horn_superpound
+    weapon_type: hunting_horn
+    mode_fr: "Attaques musicales"
+    name_fr: "Frappe écrasante"
+    name_en: "Superpound"
+    name_to_confirm: true
+    hits: [{mv: 15, type: impact}, {mv: 45, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Superpound 15, 45) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_flourish
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel : final"
+    name_en: "Encore Flourish"
+    name_to_confirm: true
+    hits: [{mv: 12, type: impact}, {mv: 22, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore Flourish 12, 22) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html) (manuel : « Encore » = « rappel »)"
+  - id: hunting_horn_enter_recital
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Jouer"
+    name_en: "Enter Recital"
+    name_to_confirm: true
+    hits: [{mv: 20, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Enter Recital 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html) (manuel : « Perform » = « Jouer »)"
+  - id: hunting_horn_side_recital_right_or_left
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Jouer (côté)"
+    name_en: "Side Recital (Right or Left)"
+    name_to_confirm: true
+    hits: [{mv: 35, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Side Recital (Right or Left) 35) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_backward_recital_horn_contact
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Jouer (arrière, pavillon)"
+    name_en: "Backward Recital (Horn Contact)"
+    name_to_confirm: true
+    hits: [{mv: 30, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Backward Recital (Horn Contact) 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_backward_recital_handle_contact
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Jouer (arrière, manche)"
+    name_en: "Backward Recital (Handle Contact)"
+    name_to_confirm: true
+    hits: [{mv: 25, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Backward Recital (Handle Contact) 25) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_right_2nd_note
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel (droite, 2e note)"
+    name_en: "Encore (Right, 2nd Note)"
+    name_to_confirm: true
+    hits: [{mv: 33, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore (Right, 2nd Note) 33) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_right_3rd_note_or_above
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel (droite, 3e note et plus)"
+    name_en: "Encore (Right, 3rd Note or above)"
+    name_to_confirm: true
+    hits: [{mv: 35, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore (Right, 3rd Note or above) 35) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_left_2nd_note
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel (gauche, 2e note)"
+    name_en: "Encore (Left, 2nd Note)"
+    name_to_confirm: true
+    hits: [{mv: 33, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore (Left, 2nd Note) 33) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_left_3rd_note_or_above
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel (gauche, 3e note et plus)"
+    name_en: "Encore (Left, 3rd Note or above)"
+    name_to_confirm: true
+    hits: [{mv: 35, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore (Left, 3rd Note or above) 35) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_back_2nd_note
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel (arrière, 2e note)"
+    name_en: "Encore (Back, 2nd Note)"
+    name_to_confirm: true
+    hits: [{mv: 33, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore (Back, 2nd Note) 33) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  - id: hunting_horn_encore_back_3rd_note_or_above
+    weapon_type: hunting_horn
+    mode_fr: "Récital"
+    name_fr: "Rappel (arrière, 3e note et plus)"
+    name_en: "Encore (Back, 3rd Note or above)"
+    name_to_confirm: true
+    hits: [{mv: 40, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Hunting Horn (Encore (Back, 3rd Note or above) 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-107.html)"
+  # Lance
+  - id: lance_mid_thrust_1
+    weapon_type: lance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade (moyenne) 1"
+    name_en: "Mid Thrust 1"
+    hits: [{mv: 27, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Mid Thrust 1 27) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_mid_thrust_2
+    weapon_type: lance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade (moyenne) 2"
+    name_en: "Mid Thrust 2"
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Mid Thrust 2 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_mid_thrust_3
+    weapon_type: lance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade (moyenne) 3"
+    name_en: "Mid Thrust 3"
+    hits: [{mv: 27, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Mid Thrust 3 27) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_high_thrust_1_2
+    weapon_type: lance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade (haute) 1 et 2"
+    name_en: "High Thrust 1,2"
+    hits: [{mv: 22, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (High Thrust 1,2 22) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_high_thrust_3
+    weapon_type: lance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade (haute) 3"
+    name_en: "High Thrust 3"
+    hits: [{mv: 27, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (High Thrust 3 27) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_sweep
+    weapon_type: lance
+    mode_fr: "Coups de base"
+    name_fr: "Balayage"
+    name_en: "Sweep"
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Sweep 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_thrust_feint
+    weapon_type: lance
+    mode_fr: "Garde et contre"
+    name_fr: "Feinte"
+    name_en: "Thrust Feint"
+    name_to_confirm: true
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Thrust Feint 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html)"
+  - id: lance_cancelled_counter_thrust
+    weapon_type: lance
+    mode_fr: "Garde et contre"
+    name_fr: "Contre-estocade annulée"
+    name_en: "Cancelled Counter-thrust"
+    name_to_confirm: true
+    hits: [{mv: 22, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Cancelled Counter-thrust 22) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html)"
+  - id: lance_charged_counter_thrust
+    weapon_type: lance
+    mode_fr: "Garde et contre"
+    name_fr: "Contre-estocade chargée"
+    name_en: "Charged Counter-thrust"
+    name_to_confirm: true
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Charged Counter-thrust 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html)"
+  - id: lance_guard_thrust
+    weapon_type: lance
+    mode_fr: "Garde et contre"
+    name_fr: "Estocade en garde"
+    name_en: "Guard Thrust"
+    name_to_confirm: true
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Guard Thrust 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html)"
+  - id: lance_shield_attack
+    weapon_type: lance
+    mode_fr: "Garde et contre"
+    name_fr: "Coup de bouclier"
+    name_en: "Shield Attack"
+    hits: [{mv: 14, type: impact}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Shield Attack 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_jumping_thrust
+    weapon_type: lance
+    mode_fr: "Coups aériens"
+    name_fr: "Estocade sautée"
+    name_en: "Jumping Thrust"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Jumping Thrust 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html)"
+  - id: lance_dash_jump_finishing_blow
+    weapon_type: lance
+    mode_fr: "Charge"
+    name_fr: "Coup de grâce sauté"
+    name_en: "Dash Jump Finishing Blow"
+    name_to_confirm: true
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Dash Jump Finishing Blow 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html)"
+  - id: lance_dash_attack
+    weapon_type: lance
+    mode_fr: "Charge"
+    name_fr: "Charge éclair"
+    name_en: "Dash Attack"
+    hits: [{mv: 16, type: cut}]
+    element_mult: 0.5
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Dash Attack 16) — https://kiranico.com/en/mh4u/wiki/weapons ; élément ×0,5 : MH4G@wiki « ランス », 突進 « 連続ヒットする攻撃で属性値は半減 » — https://w.atwiki.jp/3dsmh4g/pages/48.html ; valeur par impact (impacts répétés) ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_dash_jump_thrust
+    weapon_type: lance
+    mode_fr: "Charge"
+    name_fr: "Charge éclair sautée"
+    name_en: "Dash Jump Thrust"
+    name_to_confirm: true
+    hits: [{mv: 25, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Dash Jump Thrust 25) — https://kiranico.com/en/mh4u/wiki/weapons ; valeur par impact (Kiranico : impacts « Inf ») ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html) (≠ « Charge sautée » du manuel (saut sans attaque))"
+  - id: lance_finishing_blow
+    weapon_type: lance
+    mode_fr: "Charge"
+    name_fr: "Coup de grâce"
+    name_en: "Finishing Blow"
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Finishing Blow 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  - id: lance_reverse_attack
+    weapon_type: lance
+    mode_fr: "Charge"
+    name_fr: "Attaque retournée"
+    name_en: "Reverse Attack"
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Lance (Reverse Attack 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-108.html"
+  # Gunlance
+  - id: gunlance_step_thrust
+    weapon_type: gunlance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade en avançant"
+    name_en: "Step Thrust"
+    name_to_confirm: true
+    hits: [{mv: 32, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Step Thrust 32) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html)"
+  - id: gunlance_dash_thrust
+    weapon_type: gunlance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade en course"
+    name_en: "Dash Thrust"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Dash Thrust 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html)"
+  - id: gunlance_mid_thrust
+    weapon_type: gunlance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade"
+    name_en: "Mid Thrust"
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Mid Thrust 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html (manuel EN « Thrust Attack »)"
+  - id: gunlance_rising_slash
+    weapon_type: gunlance
+    mode_fr: "Coups de base"
+    name_fr: "Attaque montante"
+    name_en: "Rising Slash"
+    hits: [{mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Rising Slash 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html"
+  - id: gunlance_high_thrust_1_2_3
+    weapon_type: gunlance
+    mode_fr: "Coups de base"
+    name_fr: "Estocade haute"
+    name_en: "High Thrust 1,2,3"
+    name_to_confirm: true
+    hits: [{mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (High Thrust 1,2,3 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html)"
+  - id: gunlance_slam_attack
+    weapon_type: gunlance
+    mode_fr: "Coups de base"
+    name_fr: "Écrasement"
+    name_en: "Slam Attack"
+    name_to_confirm: true
+    hits: [{mv: 40, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Slam Attack 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html) (manuel : « Overhead Smash » = « Écrasement » ; même coup que « Slam Attack » d'après MH4G@wiki (叩きつけ 40))"
+  - id: gunlance_jumping_overhead_smash
+    weapon_type: gunlance
+    mode_fr: "Coups aériens"
+    name_fr: "Écrasement sauté"
+    name_en: "Jumping Overhead Smash"
+    hits: [{mv: 44, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Jumping Overhead Smash 44) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html"
+  - id: gunlance_jump_reload_slam
+    weapon_type: gunlance
+    mode_fr: "Coups aériens"
+    name_fr: "Écrasement sauté avec rechargement"
+    name_en: "Jump Reload Slam"
+    name_to_confirm: true
+    hits: [{mv: 44, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Jump Reload Slam 44) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html)"
+  - id: gunlance_jump_thrust
+    weapon_type: gunlance
+    mode_fr: "Coups aériens"
+    name_fr: "Estocade sautée"
+    name_en: "Jump Thrust"
+    name_to_confirm: true
+    hits: [{mv: 25, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Gunlance (Jump Thrust 25) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-109.html)"
+  # Switch Axe
+  - id: switch_axe_axe_jump_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Attaque sautée"
+    name_en: "Axe: Jump Slash"
+    name_to_confirm: true
+    hits: [{mv: 43, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Jump Slash 43) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_axe_step_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Attaque en avançant"
+    name_en: "Axe: Step Slash"
+    name_to_confirm: true
+    hits: [{mv: 19, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Step Slash 19) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_axe_overhead_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Lame aérienne"
+    name_en: "Axe: Overhead Slash"
+    hits: [{mv: 40, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Overhead Slash 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html (manuel combo 1 : « Overhead Slash » = « Lame aérienne »)"
+  - id: switch_axe_axe_side_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Attaque horizontale"
+    name_en: "Axe: Side Slash"
+    hits: [{mv: 23, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Side Slash 23) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_axe_rising_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Attaque montante"
+    name_en: "Axe: Rising Slash"
+    hits: [{mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Rising Slash 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html (manuel : « Hache : Attaque montante »)"
+  - id: switch_axe_axe_hack_n_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Berserk"
+    name_en: "Axe: Hack 'n' Slash"
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Hack 'n' Slash 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_axe_finishing_sweep
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Balayage fatal"
+    name_en: "Axe: Finishing Sweep"
+    hits: [{mv: 57, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Finishing Sweep 57) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_axe_jump_morph_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Morpho-épée sautée"
+    name_en: "Axe: Jump Morph Slash"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Jump Morph Slash 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_axe_morph_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode hache"
+    name_fr: "Morpho-épée"
+    name_en: "Axe: Morph Slash"
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Axe: Morph Slash 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html (manuel : « Morph (Axe to Sword) » = « Morpho-épée »)"
+  - id: switch_axe_sword_jump_morph_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Morpho-attaque sautée"
+    name_en: "Sword: Jump Morph Slash"
+    name_to_confirm: true
+    hits: [{mv: 43, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Jump Morph Slash 43) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_sword_morph_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Morpho-attaque"
+    name_en: "Sword: Morph Slash"
+    hits: [{mv: 23, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Morph Slash 23) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html (manuel : « Morpho-attaque (épée vers hache) »)"
+  - id: switch_axe_sword_jump_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque sautée"
+    name_en: "Sword: Jump Slash"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Jump Slash 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_sword_overhead_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Lame aérienne"
+    name_en: "Sword: Overhead Slash"
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Overhead Slash 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html (manuel combo 3)"
+  - id: switch_axe_sword_side_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque horizontale"
+    name_en: "Sword: Side Slash"
+    hits: [{mv: 25, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Side Slash 25) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_sword_rising_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque montante"
+    name_en: "Sword: Rising Slash"
+    hits: [{mv: 25, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Rising Slash 25) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_sword_double_slash
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Double attaque"
+    name_en: "Sword: Double Slash"
+    hits: [{mv: 28, type: cut}, {mv: 36, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Double Slash 28, 36) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_sword_jump_element_discharge
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque élémentaire sautée"
+    name_en: "Sword: Jump Element Discharge"
+    name_to_confirm: true
+    hits: [{mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Jump Element Discharge 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_sword_element_discharge
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque élémentaire (par impact)"
+    name_en: "Sword: Element Discharge"
+    hits: [{mv: 13, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Element Discharge 13) — https://kiranico.com/en/mh4u/wiki/weapons ; valeur par impact (MH4G@wiki : (13+13+13)×2) ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  - id: switch_axe_sword_element_discharge_roll
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque élémentaire en roulade (par impact)"
+    name_en: "Sword: Element Discharge (Roll)"
+    name_to_confirm: true
+    hits: [{mv: 13, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Element Discharge (Roll) 13) — https://kiranico.com/en/mh4u/wiki/weapons ; valeur par impact (Kiranico : impacts « 1- ») ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_sword_element_discharge_burst
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque élémentaire : explosion"
+    name_en: "Sword: Element Discharge Burst"
+    name_to_confirm: true
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Element Discharge Burst 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html)"
+  - id: switch_axe_sword_element_discharge_finisher
+    weapon_type: switch_axe
+    mode_fr: "Mode épée"
+    name_fr: "Attaque élémentaire finale"
+    name_en: "Sword: Element Discharge Finisher"
+    hits: [{mv: 80, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Switch Axe (Sword: Element Discharge Finisher 80) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-103.html"
+  # Charge Blade
+  - id: charge_blade_sword_forward_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque fulgurante"
+    name_en: "Sword: Forward Slash"
+    hits: [{mv: 22, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Forward Slash 22) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_sword_jump_slash_from_dash_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque sautée (après attaque en course)"
+    name_en: "Sword: Jump Slash (From Dash Slash)"
+    name_to_confirm: true
+    hits: [{mv: 35, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Jump Slash (From Dash Slash) 35) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_sword_dash_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque en course"
+    name_en: "Sword: Dash Slash"
+    name_to_confirm: true
+    hits: [{mv: 22, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Dash Slash 22) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_sword_rising_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque montante"
+    name_en: "Sword: Rising Slash"
+    name_to_confirm: true
+    hits: [{mv: 14, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Rising Slash 14) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_sword_return_stroke
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque retournée"
+    name_en: "Sword: Return Stroke"
+    hits: [{mv: 17, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Return Stroke 17) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_sword_roundslash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque tournoyante"
+    name_en: "Sword: Roundslash"
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Roundslash 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_sword_charged_single_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Attaque chargée simple"
+    name_en: "Sword: Charged Single Slash"
+    name_to_confirm: true
+    hits: [{mv: 16, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Charged Single Slash 16) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_sword_charged_double_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Double attaque chargée"
+    name_en: "Sword: Charged Double Slash"
+    hits: [{mv: 30, type: cut}, {mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Sword: Charged Double Slash 30, 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_shield_attack
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Estocade bouclier"
+    name_en: "Shield Attack"
+    hits: [{mv: 8, type: cut}, {mv: 12, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Shield Attack 8, 12) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html (manuel EN « Shield Thrust » ; MH4G@wiki 盾突き 8+12)"
+  - id: charge_blade_morph_to_axe
+    weapon_type: charge_blade
+    mode_fr: "Mode épée"
+    name_fr: "Morpho-attaque (épée vers hache)"
+    name_en: "Morph to Axe"
+    hits: [{mv: 47, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Morph to Axe 47) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_morph_to_sword
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Morpho-attaque (hache vers épée)"
+    name_en: "Morph to Sword"
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Morph to Sword 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_axe_jump_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Écrasement sauté"
+    name_en: "Axe: Jump Slash"
+    name_to_confirm: true
+    hits: [{mv: 47, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Jump Slash 47) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_axe_jump_slash_from_dash_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Écrasement sauté (après attaque en course)"
+    name_en: "Axe: Jump Slash (From Dash Slash)"
+    name_to_confirm: true
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Jump Slash (From Dash Slash) 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_axe_slam_attack
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Écrasement"
+    name_en: "Axe: Slam Attack"
+    hits: [{mv: 47, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Slam Attack 47) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html (manuel EN « Overhead Smash » ; MH4G@wiki 叩きつけ 47)"
+  - id: charge_blade_axe_overhead_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Attaque verticale"
+    name_en: "Axe: Overhead Slash"
+    name_to_confirm: true
+    hits: [{mv: 40, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Overhead Slash 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_axe_rising_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Attaque montante"
+    name_en: "Axe: Rising Slash"
+    name_to_confirm: true
+    hits: [{mv: 40, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Rising Slash 40) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_axe_side_slash
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Attaque horizontale"
+    name_en: "Axe: Side Slash"
+    name_to_confirm: true
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Side Slash 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html)"
+  - id: charge_blade_axe_element_discharge_1
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Attaque élémentaire I"
+    name_en: "Axe: Element Discharge 1"
+    hits: [{mv: 26, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Element Discharge 1 26) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_axe_dash_element_discharge_1
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Morpho-attaque élémentaire I"
+    name_en: "Axe: Dash Element Discharge 1"
+    name_to_confirm: true
+    hits: [{mv: 26, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Dash Element Discharge 1 26) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html) (manuel : « Morphing Element Discharge I »)"
+  - id: charge_blade_axe_element_discharge_2
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Attaque élémentaire II"
+    name_en: "Axe: Element Discharge 2"
+    hits: [{mv: 18, type: cut}, {mv: 80, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Element Discharge 2 18, 80) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_axe_amped_element_discharge
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Méga attaque élémentaire"
+    name_en: "Axe: Amped Element Discharge"
+    hits: [{mv: 90, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Amped Element Discharge 90) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_axe_amped_element_discharge_phials_empty
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Méga attaque élémentaire (fioles vides)"
+    name_en: "Axe: Amped Element Discharge (Phials Empty)"
+    hits: [{mv: 50, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Amped Element Discharge (Phials Empty) 50) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html"
+  - id: charge_blade_axe_super_amped_element_discharge_phials_empty
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Méga attaque élémentaire, Élément + (fioles vides)"
+    name_en: "Axe: Super Amped Element Discharge (Phials Empty)"
+    name_to_confirm: true
+    hits: [{mv: 20, type: cut}, {mv: 90, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Super Amped Element Discharge (Phials Empty) 20, 90) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html) (le manuel FR nomme aussi « Méga attaque élémentaire » le Super Amped)"
+  - id: charge_blade_axe_super_amped_element_discharge
+    weapon_type: charge_blade
+    mode_fr: "Mode hache"
+    name_fr: "Méga attaque élémentaire, Élément +"
+    name_en: "Axe: Super Amped Element Discharge"
+    name_to_confirm: true
+    hits: [{mv: 25, type: cut}, {mv: 99, type: cut}, {mv: 100, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Charge Blade (Axe: Super Amped Element Discharge 25, 99, 100) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-92.html) (idem)"
+  # Insect Glaive
+  - id: insect_glaive_thrust
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Estocade"
+    name_en: "Thrust"
+    hits: [{mv: 15, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Thrust 15) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_reaping_slash
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Éventrer"
+    name_en: "Reaping Slash"
+    hits: [{mv: 18, type: cut}, {mv: 12, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Reaping Slash 18, 12) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_sweep
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Balayage"
+    name_en: "Sweep"
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Sweep 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_rising_slash
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Combo attaque montante"
+    name_en: "Rising Slash"
+    hits: [{mv: 26, type: cut}, {mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Rising Slash 26, 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html (manuel EN « Rising Slash Combo »)"
+  - id: insect_glaive_slash_between_backward_sweep_rising_slash
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Taille (entre balayage arrière et attaque montante)"
+    name_en: "Slash (Between Backward Sweep, Rising Slash)"
+    name_to_confirm: true
+    hits: [{mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Slash (Between Backward Sweep, Rising Slash) 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html)"
+  - id: insect_glaive_double_slash
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Double attaque"
+    name_en: "Double Slash"
+    hits: [{mv: 18, type: cut}, {mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Double Slash 18, 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_backward_sweep
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Balayage arrière"
+    name_en: "Backward Sweep"
+    name_to_confirm: true
+    hits: [{mv: 26, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Backward Sweep 26) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html)"
+  - id: insect_glaive_overhead_smash
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Écrasement"
+    name_en: "Overhead Smash"
+    hits: [{mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Overhead Smash 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_backflip_slash
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Attaque en salto arrière"
+    name_en: "Backflip Slash"
+    name_to_confirm: true
+    hits: [{mv: 20, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Backflip Slash 20) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html)"
+  - id: insect_glaive_slam
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Frappe au sol"
+    name_en: "Slam"
+    name_to_confirm: true
+    hits: [{mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Slam 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html)"
+  - id: insect_glaive_mark_target_aim_fire
+    weapon_type: insect_glaive
+    mode_fr: "Coups de base"
+    name_fr: "Fixer (tir du marqueur)"
+    name_en: "Mark Target (Aim, Fire)"
+    hits: [{mv: 10, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Mark Target (Aim, Fire) 10) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html (manuel : « Mark Target » = « Fixer »)"
+  - id: insect_glaive_sweep_attack_up
+    weapon_type: insect_glaive
+    mode_fr: "Extrait rouge"
+    name_fr: "Balayage"
+    name_en: "Sweep (Attack up)"
+    hits: [{mv: 16, type: cut}, {mv: 26, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Sweep (Attack up) 16, 26) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_rising_slash_attack_up
+    weapon_type: insect_glaive
+    mode_fr: "Extrait rouge"
+    name_fr: "Combo attaque montante"
+    name_en: "Rising Slash (Attack up)"
+    hits: [{mv: 28, type: cut}, {mv: 16, type: cut}, {mv: 18, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Rising Slash (Attack up) 28, 16, 18) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html (idem)"
+  - id: insect_glaive_double_slash_attack_up
+    weapon_type: insect_glaive
+    mode_fr: "Extrait rouge"
+    name_fr: "Double attaque"
+    name_en: "Double Slash (Attack up)"
+    hits: [{mv: 16, type: cut}, {mv: 14, type: cut}, {mv: 28, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Double Slash (Attack up) 16, 14, 28) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_backward_sweep_attack_up
+    weapon_type: insect_glaive
+    mode_fr: "Extrait rouge"
+    name_fr: "Balayage arrière"
+    name_en: "Backward Sweep (Attack up)"
+    name_to_confirm: true
+    hits: [{mv: 18, type: cut}, {mv: 30, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Backward Sweep (Attack up) 18, 30) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html)"
+  - id: insect_glaive_slam_attack_up
+    weapon_type: insect_glaive
+    mode_fr: "Extrait rouge"
+    name_fr: "Frappe au sol"
+    name_en: "Slam (Attack up)"
+    name_to_confirm: true
+    hits: [{mv: 24, type: cut}, {mv: 38, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Slam (Attack up) 24, 38) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR à confirmer : traduction ou rapprochement incertain (manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html)"
+  - id: insect_glaive_jumping_slash_attack_up
+    weapon_type: insect_glaive
+    mode_fr: "Extrait rouge"
+    name_fr: "Attaque sautée"
+    name_en: "Jumping Slash (Attack up)"
+    hits: [{mv: 20, type: cut}, {mv: 10, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Jumping Slash (Attack up) 20, 10) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+  - id: insect_glaive_jumping_slash
+    weapon_type: insect_glaive
+    mode_fr: "Coups aériens"
+    name_fr: "Attaque sautée"
+    name_en: "Jumping Slash"
+    hits: [{mv: 24, type: cut}]
+    ref: "Kiranico, MH4U Wiki « Weapons », Insect Glaive (Jumping Slash 24) — https://kiranico.com/en/mh4u/wiki/weapons ; nom FR : manuel officiel MH4U FR — https://game.capcom.com/manual/MH4U/fr/page-91.html"
+
 modifiers:
   # Talent Attaque (アタック) : MH4(G) 武器倍率 +10/+15/+20/+25
   - {id: attack_up_s, kind: skill, skill_id: "mh4u:skill:50", name_fr: "Attaque +1", group: attack_skill, rank: 1,
