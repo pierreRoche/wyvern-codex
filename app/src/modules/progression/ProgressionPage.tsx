@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { GameDb } from "../../data/gameDb";
 import type { StarRule } from "../../data/queries/progression";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
-import { HUB_LABELS } from "../../domain/gameTerms";
+import { HUB_LABELS, starsLabel } from "../../domain/gameTerms";
 import {
   createProgression, effectiveLevel, levelLabel, nextStep, PROGRESSION_HUBS, questsByLevel, sanitizeHunterRank,
   shortcutTargets, type Progression, type ProgressionHub, type QuestLine,
@@ -52,7 +52,7 @@ function RulesPanel({ hub, maxLevel, rules, progression, onOpen }: {
           const sources = [...new Set(rs.map((r) => r.source).filter((s) => s !== ""))].join(" ; ");
           return (
             <li key={n}>
-              ★{n} → ★{n + 1} :{" "}
+              {starsLabel(hub, n)} → {starsLabel(hub, n + 1)} :{" "}
               {rs.length === 0 ? (
                 <span className="detail">aucune règle connue (ouvert sans condition)</span>
               ) : (
@@ -167,7 +167,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
               setShortcutLevel(Number(e.target.value));
               setPending(null);
             }}>
-            {Array.from({ length: step.maxLevel }, (_, i) => i + 1).map((n) => <option key={n} value={n}>★{n}</option>)}
+            {Array.from({ length: step.maxLevel }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{starsLabel(hub, n)}</option>)}
           </select>
         </label>
         <button data-testid="progression-shortcut" onClick={() => setPending(shortcutTargets(progression, hub, level))}>Appliquer</button>
@@ -181,7 +181,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
             {pending.length === 0
               ? "Aucune quête à cocher."
               : `${pending.length} ${pending.length > 1 ? "quêtes clés et urgentes seront cochées" : "quête clé ou urgente sera cochée"} `
-                + `(${levelLabel(hub, 1)} à ★${level - 1}). Les quêtes normales ne sont pas touchées ; rien n'est décoché.`}
+                + `(${levelLabel(hub, 1)} à ${starsLabel(hub, level - 1)}). Les quêtes normales ne sont pas touchées ; rien n'est décoché.`}
           </p>
           <button data-testid="progression-shortcut-ok" disabled={pending.length === 0} onClick={confirmShortcut}>Confirmer</button>{" "}
           <button data-testid="progression-shortcut-cancel" onClick={() => setPending(null)}>Annuler</button>

@@ -1,4 +1,5 @@
 import type { ProgressState } from "../../domain/forgeTypes";
+import { starsLabel } from "../../domain/gameTerms";
 import { CATEGORY_LABELS, CHECK_NOTE, STATUS_LABELS, type QuestLine } from "../../domain/progression";
 
 /** `level` : niveau effectif de la quête, s'il diffère de son niveau classé (quête d'ouverture). */
@@ -21,8 +22,8 @@ export function QuestItem({ line, onProgress, onOpen, level }: {
       />{" "}
       <button className="link" data-testid="progression-open" onClick={() => onOpen(q.id)}>{q.nameFr}</button>
       <span className="detail">
-        {" "}· {CATEGORY_LABELS[q.category]} · ★{shown}
-        {shown !== q.stars ? ` (classée ★${q.stars})` : ""} · {STATUS_LABELS[line.status]}
+        {" "}· {CATEGORY_LABELS[q.category]} · {starsLabel(q.hub, shown)}
+        {shown !== q.stars ? ` (classée ${starsLabel(q.hub, q.stars)})` : ""} ·{STATUS_LABELS[line.status]}
       </span>
       {line.status === "check" ? <span className="detail"> · {CHECK_NOTE}</span> : null}
       {line.missing.length ? (
