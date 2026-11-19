@@ -12,8 +12,12 @@
 #   [AT-MON] MH4G@wiki, pages « 大型モンスター情報/<monstre> », tableau des quêtes (colonne « 全体防御率 », en %) —
 #            https://w.atwiki.jp/3dsmh4g/pages/333.html (ミラボレアス), …/335.html (ミラボレアス【紅龍】),
 #            …/479.html (ミラボレアス【紅焔龍】). Les 73 autres pages de gros monstres ont la colonne vide.
-# Rapprochement des quêtes : nom japonais de MH4G@wiki → quête GHS par monstre, lieu (guilde/caravane/événement),
-# rang et étoiles ; chaque rapprochement est expliqué dans source.
+# Rapprochement des quêtes (relevé du 2026-11-19, 2e passe) : Kiranico publie chaque quête en japonais (MH4G) sous le
+# même identifiant que la version anglaise, et cet identifiant est le numéro GHS (vérifié : 187, 191, 230, 313, 342, 443,
+# 526, 527). Le nom japonais de la colonne MH4G@wiki est donc comparé au nom Kiranico JA de la quête GHS
+#   [KIR-JA] https://kiranico.com/ja/mh4g/クエスト/<lieu>/<étoiles>/<nom> (lien « 日本語 » de la page EN
+#            https://kiranico.com/en/mh4u/quest/…) ;
+# le monstre, le lieu, le rang et les étoiles concordent aussi. Kiranico ne donne ni défense, ni vie, ni attaque par quête.
 
 quest_mods:
   # Avancé : Fondu en noir (Guilde ★7, rang haut, Fort Schrade) — Fatalis
@@ -23,7 +27,8 @@ quest_mods:
     source: >-
       [AT-MON] ミラボレアス, 集会所 上位 ★7 « 高難度：伝説の黒龍 », 全体防御率 85 (怯み倍率1.6) —
       https://w.atwiki.jp/3dsmh4g/pages/333.html ; rapprochement : seule quête de Guilde rang haut avec Fatalis dans GHS
-      (★7, « Tuer ou repousser le Fatalis », 35 min), comme la seule quête 集会所 上位 de Fatalis dans MH4G@wiki.
+      (★7, « Tuer ou repousser le Fatalis », 35 min), comme la seule quête 集会所 上位 de Fatalis dans MH4G@wiki ;
+      confirmé : [KIR-JA] quête 342 = « 高難度：伝説の黒龍 » (/ja/mh4g/クエスト/集会所/7/高難度伝説の黒龍).
   # Opération dragon (Événement ★7, rang haut, Fort Schrade) — Fatalis
   - quest: 526
     monster: 104
@@ -31,7 +36,8 @@ quest_mods:
     source: >-
       [AT-MON] ミラボレアス, 集会所 イベント上位 ★7 « よみがえる黒龍伝説 », 全体防御率 85 (怯み倍率1.8) —
       https://w.atwiki.jp/3dsmh4g/pages/333.html ; rapprochement : seule quête d'événement rang haut avec Fatalis dans GHS
-      (EN « Return of the Dragon » ≈ よみがえる黒龍伝説, « la légende du dragon noir ressuscitée ») et dans MH4G@wiki.
+      (EN « Return of the Dragon » ≈ よみがえる黒龍伝説, « la légende du dragon noir ressuscitée ») et dans MH4G@wiki ;
+      confirmé : [KIR-JA] quête 526 = « よみがえる黒龍伝説 » (/ja/mh4g/クエスト/イベント/7/よみがえる黒龍伝説).
   # Avancé : Aube du dragon (Caravane ★10, rang haut, urgente, Île d'Ingle) — Fatalis rouge
   - quest: 187
     monster: 105
@@ -39,7 +45,8 @@ quest_mods:
     source: >-
       [AT-MON] ミラボレアス【紅龍】, 旅団 上位 ★10 « 高難度：紅龍生誕 », 全体防御率 95 (怯み倍率1.4) —
       https://w.atwiki.jp/3dsmh4g/pages/335.html ; rapprochement : seule quête de Caravane avec Fatalis rouge dans GHS
-      (★10, urgente, EN « Red Dragon's Dawn » ≈ 紅龍生誕, « naissance du dragon rouge »).
+      (★10, urgente, EN « Red Dragon's Dawn » ≈ 紅龍生誕, « naissance du dragon rouge ») ; confirmé : [KIR-JA] quête 187
+      = « 高難度：紅龍生誕 » (/ja/mh4g/クエスト/旅団/10/高難度紅龍生誕).
   # La fureur du dragon (Événement ★7, rang haut, Île d'Ingle) — Fatalis rouge
   - quest: 527
     monster: 105
@@ -47,14 +54,15 @@ quest_mods:
     source: >-
       [AT-MON] ミラボレアス【紅龍】, 集会所 イベント上位 ★7 « 紅龍来降 », 全体防御率 80 (怯み倍率1.9) —
       https://w.atwiki.jp/3dsmh4g/pages/335.html ; rapprochement : seule quête d'événement rang haut avec Fatalis rouge dans
-      GHS (EN « Enter the Red Dragon » ≈ 紅龍来降, « descente du dragon rouge ») et dans MH4G@wiki.
+      GHS (EN « Enter the Red Dragon » ≈ 紅龍来降, « descente du dragon rouge ») et dans MH4G@wiki ; confirmé :
+      [KIR-JA] quête 527 = « 紅龍来降 » (/ja/mh4g/クエスト/イベント/7/紅龍来降).
   # Avancé : Dernier cri (Guilde ★10, rang G, Île d'Ingle) — Fatalis rouge
   - quest: 443
     monster: 105
     defense: 0.80
-    estimate: true
     source: >-
       [AT-MON] ミラボレアス【紅焔龍】, 大老殿 G級 G★3 « 高難度：来たれ、破滅の開よ », 全体防御率 80 (怯み倍率1.95) —
-      https://w.atwiki.jp/3dsmh4g/pages/479.html ; estimé : rapprochement par élimination seulement (seule quête de Guilde
-      rang G avec Fatalis rouge dans GHS, seule quête G★3 non événementielle du 紅焔龍 dans MH4G@wiki ; noms non
-      comparables, EN « A Final Battle Cry ») ; les trois quêtes G★3 du 紅焔龍 de la page valent toutes 80.
+      https://w.atwiki.jp/3dsmh4g/pages/479.html ; rapprochement : [KIR-JA] quête 443 (Guilde ★10 = G★3, rang G,
+      « Tuer ou repousser le Fatalis ») = « 高難度：来たれ、破滅の鬨よ » (/ja/mh4g/クエスト/集会所/10/高難度来たれ破滅の鬨よ) ;
+      « 開 » de MH4G@wiki est une coquille de « 鬨 » (cri de guerre, cf. EN « A Final Battle Cry ») ; c'est aussi la seule
+      quête de Guilde rang G avec Fatalis rouge dans GHS. GHS nomme ce monstre Fatalis rouge (MH4G : 紅焔龍).

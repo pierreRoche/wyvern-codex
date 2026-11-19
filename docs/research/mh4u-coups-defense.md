@@ -27,7 +27,7 @@ l'attaque »). Les modes sont des regroupements d'affichage proposés par la rec
 
 **Règle `estimate`.** Valeur lue telle quelle pour MH4U (ou MH4G) : pas de marque. Valeur déduite, d'un autre jeu ou
 rapprochement incertain : `estimate: true`, raison dans `ref` (coups) ou `source` (défense). Coups : aucune valeur estimée.
-Défense : un couple estimé (rapprochement par élimination).
+Défense : aucun couple estimé (le couple 443, d'abord estimé par élimination, est confirmé par Kiranico JA en 2e passe).
 
 **Défense de quête.** Recherche dans les sources japonaises de MH4G (le jeu ne l'affiche pas ; GHS et Kiranico n'en ont pas :
 les pages de quêtes Kiranico en cache ne donnent que la vie de base et les multiplicateurs de rang du monstre). Seules
@@ -40,7 +40,7 @@ Sources consultées (toutes le 2026-11-19 ; pages mises en cache par `fetch.py` 
 | Kiranico, MH4U Wiki « Weapons » (EN) | https://kiranico.com/en/mh4u/wiki/weapons | valeurs, types, impacts | cache existant |
 | Kiranico, pages de quêtes FR (cache) | https://kiranico.com/fr/mh4u/quête/… | vérifier l'absence de défense | cache existant (pas de défense) |
 | Kiranico, wiki FR | https://kiranico.com/fr/mh4u/wiki/weapons | noms FR | **inaccessible (404)** |
-| Kiranico, version japonaise | https://kiranico.com/ja/mh4u/quest | noms JP des quêtes | **inaccessible (404)** |
+| Kiranico, version japonaise | https://kiranico.com/ja/mh4u/quest | noms JP des quêtes | **inaccessible (404)** ; la bonne adresse est `/ja/mh4g/クエスト` (2e passe, ci-dessous) |
 | Manuel web officiel MH4U FR, pages 81, 91, 92, 101 à 109 | https://game.capcom.com/manual/MH4U/fr/page-101.html (etc.) | noms FR | lu |
 | Manuel web officiel MH4U EN, mêmes pages | https://game.capcom.com/manual/MH4U/en/page-101.html (etc.) | correspondance EN ↔ FR | lu |
 | MH4G@wiki, pages d'armes (大剣 46, 太刀 53, 片手剣 58, 双剣 76, ハンマー 72, 狩猟笛 67, ランス 48, ガンランス 75, スラッシュアックス 78, チャージアックス 57, 操虫棍 62) | https://w.atwiki.jp/3dsmh4g/pages/76.html (etc.) | seconde source des valeurs, types | lu |
@@ -58,6 +58,31 @@ Sources consultées (toutes le 2026-11-19 ; pages mises en cache par `fetch.py` 
 
 Recherches web sans résultat exploitable : « MH4U quest defense multiplier », « MH4G 全体防御率 クエスト 一覧 »,
 « MH4G 解析 クエスト 個体 体力 攻撃倍率 防御率 », recherches chinoises équivalentes, « MH4U Data Dump ».
+
+Deuxième passe sur la défense de quête (2026-11-19, demandée par le joueur ; mêmes outils, cache, 1 s entre requêtes) :
+
+| Source | URL | Usage | État |
+|---|---|---|---|
+| Kiranico MH4U, pages de quêtes FR (505 en cache) et EN (`/en/mh4u/quest/…`, 6 lues) | https://kiranico.com/en/mh4u/quest/guild/7/advanced-fade-to-black (etc.) | défense, vie, attaque par quête ? | lu : `js_vars.quest.monsters[].pivot` = `{quest_id, monster_id}` seulement ; le reste (`base_hp`, `hp_mult_*` à 0, `rage_mod_*`) est propre au monstre, pas à la quête. **Pas de défense** |
+| Kiranico MH4U, pages de monstres (106 en cache) | https://kiranico.com/fr/mh4u/monstre/… | idem | lu : `quests[].pivot` sans statistique |
+| Kiranico MH4G (japonais), liste et pages de quêtes | https://kiranico.com/ja/mh4g/クエスト, …/クエスト/集会所/10/高難度来たれ破滅の鬨よ, …/イベント/10/外伝日輪沈蝕 | noms JP des quêtes | lu : **mêmes identifiants que la version EN = numéros GHS** ; 572 liens de quêtes ; aucune statistique de quête |
+| Kiranico, `/en/mh4g/quest`, `/ja/mh4g/quest`, `/ja/mh4u/quest` | — | — | 404 |
+| svanheulen/mhff, « MH4U rQuestData Format » | https://raw.githubusercontent.com/wiki/svanheulen/mhff/MH4U-rQuestData-Format.md | format des fichiers de quête | lu : chaque gros monstre porte des **indices** de table (Health, Attack, Defense, 1 octet) ; la table indice → multiplicateur et les fichiers des quêtes du jeu ne sont pas publiés |
+| popzol/Monster-Hunter-4-Ultimate-PlusPlus (randomiseur, lecteur .mib) | https://github.com/popzol/Monster-Hunter-4-Ultimate-PlusPlus | tables de statistiques ? | **404** (dépôt retiré) |
+| monsterhunterwiki.org, « Fatalis (MH4U)/Data », « Rathalos (MH4U)/Data » (wikitexte) | https://monsterhunterwiki.org/wiki/Rathalos_(MH4U)/Data?action=raw | défense ? | lu : gabarits vides ou sans statistique de quête |
+| MH4G@wiki, quêtes 集会所上位 (149), 旅団上位 (150), G★2 (165), G★3 (168), イベント (173), 闘技大会/チャレンジ (115, 252) | https://w.atwiki.jp/3dsmh4g/pages/173.html (etc.) | défense ? | lu : aucune colonne ni mention de 全体防御率 |
+| MH4G@wiki, 76 pages « 大型モンスター情報 » (recomptage automatique) | https://w.atwiki.jp/3dsmh4g/pages/23.html | défense, vie, attaque | relu : 642 lignes de quêtes ; défense remplie sur 9 lignes (Fatalis seulement), vie/attaque sur 1 ligne (expédition) |
+| MH4@wiki (MH4 sans G), « リオレウス » | https://w.atwiki.jp/3dsmh4/pages/72.html | défense ? | lu : colonnes vides |
+| wikiwiki.jp « mh4g » (交流&攻略), atwiki « mh4g » | https://wikiwiki.jp/mh4g/, https://w.atwiki.jp/mh4g/ | — | wikis vides |
+| mh4g.wiki.fc2.com | https://mh4g.wiki.fc2.com/ | — | **403** |
+| wiki.mh4g.org (ゲームレシピ), « イベントクエストG級 » | http://wiki.mh4g.org/data/1724.html | défense ? | lu : pas de statistique |
+| gamers-high.com « モンスターデータ » (MH4) ; /mh4g/ | https://gamers-high.com/mh4/monster/ | — | MH4 seulement ; /mh4g/ 404 |
+| hrs-game.main.jp (MH4G) | http://hrs-game.main.jp/mh4g/data/list_04.html | — | multiplicateurs d'armes seulement |
+| wiki.gotvg.com (wiki chinois MH4G) | http://wiki.gotvg.com/mh4/ | — | **403**, non contourné |
+
+Recherches web de la 2e passe sans résultat : « MH4G クエスト 全体防御率 体力 攻撃力 一覧 », « MH4G 解析 クエスト
+全体防御率 体力倍率 », « "伝説の黒龍" 体力 全体防御率 », « MH4G 任务 怪物 体力 攻击 防御 倍率 », « MH4U quest file
+format monster stat table », « MH4U quest editor health attack defense table », « MH4U every quest monster HP values ».
 
 ## Coups par arme
 
@@ -423,7 +448,7 @@ Total : 54 lignes Step 1 (1 développée, 53 hors périmètre) + 2 doublons.
 
 ## Défense de quête
 
-Couverture : **5 couples sur 837**, **5 quêtes sur 492**, **2 monstres** (Fatalis `mh4u:monster:104`, Fatalis rouge `mh4u:monster:105`) ; 4 sourcés, 1 estimé (rapprochement de quête incertain). Vie et attaque : aucune source (colonnes vides partout). Quêtes clés et urgentes : seule « Avancé : Aube du dragon » (n° 187, urgente de Caravane ★10) est couverte ; aucune quête clé ni aucune autre urgente.
+Couverture : **5 couples sur 837**, **5 quêtes sur 492**, **2 monstres** (Fatalis `mh4u:monster:104`, Fatalis rouge `mh4u:monster:105`) ; 5 sourcés, 0 estimé (2e passe : le rapprochement de la quête 443 est confirmé par Kiranico JA). Vie et attaque : aucune source (colonnes vides partout). Quêtes clés et urgentes : seule « Avancé : Aube du dragon » (n° 187, urgente de Caravane ★10) est couverte ; aucune quête clé ni aucune autre urgente.
 
 | Quête (n°, nom FR, lieu ★) | Monstre | Défense | Vie | Attaque | Source | Estimé |
 |---|---|---|---|---|---|---|
@@ -431,14 +456,29 @@ Couverture : **5 couples sur 837**, **5 quêtes sur 492**, **2 monstres** (Fatal
 | 526, Opération dragon, Fort Schrade, Événement HR ★7 | Fatalis | 0,85 | — | — | MH4G@wiki, « よみがえる黒龍伝説 » (https://w.atwiki.jp/3dsmh4g/pages/333.html) |  |
 | 187, Avancé : Aube du dragon, Île d'Ingle, Caravane HR ★10 | Fatalis rouge | 0,95 | — | — | MH4G@wiki, « 高難度：紅龍生誕 » (https://w.atwiki.jp/3dsmh4g/pages/335.html) |  |
 | 527, La fureur du dragon, Île d'Ingle, Événement HR ★7 | Fatalis rouge | 0,80 | — | — | MH4G@wiki, « 紅龍来降 » (https://w.atwiki.jp/3dsmh4g/pages/335.html) |  |
-| 443, Avancé : Dernier cri, Île d'Ingle, Guilde G ★10 | Fatalis rouge | 0,80 | — | — | MH4G@wiki, « 高難度：来たれ、破滅の開よ » (https://w.atwiki.jp/3dsmh4g/pages/479.html) | oui |
+| 443, Avancé : Dernier cri, Île d'Ingle, Guilde G ★10 | Fatalis rouge | 0,80 | — | — | MH4G@wiki, « 高難度：来たれ、破滅の開よ » (sic, = 破滅の鬨よ) (https://w.atwiki.jp/3dsmh4g/pages/479.html) |  |
 
 **Sens de la valeur.** 全体防御率 de MH4G@wiki (en %, ici divisé par 100), « クエストごとに定められたモンスターの防御力 »,
 s'applique à tous les dégâts (fixes compris), sauf poison et explosion (MH4G 弓@wiki « ダメージ計算 »,
 https://w.atwiki.jp/mh4_yumi/pages/77.html ; モンスターハンター大辞典 « システム/全体防御率 »). 0,80 = 80 % des dégâts.
 
-**Rapprochement des noms de quêtes.** Aucune table JP ↔ EN/FR des quêtes n'a été trouvée (Kiranico n'a pas de version
-japonaise). Chaque ligne de MH4G@wiki (lieu 集会所/旅団/大老殿 = Guilde rang haut/Caravane/Guilde rang G ; イベント =
+**Rapprochement des noms de quêtes (2e passe).** Kiranico a une version japonaise (MH4G) à l'adresse
+`/ja/mh4g/クエスト/…` (lien « 日本語 » de chaque page EN) : la même quête y a le **même identifiant** que la page EN, et cet
+identifiant est le numéro GHS (vérifié sur 187, 191, 230, 313, 342, 443, 526, 527 : nom EN de Kiranico = `name_en` de la
+base). Le nom japonais de MH4G@wiki est donc comparé directement au nom Kiranico JA du numéro GHS :
+
+| Quête GHS | Kiranico EN (id) | Kiranico JA | MH4G@wiki | Résultat |
+|---|---|---|---|---|
+| 342 | Advanced: Fade to Black (342) | 高難度：伝説の黒龍 (集会所 7) | 高難度：伝説の黒龍 | identique |
+| 526 | Return of the Dragon (526) | よみがえる黒龍伝説 (イベント 7) | よみがえる黒龍伝説 | identique |
+| 187 | Advanced: Red Dragon's Dawn (187) | 高難度：紅龍生誕 (旅団 10) | 高難度：紅龍生誕 | identique |
+| 527 | Enter the Red Dragon (527) | 紅龍来降 (イベント 7) | 紅龍来降 | identique |
+| 443 | Advanced: A Final Battle Cry (443) | 高難度：来たれ、破滅の鬨よ (集会所 10) | 高難度：来たれ、破滅の**開**よ | identique au caractère près : « 開 » est une coquille de « 鬨 » (cri de guerre ; EN « Battle Cry ») → **sûr**, `estimate` retiré |
+| — | — (Kiranico n° 717) | 外伝：日輪沈蝕 (イベント 10, Fatalis blanc) | 外伝：日輪沈蝕, 80 | quête absente des 509 quêtes GHS : non écrit |
+
+Contradiction relevée : MH4G@wiki écrit « 破滅の開よ », Kiranico JA « 破滅の鬨よ » ; Kiranico retenu (titre EN cohérent).
+
+Rapprochement de la 1re passe (avant Kiranico JA), conservé pour mémoire. Chaque ligne de MH4G@wiki (lieu 集会所/旅団/大老殿 = Guilde rang haut/Caravane/Guilde rang G ; イベント =
 Événement ; rang, étoiles) a été comparée aux couples de `quetes_monstres.json` pour le même monstre :
 
 | Ligne MH4G@wiki | Quête GHS retenue | Méthode | Certitude |
@@ -448,9 +488,9 @@ japonaise). Chaque ligne de MH4G@wiki (lieu 集会所/旅団/大老殿 = Guilde 
 | ミラボレアス, 大老殿 イベントG級 G★3 « 運命の黒龍 », 80 | — | aucune quête rang G avec Fatalis dans GHS | non écrit |
 | ミラボレアス【紅龍】, 旅団 上位 ★10 « 高難度：紅龍生誕 », 95 | 187 Avancé : Aube du dragon (EN Red Dragon's Dawn) | seule quête de Caravane avec Fatalis rouge ; titre de même sens | sûr |
 | ミラボレアス【紅龍】, 集会所 イベント上位 ★7 « 紅龍来降 », 80 | 527 La fureur du dragon (EN Enter the Red Dragon) | seule quête d'événement rang haut avec Fatalis rouge ; titre de même sens | sûr |
-| ミラボレアス【紅焔龍】, 大老殿 G級 G★3 « 高難度：来たれ、破滅の開よ », 80 | 443 Avancé : Dernier cri (EN A Final Battle Cry) | élimination : seule quête Guilde rang G avec Fatalis rouge ; titres non comparables ; GHS ne distingue pas 紅焔龍 du Fatalis rouge | **incertain → `estimate: true`** |
+| ミラボレアス【紅焔龍】, 大老殿 G級 G★3 « 高難度：来たれ、破滅の開よ », 80 | 443 Avancé : Dernier cri (EN A Final Battle Cry) | élimination : seule quête Guilde rang G avec Fatalis rouge ; GHS ne distingue pas 紅焔龍 du Fatalis rouge | 1re passe : incertain ; **2e passe : sûr** (Kiranico JA n° 443) |
 | ミラボレアス【紅焔龍】, イベントG級 G★3 « 終焉に至る宴 », « 紅の終焉 », 80 | — | aucune quête d'événement rang G avec Fatalis rouge dans GHS | non écrit |
-| ミラボレアス【祖龍】, イベントG級 G★3 « 外伝：日輪沈蝕 », 80 | — | aucun couple Fatalis blanc dans `quest_monsters` | non écrit |
+| ミラボレアス【祖龍】, イベントG級 G★3 « 外伝：日輪沈蝕 », 80 | — | aucun couple Fatalis blanc dans `quest_monsters` (Kiranico n° 717, quête absente de GHS) | non écrit |
 
 Autre valeur vue mais non écrite : MH4G@wiki « 怒り喰らうイビルジョー », 探索 G級 « G級探索へ行こう » : vie 8520,
 attaque 8.2, **défense vide** (expédition, hors quêtes GHS).
@@ -475,7 +515,8 @@ inaccessible (403). Aucun calcul n'a donc été refait ; aucun écart à signale
 - Sort des 54 lignes écartées : 1 développée (« Blade Dance »), 53 hors périmètre.
 - Types tranchant/contondant de chaque impact (Kiranico), confirmés par MH4G@wiki pour l'épée et bouclier, la lance, la
   lancecanon et le coup sur le côté de la grande épée.
-- Défense de quête : 5 couples (Fatalis : quêtes 342, 526 ; Fatalis rouge : 187, 527, 443), dont 1 estimé.
+- Défense de quête : 5 couples (Fatalis : quêtes 342, 526 ; Fatalis rouge : 187, 527, 443), tous sourcés (2e passe).
+- Table JP ↔ GHS des quêtes : Kiranico JA (`/ja/mh4g/クエスト`), mêmes identifiants que les numéros GHS.
 
 **Non trouvé**
 - Défense de quête des 832 autres couples (aucune source publique : tableaux MH4G@wiki vides, rien sur Kiranico, GHS,
@@ -485,7 +526,8 @@ inaccessible (403). Aucun calcul n'a donc été refait ; aucun écart à signale
 - Noms français de 89 coups (le manuel ne cite que les coups de base et des combos ; pas de Kiranico FR).
 - Multiplicateur d'élément des coups chargés de la grande épée.
 - Exemple communautaire complet de dégâts d'un coup de corps à corps.
-- Correspondance officielle des noms de quêtes JP ↔ EN/FR.
+- Défense, vie, attaque par quête dans Kiranico (EN, FR, JA) : absentes des pages et de `js_vars` (2e passe).
+- Datamine des quêtes MH4U/MH4G : seul le format est publié (indices de tables, mhff) ; ni les tables ni les fichiers.
 
 **Contradictoire**
 - **Lames doubles, Kiranico ↔ MH4G@wiki « 双剣 »** (Kiranico gardé, car c'est la source de la combinaison de référence ;
@@ -504,6 +546,9 @@ inaccessible (403). Aucun calcul n'a donc été refait ; aucun écart à signale
 - **Grande épée** : « Side Slap » 18 présent deux fois (Cut puis Impact) chez Kiranico ; MH4G@wiki : 横殴り 打撃 → Impact gardé.
 - **Fatalis, quête d'événement G « 運命の黒龍 »** : MH4G@wiki 80 ; モンスターハンター大辞典 (« クエスト/伝説の黒龍 ») :
   « 全体防御率の引き下げが行われていない » (pas de baisse). Sans effet ici : quête absente de GHS.
+- **Nom de la quête 443** : MH4G@wiki « 高難度：来たれ、破滅の開よ » ↔ Kiranico JA « 高難度：来たれ、破滅の鬨よ » (même
+  identifiant que la quête GHS 443). Kiranico retenu (« 鬨 » = cri de guerre, EN « A Final Battle Cry ») : coquille de
+  MH4G@wiki, sans effet sur la valeur (80).
 - **Tranchant violet** (hors périmètre, relevé en passant) : MH4G@wiki « ダメージ計算 » 1,44 ↔ Kiranico et `mh4u.yaml` 1,45.
 - **Manuel FR de la volto-hache** : « Méga attaque élémentaire » sert à la fois pour « Amped » et « Super Amped Element
   Discharge » (le manuel EN les distingue) ; les deux coups « Élément + » sont donc à confirmer.
