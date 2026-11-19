@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import type { WeaponListEntry } from "../../data/queries/weapon";
 import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
 import { availableSharpness } from "../../domain/damage";
-import type { ComparatorResult, DamageRules, ModifierKind, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
+import type { ComparatorResult, DamageRules, ModifierKind, Move, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
 import { modifierOffered, optionApplies } from "../../domain/modifierStack";
+import { groupMoves, moveLabel } from "../../domain/moves";
 import { pickShot, weaponClassOf } from "../../domain/rangedDamage";
 import { changeShot, changeWeapon, rangedOf, toggleModifier, updateRanged, type DamageConfig, type NamedConfig } from "../../domain/comparatorState";
 
@@ -17,6 +18,7 @@ export interface ConfigColumnProps {
   weapons: WeaponListEntry[];
   weapon: WeaponStats | null | undefined; // undefined = pas d'arme choisie ; null = arme introuvable
   loadout: RangedLoadout | null | undefined; // arme à distance : undefined = en chargement ; null = illisible
+  moves: Move[] | null | undefined; // coups du type d'arme (corps à corps) : undefined = en chargement ; null = illisibles
   rules: DamageRules;
   result: ComparatorResult | null;
   named: NamedConfig[];
@@ -53,6 +55,9 @@ export function ConfigColumn(p: ConfigColumnProps) {
   const loadout = cls && ranged && p.loadout ? p.loadout : null;
   const picked = cls && loadout ? pickShot(cls, loadout, choice, shotName).shot : null;
   const pickedShot = picked ? (ranged?.shots.find((s) => s.id === picked.shotId) ?? null) : null;
+
+  const moves = p.moves ?? [];
+  const moveValue = c.moveId && moves.some((m) => m.id === c.moveId) ? c.moveId : "";
 
   const multi = (pickedShot?.hits.length ?? 0) > 1; // Fragmentation, Grappe, Tranchante… : saisie des impacts désactivée
   return (
@@ -136,6 +141,22 @@ export function ConfigColumn(p: ConfigColumnProps) {
             onChange={(e) => p.onChange(updateRanged(c, { outOfRange: e.target.checked }))} />
           {" "}Hors distance critique
         </label>
+      ) : null}
+      {p.weapon && !cls ? (
+        <label>
+          Coup{" "}
+          <select data-testid="config-move" value={moveValue} onChange={(e) => p.onChange({ ...c, moveId: e.target.value || null })}>
+            <option value="">Combinaison de référence (défaut)</option>
+            {groupMoves(moves).map((g) => (
+              <optgroup key={g.modeFr} label={g.modeFr}>
+                {g.moves.map((m) => <option key={m.id} value={m.id}>{moveLabel(m)}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {p.weapon && !cls && p.moves === null ? (
+        <p className="warn" data-testid="config-error">Coups de l'arme illisibles : combinaison de référence seulement.</p>
       ) : null}
       {colors.length ? (
         <div className="chips" role="group" aria-label="Tranchant">

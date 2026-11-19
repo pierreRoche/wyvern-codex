@@ -7,6 +7,7 @@ from pipeline.schema import SCHEMA_VERSION, create_schema
 EXPECTED_TABLES = {
     "felyne_skills", "food_ingredients", "food_combos", "food_rules", "food_labels",
     "quest_unlocks", "star_unlocks", "ranged_shots", "ranged_coatings", "weapon_shots", "weapon_coatings",
+    "quest_monster_mods",
     "meta", "locations", "items", "monsters", "monster_hitzones", "monster_status",
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
     "quest_prereqs", "weapons", "weapon_recipes", "skill_trees", "skills", "armor",
@@ -15,8 +16,28 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_8():
-    assert SCHEMA_VERSION == 8
+def test_schema_version_is_9():
+    assert SCHEMA_VERSION == 9
+
+
+def test_motion_values_genre_controle():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO motion_values (id, weapon_type, attack_fr, attack_en, \"values\", damage_type) "
+                 "VALUES ('c', 'hammer', 'C', 'C', '[]', 'impact')")
+    assert conn.execute("SELECT kind, mode_fr, sort_order, name_to_confirm FROM motion_values").fetchone() == (
+        "combo", None, 0, 0)
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE motion_values SET kind = 'coup'")
+
+
+def test_defense_de_quete_liee_a_quest_monsters():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO quest_monster_mods (quest_id, monster_id, defense, source) VALUES ('q', 'm', 0.7, 's')")
+    assert conn.execute("PRAGMA foreign_key_check(quest_monster_mods)").fetchall() == [("quest_monster_mods", 1, "quest_monsters", 0)]
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO quest_monster_mods (quest_id, monster_id, defense, source) VALUES ('q2', 'm', 0, 's')")
 
 
 def test_portee_des_modificateurs_controlee():

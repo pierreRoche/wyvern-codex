@@ -19,6 +19,16 @@ combos:
      hits: [{mv: 40, type: cut}], ref: "test"}
   - {id: dual_blades_combo, weapon_type: dual_blades, reference: true, name_fr: "Combo test", name_en: "Test combo",
      hits: [{mv: 10, type: cut}, {mv: 10, type: cut}], element_mult: 0.7, ref: "test", estimate: true}
+moves:
+  - {id: cb_sword_forward_slash, weapon_type: charge_blade, mode_fr: "Mode épée", name_fr: "Coup avant",
+     name_en: "Sword: Forward Slash", hits: [{mv: 22, type: cut}], ref: "test"}
+  - {id: cb_sword_double, weapon_type: charge_blade, mode_fr: "Mode épée", name_fr: "Double taille chargée",
+     name_en: "Sword: Charged Double Slash", hits: [{mv: 30, type: cut}, {mv: 20, type: cut}], ref: "test"}
+  - {id: cb_axe_amped, weapon_type: charge_blade, mode_fr: "Mode hache", name_fr: "Libération amplifiée",
+     name_en: "Axe: Amped Element Discharge", name_to_confirm: true, hits: [{mv: 90, type: cut}], element_mult: 1.5,
+     ref: "test", estimate: true}
+  - {id: db_circle, weapon_type: dual_blades, mode_fr: "Mode normal", name_fr: "Taille circulaire",
+     name_en: "Circle Slash", hits: [{mv: 12, type: cut}, {mv: 14, type: cut}, {mv: 14, type: impact}], ref: "test"}
 modifiers:
   - {id: attack_up_s, kind: skill, skill_id: "mh4u:skill:1", name_fr: "Attaque +1", group: attack_skill, rank: 1,
      effects: {attack_add: 10}, ref: "test"}

@@ -8,7 +8,7 @@ def test_build_fixture_db(tmp_path):
     out = tmp_path / "t.db"
     build_fixture_db(out)
     conn = sqlite3.connect(out)
-    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "8"
+    assert conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "9"
     assert conn.execute("SELECT name_fr FROM monsters WHERE id = 'mh4u:monster:72'").fetchone()[0] == "Rathalos"
     assert conn.execute("SELECT jp_only FROM weapons WHERE id = 'mh4u:weapon:7000'").fetchone()[0] == 1
     assert conn.execute("SELECT not_in_fr FROM quests WHERE id = 'mh4u:quest:3'").fetchone()[0] == 1
@@ -106,4 +106,17 @@ def test_fixture_tirs(tmp_path):
     assert conn.execute("SELECT shot_id, capacity, starred FROM weapon_shots WHERE weapon_id = 'mh4u:weapon:9006' "
                         "ORDER BY position").fetchall() == [
         ("mh4u:shot:normal_2", 4, 0), ("mh4u:shot:pierce_3", 5, 1), ("mh4u:shot:flaming", 2, 0), ("mh4u:shot:tranq", 1, 0)]
+    conn.close()
+
+
+def test_fixture_coups_et_defense_de_quete(tmp_path):
+    out = tmp_path / "t.db"
+    build_fixture_db(out)
+    conn = sqlite3.connect(out)
+    assert conn.execute("SELECT weapon_type, COUNT(*) FROM motion_values WHERE kind = 'move' GROUP BY weapon_type "
+                        "ORDER BY weapon_type").fetchall() == [("charge_blade", 3), ("dual_blades", 1)]
+    assert conn.execute("SELECT COUNT(*) FROM motion_values WHERE kind = 'combo'").fetchone()[0] == 3
+    assert conn.execute("SELECT quest_id, monster_id, defense, hp, attack, estimate FROM quest_monster_mods "
+                        "ORDER BY quest_id").fetchall() == [
+        ("mh4u:quest:2", "mh4u:monster:72", 0.7, 5000, 1.5, 0), ("mh4u:quest:5", "mh4u:monster:900", 0.5, None, None, 1)]
     conn.close()

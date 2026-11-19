@@ -28,7 +28,7 @@ Chaque sous-projet suit son propre cycle : spec → plan → implémentation (TD
 | 6b | **Recherche de builds** | Recherche automatique par talents et résistances, résultats ouverts dans l'assembleur | 6 | ✅ Terminé (spec et plan 2026-11-13) |
 | 7 | **Cantine** | Talents de repas (félyne), combinaisons d'ingrédients et cuissons → bonus et talents, quêtes qui débloquent les ingrédients | 0, 5 | ✅ Terminé (spec et plan 2026-11-17) |
 | 8 | **Comparateur : arcs et fusarbalètes** | Munitions, niveaux de charge, enrobages dans le comparateur de dégâts | 2 | ✅ Terminé (spec et plan 2026-11-17) |
-| 9 | **Comparateur : coup exact et défense de quête** | Choix du coup parmi toutes les valeurs de mouvement ; multiplicateur de défense de la quête | 2 | À spécifier |
+| 9 | **Comparateur : coup exact et défense de quête** | Choix du coup parmi toutes les valeurs de mouvement ; multiplicateur de défense de la quête | 2 | ✅ Terminé (spec et plan 2026-11-18) |
 
 **V1 MH4U = sous-projets 0, 1 et 2.**
 

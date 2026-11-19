@@ -1,7 +1,8 @@
 // app/src/domain/damage.ts
-import { critFactor, selectModifiers, sum, trueAttack, weakSpot, weaponElements } from "./damageCommon";
-import type { DamageInput, DamageResult, DamageRules, Effects, PartDamage, PartHitzones, WeaponOption, WeaponStats } from "./damageTypes";
+import { applyDefense, averageParts, critFactor, selectModifiers, sum, trueAttack, weakSpot, weaponElements } from "./damageCommon";
+import type { Combo, DamageInput, DamageResult, DamageRules, Effects, Move, PartDamage, PartHitzones, WeaponOption, WeaponStats } from "./damageTypes";
 import { optionApplies } from "./modifierStack";
+import { pickMove } from "./moves";
 
 /** Indices de couleur (0 = rouge … 6 = violet) présents dans la barre de tranchant. */
 export function availableSharpness(weapon: WeaponStats, plus: boolean): number[] {
@@ -10,7 +11,12 @@ export function availableSharpness(weapon: WeaponStats, plus: boolean): number[]
   return bar.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
 }
 
-export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: PartHitzones[], rules: DamageRules): DamageResult {
+/**
+ * Dégâts par partie : par coup moyen de la combinaison (référence ou option), ou du coup choisi en entier (`input.moveId`,
+ * cherché dans `moves`) ; `defense` = multiplicateur de défense de la quête, appliqué en dernier (1 = aucune quête).
+ */
+export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: PartHitzones[], rules: DamageRules,
+  moves: readonly Move[] = [], defense = 1): DamageResult {
   const c = rules.constants;
   const display = c.displayMultiplier[weapon.type];
   if (display === undefined) return { ok: false, error: "Type d'arme non pris en charge par le comparateur." };
@@ -33,7 +39,13 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   const combo = comboId
     ? rules.combos.find((k) => k.id === comboId)
     : rules.combos.find((k) => k.weaponType === weapon.type && k.isReference);
-  if (!combo) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
+  // Coup choisi : remplace la combinaison (celle de l'option comprise) ; introuvable → combinaison, avec un message.
+  const picked = pickMove(input.moveId ?? null, moves, weapon.type);
+  if (picked.warning) warnings.push(picked.warning);
+  const move = picked.move;
+  // Une combinaison n'est exigée que si aucun coup n'est utilisé ; sinon le coup tient lieu de combinaison dans le résultat.
+  if (!combo && !move) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
+  const used: Combo = move ?? combo!;
 
   const attack = trueAttack(weapon.displayAttack, display, effects);
   const affinity = weapon.affinity + sum(effects.map((e) => e.affinity_add ?? 0));
@@ -65,29 +77,26 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
     else fixed = value * (option?.effects.fixed_share ?? 1);
   }
 
+  // Combinaison : un coup moyen ; coup choisi : tous ses impacts additionnés (élément et dégâts fixes à chaque impact).
+  const count = move ? used.hits.length : 1;
   const out: PartDamage[] = parts.map((p) => {
-    const raws = combo.hits.map((hit) => {
+    const raws = used.hits.map((hit) => {
       const spot = weakSpot(p.values[hit.type] ?? 0, affinity, weaknessExploit, c);
       return attack * (hit.mv / 100) * sharpRaw * critFactor(spot.affinity, c) * (spot.zone / 100);
     });
-    const partAffinity = weakSpot(p.values[combo.hits[0].type] ?? 0, affinity, weaknessExploit, c).affinity;
+    const partAffinity = weakSpot(p.values[used.hits[0].type] ?? 0, affinity, weaknessExploit, c).affinity;
     // Moyenne sur tous les emplacements d'élément (statut compris : les lames doubles alternent les éléments à chaque coup).
     const element = elements.length
-      ? (sum(elements.map((el) => el.value * sharpElem * ((p.values[el.type as keyof typeof p.values] ?? 0) / 100))) / weapon.elements.length) * combo.elementMult
+      ? (sum(elements.map((el) => el.value * sharpElem * ((p.values[el.type as keyof typeof p.values] ?? 0) / 100))) / weapon.elements.length) * used.elementMult * count
       : 0;
-    const raw = sum(raws) / raws.length;
-    return { part: p.part, raw, element, fixed, total: raw + element + fixed, affinity: partAffinity };
+    const raw = move ? sum(raws) : sum(raws) / raws.length;
+    const partFixed = fixed * count;
+    return { part: p.part, raw, element, fixed: partFixed, total: raw + element + partFixed, affinity: partAffinity };
   });
-  const n = out.length || 1;
-  const average = {
-    raw: sum(out.map((x) => x.raw)) / n,
-    element: sum(out.map((x) => x.element)) / n,
-    fixed: sum(out.map((x) => x.fixed)) / n,
-    total: sum(out.map((x) => x.total)) / n,
-  };
-  const estimate = rules.constantsEstimate || combo.estimate || (option?.estimate ?? false) || applied.some((m) => m.estimate);
+  const final = applyDefense(out, defense);
+  const estimate = rules.constantsEstimate || used.estimate || (option?.estimate ?? false) || applied.some((m) => m.estimate);
   return {
-    ok: true, kind: "melee", combo, option, attack, affinity, elements, sharpness, maxSharpness, parts: out, average,
-    applied, rejected, warnings: [...new Set(warnings)], estimate,
+    ok: true, kind: "melee", combo: combo ?? used, move, defense, option, attack, affinity, elements, sharpness, maxSharpness, parts: final,
+    average: averageParts(final), applied, rejected, warnings: [...new Set(warnings)], estimate,
   };
 }

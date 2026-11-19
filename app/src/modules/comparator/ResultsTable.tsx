@@ -2,18 +2,24 @@
 import { Fragment, useState } from "react";
 import type { ComparatorResult } from "../../domain/damageTypes";
 import type { DamageConfig } from "../../domain/comparatorState";
+import { meleeColumnLabel } from "../../domain/moves";
+import { formatDefense, type DefenseInfo } from "../../domain/questDefense";
 
 type Ok = Extract<ComparatorResult, { ok: true }>;
 const fmt = (x: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(x);
 const impactsLabel = (n: number) => `par tir complet : ${n} impact${n > 1 ? "s" : ""}`;
 
-/** Ce que mesure la colonne : le combo de référence (corps à corps) ou le tir choisi (arc, fusarbalète). */
+/** Ce que mesure la colonne : le coup choisi ou la combinaison (corps à corps), le tir choisi (arc, fusarbalète). */
 function measured(r: Ok): string {
-  if (r.kind === "melee") return `combo « ${r.combo.nameFr} »`;
+  if (r.kind === "melee") {
+    if (!r.move) return `combo « ${r.combo.nameFr} »`;
+    const n = r.move.hits.length;
+    return `coup « ${r.move.nameFr} » (${n} impact${n > 1 ? "s" : ""})`;
+  }
   return `${r.shot.nameFr}${r.coating ? `, ${r.coating.nameFr}` : ""} (${impactsLabel(r.impacts)})`;
 }
 
-export function ResultsTable({ configs, results }: { configs: DamageConfig[]; results: (ComparatorResult | null)[] }) {
+export function ResultsTable({ configs, results, defense }: { configs: DamageConfig[]; results: (ComparatorResult | null)[]; defense: DefenseInfo }) {
   const [detail, setDetail] = useState<string | null>(null); // `${partIndex}:${configId}`
   const first = results.find((r): r is Ok => !!r && r.ok);
   if (!first) return <p className="empty">Choisir un monstre et au moins une arme pour voir les dégâts.</p>;
@@ -22,6 +28,11 @@ export function ResultsTable({ configs, results }: { configs: DamageConfig[]; re
 
   return (
     <table className="grid results" data-testid="results-table">
+      {defense.origin === "quest" || defense.origin === "manual" ? (
+        <caption data-testid="results-defense">
+          défense de quête ×{formatDefense(defense.factor)}{defense.origin === "manual" ? " (valeur manuelle)" : ""}
+        </caption>
+      ) : null}
       <thead>
         <tr>
           <th>Partie</th>
@@ -31,6 +42,9 @@ export function ResultsTable({ configs, results }: { configs: DamageConfig[]; re
               <th key={c.id} className="num">
                 {c.name}
                 {r && r.ok && r.kind === "ranged" ? <><br /><small data-testid="result-impacts">{impactsLabel(r.impacts)}</small></> : null}
+                {r && r.ok && r.kind === "melee" ? (
+                  <><br /><small data-testid="result-move">{meleeColumnLabel(r)}</small></>
+                ) : null}
               </th>
             );
           })}
@@ -70,6 +84,7 @@ export function ResultsTable({ configs, results }: { configs: DamageConfig[]; re
                     <td colSpan={configs.length + 1} data-testid="result-detail">
                       <b>{open.name}</b> — {measured(r)}, attaque réelle {fmt(r.attack)}
                       {p ? `, affinité ${p.affinity} %` : ""}
+                      {r.defense !== 1 ? `, défense de quête ×${formatDefense(r.defense)}` : ""}
                       {r.elements.length ? `, élément ${r.elements.map((e) => `${e.type} ${fmt(e.value)}`).join(", ")}` : ""}.
                       {r.applied.length ? <div>Retenus : {r.applied.map((m) => m.nameFr).join(", ")}</div> : null}
                       {r.rejected.length ? <div>Écartés : {r.rejected.map((x) => `${x.modifier.nameFr} (${x.reason})`).join(", ")}</div> : null}

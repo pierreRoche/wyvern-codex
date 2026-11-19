@@ -19,7 +19,7 @@ import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
-import { DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
+import { changeMonster, DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { FarmPage } from "./modules/farm/FarmPage";
 import { ProgressionPage } from "./modules/progression/ProgressionPage";
@@ -172,7 +172,7 @@ function App() {
       db: data.gameDb, id: route.id, onOpen: openEntity, assumptions, filters,
       onFilters: setFilters, onOpenAssumptions: () => setAssumptionsOpen(true),
       onCompareMonster: (monsterId) => {
-        setComparator({ ...comparator, monsterId, state: "normal" });
+        setComparator(changeMonster(comparator, monsterId));
         openComparator();
       },
       progress, onProgress: setProgress, hunterRank, onShowInTree: (id) => openCollection("weapons", id),

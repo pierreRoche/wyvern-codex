@@ -1,0 +1,5 @@
+# pipeline/tests/fixtures/quest_mods_mini.yaml — défense de quête de la base de test (valeurs de test)
+# Quête 2 (Seigneur du ciel) : Rathalos ; quête 5 (Le dragon noir) : Fatalis seulement (le Rathalos intrus reste sans donnée).
+quest_mods:
+  - {quest: 2, monster: 72, defense: 0.7, hp: 5000, attack: 1.5, source: "test"}
+  - {quest: 5, monster: 900, defense: 0.5, source: "test", estimate: true}

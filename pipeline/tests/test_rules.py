@@ -123,3 +123,57 @@ def test_type_mixte(conn):
                            "hits": [{"mv": 10, "type": "cut"}, {"mv": 10, "type": "impact"}], "ref": "x"}])
     write_rules(conn, rules, "mh4u")
     assert conn.execute("SELECT damage_type FROM motion_values").fetchone()[0] == "mixed"
+
+
+def test_coups_valides_et_ecrits(conn):
+    rules = load_rules(MINI)
+    assert [m["id"] for m in rules.moves] == ["cb_sword_forward_slash", "cb_sword_double", "cb_axe_amped", "db_circle"]
+    write_rules(conn, rules, "mh4u")
+    rows = conn.execute(
+        'SELECT id, weapon_type, attack_fr, attack_en, "values", damage_type, element_mult, is_reference, kind, mode_fr, '
+        "sort_order, name_to_confirm, estimate, ref FROM motion_values WHERE kind = 'move' ORDER BY rowid").fetchall()
+    assert [r[0] for r in rows] == ["mh4u:move:cb_sword_forward_slash", "mh4u:move:cb_sword_double",
+                                    "mh4u:move:cb_axe_amped", "mh4u:move:db_circle"]
+    assert rows[1][1:6] == ("charge_blade", "Double taille chargée", "Sword: Charged Double Slash",
+                            '[{"mv": 30, "type": "cut"}, {"mv": 20, "type": "cut"}]', "cut")
+    assert rows[1][6:] == (None, 0, "move", "Mode épée", 2, 0, 0, "test")
+    assert rows[2][6:13] == (1.5, 0, "move", "Mode hache", 3, 1, 1)
+    assert rows[3][5] == "mixed" and rows[3][10] == 1
+    assert conn.execute("SELECT kind, mode_fr, sort_order FROM motion_values WHERE id = 'mh4u:combo:charge_blade_sword'"
+                        ).fetchone() == ("combo", None, 0)
+
+
+def test_coups_invalides(conn):
+    rules = load_rules(MINI)
+    rules.moves += [
+        {"id": "cb_sword_double", "weapon_type": "charge_blade", "mode_fr": "M", "name_fr": "N",
+         "hits": [{"mv": 1, "type": "cut"}], "ref": "x"},
+        {"id": "a", "weapon_type": "bow", "mode_fr": "", "name_fr": "N", "hits": [], "ref": ""},
+        {"id": "b", "weapon_type": "hammer", "mode_fr": "M", "name_fr": " ", "reference": True, "element_mult": 0,
+         "name_to_confirm": "oui", "hits": [{"mv": -1, "type": "cut"}, {"mv": 5, "type": "fixed"}], "ref": "x"},
+        {"id": "c", "weapon_type": "hammer", "mode_fr": "M", "name_fr": "N", "hits": [{"mv": 5}], "ref": "x"},
+        "pas un dictionnaire",
+    ]
+    report = Report()
+    validate_rules(rules, conn, report)
+    errors = report.errors
+    assert any("coup sans identifiant ou en double « cb_sword_double »" in e for e in errors)
+    assert any("coup « a » : type d'arme inconnu « bow »" in e for e in errors)
+    assert any("coup « a » : mode_fr manquant" in e for e in errors)
+    assert any("coup « a » : impacts invalides" in e for e in errors)
+    assert any("coup « a » sans source" in e for e in errors)
+    assert any("coup « b » : clé inconnue ['reference']" in e for e in errors)
+    assert any("coup « b » : name_fr manquant" in e for e in errors)
+    assert any("coup « b » : impacts invalides" in e for e in errors)
+    assert any("coup « b » : element_mult invalide « 0 »" in e for e in errors)
+    assert any("coup « b » : name_to_confirm doit valoir true ou false" in e for e in errors)
+    assert any("coup « c » : impacts invalides" in e for e in errors)
+    assert any("coup n° 9 : entrée invalide" in e for e in errors)
+
+
+def test_combo_de_reference_toujours_exige_avec_des_coups(conn):
+    rules = load_rules(MINI)
+    rules.combos = [c for c in rules.combos if c["id"] != "charge_blade_sword"]
+    report = Report()
+    validate_rules(rules, conn, report)
+    assert "Règles : pas de combo de référence pour « charge_blade »" in report.errors

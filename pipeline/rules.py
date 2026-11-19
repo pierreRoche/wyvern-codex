@@ -20,12 +20,15 @@ CONDITION_KEYS = {"phial", "shelling_type"}
 MODIFIER_KINDS = ("skill", "item", "food", "felyne", "other")
 MODIFIER_SCOPES = ("melee", "ranged", "both")
 HIT_TYPES = ("cut", "impact")
+MOVE_KEYS = {"id", "weapon_type", "mode_fr", "name_fr", "name_en", "name_to_confirm", "hits", "element_mult",
+             "estimate", "ref"}
 
 
 @dataclass
 class Rules:
     constants: dict = field(default_factory=dict)
     combos: list = field(default_factory=list)
+    moves: list = field(default_factory=list)
     modifiers: list = field(default_factory=list)
     options: list = field(default_factory=list)
     shots: list = field(default_factory=list)
@@ -39,6 +42,7 @@ def load_rules(path: Path) -> Rules | None:
         return None
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return Rules(constants=dict(raw.get("constants") or {}), combos=list(raw.get("combos") or []),
+                 moves=list(raw.get("moves") or []),
                  modifiers=list(raw.get("modifiers") or []), options=list(raw.get("options") or []),
                  shots=list(raw.get("ranged_shots") or []), coatings=list(raw.get("ranged_coatings") or []),
                  ammo_corrections=list(raw.get("ammo_corrections") or []))
@@ -46,6 +50,45 @@ def load_rules(path: Path) -> Rules | None:
 
 def _has_ref(entry: dict) -> bool:
     return isinstance(entry.get("ref"), str) and entry["ref"].strip() != ""
+
+
+def _num(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _validate_moves(moves: list, report: Report) -> None:
+    """Coups exacts (section moves) : jamais de référence, type d'arme de corps à corps, impacts valides, source."""
+    ids: set = set()
+    for i, move in enumerate(moves, 1):
+        if not isinstance(move, dict):
+            report.error(f"Règles : coup n° {i} : entrée invalide")
+            continue
+        mid = move.get("id")
+        if not isinstance(mid, str) or not mid.strip() or mid in ids:
+            report.error(f"Règles : coup sans identifiant ou en double « {mid} »")
+            continue
+        ids.add(mid)
+        where = f"coup « {mid} »"
+        unknown = sorted(set(move) - MOVE_KEYS)
+        if unknown:
+            report.error(f"Règles : {where} : clé inconnue {unknown} (un coup n'est jamais une combinaison de référence)")
+        if move.get("weapon_type") not in MELEE_TYPES:
+            report.error(f"Règles : {where} : type d'arme inconnu « {move.get('weapon_type')} »")
+        for key in ("mode_fr", "name_fr"):
+            if not (isinstance(move.get(key), str) and move[key].strip()):
+                report.error(f"Règles : {where} : {key} manquant")
+        hits = move.get("hits")
+        if not isinstance(hits, list) or not hits or any(
+                not isinstance(h, dict) or set(h) != {"mv", "type"} or not _num(h.get("mv")) or h["mv"] < 0
+                or h.get("type") not in HIT_TYPES for h in hits):
+            report.error(f"Règles : {where} : impacts invalides (liste non vide de {{mv ≥ 0, type cut ou impact}})")
+        if "element_mult" in move and (not _num(move["element_mult"]) or move["element_mult"] <= 0):
+            report.error(f"Règles : {where} : element_mult invalide « {move['element_mult']} »")
+        for key in ("name_to_confirm", "estimate"):
+            if key in move and not isinstance(move[key], bool):
+                report.error(f"Règles : {where} : {key} doit valoir true ou false")
+        if not _has_ref(move):
+            report.error(f"Règles : {where} sans source (ref)")
 
 
 def _check_effects(where: str, effects, combo_ids: set, report: Report) -> None:
@@ -99,6 +142,7 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             if wtype in references:
                 report.error(f"Règles : deux combos de référence pour « {wtype} »")
             references[wtype] = cid
+    _validate_moves(rules.moves, report)
 
     present = {r[0] for r in conn.execute("SELECT DISTINCT weapon_type FROM weapons")}
     multipliers = (rules.constants.get("display_multiplier") or {}).get("value") or {}
@@ -172,6 +216,20 @@ def write_rules(conn: sqlite3.Connection, rules: Rules, game: str) -> None:
             (f"{game}:combo:{combo['id']}", combo.get("weapon_type"), combo.get("name_fr", ""), combo.get("name_en", ""),
              json.dumps(hits, ensure_ascii=False), types.pop() if len(types) == 1 else "mixed",
              combo.get("element_mult"), 1 if combo.get("reference") else 0, _flag(combo), combo.get("ref", "")))
+    order: dict[str, int] = {}
+    for move in rules.moves:
+        hits = move.get("hits") or []
+        types = {h.get("type") for h in hits}
+        wtype = move.get("weapon_type")
+        order[wtype] = order.get(wtype, 0) + 1
+        conn.execute(
+            'INSERT INTO motion_values (id, weapon_type, attack_fr, attack_en, "values", damage_type, element_mult, '
+            "is_reference, kind, mode_fr, sort_order, name_to_confirm, estimate, ref) "
+            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 'move', ?8, ?9, ?10, ?11, ?12)",
+            (f"{game}:move:{move['id']}", wtype, move.get("name_fr", ""), move.get("name_en", ""),
+             json.dumps(hits, ensure_ascii=False), types.pop() if len(types) == 1 else "mixed",
+             move.get("element_mult"), move.get("mode_fr", ""), order[wtype],
+             1 if move.get("name_to_confirm") else 0, _flag(move), move.get("ref", "")))
     for mod in rules.modifiers:
         conn.execute(
             "INSERT INTO modifiers (id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, scope, "

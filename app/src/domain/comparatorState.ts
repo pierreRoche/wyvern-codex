@@ -1,5 +1,6 @@
 import type { ModifierDef, WeaponClass } from "./damageTypes";
 import { modifierOffered } from "./modifierStack";
+import { isValidDefense } from "./questDefense";
 
 export const MAX_CONFIGS = 4;
 
@@ -22,8 +23,18 @@ export interface DamageConfig {
   modifierIds: string[];
   /** Absent dans les configurations enregistrées avant le sous-projet 8 (= DEFAULT_RANGED). */
   ranged?: RangedChoice;
+  /** Coup choisi (corps à corps) ; absent (avant le sous-projet 9) ou null = combinaison de référence. */
+  moveId?: string | null;
 }
-export interface ComparatorState { monsterId: string | null; state: string; configs: DamageConfig[] }
+export interface ComparatorState {
+  monsterId: string | null;
+  state: string;
+  configs: DamageConfig[];
+  /** Quête choisie pour la défense ; absent (avant le sous-projet 9) ou null = aucune. */
+  questId?: string | null;
+  /** Défense saisie à la main (0,1 à 2) ; absent ou null = celle de la quête. */
+  manualDefense?: number | null;
+}
 export interface NamedConfig { name: string; config: DamageConfig }
 
 const makeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `c${Date.now()}${Math.random()}`);
@@ -83,6 +94,17 @@ export function changeWeapon(
   return { ...config, weaponId, sharpness: null, optionId: null, modifierIds, ranged: { ...DEFAULT_RANGED, outOfRange: rangedOf(config).outOfRange } };
 }
 
+/** Changer de monstre : état normal, quête et défense saisie oubliées. */
+export function changeMonster(s: ComparatorState, monsterId: string): ComparatorState {
+  if (s.monsterId === monsterId) return s; // même monstre : la quête et la valeur saisie sont conservées
+  return { ...s, monsterId, state: "normal", questId: null, manualDefense: null };
+}
+
+/** Changer de quête : la défense saisie est oubliée (la valeur de la nouvelle quête s'applique). */
+export function changeQuest(s: ComparatorState, questId: string | null): ComparatorState {
+  return { ...s, questId, manualDefense: null };
+}
+
 /** Cocher décoche les autres modificateurs du même groupe de cumul ; décocher retire le modificateur. */
 export function toggleModifier(config: DamageConfig, modifierId: string, all: ModifierDef[]): DamageConfig {
   if (config.modifierIds.includes(modifierId)) return { ...config, modifierIds: config.modifierIds.filter((m) => m !== modifierId) };
@@ -126,9 +148,20 @@ function isConfig(v: unknown): v is DamageConfig {
     && Array.isArray(c.modifierIds) && c.modifierIds.every((m) => typeof m === "string");
 }
 
-/** Un choix de tir mal formé retombe sur le défaut ; `fixed` dit si la configuration a été corrigée. */
+/** Un choix de tir mal formé retombe sur le défaut, un coup mal formé sur la référence ; `fixed` dit si la configuration a été corrigée. */
 function repaired(c: DamageConfig): { config: DamageConfig; fixed: boolean } {
-  return c.ranged === undefined || isRangedChoice(c.ranged) ? { config: c, fixed: false } : { config: { ...c, ranged: DEFAULT_RANGED }, fixed: true };
+  let config = c;
+  let fixed = false;
+  if (c.ranged !== undefined && !isRangedChoice(c.ranged)) {
+    config = { ...config, ranged: DEFAULT_RANGED };
+    fixed = true;
+  }
+  const move: unknown = c.moveId;
+  if (move !== undefined && move !== null && typeof move !== "string") {
+    config = { ...config, moveId: null };
+    fixed = true;
+  }
+  return { config, fixed };
 }
 
 export function parseComparator(raw: string | null): { value: ComparatorState; error: boolean } {
@@ -141,8 +174,19 @@ export function parseComparator(raw: string | null): { value: ComparatorState; e
     if (configs.length === 0) return { value: DEFAULT_COMPARATOR, error: true };
     const monsterId = typeof o.monsterId === "string" ? o.monsterId : null;
     const state = typeof o.state === "string" ? o.state : "normal";
-    const error = configs.length !== o.configs.length || fixes.some((f) => f.fixed) || (o.monsterId !== null && typeof o.monsterId !== "string") || typeof o.state !== "string";
-    return { value: { monsterId, state, configs }, error };
+    // Quête et défense saisie (sous-projet 9) : absentes = aucune ; mal formées = oubliées.
+    const screen: Pick<ComparatorState, "questId" | "manualDefense"> = {};
+    let screenError = false;
+    if (o.questId !== undefined) {
+      if (o.questId === null || typeof o.questId === "string") screen.questId = o.questId;
+      else screenError = true;
+    }
+    if (o.manualDefense !== undefined) {
+      if (o.manualDefense === null || isValidDefense(o.manualDefense)) screen.manualDefense = o.manualDefense as number | null;
+      else screenError = true;
+    }
+    const error = configs.length !== o.configs.length || fixes.some((f) => f.fixed) || (o.monsterId !== null && typeof o.monsterId !== "string") || typeof o.state !== "string" || screenError;
+    return { value: { monsterId, state, configs, ...screen }, error };
   } catch {
     return { value: DEFAULT_COMPARATOR, error: true };
   }

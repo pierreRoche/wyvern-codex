@@ -1,5 +1,6 @@
 import type { Combo, ComboHit, DamageConstants, DamageRules, Effects, ModifierDef, ModifierKind, ModifierScope, WeaponOption } from "../../domain/damageTypes";
 import type { GameDb } from "../gameDb";
+import { hasMoveColumns } from "./moves";
 import { hasModifierScope, loadRangedRules, RANGED_CONSTANT_KEYS } from "./rangedRules";
 
 type Db = Pick<GameDb, "select">;
@@ -30,8 +31,10 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
     weaknessExploit: (k.get("weakness_exploit") as DamageConstants["weaknessExploit"]) ?? { threshold: 45 },
     elementMultCap: k.get("element_mult_cap") === undefined || k.get("element_mult_cap") === null ? undefined : Number(k.get("element_mult_cap")),
   };
+  // Schéma 9 : motion_values contient aussi les coups exacts (kind « move »), lus à part (loadMoves).
+  const onlyCombos = (await hasMoveColumns(db)) ? "WHERE kind = 'combo' " : "";
   const combos: Combo[] = (await db.select<Raw>(
-    'SELECT id, weapon_type, attack_fr, "values" AS hits, element_mult, is_reference, estimate FROM motion_values ORDER BY rowid',
+    `SELECT id, weapon_type, attack_fr, "values" AS hits, element_mult, is_reference, estimate FROM motion_values ${onlyCombos}ORDER BY rowid`,
   )).map((r) => ({
     id: String(r.id), weaponType: String(r.weapon_type), nameFr: String(r.attack_fr), hits: json<ComboHit[]>(r.hits, []),
     elementMult: r.element_mult === null || r.element_mult === undefined ? 1 : Number(r.element_mult),

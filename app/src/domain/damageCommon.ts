@@ -1,7 +1,7 @@
 // app/src/domain/damageCommon.ts — règles communes au corps à corps et au tir.
 import {
-  DAMAGE_ELEMENTS, type DamageConstants, type DamageRules, type Effects, type ModifierDef, type RejectedModifier,
-  type WeaponOption, type WeaponStats,
+  DAMAGE_ELEMENTS, type DamageConstants, type DamageRules, type DamageTotals, type Effects, type ModifierDef, type PartDamage,
+  type RejectedModifier, type WeaponOption, type WeaponStats,
 } from "./damageTypes";
 import { modifierFits, stackModifiers } from "./modifierStack";
 
@@ -68,5 +68,21 @@ export function weakSpot(zone: number, affinity: number, weaknessExploit: boolea
   return {
     zone: zone + (weak ? (c.weaknessExploit.hitzone_add ?? 0) : 0),
     affinity: affinity + (weak ? (c.weaknessExploit.affinity ?? 0) : 0),
+  };
+}
+
+/** Défense de la quête : facteur final sur le brut, l'élément et les dégâts fixes de chaque partie (1 = aucune quête). */
+export function applyDefense(parts: readonly PartDamage[], defense: number): PartDamage[] {
+  return parts.map((p) => ({ ...p, raw: p.raw * defense, element: p.element * defense, fixed: p.fixed * defense, total: p.total * defense }));
+}
+
+/** Moyenne des parties (aucune partie : zéros). */
+export function averageParts(parts: readonly PartDamage[]): DamageTotals {
+  const n = parts.length || 1;
+  return {
+    raw: sum(parts.map((x) => x.raw)) / n,
+    element: sum(parts.map((x) => x.element)) / n,
+    fixed: sum(parts.map((x) => x.fixed)) / n,
+    total: sum(parts.map((x) => x.total)) / n,
   };
 }
