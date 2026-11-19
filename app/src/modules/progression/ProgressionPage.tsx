@@ -179,7 +179,9 @@ export function ProgressionPage(p: ProgressionPageProps) {
         <div className="shortcut-confirm" data-testid="progression-shortcut-confirm">
           <p>
             {pending.length === 0
-              ? "Aucune quête à cocher."
+              ? level <= 1
+                ? `${levelLabel(hub, 1)} est le premier niveau : aucune quête à cocher en dessous. Choisis le niveau où tu en es (par exemple ${starsLabel(hub, Math.min(step.maxLevel, 8))}).`
+                : `Les quêtes clés et urgentes de ${levelLabel(hub, 1)} à ${starsLabel(hub, level - 1)} sont déjà toutes cochées.`
               : `${pending.length} ${pending.length > 1 ? "quêtes clés et urgentes seront cochées" : "quête clé ou urgente sera cochée"} `
                 + `(${levelLabel(hub, 1)} à ${starsLabel(hub, level - 1)}). Les quêtes normales ne sont pas touchées ; rien n'est décoché.`}
           </p>
