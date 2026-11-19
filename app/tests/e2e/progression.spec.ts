@@ -114,3 +114,32 @@ test("ancienne base sans règles de déblocage → « base à mettre à jour »,
     await app.close();
   }
 });
+
+test("progression : Guilde, « J'en suis à G★1 » coche les quêtes clés et urgentes de ★1 à ★7", async () => {
+  const app = await launch();
+  try {
+    await openProgression(app.page);
+    await app.page.getByTestId("progression-tab-guild").click();
+    await expect(app.page.getByTestId("progression-tab-guild")).toHaveAttribute("aria-selected", "true");
+    await app.page.getByTestId("progression-shortcut-level").selectOption({ label: "G★1" });
+    await app.page.getByTestId("progression-shortcut").click();
+    await expect(app.page.getByTestId("progression-shortcut-confirm")).toContainText("seront cochées");
+    await app.page.getByTestId("progression-shortcut-ok").click();
+    await expect(app.page.getByTestId("progression-level")).toContainText("Guilde G★1");
+  } finally {
+    await app.close();
+  }
+});
+
+test("progression : raccourci au premier niveau → message explicite", async () => {
+  const app = await launch();
+  try {
+    await openProgression(app.page);
+    await app.page.getByTestId("progression-tab-guild").click();
+    await app.page.getByTestId("progression-shortcut-level").selectOption({ label: "★1" });
+    await app.page.getByTestId("progression-shortcut").click();
+    await expect(app.page.getByTestId("progression-shortcut-confirm")).toContainText("Guilde ★1 est le premier niveau");
+  } finally {
+    await app.close();
+  }
+});
