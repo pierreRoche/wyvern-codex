@@ -1,5 +1,7 @@
 // app/src/domain/rangedDamage.ts — dégâts d'un tir complet (arcs et fusarbalètes).
-import { critFactor, modifierElementMult, product, selectModifiers, sum, trueAttack, weakSpot, weaponElements } from "./damageCommon";
+import {
+  applyDefense, averageParts, critFactor, modifierElementMult, product, selectModifiers, sum, trueAttack, weakSpot, weaponElements,
+} from "./damageCommon";
 import type {
   DamageRules, Effects, PartDamage, PartHitzones, PartKey, RangedCoating, RangedInput, RangedLoadout, RangedResult, RangedRules,
   ShotHit, WeaponClass, WeaponShot, WeaponStats,
@@ -28,8 +30,9 @@ export function pickShot(cls: WeaponClass, loadout: RangedLoadout, choice: { sho
     : { shot: first, warning: `Munition « ${shotName(choice.shotId)} » absente de cette arme : « ${shotName(first.shotId)} » utilisée.` };
 }
 
+/** Dégâts d'un tir complet par partie ; `defense` = multiplicateur de défense de la quête, appliqué en dernier (1 = aucune quête). */
 export function computeRangedDamage(weapon: WeaponStats, loadout: RangedLoadout, input: RangedInput, parts: PartHitzones[],
-  rules: DamageRules, ranged: RangedRules): RangedResult {
+  rules: DamageRules, ranged: RangedRules, defense = 1): RangedResult {
   const cls = weaponClassOf(weapon.type);
   if (!cls) return { ok: false, error: "Arme de corps à corps : pas de calcul de tir." };
   const c = rules.constants;
@@ -99,13 +102,7 @@ export function computeRangedDamage(weapon: WeaponStats, loadout: RangedLoadout,
     }
     return { part: p.part, raw, element, fixed, total: raw + element + fixed, affinity: spot.affinity };
   });
-  const n = out.length || 1;
-  const average = {
-    raw: sum(out.map((x) => x.raw)) / n,
-    element: sum(out.map((x) => x.element)) / n,
-    fixed: sum(out.map((x) => x.fixed)) / n,
-    total: sum(out.map((x) => x.total)) / n,
-  };
+  const final = applyDefense(out, defense);
   const elements = cls === "bow"
     ? bowElements
     : hits.filter((h) => h.element && h.element.type !== null).map((h) => ({ type: h.element!.type as string, value: ammoElement(h) }));
@@ -113,7 +110,7 @@ export function computeRangedDamage(weapon: WeaponStats, loadout: RangedLoadout,
   const estimate = rules.constantsEstimate || ranged.constantsEstimate || (cls === "bowgun" && ranged.rawCorrectionEstimate)
     || shot.estimate || (coating?.estimate ?? false) || applied.some((m) => m.estimate);
   return {
-    ok: true, kind: "ranged", shot, weaponShot, coating, impacts, attack, affinity, elements, parts: out, average,
+    ok: true, kind: "ranged", shot, weaponShot, coating, impacts, defense, attack, affinity, elements, parts: final, average: averageParts(final),
     applied, rejected, warnings: [...new Set(warnings)], estimate,
   };
 }

@@ -25,7 +25,7 @@ export interface PartDamage { part: string; raw: number; element: number; fixed:
 export interface DamageTotals { raw: number; element: number; fixed: number; total: number }
 export interface RejectedModifier { modifier: ModifierDef; reason: string }
 export type DamageResult =
-  | { ok: true; kind: "melee"; combo: Combo; option: WeaponOption | null; attack: number; affinity: number; elements: { type: string; value: number }[]; sharpness: number | null; maxSharpness: number | null; parts: PartDamage[]; average: DamageTotals; applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[]; estimate: boolean }
+  | { ok: true; kind: "melee"; combo: Combo; move: Move | null; defense: number; option: WeaponOption | null; attack: number; affinity: number; elements: { type: string; value: number }[]; sharpness: number | null; maxSharpness: number | null; parts: PartDamage[]; average: DamageTotals; applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[]; estimate: boolean }
   | { ok: false; error: string };
 
 // Tir : arcs et fusarbalètes.
@@ -45,6 +45,6 @@ export interface WeaponShot { position: number; shotId: string; capacity: number
 export interface RangedLoadout { shots: WeaponShot[]; coatingIds: string[] }
 export interface RangedInput { shotId: string | null; charge: number | null; coatingId: string | null; hits: number | null; outOfRange: boolean; modifierIds: string[] }
 export type RangedResult =
-  | { ok: true; kind: "ranged"; shot: RangedShot; weaponShot: WeaponShot; coating: RangedCoating | null; impacts: number; attack: number; affinity: number; elements: { type: string; value: number }[]; parts: PartDamage[]; average: DamageTotals; applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[]; estimate: boolean }
+  | { ok: true; kind: "ranged"; shot: RangedShot; weaponShot: WeaponShot; coating: RangedCoating | null; impacts: number; defense: number; attack: number; affinity: number; elements: { type: string; value: number }[]; parts: PartDamage[]; average: DamageTotals; applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[]; estimate: boolean }
   | { ok: false; error: string };
 export type ComparatorResult = DamageResult | RangedResult;
