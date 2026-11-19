@@ -1,4 +1,4 @@
-import { HUB_LABELS, HUB_ORDER, RANK_LABELS, RANK_ORDER } from "../../domain/gameTerms";
+import { filterStarsLabel, HUB_LABELS, HUB_ORDER, RANK_LABELS, RANK_ORDER } from "../../domain/gameTerms";
 import {
   DEFAULT_FILTERS, SOURCE_GROUPS, SOURCE_LABELS, STARS_MAX, STARS_MIN, type MaterialFilters,
 } from "../../domain/materialFilters";
@@ -44,14 +44,14 @@ export function FilterBar({ filters: f, onChange, onAssumptions }: {
             const v = Number(e.target.value);
             onChange({ ...f, starsMin: v, starsMax: Math.max(v, f.starsMax) });
           }}>
-            {STARS.map((s) => <option key={s} value={s}>★{s}</option>)}
+            {STARS.map((s) => <option key={s} value={s}>{filterStarsLabel(s)}</option>)}
           </select>{" "}
           à{" "}
           <select data-testid="stars-max" value={f.starsMax} onChange={(e) => {
             const v = Number(e.target.value);
             onChange({ ...f, starsMax: v, starsMin: Math.min(v, f.starsMin) });
           }}>
-            {STARS.map((s) => <option key={s} value={s}>★{s}</option>)}
+            {STARS.map((s) => <option key={s} value={s}>{filterStarsLabel(s)}</option>)}
           </select>
         </label>
         <button className="link" data-testid="filters-reset" onClick={() => onChange(DEFAULT_FILTERS)}>Réinitialiser</button>

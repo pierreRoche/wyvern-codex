@@ -1,6 +1,6 @@
 import type { SourceResult } from "../../domain/dropChance";
 import { formatChance, formatCount, formatPct } from "../../domain/format";
-import { HUB_LABELS, RANK_LABELS } from "../../domain/gameTerms";
+import { HUB_LABELS, RANK_LABELS, starsLabel } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
 
 export function QuestCard({ ranked, onOpen }: { ranked: RankedQuest; onOpen: (id: string) => void }) {
@@ -20,7 +20,7 @@ export function QuestCard({ ranked, onOpen }: { ranked: RankedQuest; onOpen: (id
         <span className="chance" data-testid="quest-chance">{formatChance(r.chance)}</span>
         <button data-testid="entity-link" onClick={() => onOpen(q.id)}>{q.name}</button>
         <span className="meta">
-          {" "}· {HUB_LABELS[q.hub]} ★{q.stars} · {RANK_LABELS[q.rank]}
+          {" "}· {HUB_LABELS[q.hub]} {starsLabel(q.hub, q.stars)} ·{RANK_LABELS[q.rank]}
           {q.location ? ` · ${q.location}` : ""}
         </span>
       </div>

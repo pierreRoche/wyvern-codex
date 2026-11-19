@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { GameDb } from "../../data/gameDb";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
+import { starsLabel } from "../../domain/gameTerms";
 import {
   CATEGORY_LABELS, CHECK_NOTE, conditionLabel, conditionState, createProgression, dependents, effectiveLevel, levelLabel, questLine, STATUS_LABELS,
   unlockChain, type Progression,
@@ -14,7 +15,7 @@ const sourceText = (s: string) => (s ? ` · source : ${s}` : "");
 /** Niveau d'une quête, avec la mention « classée ★N+1 » pour une quête d'ouverture jouable depuis ★N. */
 function levelText(p: Progression, q: ProgressionQuest): string {
   const eff = effectiveLevel(p, q);
-  return eff !== q.stars ? `${levelLabel(q.hub, eff)} (classée ★${q.stars})` : levelLabel(q.hub, q.stars);
+  return eff !== q.stars ? `${levelLabel(q.hub, eff)} (classée ${starsLabel(q.hub, q.stars)})` : levelLabel(q.hub, q.stars);
 }
 
 /** Case « faite », pour toutes les quêtes (événements compris). */

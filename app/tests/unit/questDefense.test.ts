@@ -46,7 +46,7 @@ describe("défense de quête", () => {
     expect(defenseStatus(effectiveDefense("q2", null, QUESTS))).toBe("défense de la quête");
     expect(defenseStatus(effectiveDefense("q9", null, QUESTS))).toBe("défense de la quête (estimation)");
     expect(defenseStatus(effectiveDefense(null, null, QUESTS))).toBe("");
-    expect(questLabel(QUESTS[0])).toBe("Seigneur du ciel · Guilde ★8");
+    expect(questLabel(QUESTS[0])).toBe("Seigneur du ciel · Guilde G★1");
     expect(questLabel(QUESTS[1])).toBe("Le dragon noir · Caravane ★10 · intrus");
   });
 });

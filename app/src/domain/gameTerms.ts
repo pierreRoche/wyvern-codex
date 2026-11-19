@@ -9,6 +9,19 @@ export const RANK_LABELS: Record<Rank, string> = { LR: "Inf.", HR: "Sup.", G: "G
 export const HUB_ORDER: Hub[] = ["guild", "caravan", "event"];
 export const HUB_LABELS: Record<Hub, string> = { guild: "Guilde", caravan: "Caravane", event: "Événement" };
 
+/** Premier niveau d'étoiles du Rang G à la Guilde et aux événements (GHS et Kiranico numérotent G★1–G★3 en ★8–★10). */
+export const G_RANK_FIRST_STARS = 8;
+
+/** Libellé d'étoiles tel que le jeu l'affiche : « G★1 » pour la Guilde ★8, « ★5 » sinon. La Caravane n'a pas de Rang G. */
+export function starsLabel(hub: string, stars: number): string {
+  return (hub === "guild" || hub === "event") && stars >= G_RANK_FIRST_STARS ?`G★${stars - G_RANK_FIRST_STARS + 1}` : `★${stars}`;
+}
+
+/** Option du filtre d'étoiles, commun à tous les lieux : « ★8 / G★1 » à partir du Rang G (Caravane ★8 = Guilde G★1). */
+export function filterStarsLabel(stars: number): string {
+  return stars >= G_RANK_FIRST_STARS ? `★${stars} / G★${stars - G_RANK_FIRST_STARS + 1}` : `★${stars}`;
+}
+
 const BODY_CARVES = new Set(["body_carve", "upper_body_carve", "lower_body_carve"]);
 
 export function sourceKindOf(condition: string, conditionKind: string): SourceKind {

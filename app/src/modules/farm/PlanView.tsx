@@ -1,6 +1,6 @@
 import { formatChance, formatCount } from "../../domain/format";
 import { MAX_STEPS, type FarmPlan, type UnreachableGroups } from "../../domain/farmPlan";
-import { HUB_LABELS, RANK_LABELS, type Hub, type Rank } from "../../domain/gameTerms";
+import { HUB_LABELS, RANK_LABELS, starsLabel, type Hub, type Rank } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
 
 /** Gains moyens plus petits que ce seuil : non affichés dans la ligne d'étape. */
@@ -21,7 +21,7 @@ export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset }:
             {plan.steps.map((s, i) => (
               <li key={`${s.quest.id}-${i}`} className="farm-step" data-testid="farm-step">
                 <button data-testid="entity-link" onClick={() => onOpen(s.quest.id)}>{s.quest.name}</button>
-                <span className="meta"> · {HUB_LABELS[s.quest.hub as Hub] ?? s.quest.hub} ★{s.quest.stars} · {RANK_LABELS[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
+                <span className="meta"> · {HUB_LABELS[s.quest.hub as Hub] ?? s.quest.hub} {starsLabel(s.quest.hub, s.quest.stars)} ·{RANK_LABELS[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
                 <b> × {s.runs} {s.runs > 1 ? "passages" : "passage"}</b>
                 {s.scenario === "capture" ? <span className="tips"> · capture conseillée</span> : null}
                 <div className="meta">

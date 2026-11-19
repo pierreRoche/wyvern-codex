@@ -2,7 +2,7 @@ import {
   questNumber, type ProgressionData, type ProgressionQuest, type QuestCategory, type StarRule, type UnlockCondition,
 } from "../data/queries/progression";
 import type { ProgressMap } from "./forgeTypes";
-import { HUB_LABELS, type Hub } from "./gameTerms";
+import { HUB_LABELS, starsLabel, type Hub } from "./gameTerms";
 
 export type ProgressionHub = "caravan" | "guild";
 export const PROGRESSION_HUBS: ProgressionHub[] = ["caravan", "guild"];
@@ -34,7 +34,7 @@ export interface LevelGroup { stars: number; open: boolean; lines: QuestLine[] }
 const ruleKey = (hub: string, stars: number) => `${hub}:${stars}`;
 
 export function levelLabel(hub: Hub, stars: number): string {
-  return `${HUB_LABELS[hub]} ★${stars}`;
+  return `${HUB_LABELS[hub]} ${starsLabel(hub, stars)}`;
 }
 
 /**
