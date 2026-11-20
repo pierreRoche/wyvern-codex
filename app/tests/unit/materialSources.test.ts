@@ -35,7 +35,7 @@ describe("sources d'un objet", () => {
   it("quête 2 : drops au drop_rank, doublons additionnés, récompenses par boîte", async () => {
     const q = (await loadMaterialSources(db, "mh4u:item:1"))!.quests.find((x) => x.id === "mh4u:quest:2")!;
     expect(q).toMatchObject({ name: "Seigneur du ciel", hub: "guild", rank: "G", stars: 8, hasSubGoal: true, notInFr: false, location: "Forêt primitive" });
-    expect(q.monsters).toEqual([{ id: "mh4u:monster:72", name: "Rathalos", capturable: true, bodyCarves: null, unstable: false, large: true, dropRank: "G" }]);
+    expect(q.monsters).toEqual([{ id: "mh4u:monster:72", name: "Rathalos", capturable: true, bodyCarves: null, unstable: false, large: true, dropRank: "G", count: 1 }]);
     const byKind = Object.fromEntries(q.sources.filter((s) => s.monsterId).map((s) => [s.kind, s.pct]));
     expect(byKind).toEqual({ body_carve: 43, tail_carve: 52, capture: 10 });
     const rewards = q.sources.filter((s) => s.kind === "reward").map((s) => [s.label, s.box, s.guaranteed, s.quantity]);
@@ -62,7 +62,7 @@ describe("sources d'un objet", () => {
 
   it("petit monstre : 1 découpe, pas gros", async () => {
     const q = (await loadMaterialSources(db, "mh4u:item:3"))!.quests.find((x) => x.id === "mh4u:quest:1")!;
-    expect(q.monsters).toEqual([{ id: "mh4u:monster:1", name: "Konchu", capturable: false, bodyCarves: 1, unstable: false, large: false, dropRank: "LR" }]);
+    expect(q.monsters).toEqual([{ id: "mh4u:monster:1", name: "Konchu", capturable: false, bodyCarves: 1, unstable: false, large: false, dropRank: "LR", count: 1 }]);
     expect(q.sources.map((s) => [s.kind, s.pct]).sort()).toEqual([["body_carve", 30], ["gathering", 36], ["gathering", 60], ["gathering", 70]]);
   });
 

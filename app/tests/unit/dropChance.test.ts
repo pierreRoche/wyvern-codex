@@ -220,3 +220,17 @@ describe("quête de capture (tuer la cible fait échouer la quête)", () => {
     expect(r.capture).toBeCloseTo(expectedByScenario({ ...input, captureOnly: false }, A).capture!);
   });
 });
+
+describe("plusieurs exemplaires du même monstre", () => {
+  it("chaque exemplaire donne ses tirages : chance combinée, espérance multipliée", () => {
+    const m = { id: "z", name: "Z", capturable: true, bodyCarves: 3, unstable: false };
+    const src = { kind: "body_carve" as const, label: "Dépecer", monsterId: "z", pct: 10, quantity: 1, guaranteed: false, box: null };
+    const a = { ...A, meal: "none" as const };
+    const one = computeQuestChance({ monsters: [m], sources: [src], hasSubGoal: false }, a);
+    const two = computeQuestChance({ monsters: [{ ...m, count: 2 }], sources: [src], hasSubGoal: false }, a);
+    expect(two.chance).toBeCloseTo(1 - (1 - one.chance) ** 2, 10);
+    expect(two.expected).toBeCloseTo(one.expected * 2, 10);
+    expect(two.sources[0].draws).toBe(6);
+    expect(expectedByScenario({ monsters: [{ ...m, count: 2 }], sources: [src], hasSubGoal: false }, a).kill).toBeCloseTo(0.6, 10);
+  });
+});

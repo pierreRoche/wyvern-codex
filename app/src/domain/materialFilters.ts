@@ -74,13 +74,19 @@ export function parseFilters(raw: string | null): { value: MaterialFilters; erro
   return { value, error };
 }
 
+/** Gros monstres à chasser (hors intrus) ; un seul monstre listé compte autant de fois que l'objectif l'annonce. */
+export function largeTargets(q: MaterialQuest): number {
+  const n = q.monsters.filter((m) => m.large && !m.unstable).length;
+  return n === 1 ? Math.max(1, q.goalCount) : n;
+}
+
 export function applyFilters(quests: MaterialQuest[], f: MaterialFilters): MaterialQuest[] {
   const out: MaterialQuest[] = [];
   for (const q of quests) {
     if (!f.hubs.includes(q.hub) || !f.ranks.includes(q.rank)) continue;
     if (q.stars < f.starsMin || q.stars > f.starsMax) continue;
     if (q.notInFr && !f.showNotInFr) continue;
-    if (f.singleMonster && q.monsters.filter((m) => m.large && !m.unstable).length > 1) continue;
+    if (f.singleMonster && largeTargets(q) > 1) continue;
     const sources = q.sources.filter((s) => f.sources.includes(sourceGroupOf(s.kind)));
     if (sources.length === 0) continue;
     out.push({ ...q, sources });
