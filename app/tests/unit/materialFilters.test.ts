@@ -4,7 +4,7 @@ import { applyFilters, DEFAULT_FILTERS, parseFilters, sourceGroupOf } from "../.
 
 function quest(extra: Partial<MaterialQuest>): MaterialQuest {
   return {
-    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false,
+    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false, goalCount: 1,
     monsters: [{ id: "m", name: "M", capturable: true, bodyCarves: null, unstable: false, large: true, dropRank: "G" }],
     sources: [{ kind: "body_carve", label: "Dépecer", monsterId: "m", pct: 10, quantity: 1, guaranteed: false, box: null }],
     ...extra,
@@ -38,6 +38,9 @@ describe("filtres", () => {
     const withSmall = quest({ monsters: [m, { ...m, id: "m3", large: false }] });
     const f = { ...DEFAULT_FILTERS, singleMonster: true };
     expect(applyFilters([two, withIntrus, withSmall], f).map((q) => q.monsters.length)).toEqual([2, 2]);
+    // « Chasser 2 Zamtrios » : un seul monstre listé, mais deux à chasser.
+    expect(applyFilters([quest({ goalCount: 2 })], f)).toEqual([]);
+    expect(applyFilters([quest({ goalCount: 2 })], DEFAULT_FILTERS)).toHaveLength(1);
   });
   it("sources décochées retirées ; quête vide retirée", () => {
     const q = quest({ sources: [...quest({}).sources, { kind: "reward", label: "Boîte A", monsterId: null, pct: 5, quantity: 1, guaranteed: false, box: "A" }] });

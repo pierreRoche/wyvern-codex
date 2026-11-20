@@ -23,7 +23,7 @@ import { computeDamage } from "../../src/domain/damage";
 import { computeRangedDamage } from "../../src/domain/rangedDamage";
 import type { RangedShot } from "../../src/domain/damageTypes";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
-import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
+import { applyFilters, DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
@@ -418,6 +418,14 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(withQuest.filter((i) => i.unlockQuestNameFr === null)).toEqual([]);
     // GHS : la quête 25 débloque Jumbo Bread et Rapscallion.
     expect(ingredientsUnlockedBy(canteen, "mh4u:quest:25").map((i) => i.nameEn).sort()).toEqual(["Jumbo Bread", "Rapscallion"]);
+  });
+
+  it("filtre 1 seul monstre : « Copains des eaux » (Chasser 2 Zamtrios) est écartée", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:557"))!;
+    const q = s.quests.find((x) => x.id === "mh4u:quest:382")!;
+    expect(q.goalCount).toBe(2);
+    expect(applyFilters(s.quests, { ...DEFAULT_FILTERS, singleMonster: true }).map((x) => x.id)).not.toContain("mh4u:quest:382");
+    expect(applyFilters(s.quests, DEFAULT_FILTERS).map((x) => x.id)).toContain("mh4u:quest:382");
   });
 
   it("quête de capture « Mort et taxidermie » : Serre Nerscylla sans découpe, griffe brisée et capture seulement", async () => {

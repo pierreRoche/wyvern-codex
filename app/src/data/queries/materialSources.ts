@@ -9,6 +9,8 @@ export interface MaterialQuest {
   notInFr: boolean; hasSubGoal: boolean; monsters: MaterialMonster[]; sources: ChanceSource[];
   /** Quête de capture : l'objectif principal commence par « Capture » (tuer la cible fait échouer la quête). */
   captureOnly: boolean;
+  /** Nombre de cibles annoncé par l'objectif (« Hunt 2 Zamtrios » → 2) ; 1 sinon. La base ne liste le monstre qu'une fois. */
+  goalCount: number;
 }
 export interface ItemHeader {
   id: string; nameFr: string; nameEn: string; rarity: number | null; buy: number | null; sell: number | null;
@@ -69,6 +71,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
       stars: Number(r.stars), location: r.location ? String(r.location) : null, notInFr: Number(r.not_in_fr) === 1,
       hasSubGoal: r.sub_goal_en !== null && r.sub_goal_en !== undefined, monsters: [], sources: [],
       captureOnly: /^capture\s/i.test(str(r.goal_en)),
+      goalCount: Number(/^(?:hunt|capture)\s+(\d+)\s/i.exec(str(r.goal_en))?.[1] ?? 1),
     });
   }
 
