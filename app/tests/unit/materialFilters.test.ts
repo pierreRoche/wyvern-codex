@@ -4,7 +4,7 @@ import { applyFilters, DEFAULT_FILTERS, parseFilters, sourceGroupOf } from "../.
 
 function quest(extra: Partial<MaterialQuest>): MaterialQuest {
   return {
-    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false,
+    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false,
     monsters: [{ id: "m", name: "M", capturable: true, bodyCarves: null, unstable: false, large: true, dropRank: "G" }],
     sources: [{ kind: "body_carve", label: "Dépecer", monsterId: "m", pct: 10, quantity: 1, guaranteed: false, box: null }],
     ...extra,

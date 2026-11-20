@@ -196,3 +196,27 @@ describe("espérance par scénario", () => {
     expect(expectedByScenario({ monsters: [], sources: [sub], hasSubGoal: false }, A).kill).toBe(0);
   });
 });
+
+describe("quête de capture (tuer la cible fait échouer la quête)", () => {
+  const input = { monsters: [ratha], sources: [src("body_carve", 38), src("capture", 20)], hasSubGoal: false, captureOnly: true };
+
+  it("seul le scénario « capturer » compte : pas de découpe, pas de conseil « tuer »", () => {
+    const r = computeQuestChance(input, A);
+    expect(r.scenario).toBe("capture");
+    expect(r.otherChance).toBeNull();
+    expect(r.sources.map((s) => s.source.kind)).toEqual(["capture"]);
+    expect(r.tips.some((t) => t.kind === "kill" || t.kind === "capture")).toBe(false);
+  });
+
+  it("une quête de capture qui ne donne l'objet qu'en découpe n'a plus aucune source", () => {
+    const r = computeQuestChance({ ...input, sources: [src("body_carve", 38)] }, A);
+    expect(r.sources).toHaveLength(0);
+    expect(r.chance).toBe(0);
+  });
+
+  it("plan de farm : espérance « tuer » nulle, « capturer » inchangée", () => {
+    const r = expectedByScenario(input, A);
+    expect(r.kill).toBe(0);
+    expect(r.capture).toBeCloseTo(expectedByScenario({ ...input, captureOnly: false }, A).capture!);
+  });
+});

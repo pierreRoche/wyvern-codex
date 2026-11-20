@@ -406,4 +406,16 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // GHS : la quête 25 débloque Jumbo Bread et Rapscallion.
     expect(ingredientsUnlockedBy(canteen, "mh4u:quest:25").map((i) => i.nameEn).sort()).toEqual(["Jumbo Bread", "Rapscallion"]);
   });
+
+  it("quête de capture « Mort et taxidermie » : Serre Nerscylla sans découpe, griffe brisée et capture seulement", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:592"))!;
+    const q = s.quests.find((x) => x.id === "mh4u:quest:369")!;
+    expect(q.captureOnly).toBe(true);
+    const r = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS)
+      .find((x) => x.quest.id === "mh4u:quest:369")!;
+    expect(r.result.scenario).toBe("capture");
+    expect(r.result.otherChance).toBeNull();
+    expect(r.result.sources.map((x) => x.source.kind)).not.toContain("body_carve");
+    expect(r.result.sources.map((x) => x.source.kind)).toContain("break");
+  });
 });

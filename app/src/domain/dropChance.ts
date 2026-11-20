@@ -34,6 +34,8 @@ export interface QuestChanceInput {
   monsters: ChanceMonster[];
   sources: ChanceSource[];
   hasSubGoal: boolean;
+  /** Quête de capture (« Capturer … ») : tuer la cible fait échouer la quête, seul le scénario « capturer » existe. */
+  captureOnly?: boolean;
 }
 
 export type Scenario = "kill" | "capture";
@@ -150,8 +152,9 @@ function splitSources(input: QuestChanceInput) {
 /** Espérance d'exemplaires par passage en scénario « tuer » et « capturer » (null si aucun monstre capturable). */
 export function expectedByScenario(input: QuestChanceInput, a: Assumptions): { kill: number; capture: number | null } {
   const { monsters, main } = splitSources(input);
-  const kill = evaluate(main, monsters, a, "kill").expected;
   const canCapture = input.monsters.some((m) => !m.unstable && m.capturable);
+  const captureOnly = input.captureOnly === true && canCapture;
+  const kill = captureOnly ? 0 : evaluate(main, monsters, a, "kill").expected;
   return { kill, capture: canCapture ? evaluate(main, monsters, a, "capture").expected : null };
 }
 
@@ -163,9 +166,11 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions): Que
   const kill = evaluate(main, monsters, a, "kill");
   const canCapture = input.monsters.some((m) => !m.unstable && m.capturable);
   const capture = canCapture ? evaluate(main, monsters, a, "capture") : null;
-  const scenario: Scenario = capture && capture.chance > kill.chance ? "capture" : "kill";
+  // Quête de capture : tuer la cible fait échouer la quête, le scénario « tuer » n'existe pas.
+  const captureOnly = input.captureOnly === true && capture !== null;
+  const scenario: Scenario = captureOnly || (capture && capture.chance > kill.chance) ? "capture" : "kill";
   const best = scenario === "capture" && capture ? capture : kill;
-  const other = capture ? (scenario === "capture" ? kill : capture) : null;
+  const other = captureOnly ? null : capture ? (scenario === "capture" ? kill : capture) : null;
 
   const tips: Tip[] = [];
   if (other) {

@@ -9,7 +9,7 @@ export function rankQuests(quests: MaterialQuest[], f: MaterialFilters, a: Assum
   return applyFilters(quests, f)
     .map((quest) => ({
       quest,
-      result: computeQuestChance({ monsters: quest.monsters, sources: quest.sources, hasSubGoal: quest.hasSubGoal }, a),
+      result: computeQuestChance({ monsters: quest.monsters, sources: quest.sources, hasSubGoal: quest.hasSubGoal, captureOnly: quest.captureOnly }, a),
     }))
     // Une quête dont il ne reste rien (ex. : boîte secondaire sans objectif secondaire) disparaît. Une quête qui ne donne
     // l'objet que par un intrus disparaît aussi : personne ne la fait pour ça. Les intrus restent un bonus affiché quand
