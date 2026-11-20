@@ -76,7 +76,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   }
 
   const monsterRows = await db.select<Raw>(
-    `${QS} SELECT qm.quest_id, m.id, m.name_fr, m.size, m.body_carves, qm.unstable, qm.drop_rank,
+    `${QS} SELECT qm.quest_id, m.id, m.name_fr, m.size, m.body_carves, qm.unstable, qm.drop_rank, qm.quantity,
        EXISTS (SELECT 1 FROM monster_drops c WHERE c.monster_id = m.id AND c.rank = qm.drop_rank
                AND c.condition_kind = 'capture') AS capturable
      FROM quest_monsters qm JOIN qs ON qs.id = qm.quest_id JOIN monsters m ON m.id = qm.monster_id
@@ -88,8 +88,13 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
     quests.get(str(r.quest_id))?.monsters.push({
       id: str(r.id), name: str(r.name_fr), capturable: Number(r.capturable) === 1,
       bodyCarves: num(r.body_carves) ?? (large ? null : 1), unstable: Number(r.unstable) === 1,
-      large, dropRank: r.drop_rank ? (String(r.drop_rank) as Rank) : null,
+      large, dropRank: r.drop_rank ? (String(r.drop_rank) as Rank) : null, count: Math.max(1, num(r.quantity) ?? 1),
     });
+  }
+  // La base ne liste qu'une fois le monstre de « Chasser 2 Zamtrios » : l'objectif donne le nombre d'exemplaires.
+  for (const q of quests.values()) {
+    const targets = q.monsters.filter((m) => m.large && !m.unstable);
+    if (targets.length === 1) targets[0].count = Math.max(targets[0].count ?? 1, q.goalCount);
   }
 
   const dropRows = await db.select<Raw>(

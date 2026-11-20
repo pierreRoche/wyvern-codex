@@ -424,6 +424,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const s = (await loadMaterialSources(db, "mh4u:item:557"))!;
     const q = s.quests.find((x) => x.id === "mh4u:quest:382")!;
     expect(q.goalCount).toBe(2);
+    expect(q.monsters.find((m) => m.id === "mh4u:monster:52")!.count).toBe(2); // deux Zamtrios : deux fois plus de tirages
     expect(applyFilters(s.quests, { ...DEFAULT_FILTERS, singleMonster: true }).map((x) => x.id)).not.toContain("mh4u:quest:382");
     expect(applyFilters(s.quests, DEFAULT_FILTERS).map((x) => x.id)).toContain("mh4u:quest:382");
   });

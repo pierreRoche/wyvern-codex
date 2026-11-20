@@ -28,6 +28,8 @@ export interface ChanceMonster {
   bodyCarves: number | null;
   /** Intrus non garanti. */
   unstable: boolean;
+  /** Exemplaires à chasser (« Chasser 2 Zamtrios » → 2) ; 1 par défaut. */
+  count?: number;
 }
 
 export interface QuestChanceInput {
@@ -109,8 +111,10 @@ function evalSource(source: ChanceSource, monster: ChanceMonster | undefined, a:
   const draws = drawsFor(source, monster, a);
   const p = clamp01((source.pct ?? 0) / 100);
   const q = MEAL_KINDS.includes(source.kind) ? mealRate(a) : 0;
-  const chance = (1 - q) * atLeastOne(p, draws) + q * atLeastOne(p, draws + 1);
-  return { source, draws, chance, expected: (draws + q) * p * source.quantity };
+  const one = (1 - q) * atLeastOne(p, draws) + q * atLeastOne(p, draws + 1);
+  // Chaque exemplaire du monstre donne ses propres tirages.
+  const count = Math.max(1, monster?.count ?? 1);
+  return { source, draws: draws * count, chance: 1 - Math.pow(1 - one, count), expected: count * (draws + q) * p * source.quantity };
 }
 
 function inScenario(source: ChanceSource, monster: ChanceMonster | undefined, scenario: Scenario): boolean {
