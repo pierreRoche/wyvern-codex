@@ -83,3 +83,35 @@ test("farm : sans objectif ; accès depuis la liste de courses ; filtre 1 seul m
     await app.close();
   }
 });
+
+test("farm : flèches ±1 et case « J'ai tout » sur une ligne de stock", async () => {
+  const app = await launch();
+  try {
+    await addGoal(app.page);
+    await app.page.getByTestId("sidebar-farm").click();
+    const first = app.page.getByTestId("farm-line").first();
+    const itemId = (await first.getAttribute("data-id"))!;
+    const need = Number(await first.getAttribute("data-need"));
+    const line = app.page.locator(`[data-testid="farm-line"][data-id="${itemId}"]`);
+    const qty = line.getByTestId("farm-qty");
+    await expect(qty).toHaveValue("0");
+    await expect(line.getByTestId("farm-qty-down")).toBeDisabled();
+    await line.getByTestId("farm-qty-up").click();
+    await expect(qty).toHaveValue("1");
+    if (need > 1) {
+      await line.getByTestId("farm-qty-up").click();
+      await expect(qty).toHaveValue("2");
+      await line.getByTestId("farm-qty-down").click();
+      await expect(qty).toHaveValue("1");
+    }
+    // « J'ai tout » : quantité = besoin, ligne complète ; décocher rend la quantité d'avant.
+    await line.getByTestId("farm-all").check();
+    await expect(qty).toHaveValue(String(need));
+    await expect(line.getByTestId("farm-line-status")).toHaveText("✓ complet");
+    await expect(line.getByTestId("farm-qty-up")).toBeDisabled();
+    await line.getByTestId("farm-all").uncheck();
+    await expect(qty).toHaveValue(need > 1 ? "1" : "0");
+  } finally {
+    await app.close();
+  }
+});
