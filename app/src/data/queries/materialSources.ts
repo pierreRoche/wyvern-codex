@@ -7,6 +7,8 @@ export interface MaterialMonster extends ChanceMonster { large: boolean; dropRan
 export interface MaterialQuest {
   id: string; name: string; hub: Hub; rank: Rank; stars: number; location: string | null;
   notInFr: boolean; hasSubGoal: boolean; monsters: MaterialMonster[]; sources: ChanceSource[];
+  /** Quête de capture : l'objectif principal commence par « Capture » (tuer la cible fait échouer la quête). */
+  captureOnly: boolean;
 }
 export interface ItemHeader {
   id: string; nameFr: string; nameEn: string; rarity: number | null; buy: number | null; sell: number | null;
@@ -56,7 +58,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   };
 
   const questRows = await db.select<Raw>(
-    `${QS} SELECT q.id, q.name_fr, q.name_en, q.hub, q.rank, q.stars, q.not_in_fr, q.sub_goal_en, l.name_fr AS location
+    `${QS} SELECT q.id, q.name_fr, q.name_en, q.hub, q.rank, q.stars, q.not_in_fr, q.sub_goal_en, q.goal_en, l.name_fr AS location
      FROM quests q JOIN qs ON qs.id = q.id LEFT JOIN locations l ON l.id = q.location_id`,
     [itemId],
   );
@@ -66,6 +68,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
       id: str(r.id), name: str(r.name_fr, str(r.name_en)), hub: str(r.hub) as Hub, rank: str(r.rank) as Rank,
       stars: Number(r.stars), location: r.location ? String(r.location) : null, notInFr: Number(r.not_in_fr) === 1,
       hasSubGoal: r.sub_goal_en !== null && r.sub_goal_en !== undefined, monsters: [], sources: [],
+      captureOnly: /^capture\s/i.test(str(r.goal_en)),
     });
   }
 

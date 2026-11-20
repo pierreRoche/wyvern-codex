@@ -19,7 +19,7 @@ export function buildFarmOptions(sources: ReadonlyMap<string, MaterialQuest[]>, 
   const byQuest = new Map<string, FarmQuestOption>();
   for (const [itemId, quests] of sources) {
     for (const q of applyFilters(quests, filters)) {
-      const e = expectedByScenario({ monsters: q.monsters, sources: q.sources, hasSubGoal: q.hasSubGoal }, a);
+      const e = expectedByScenario({ monsters: q.monsters, sources: q.sources, hasSubGoal: q.hasSubGoal, captureOnly: q.captureOnly }, a);
       if (e.kill <= 0 && (e.capture ?? 0) <= 0) continue;
       const option = byQuest.get(q.id) ?? {
         quest: { id: q.id, name: q.name, hub: q.hub, rank: q.rank, stars: q.stars, location: q.location },
