@@ -5,6 +5,7 @@ import { weaponStats } from "../../domain/collectionStats";
 import { layoutTrees } from "../../domain/forgeLayout";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { WeaponDetail } from "./WeaponDetail";
+import type { PathChoices } from "../../domain/forgePath";
 
 const NODE_W = 190;
 const NODE_H = 46;
@@ -16,9 +17,10 @@ const MIN_TREE_HEIGHT = 200;
 const TYPES = Object.keys(WEAPON_TYPE_LABELS);
 let lastType = "great_sword";
 
-export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidden }: {
+export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidden, choices, onChoice }: {
   data: ForgeData; progress: ProgressMap; onProgress: (id: string, s: ProgressState | null) => void;
   onOpen: (id: string) => void; focus: string | null; showHidden: boolean;
+  choices: PathChoices; onChoice: (goalId: string, key: string | null) => void;
 }) {
   const byId = useMemo(() => new Map(data.weapons.map((w) => [w.id, w])), [data]);
   const focused = focus ? byId.get(focus) : undefined;
@@ -127,7 +129,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
           ))}
         </div>
         {effective && byId.get(effective) ? (
-          <WeaponDetail weapon={byId.get(effective)!} weapons={byId} recipes={data.weaponRecipes} progress={progress} onProgress={onProgress} onOpen={onOpen} />
+          <WeaponDetail weapon={byId.get(effective)!} weapons={byId} recipes={data.weaponRecipes} progress={progress} onProgress={onProgress} onOpen={onOpen} choices={choices} onChoice={onChoice} />
         ) : null}
       </div>
     </div>

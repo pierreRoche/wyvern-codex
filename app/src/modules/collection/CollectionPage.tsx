@@ -6,6 +6,7 @@ import { loadForgeData, type ForgeData } from "../../data/queries/forge";
 import { weaponStats, type ArmorProfile } from "../../domain/collectionStats";
 import type { ArmorPiece, ArmorSet, ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { goalShopping } from "../../domain/goalShopping";
+import type { PathChoices } from "../../domain/forgePath";
 import { ArmorTab } from "./ArmorTab";
 import { ShoppingPanel } from "./ShoppingPanel";
 import { WeaponsTab } from "./WeaponsTab";
@@ -23,6 +24,16 @@ export interface CollectionPageProps {
   onProfile: (p: ArmorProfile) => void;
   onOpenFarm: () => void;
   onTryInBuild: (piece: ArmorPiece) => void;
+  pathChoices: PathChoices;
+  onPathChoices: (c: PathChoices) => void;
+}
+
+/** Choix mis à jour : `null` retire l'objectif (chemin par défaut). */
+function withChoice(choices: PathChoices, goalId: string, key: string | null): PathChoices {
+  const next = { ...choices };
+  if (key === null) delete next[goalId];
+  else next[goalId] = key;
+  return next;
 }
 
 export function CollectionPage(p: CollectionPageProps) {
@@ -46,7 +57,7 @@ export function CollectionPage(p: CollectionPageProps) {
     };
   }, [p.db]);
   const total = useMemo(() => (data ? weaponStats(data.weapons, p.progress, p.showHidden).all : null), [data, p.progress, p.showHidden]);
-  const shopping = useMemo(() => (data && armor ? goalShopping(data, armor, p.progress) : null), [data, armor, p.progress]);
+  const shopping = useMemo(() => (data && armor ? goalShopping(data, armor, p.progress, p.pathChoices) : null), [data, armor, p.progress, p.pathChoices]);
 
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null || !armor) return <p className="empty" data-testid="collection-error">Chargement de la collection impossible.</p>;
@@ -62,7 +73,8 @@ export function CollectionPage(p: CollectionPageProps) {
       {p.tab === "weapons" ? (
         <>
           {total ? <p className="meta" data-testid="collection-total">{total.done} / {total.total} armes forgées ({total.pct} %)</p> : null}
-          <WeaponsTab key={p.focus ?? "none"} data={data} progress={p.progress} onProgress={p.onProgress} onOpen={p.onOpen} focus={p.focus} showHidden={p.showHidden} />
+          <WeaponsTab key={p.focus ?? "none"} data={data} progress={p.progress} onProgress={p.onProgress} onOpen={p.onOpen} focus={p.focus} showHidden={p.showHidden}
+            choices={p.pathChoices} onChoice={(goalId, key) => p.onPathChoices(withChoice(p.pathChoices, goalId, key))} />
         </>
       ) : (
         <ArmorTab sets={armor.sets} orphans={armor.orphans} progress={p.progress} onProgress={p.onProgress} profile={p.profile} onProfile={p.onProfile} showHidden={p.showHidden} onTryInBuild={p.onTryInBuild} />

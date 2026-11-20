@@ -99,3 +99,39 @@ test("armes : l'arbre tient dans la fenêtre, sa barre de défilement horizontal
     await app.close();
   }
 });
+
+test("armes : forgée coche la lignée certaine ; objectif à deux chemins, choix mémorisé qui pilote la liste de courses", async () => {
+  const userDir = makeTempDir("mhapp-user-");
+  const node = (page: Page, id: string) => page.locator(`[data-testid="forge-node"][data-id="mh4u:weapon:${id}"]`);
+  let app = await launch(userDir);
+  try {
+    await openCharge(app.page);
+    // Garde des ténèbres ne se forge pas directement : Garde de l'ombre, Lame Kaiser et Sigisbée ont été obtenues.
+    await node(app.page, "6639").click();
+    await app.page.getByTestId("forge-toggle-forged").click();
+    for (const id of ["6639", "6638", "6637", "6636"]) await expect(node(app.page, id)).toHaveClass(/forged/);
+    await expect(node(app.page, "6635")).not.toHaveClass(/forged/); // Sigisbée se forge directement : on s'arrête
+    // Garde des ténèbres + : améliorer (60 000 z, défaut) ou forger directement (90 000 z).
+    await node(app.page, "6640").click();
+    await app.page.getByTestId("forge-toggle-goal").click();
+    await expect(app.page.getByTestId("forge-path-options")).toBeVisible();
+    await expect(app.page.getByTestId("forge-path-option-upgrade:mh4u:weapon:6639")).toBeChecked();
+    await expect(app.page.getByTestId("forge-path-total")).toHaveText(/^Total : 60.000 z$/);
+    await app.page.getByTestId("forge-path-option-create:mh4u:weapon:6640").check();
+    await expect(app.page.getByTestId("forge-path-total")).toHaveText(/^Total : 90.000 z$/);
+    await app.page.getByTestId("open-shopping").click();
+    await expect(app.page.getByTestId("shopping-zenny")).toHaveText(/90.000 z/);
+    await app.page.getByTestId("shopping-close").click();
+  } finally {
+    await app.close();
+  }
+  app = await launch(userDir);
+  try {
+    await openCharge(app.page);
+    await node(app.page, "6640").click();
+    await expect(app.page.getByTestId("forge-path-option-create:mh4u:weapon:6640")).toBeChecked();
+    await expect(app.page.getByTestId("forge-path-total")).toHaveText(/^Total : 90.000 z$/);
+  } finally {
+    await app.close();
+  }
+});

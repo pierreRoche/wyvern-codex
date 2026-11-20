@@ -192,3 +192,5 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 
 .comparator-page input[aria-invalid="true"] { border-color: #e5534b; }
 .comparator-page table.results caption { caption-side: top; text-align: left; font-size: 12px; }
+.forge-path-options { border: 1px solid var(--border, #444); border-radius: 6px; margin: 6px 0; padding: 4px 8px; }
+.forge-path-options label { display: block; padding: 2px 0; cursor: pointer; }

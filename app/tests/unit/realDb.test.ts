@@ -8,7 +8,7 @@ import { loadFarmSources } from "../../src/data/queries/farmSources";
 import { goalShopping } from "../../src/domain/goalShopping";
 import { buildFarmOptions, planFarm } from "../../src/domain/farmPlan";
 import { farmTargets, needLines } from "../../src/domain/inventory";
-import { weaponPath } from "../../src/domain/forgePath";
+import { certainAncestors, weaponPath, weaponPathOptions } from "../../src/domain/forgePath";
 import { loadProgressionData, questNumber } from "../../src/data/queries/progression";
 import { createProgression, currentLevel, isLevelOpen, shortcutTargets, unlockChain } from "../../src/domain/progression";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
@@ -217,6 +217,19 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(forged.steps).toHaveLength(4);
     expect(forged.steps.every((s) => s.kind === "upgrade" && s.items.length > 0 && s.zenny !== null)).toBe(true);
     expect(forged.complete).toBe(true);
+  });
+
+  it("collection : Garde des ténèbres +, amélioration ou forge directe ; lignée certaine de Garde des ténèbres", async () => {
+    const data = await loadForgeData(db);
+    const byId = new Map(data.weapons.map((w) => [w.id, w]));
+    const options = weaponPathOptions("mh4u:weapon:6640", byId, data.weaponRecipes, new Map([["mh4u:weapon:6639", "forged" as const]]));
+    expect(options.map((o) => [o.key, o.path.steps.reduce((a, s) => a + (s.zenny ?? 0), 0), o.path.complete])).toEqual([
+      ["upgrade:mh4u:weapon:6639", 60000, true],
+      ["create:mh4u:weapon:6640", 90000, true],
+    ]);
+    // Garde des ténèbres ← Garde de l'ombre ← Lame Kaiser ← Sigisbée (forgeable directement : arrêt).
+    expect(certainAncestors("mh4u:weapon:6639", byId, data.weaponRecipes)).toEqual(["mh4u:weapon:6638", "mh4u:weapon:6637", "mh4u:weapon:6636"]);
+    expect(certainAncestors("mh4u:weapon:6640", byId, data.weaponRecipes)).toEqual([]);
   });
 
   it("farm : plan pour deux objectifs réels", async () => {
