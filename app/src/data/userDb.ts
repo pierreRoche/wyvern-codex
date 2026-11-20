@@ -159,6 +159,7 @@ export const GAME_SETTING_KEYS = {
   comparison: "damage.comparison",
   namedConfigs: "damage.namedConfigs",
   armorProfile: "collection.armorProfile",
+  pathChoices: "forge.pathChoices",
   inventory: "farm.inventory",
   margin: "farm.margin",
   savedBuilds: "build.saved",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ArmorPiece, ForgeWeapon, ProgressMap, Recipes } from "../../src/domain/forgeTypes";
-import { armorPath, weaponPath } from "../../src/domain/forgePath";
+import { armorPath, certainAncestors, parsePathChoices, weaponPath, weaponPathOptions } from "../../src/domain/forgePath";
+import { goalShopping } from "../../src/domain/goalShopping";
 import { shoppingList } from "../../src/domain/shoppingList";
 
 const w = (id: string, parentId: string | null, creationCost: number | null, upgradeCost: number | null): ForgeWeapon =>
@@ -65,5 +66,60 @@ describe("liste de courses", () => {
   it("signale les objectifs incomplets", () => {
     const list = shoppingList([{ goalId: "X", startFrom: null, steps: [], complete: false }]);
     expect(list.incomplete).toEqual(["X"]);
+  });
+});
+
+describe("armes précédentes certaines", () => {
+  it("remonte tant que l'arme ne se forge pas directement, jusqu'à la première forgeable", () => {
+    expect(certainAncestors("B", WEAPONS, RECIPES)).toEqual(["A"]);
+    expect(certainAncestors("D", WEAPONS, RECIPES)).toEqual(["A"]);
+  });
+  it("une arme forgeable directement ne prouve rien ; la racine n'a pas de précédente", () => {
+    expect(certainAncestors("C", WEAPONS, RECIPES)).toEqual([]);
+    expect(certainAncestors("A", WEAPONS, RECIPES)).toEqual([]);
+  });
+  it("remonte plusieurs niveaux et s'arrête sur un cycle de données", () => {
+    const chain = new Map([w("R", null, 100, null), w("S", "R", null, 1), w("T", "S", null, 1)].map((x) => [x.id, x]));
+    expect(certainAncestors("T", chain, new Map())).toEqual(["S", "R"]);
+    const loop = new Map([w("X", "Y", null, 1), w("Y", "X", null, 1)].map((x) => [x.id, x]));
+    expect(certainAncestors("X", loop, new Map())).toEqual(["Y"]);
+  });
+});
+
+describe("chemins possibles d'un objectif", () => {
+  it("améliorer depuis l'arme forgée ou forger l'objectif directement ; le défaut reste l'amélioration", () => {
+    const p = progress([["A", "forged"], ["C", "goal"]]);
+    const options = weaponPathOptions("C", WEAPONS, RECIPES, p);
+    expect(options.map((o) => o.key)).toEqual(["upgrade:A", "create:C"]);
+    expect(options[1].path.steps.map((s) => [s.entityId, s.kind, s.zenny])).toEqual([["C", "create", 9000]]);
+    expect(weaponPath("C", WEAPONS, RECIPES, p)).toEqual(options[0].path);
+  });
+  it("sans arme forgée : forges de la lignée, de la plus proche à la plus lointaine", () => {
+    const options = weaponPathOptions("C", WEAPONS, RECIPES, progress([]));
+    expect(options.map((o) => o.key)).toEqual(["create:C", "create:A"]);
+    expect(options[1].path.steps.map((s) => [s.entityId, s.kind])).toEqual([["A", "create"], ["B", "upgrade"], ["C", "upgrade"]]);
+  });
+  it("les forges plus lointaines que l'arme forgée sont exclues", () => {
+    expect(weaponPathOptions("C", WEAPONS, RECIPES, progress([["B", "forged"]])).map((o) => o.key)).toEqual(["upgrade:B", "create:C"]);
+    expect(weaponPathOptions("D", WEAPONS, RECIPES, progress([["A", "forged"]])).map((o) => o.key)).toEqual(["upgrade:A"]);
+  });
+  it("un choix possible est appliqué, un choix impossible retombe sur le défaut", () => {
+    const p = progress([["A", "forged"]]);
+    expect(weaponPath("C", WEAPONS, RECIPES, p, "create:C").steps.map((s) => s.kind)).toEqual(["create"]);
+    expect(weaponPath("C", WEAPONS, RECIPES, progress([]), "upgrade:A").steps.map((s) => s.entityId)).toEqual(["C"]);
+  });
+  it("la liste de courses suit le chemin choisi", () => {
+    const data = { weapons: [...WEAPONS.values()], weaponRecipes: RECIPES, armorRecipes: new Map() };
+    const p = progress([["A", "forged"], ["C", "goal"]]);
+    const armor = { sets: [], orphans: [] };
+    expect(goalShopping(data, armor, p).list.zenny).toBe(5000);
+    expect(goalShopping(data, armor, p, { C: "create:C" }).list).toMatchObject({ zenny: 9000, items: [line("gem", 1)] });
+  });
+  it("lecture des choix enregistrés", () => {
+    expect(parsePathChoices(null)).toEqual({ value: {}, error: false });
+    expect(parsePathChoices(JSON.stringify({ C: "create:C" }))).toEqual({ value: { C: "create:C" }, error: false });
+    expect(parsePathChoices("pas du json")).toEqual({ value: {}, error: true });
+    expect(parsePathChoices(JSON.stringify({ C: "n'importe", D: 3, E: "upgrade:A" }))).toEqual({ value: { E: "upgrade:A" }, error: true });
+    expect(parsePathChoices("[]").error).toBe(true);
   });
 });

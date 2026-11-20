@@ -8,6 +8,7 @@ import type { MaterialQuest } from "../../data/queries/materialSources";
 import type { Assumptions } from "../../domain/assumptions";
 import { buildFarmOptions, classifyUnreachable, planFarm } from "../../domain/farmPlan";
 import type { ArmorPiece, ArmorSet, ProgressMap } from "../../domain/forgeTypes";
+import type { PathChoices } from "../../domain/forgePath";
 import { goalShopping } from "../../domain/goalShopping";
 import { farmTargets, MARGINS, needLines, type Inventory, type MarginId } from "../../domain/inventory";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
@@ -31,6 +32,7 @@ export interface FarmPageProps {
   onMargin: (m: MarginId) => void;
   onOpen: (id: string) => void;
   onOpenCollection: () => void;
+  pathChoices: PathChoices;
 }
 
 export function FarmPage(p: FarmPageProps) {
@@ -53,7 +55,7 @@ export function FarmPage(p: FarmPageProps) {
     };
   }, [p.db]);
 
-  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress) : null), [forge, p.progress]);
+  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices) : null), [forge, p.progress, p.pathChoices]);
   const lines = useMemo(() => (shopping ? needLines(shopping.list.items, p.inventory) : []), [shopping, p.inventory]);
   const missingIds = useMemo(() => lines.filter((l) => l.missing > 0).map((l) => l.itemId), [lines]);
   const missingKey = missingIds.join("|");
