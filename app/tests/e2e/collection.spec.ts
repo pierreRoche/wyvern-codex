@@ -79,3 +79,23 @@ test("fiche d'une arme : Forgée et Voir dans l'arbre", async () => {
     await app.close();
   }
 });
+
+test("armes : l'arbre tient dans la fenêtre, sa barre de défilement horizontale est visible sans faire défiler la page", async () => {
+  const app = await launch();
+  try {
+    await app.page.getByTestId("sidebar-collection").click();
+    await app.page.getByTestId("weapon-type-great_sword").click();
+    await expect(app.page.getByTestId("forge-tree").first()).toBeVisible();
+    const m = await app.page.evaluate(() => {
+      const box = document.querySelector(".forge-scroller") as HTMLElement;
+      return { bottom: box.getBoundingClientRect().bottom, vh: window.innerHeight, scrollW: box.scrollWidth, clientW: box.clientWidth };
+    });
+    expect(m.scrollW).toBeGreaterThan(m.clientW); // l'arbre est plus large que le cadre : il faut défiler
+    expect(m.bottom).toBeLessThanOrEqual(m.vh); // le bas du cadre (et sa barre) est à l'écran
+    const before = await app.page.locator(".forge-scroller").evaluate((e) => e.scrollLeft);
+    await app.page.locator(".forge-scroller").evaluate((e) => e.scrollBy({ left: 400 }));
+    expect(await app.page.locator(".forge-scroller").evaluate((e) => e.scrollLeft)).toBeGreaterThan(before);
+  } finally {
+    await app.close();
+  }
+});

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
 import type { ForgeData } from "../../data/queries/forge";
 import { weaponStats } from "../../domain/collectionStats";
@@ -10,6 +10,9 @@ const NODE_W = 190;
 const NODE_H = 46;
 const GAP_X = 34;
 const GAP_Y = 10;
+/** Marge sous le cadre de l'arbre (padding de la page) et hauteur minimale du cadre. */
+const FIT_MARGIN = 16;
+const MIN_TREE_HEIGHT = 200;
 const TYPES = Object.keys(WEAPON_TYPE_LABELS);
 let lastType = "great_sword";
 
@@ -31,6 +34,23 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
 
   const visibleIds = useMemo(() => new Set(visible.map((w) => w.id)), [visible]);
   const effective = selected && visibleIds.has(selected) ? selected : null;
+
+  // Le cadre de l'arbre tient dans la hauteur restante de la fenêtre : sa barre de défilement horizontale reste visible
+  // même quand la fenêtre n'est pas en plein écran (sinon elle tombe sous le bas de l'écran).
+  const [maxHeight, setMaxHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const fit = () => {
+      const main = box.closest("main");
+      const top = box.getBoundingClientRect().top + (main?.scrollTop ?? 0) - (main?.getBoundingClientRect().top ?? 0);
+      const available = (main?.clientHeight ?? window.innerHeight) - top - FIT_MARGIN;
+      setMaxHeight(Math.max(MIN_TREE_HEIGHT, Math.round(available)));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [type, trees.length]);
 
   // Centre l'arbre uniquement sur une demande explicite (recherche, « Voir dans l'arbre »).
   useEffect(() => {
@@ -74,7 +94,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
         }} />
       <datalist id="forge-weapons">{visible.map((w) => <option key={w.id} value={w.nameFr} />)}</datalist>
       <div className="forge-layout">
-        <div className="forge-scroller" ref={scroller}>
+        <div className="forge-scroller" ref={scroller} style={maxHeight !== null ? { maxHeight } : undefined}>
           {trees.map((t) => (
             <div key={t.rootId} className="forge-tree" data-testid="forge-tree"
               style={{ width: t.cols * (NODE_W + GAP_X), height: t.rows * (NODE_H + GAP_Y) }}>
