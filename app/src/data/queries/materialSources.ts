@@ -1,6 +1,6 @@
 // app/src/data/queries/materialSources.ts
 import type { Box, ChanceMonster, ChanceSource } from "../../domain/dropChance";
-import { sourceKindOf, type Hub, type Rank } from "../../domain/gameTerms";
+import { guildLevel, sourceKindOf, type Hub, type Rank } from "../../domain/gameTerms";
 import type { GameDb } from "../gameDb";
 
 export interface MaterialMonster extends ChanceMonster { large: boolean; dropRank: Rank | null }
@@ -11,6 +11,8 @@ export interface MaterialQuest {
   captureOnly: boolean;
   /** Nombre de cibles annoncé par l'objectif (« Hunt 2 Zamtrios » → 2) ; 1 sinon. La base ne liste le monstre qu'une fois. */
   goalCount: number;
+  /** Niveau de progression sur l'échelle de la Guilde (la Caravane est convertie), utilisé par le filtre d'étoiles. */
+  level: number;
 }
 export interface ItemHeader {
   id: string; nameFr: string; nameEn: string; rarity: number | null; buy: number | null; sell: number | null;
@@ -64,6 +66,15 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
      FROM quests q JOIN qs ON qs.id = q.id LEFT JOIN locations l ON l.id = q.location_id`,
     [itemId],
   );
+  // Niveau G★ qui débloque une quête (« Guilde G★2 ouverte » → 9) ; table absente des anciennes bases.
+  const gUnlock = new Map<string, number>();
+  try {
+    for (const r of await db.select<Raw>(
+      "SELECT quest_id, MAX(CAST(substr(value, 7) AS INTEGER)) AS level FROM quest_unlocks WHERE kind = 'star' AND value LIKE 'guild:%' GROUP BY quest_id",
+    )) gUnlock.set(str(r.quest_id), Number(r.level));
+  } catch {
+    // base sans quest_unlocks : niveau G★1 par défaut
+  }
   const quests = new Map<string, MaterialQuest>();
   for (const r of questRows) {
     quests.set(str(r.id), {
@@ -72,6 +83,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
       hasSubGoal: r.sub_goal_en !== null && r.sub_goal_en !== undefined, monsters: [], sources: [],
       captureOnly: /^capture\s/i.test(str(r.goal_en)),
       goalCount: Number(/^(?:hunt|capture)\s+(\d+)\s/i.exec(str(r.goal_en))?.[1] ?? 1),
+      level: guildLevel(str(r.hub), Number(r.stars), str(r.rank) as Rank, gUnlock.get(str(r.id)) ?? null),
     });
   }
 

@@ -17,12 +17,27 @@ export function starsLabel(hub: string, stars: number): string {
   return (hub === "guild" || hub === "event") && stars >= G_RANK_FIRST_STARS ?`G★${stars - G_RANK_FIRST_STARS + 1}` : `★${stars}`;
 }
 
+/** Niveau Guilde équivalent de chaque niveau Caravane ★1…★10 (correspondance donnée par le joueur). */
+const CARAVAN_TO_GUILD = [1, 1, 1, 2, 3, 3, 4, 5, 6, 7];
+/** Premier niveau Guilde du rang supérieur. */
+const GUILD_HR_FIRST_STARS = 4;
+
 /**
- * Option du filtre d'étoiles, commun à tous les lieux : « ★8 (Guilde G★1) ». La numérotation G★ ne vaut que pour la
- * Guilde et les événements ; une quête Caravane ★8 ou ★9 reste au rang supérieur (le filtre de rang les distingue).
+ * Niveau de progression d'une quête sur l'échelle de la Guilde (★1…★7, puis G★1…G★3 numérotés 8…10).
+ * La Caravane suit sa propre numérotation : elle est convertie. Exceptions :
+ * - Caravane ★6 aux matériaux du rang supérieur → premier niveau Guilde du rang supérieur (★4) ;
+ * - Caravane ★10 au rang G → le niveau G★ qui la débloque (`gUnlock`, ex. « Guilde G★2 ouverte » → 9), G★1 à défaut.
  */
-export function filterStarsLabel(stars: number): string {
-  return stars >= G_RANK_FIRST_STARS ? `★${stars} (Guilde G★${stars - G_RANK_FIRST_STARS + 1})` : `★${stars}`;
+export function guildLevel(hub: string, stars: number, rank: Rank, gUnlock: number | null): number {
+  if (hub !== "caravan") return stars;
+  if (rank === "G") return gUnlock ?? G_RANK_FIRST_STARS;
+  const level = CARAVAN_TO_GUILD[Math.min(CARAVAN_TO_GUILD.length, Math.max(1, stars)) - 1];
+  return rank === "HR" ? Math.max(level, GUILD_HR_FIRST_STARS) : level;
+}
+
+/** Option du filtre de niveau, sur l'échelle de la Guilde : « ★5 », puis « G★1 » pour 8. */
+export function filterStarsLabel(level: number): string {
+  return level >= G_RANK_FIRST_STARS ? `G★${level - G_RANK_FIRST_STARS + 1}` : `★${level}`;
 }
 
 const BODY_CARVES = new Set(["body_carve", "upper_body_carve", "lower_body_carve"]);

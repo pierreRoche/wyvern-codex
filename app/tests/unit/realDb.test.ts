@@ -429,6 +429,16 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(applyFilters(s.quests, DEFAULT_FILTERS).map((x) => x.id)).toContain("mh4u:quest:382");
   });
 
+  it("filtre de niveau : max G★1 garde « Pour la forge » (Caravane ★9 → ★6) et écarte la Caravane ★10 rang G débloquée à G★2", async () => {
+    const s = (await loadMaterialSources(db, "mh4u:item:761"))!; // Queue Zinogre stygien
+    const ids = applyFilters(s.quests, { ...DEFAULT_FILTERS, starsMin: 1, starsMax: 8 }).map((q) => q.id);
+    expect(s.quests.find((q) => q.id === "mh4u:quest:158")!.level).toBe(6);
+    expect(ids).toContain("mh4u:quest:158");
+    expect(ids).not.toContain("mh4u:quest:403"); // Guilde G★2
+    const shimmering = (await loadMaterialSources(db, "mh4u:item:557"))!.quests.find((q) => q.id === "mh4u:quest:174");
+    expect(shimmering?.level).toBe(8); // Poisson-globe : Caravane ★10 rang G, Guilde G★1 ouverte
+  });
+
   it("quête de capture « Mort et taxidermie » : Serre Nerscylla sans découpe, griffe brisée et capture seulement", async () => {
     const s = (await loadMaterialSources(db, "mh4u:item:592"))!;
     const q = s.quests.find((x) => x.id === "mh4u:quest:369")!;

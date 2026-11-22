@@ -78,7 +78,7 @@ describe("plan de farm", () => {
 
 describe("introuvables : en quête ou exclus par les filtres", () => {
   const quest = (id: string, notInFr = false, hub: "guild" | "caravan" = "guild"): MaterialQuest => ({
-    id, name: id, hub, rank: "LR", stars: 1, location: null, notInFr, hasSubGoal: false, captureOnly: false, goalCount: 1, monsters: [],
+    id, name: id, hub, rank: "LR", stars: 1, location: null, notInFr, hasSubGoal: false, captureOnly: false, goalCount: 1, level: 1, monsters: [],
     sources: [{ kind: "reward", label: "Boîte A", monsterId: null, pct: 100, quantity: 1, guaranteed: true, box: "A" }],
   });
   it("sépare ce que les filtres par défaut rendraient trouvable du reste", () => {

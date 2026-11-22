@@ -16,7 +16,7 @@ export function rankQuests(quests: MaterialQuest[], f: MaterialFilters, a: Assum
     // un monstre principal, la récolte ou une récompense donnent déjà l'objet.
     .filter((r) => r.result.sources.length + r.result.unknownSources.length > 0)
     .sort((x, y) =>
-      y.result.chance - x.result.chance || x.quest.stars - y.quest.stars || x.quest.name.localeCompare(y.quest.name, "fr"));
+      y.result.chance - x.result.chance || x.quest.level - y.quest.level || x.quest.name.localeCompare(y.quest.name, "fr"));
 }
 
 /** Nombre de quêtes qui donnent l'objet, tous filtres ouverts (contenu absent de la version FR compris). */

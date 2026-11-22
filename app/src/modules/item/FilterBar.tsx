@@ -39,7 +39,7 @@ export function FilterBar({ filters: f, onChange, onAssumptions }: {
       </div>
       <div className="filters-row">
         <label>
-          Étoiles{" "}
+          Niveau (Guilde){" "}
           <select data-testid="stars-min" value={f.starsMin} onChange={(e) => {
             const v = Number(e.target.value);
             onChange({ ...f, starsMin: v, starsMax: Math.max(v, f.starsMax) });
