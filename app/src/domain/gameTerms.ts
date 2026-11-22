@@ -17,9 +17,12 @@ export function starsLabel(hub: string, stars: number): string {
   return (hub === "guild" || hub === "event") && stars >= G_RANK_FIRST_STARS ?`G★${stars - G_RANK_FIRST_STARS + 1}` : `★${stars}`;
 }
 
-/** Option du filtre d'étoiles, commun à tous les lieux : « ★8 / G★1 » à partir du Rang G (Caravane ★8 = Guilde G★1). */
+/**
+ * Option du filtre d'étoiles, commun à tous les lieux : « ★8 (Guilde G★1) ». La numérotation G★ ne vaut que pour la
+ * Guilde et les événements ; une quête Caravane ★8 ou ★9 reste au rang supérieur (le filtre de rang les distingue).
+ */
 export function filterStarsLabel(stars: number): string {
-  return stars >= G_RANK_FIRST_STARS ? `★${stars} / G★${stars - G_RANK_FIRST_STARS + 1}` : `★${stars}`;
+  return stars >= G_RANK_FIRST_STARS ? `★${stars} (Guilde G★${stars - G_RANK_FIRST_STARS + 1})` : `★${stars}`;
 }
 
 const BODY_CARVES = new Set(["body_carve", "upper_body_carve", "lower_body_carve"]);

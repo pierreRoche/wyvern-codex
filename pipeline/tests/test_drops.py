@@ -89,3 +89,24 @@ def test_quest_monster_addition_errors(loaded):
     ], report)
     assert any("mh4u:quest:999" in e for e in report.errors)
     assert any("déjà" in e and "mh4u:quest:2" in e for e in report.errors)
+
+
+def test_quest_page_items_parse_monster_section():
+    from pipeline.importers.mh4u.drops import quest_page_monster_items
+    page = "<h3>Monstres</h3><p>Rathalos</p><h3>Apparitions des monstres</h3><td>&Eacute;caille</td><td>Os</td>" \
+           "<h3>Récompenses</h3><td>Bière</td>"
+    assert quest_page_monster_items(page) == {"Apparitions des monstres", "Écaille", "Os"}
+    assert quest_page_monster_items("<p>rien</p>") == set()
+
+
+def test_quest_page_raises_drop_rank_and_quest_rank(loaded):
+    from pipeline.importers.mh4u.drops import apply_quest_page_drop_ranks
+    conn, _ = loaded
+    g_items = {r[0] for r in conn.execute("SELECT i.name_fr FROM monster_drops d JOIN items i ON i.id = d.item_id "
+                                          "WHERE d.monster_id = 'mh4u:monster:72' AND d.rank = 'G'")}
+    assert g_items
+    conn.execute("UPDATE quests SET rank = 'HR' WHERE id = 'mh4u:quest:2'")
+    conn.execute("UPDATE quest_monsters SET drop_rank = 'HR' WHERE quest_id = 'mh4u:quest:2'")
+    apply_quest_page_drop_ranks(conn, {"mh4u:quest:2": g_items, "mh4u:quest:1": set()}, Report())
+    assert one(conn, "SELECT drop_rank FROM quest_monsters WHERE quest_id = 'mh4u:quest:2'")[0] == "G"
+    assert one(conn, "SELECT rank FROM quests WHERE id = 'mh4u:quest:2'")[0] == "G"

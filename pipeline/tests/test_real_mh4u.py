@@ -202,12 +202,29 @@ def test_fallback_drop_rank_matches_kiranico_quest_rewards(db):
             rewards[f"mh4u:quest:{quest['id']}"] = {f"mh4u:item:{i['id']}" for i in quest["items"]}
     rows = db.execute("SELECT qm.quest_id, qm.monster_id, qm.drop_rank FROM quest_monsters qm "
                       "JOIN quests q ON q.id = qm.quest_id JOIN monsters m ON m.id = qm.monster_id "
-                      "WHERE m.size = 'large' AND qm.drop_rank <> q.rank").fetchall()
-    assert len(rows) == 17
+                      "WHERE m.size = 'large' AND qm.drop_rank <> q.rank AND q.hub = 'caravan'").fetchall()
+    # Depuis la lecture des pages de quête, la quête prend le rang de ses matériaux : seul reste un intrus (★6).
+    assert rows == [("mh4u:quest:104", "mh4u:monster:50", "LR")]
+    rows = db.execute("SELECT qm.quest_id, qm.monster_id, qm.drop_rank FROM quest_monsters qm "
+                      "JOIN quests q ON q.id = qm.quest_id JOIN monsters m ON m.id = qm.monster_id "
+                      "WHERE m.size = 'large' AND q.hub = 'caravan' AND qm.unstable = 0 "
+                      "AND ((q.stars = 6 AND qm.drop_rank = 'HR') OR (q.stars = 10 AND qm.drop_rank = 'G'))").fetchall()
+    assert len(rows) == 37
     for quest_id, monster_id, drop_rank in rows:
         drops = {r[0] for r in db.execute("SELECT item_id FROM monster_drops WHERE monster_id = ? AND rank = ?",
                                           (monster_id, drop_rank))}
         assert rewards[quest_id] & drops, f"{quest_id} {monster_id} : aucune récompense au rang {drop_rank}"
+
+
+def test_caravan_quest_rank_follows_its_materials(db):
+    """Caravane ★9 : rang supérieur ; ★10 : certaines quêtes donnent les matériaux du rang G (page Kiranico)."""
+    rank = lambda q: db.execute("SELECT rank FROM quests WHERE id = ?", (f"mh4u:quest:{q}",)).fetchone()[0]
+    assert db.execute("SELECT DISTINCT rank FROM quests WHERE hub = 'caravan' AND stars = 9").fetchall() == [("HR",)]
+    assert rank(158) == "HR"  # Pour la forge (Zinogre stygien)
+    assert [rank(q) for q in (170, 171, 175, 179, 189, 193)] == ["G"] * 6  # Guerrier du chaos, Décoiffant : Iodrome…
+    assert [rank(q) for q in (164, 181, 185)] == ["HR"] * 3  # Tyran terrible, Duo piquant, Mort par mille coupures
+    assert db.execute("SELECT drop_rank FROM quest_monsters WHERE quest_id = 'mh4u:quest:171'").fetchone() == ("G",)
+    assert db.execute("SELECT COUNT(*) FROM quests WHERE hub = 'caravan' AND stars = 10 AND rank = 'G'").fetchone() == (19,)
 
 
 def test_duel_with_the_devil_sub_box_has_guaranteed_item(db):

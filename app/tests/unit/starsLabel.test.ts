@@ -25,7 +25,7 @@ describe("filterStarsLabel", () => {
   it("montre l'équivalence Rang G à partir de ★8", () => {
     expect(filterStarsLabel(1)).toBe("★1");
     expect(filterStarsLabel(7)).toBe("★7");
-    expect(filterStarsLabel(8)).toBe("★8 / G★1");
-    expect(filterStarsLabel(10)).toBe("★10 / G★3");
+    expect(filterStarsLabel(8)).toBe("★8 (Guilde G★1)");
+    expect(filterStarsLabel(10)).toBe("★10 (Guilde G★3)");
   });
 });

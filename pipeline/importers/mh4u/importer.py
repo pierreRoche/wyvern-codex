@@ -15,7 +15,8 @@ from pipeline.report import Report
 from pipeline.text import norm_key
 
 from .armor_sets import load_armor_sets
-from .drops import apply_quest_monster_additions, compute_drop_ranks, load_kiranico_drops
+from .drops import (apply_quest_monster_additions, apply_quest_page_drop_ranks, compute_drop_ranks, load_kiranico_drops,
+                    quest_page_monster_items)
 from .ghs import load_ghs
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
@@ -85,6 +86,7 @@ class Mh4uImporter:
         try:
             load_ghs(ghs, conn, self._fr, self.maps, report)
             load_quest_rewards(conn, self._quest_pages(ghs), ghs, self.maps, report)
+            quest_items = self._quest_page_items(ghs)
         finally:
             ghs.close()
         load_armor_sets(conn, self.client.get(PAGES["armor_sets_fr"]), report)
@@ -100,6 +102,7 @@ class Mh4uImporter:
         additions = load_corrections(self.pipeline_dir / "corrections" / "mh4u.yaml").quest_monster_additions
         apply_quest_monster_additions(conn, additions, report)
         compute_drop_ranks(conn, report)
+        apply_quest_page_drop_ranks(conn, quest_items, report)
 
     def _quest_pages(self, ghs: sqlite3.Connection) -> dict[int, dict | None]:
         """_id GHS de la quête → objet « quest » de sa page Kiranico (None si page absente ou inutilisable)."""
@@ -112,6 +115,18 @@ class Mh4uImporter:
             except (KiranicoCacheMiss, ValueError):
                 pages[quest_id] = None
         return pages
+
+    def _quest_page_items(self, ghs: sqlite3.Connection) -> dict[str, set[str]]:
+        """Identifiant de quête → objets de monstres listés sur sa page Kiranico (vide si page absente)."""
+        ids = [row[0] for row in ghs.execute("SELECT _id FROM quests ORDER BY _id")]
+        paths = [path for _, _, path in parse_quest_paths(self.client.get(PAGES["quests_fr"]))]
+        items: dict[str, set[str]] = {}
+        for quest_id, path in zip(ids, paths):
+            try:
+                items[f"mh4u:quest:{quest_id}"] = quest_page_monster_items(self.client.get(path))
+            except KiranicoCacheMiss:
+                items[f"mh4u:quest:{quest_id}"] = set()
+        return items
 
     def crosscheck(self, conn: sqlite3.Connection, report: Report) -> None:
         if self._fr is None:
