@@ -1,4 +1,6 @@
 """Drops des monstres depuis Kiranico (source principale) et rang de drop par quête."""
+import html
+import re
 import sqlite3
 
 from pipeline.report import Report
@@ -56,6 +58,59 @@ def compute_drop_ranks(out: sqlite3.Connection, report: Report) -> None:
             report.warn(f"Grand monstre sans drops : {monster_id} dans {quest_id}", "Rang de drop")
         out.execute("UPDATE quest_monsters SET drop_rank = ? WHERE quest_id = ? AND monster_id = ?",
                     (drop_rank, quest_id, monster_id))
+    out.commit()
+
+
+def quest_page_monster_items(page: str) -> set[str]:
+    """Noms des objets de la section « Apparitions des monstres » d'une page de quête Kiranico (vide si absente)."""
+    text = html.unescape(re.sub(r"<[^>]+>", "\n", page))
+    start = text.find("Apparitions des monstres")
+    if start < 0:
+        return set()
+    end = text.find("Récompenses", start)
+    return {line.strip() for line in text[start:end if end > 0 else None].split("\n") if line.strip()}
+
+
+def apply_quest_page_drop_ranks(out: sqlite3.Connection, items_by_quest: dict[str, set[str]], report: Report) -> None:
+    """Rang de drop réel d'après la page Kiranico de la quête : les objets propres à un seul rang du monstre le donnent.
+
+    Certaines quêtes caravane 10★ sont classées « rang supérieur » mais leurs monstres donnent les matériaux du
+    rang G : le rang de drop passe à G, et la quête aussi (c'est ce qui compte pour le joueur).
+    """
+    for quest_id, names in items_by_quest.items():
+        if not names:
+            continue
+        rows = out.execute("SELECT monster_id, drop_rank FROM quest_monsters WHERE quest_id = ? AND unstable = 0",
+                           (quest_id,)).fetchall()
+        for monster_id, current in rows:
+            ranks_by_item: dict[str, set[str]] = {}
+            for name, rank in out.execute("SELECT i.name_fr, d.rank FROM monster_drops d JOIN items i ON i.id = d.item_id "
+                                          "WHERE d.monster_id = ?", (monster_id,)):
+                ranks_by_item.setdefault(name, set()).add(rank)
+            # Objets listés qui n'existent qu'à un seul rang pour ce monstre, comptés par rang. Quelques objets
+            # génériques (« Bouillon de monstre », « Os duros ») font du bruit : il faut une nette majorité.
+            votes: dict[str, int] = {}
+            for name, r in ranks_by_item.items():
+                if name in names and len(r) == 1:
+                    rank = next(iter(r))
+                    votes[rank] = votes.get(rank, 0) + 1
+            if not votes:
+                continue
+            best = max(votes, key=lambda r: votes[r])
+            if votes[best] <= sum(votes.values()) - votes[best]:
+                report.warn(f"Rangs de drop contradictoires sur la page de {quest_id} ({monster_id}) : "
+                            f"{', '.join(f'{r} ×{n}' for r, n in sorted(votes.items()))}", "Rang de drop")
+            elif best != current:
+                out.execute("UPDATE quest_monsters SET drop_rank = ? WHERE quest_id = ? AND monster_id = ?",
+                            (best, quest_id, monster_id))
+        # La quête prend le rang le plus haut des matériaux de ses monstres (jamais abaissée).
+        drop_ranks = [r for (r,) in out.execute(
+            "SELECT drop_rank FROM quest_monsters WHERE quest_id = ? AND unstable = 0", (quest_id,)) if r in RANK_ORDER]
+        row = out.execute("SELECT rank FROM quests WHERE id = ?", (quest_id,)).fetchone()
+        if row and drop_ranks and row[0] in RANK_ORDER:
+            top = max(drop_ranks, key=RANK_ORDER.index)
+            if RANK_ORDER.index(top) > RANK_ORDER.index(row[0]):
+                out.execute("UPDATE quests SET rank = ? WHERE id = ?", (top, quest_id))
     out.commit()
 
 
