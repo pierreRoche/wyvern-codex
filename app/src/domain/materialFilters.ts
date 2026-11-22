@@ -84,7 +84,7 @@ export function applyFilters(quests: MaterialQuest[], f: MaterialFilters): Mater
   const out: MaterialQuest[] = [];
   for (const q of quests) {
     if (!f.hubs.includes(q.hub) || !f.ranks.includes(q.rank)) continue;
-    if (q.stars < f.starsMin || q.stars > f.starsMax) continue;
+    if (q.level < f.starsMin || q.level > f.starsMax) continue;
     if (q.notInFr && !f.showNotInFr) continue;
     if (f.singleMonster && largeTargets(q) > 1) continue;
     const sources = q.sources.filter((s) => f.sources.includes(sourceGroupOf(s.kind)));

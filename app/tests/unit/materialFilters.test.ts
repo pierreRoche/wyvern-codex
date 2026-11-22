@@ -4,7 +4,7 @@ import { applyFilters, DEFAULT_FILTERS, parseFilters, sourceGroupOf } from "../.
 
 function quest(extra: Partial<MaterialQuest>): MaterialQuest {
   return {
-    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false, goalCount: 1,
+    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false, goalCount: 1, level: 8,
     monsters: [{ id: "m", name: "M", capturable: true, bodyCarves: null, unstable: false, large: true, dropRank: "G" }],
     sources: [{ kind: "body_carve", label: "Dépecer", monsterId: "m", pct: 10, quantity: 1, guaranteed: false, box: null }],
     ...extra,
@@ -27,7 +27,7 @@ describe("filtres", () => {
     expect(applyFilters([quest({})], DEFAULT_FILTERS)).toHaveLength(1);
     expect(applyFilters([quest({ hub: "event" })], { ...DEFAULT_FILTERS, hubs: ["guild"] })).toHaveLength(0);
     expect(applyFilters([quest({ rank: "HR" })], { ...DEFAULT_FILTERS, ranks: ["G"] })).toHaveLength(0);
-    expect(applyFilters([quest({ stars: 10 })], { ...DEFAULT_FILTERS, starsMax: 9 })).toHaveLength(0);
+    expect(applyFilters([quest({ stars: 10, level: 10 })], { ...DEFAULT_FILTERS, starsMax: 9 })).toHaveLength(0);
     expect(applyFilters([quest({ notInFr: true })], DEFAULT_FILTERS)).toHaveLength(0);
     expect(applyFilters([quest({ notInFr: true })], { ...DEFAULT_FILTERS, showNotInFr: true })).toHaveLength(1);
   });
