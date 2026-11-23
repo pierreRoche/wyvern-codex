@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ArmorPiece, ForgeWeapon, ProgressMap, Recipes } from "../../src/domain/forgeTypes";
 import { armorPath, certainAncestors, parsePathChoices, weaponPath, weaponPathOptions } from "../../src/domain/forgePath";
-import { goalShopping } from "../../src/domain/goalShopping";
+import { goalShopping, parseExcludedGoals } from "../../src/domain/goalShopping";
 import { shoppingList } from "../../src/domain/shoppingList";
 
 const w = (id: string, parentId: string | null, creationCost: number | null, upgradeCost: number | null): ForgeWeapon =>
@@ -121,5 +121,25 @@ describe("chemins possibles d'un objectif", () => {
     expect(parsePathChoices("pas du json")).toEqual({ value: {}, error: true });
     expect(parsePathChoices(JSON.stringify({ C: "n'importe", D: 3, E: "upgrade:A" }))).toEqual({ value: { E: "upgrade:A" }, error: true });
     expect(parsePathChoices("[]").error).toBe(true);
+  });
+});
+
+describe("objectifs écartés du farm", () => {
+  const data = { weapons: [...WEAPONS.values()], weaponRecipes: RECIPES, armorRecipes: new Map() };
+  const armor = { sets: [], orphans: [] };
+  it("un objectif écarté reste listé mais sort de la liste de courses", () => {
+    const p = progress([["B", "goal"], ["D", "goal"], ["Z", "goal"]]);
+    const all = goalShopping(data, armor, p);
+    expect(all.goals.map((g) => [g.id, g.included])).toEqual([["B", true], ["D", true]]); // Z inconnu : ignoré
+    const without = goalShopping(data, armor, p, {}, new Set(["D"]));
+    expect(without.goalCount).toBe(1);
+    expect(without.goals.map((g) => [g.id, g.kind, g.included])).toEqual([["B", "weapon", true], ["D", "weapon", false]]);
+    expect(without.list.items).toEqual([line("ore", 5), line("shard", 2)]); // plus l'amélioration en D (ore ×2)
+  });
+  it("lecture du réglage", () => {
+    expect(parseExcludedGoals(null)).toEqual({ value: [], error: false });
+    expect(parseExcludedGoals(JSON.stringify(["B"]))).toEqual({ value: ["B"], error: false });
+    expect(parseExcludedGoals(JSON.stringify(["B", 3]))).toEqual({ value: ["B"], error: true });
+    expect(parseExcludedGoals("{")).toEqual({ value: [], error: true });
   });
 });

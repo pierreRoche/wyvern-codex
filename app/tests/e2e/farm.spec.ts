@@ -29,7 +29,7 @@ test("farm : objectif → matériaux et plan ; stock saisi et arrondi ; mémoris
     await addGoal(app.page);
     await app.page.getByTestId("sidebar-farm").click();
     await expect(app.page.getByTestId("farm-page")).toBeVisible();
-    await expect(app.page.getByTestId("farm-goal-count")).toContainText("1 objectif");
+    await expect(app.page.getByTestId("farm-goal-count")).toHaveText("(1 pris en compte sur 1)");
     await expect(app.page.getByTestId("farm-step").first()).toBeVisible();
     const totalBefore = Number(await app.page.getByTestId("farm-total").getAttribute("data-runs"));
     const line = app.page.getByTestId("farm-line").first();
@@ -111,6 +111,37 @@ test("farm : flèches ±1 et case « J'ai tout » sur une ligne de stock", async
     await expect(line.getByTestId("farm-qty-up")).toBeDisabled();
     await line.getByTestId("farm-all").uncheck();
     await expect(qty).toHaveValue(need > 1 ? "1" : "0");
+  } finally {
+    await app.close();
+  }
+});
+
+test("farm : section Objectifs, écarter un objectif du farm (mémorisé) puis le retirer", async () => {
+  const userDir = makeTempDir("mhapp-user-");
+  let app = await launch(userDir);
+  try {
+    await addGoal(app.page);
+    await app.page.getByTestId("sidebar-farm").click();
+    const goal = app.page.getByTestId("farm-goal");
+    await expect(goal).toHaveCount(1);
+    await expect(goal).toContainText("Galvanisecte");
+    await expect(app.page.getByTestId("farm-line").first()).toBeVisible();
+    await goal.getByTestId("farm-goal-include").uncheck();
+    await expect(app.page.getByTestId("farm-goal-count")).toHaveText("(0 pris en compte sur 1)");
+    await expect(app.page.getByTestId("farm-none-included")).toBeVisible();
+    await expect(app.page.getByTestId("farm-line")).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+  app = await launch(userDir);
+  try {
+    await app.page.getByTestId("sidebar-farm").click();
+    await expect(app.page.getByTestId("farm-goal-include")).not.toBeChecked();
+    await app.page.getByTestId("farm-goal-include").check();
+    await expect(app.page.getByTestId("farm-line").first()).toBeVisible();
+    await app.page.getByTestId("farm-goal-remove").click();
+    await expect(app.page.getByTestId("farm-goal")).toHaveCount(0);
+    await expect(app.page.getByTestId("farm-empty")).toBeVisible();
   } finally {
     await app.close();
   }
