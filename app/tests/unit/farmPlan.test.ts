@@ -60,6 +60,15 @@ describe("plan de farm", () => {
     expect(p.steps[0].gains).toEqual([{ itemId: "A", itemName: "A", expected: 1 }, { itemId: "B", itemName: "B", expected: 3 }]);
     expect(p.totalRuns).toBe(3);
   });
+  it("une quête déjà au plan n'est pas répétée plus loin : ses passages rejoignent sa première étape", () => {
+    // Glouton : Q1 ×1 (complète A, B 1,5 restant), puis Q2 ×1 (C), puis Q1 ×3 pour finir B → fusionné dans la 1re étape.
+    const p = planFarm([t("A", 1), t("B", 2), t("C", 2)], [opt("Q1", { A: 1, B: 0.5 }), opt("Q2", { C: 2 })]);
+    expect(p.steps.map((s) => [s.quest.id, s.runs])).toEqual([["Q1", 4], ["Q2", 1]]);
+    expect(p.steps[0].gains).toEqual([{ itemId: "A", itemName: "A", expected: 1 }, { itemId: "B", itemName: "B", expected: 2 }]);
+    expect(p.totalRuns).toBe(5);
+    expect(p.steps[0].completed.sort()).toEqual(["A", "B"]);
+    expect(new Set(p.steps.map((s) => s.quest.id)).size).toBe(p.steps.length);
+  });
   it("la fusion ne compte pas comme une nouvelle étape pour le garde-fou", () => {
     const targets = Array.from({ length: MAX_STEPS + 5 }, (_, i) => t(`I${i}`, i + 1));
     const p = planFarm(targets, [opt("Q", Object.fromEntries(targets.map((x) => [x.itemId, 1])))]);

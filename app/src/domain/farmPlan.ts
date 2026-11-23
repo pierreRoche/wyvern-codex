@@ -37,7 +37,8 @@ function gainsFor(option: FarmQuestOption, scenario: "kill" | "capture"): Record
 }
 
 /** Plan glouton : à chaque étape, la quête qui couvre la plus grande part de ce qui reste, autant de passages qu'il faut pour compléter un matériau.
- * Les matériaux qu'aucune option ne rapporte sont introuvables dès le départ ; deux étapes consécutives sur la même quête et le même scénario sont fusionnées. */
+ * Les matériaux qu'aucune option ne rapporte sont introuvables dès le départ. Une quête déjà au plan avec le même scénario
+ * n'est jamais répétée plus loin : ses nouveaux passages s'ajoutent à son étape (l'ordre des passages ne change pas les gains). */
 export function planFarm(targets: FarmTarget[], options: FarmQuestOption[]): FarmPlan {
   const names = new Map(targets.map((t) => [t.itemId, t.itemName]));
   const reachable = new Set(options.flatMap((o) => Object.entries(o.expected).filter(([, e]) => e.kill > 0 || (e.capture ?? 0) > 0).map(([id]) => id)));
@@ -71,9 +72,8 @@ export function planFarm(targets: FarmTarget[], options: FarmQuestOption[]): Far
       unreachable.push(...remaining.keys());
       break;
     }
-    const last = steps[steps.length - 1];
-    const merge = last !== undefined && last.quest.id === best.option.quest.id && last.scenario === best.scenario;
-    if (!merge && steps.length >= MAX_STEPS) {
+    const same = steps.find((s) => s.quest.id === best!.option.quest.id && s.scenario === best!.scenario);
+    if (!same && steps.length >= MAX_STEPS) {
       truncated = true;
       break;
     }
@@ -89,14 +89,14 @@ export function planFarm(targets: FarmTarget[], options: FarmQuestOption[]): Far
         completed.push(id);
       } else remaining.set(id, rest - expected);
     }
-    if (merge) {
-      last.runs += runs;
+    if (same) {
+      same.runs += runs;
       for (const g of gains) {
-        const prev = last.gains.find((x) => x.itemId === g.itemId);
+        const prev = same.gains.find((x) => x.itemId === g.itemId);
         if (prev) prev.expected += g.expected;
-        else last.gains.push(g);
+        else same.gains.push(g);
       }
-      last.completed.push(...completed);
+      same.completed.push(...completed);
     } else steps.push({ quest: best.option.quest, runs, scenario: best.scenario, gains, completed });
   }
   return { steps, totalRuns: steps.reduce((a, s) => a + s.runs, 0), unreachable, truncated };
