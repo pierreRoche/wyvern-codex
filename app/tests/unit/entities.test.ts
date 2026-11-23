@@ -13,7 +13,8 @@ const FIXTURE = join(import.meta.dirname, "..", "fixtures", "test.game.db");
 describe("kindOfId", () => {
   it("reconnaît les types navigables", () => {
     expect(kindOfId("mh4u:monster:72")).toBe("monster");
-    expect(kindOfId("mh4u:armor:1914")).toBeNull();
+    expect(kindOfId("mh4u:armor:1914")).toBe("armor");
+    expect(kindOfId("mh4u:location:4")).toBeNull();
     expect(kindOfId("n'importe quoi")).toBeNull();
   });
   it("a une table par type", () => {
@@ -69,7 +70,15 @@ describe("fiches et listes sur la base de test", () => {
 
   it("renvoie null pour un id inconnu ou non navigable", async () => {
     expect(await loadEntity(db, "mh4u:monster:999")).toBeNull();
-    expect(await loadEntity(db, "mh4u:armor:1914")).toBeNull();
+    expect(await loadEntity(db, "mh4u:location:4")).toBeNull();
+  });
+
+  it("fiche d'une pièce d'armure : set, talents, matériaux ; listée parmi les armures", async () => {
+    const e = (await loadEntity(db, "mh4u:armor:9100"))!;
+    expect(e.kind).toBe("armor");
+    expect(e.sections.map((s) => s.title)).toEqual(["Set", "Talents", "Matériaux"]);
+    expect(e.sections[2].rows.map((r) => [r.id, r.detail])).toEqual([["mh4u:item:2", "×2"]]);
+    expect((await listEntities(db, "armor", false)).map((a) => a.id)).toContain("mh4u:armor:9100");
   });
 
   it("liste par type, triée, avec ou sans contenu masqué", async () => {

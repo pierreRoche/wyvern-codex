@@ -10,6 +10,7 @@ export const ENTITY_TABLES: Record<EntityKind, string> = {
   item: "items",
   quest: "quests",
   weapon: "weapons",
+  armor: "armor",
   skill: "skills",
 };
 
@@ -47,6 +48,8 @@ const SECTIONS: Record<EntityKind, { title: string; sql: string }[]> = {
         WHERE r.item_id = ?1 AND (r.slot <> 'sub' OR q.sub_goal_en IS NOT NULL) ORDER BY r.percentage DESC` },
     { title: "Utilisé dans", sql: `SELECT w.id AS id, w.name_fr AS label, r.kind || ' ×' || r.quantity AS detail
         FROM weapon_recipes r JOIN weapons w ON w.id = r.weapon_id WHERE r.item_id = ?1 ORDER BY w.name_fr` },
+    { title: "Utilisé dans (armures)", sql: `SELECT a.id AS id, a.name_fr AS label, '×' || r.quantity AS detail
+        FROM recipes r JOIN armor a ON a.id = r.entity_id WHERE r.item_id = ?1 ORDER BY a.name_fr` },
   ],
   quest: [
     { title: "Monstres", sql: `SELECT m.id AS id, m.name_fr AS label, 'rang de drop ' || COALESCE(qm.drop_rank, '—')
@@ -63,6 +66,13 @@ const SECTIONS: Record<EntityKind, { title: string; sql: string }[]> = {
     { title: "Améliorations", sql: `SELECT id, name_fr AS label, NULL AS detail FROM weapons WHERE parent_id = ?1 ORDER BY name_fr` },
     { title: "Matériaux", sql: `SELECT r.item_id AS id, i.name_fr AS label, r.kind || ' ×' || r.quantity AS detail
         FROM weapon_recipes r JOIN items i ON i.id = r.item_id WHERE r.weapon_id = ?1 ORDER BY r.kind, i.name_fr` },
+  ],
+  armor: [
+    { title: "Set", sql: `SELECT NULL AS id, s.name_fr AS label, s.rank AS detail FROM armor a JOIN armor_sets s ON s.id = a.set_id WHERE a.id = ?1` },
+    { title: "Talents", sql: `SELECT NULL AS id, t.name_fr AS label, CASE WHEN k.points > 0 THEN '+' ELSE '' END || k.points AS detail
+        FROM armor_skills k JOIN skill_trees t ON t.id = k.skill_tree_id WHERE k.armor_id = ?1 ORDER BY k.points DESC, t.name_fr` },
+    { title: "Matériaux", sql: `SELECT r.item_id AS id, i.name_fr AS label, '×' || r.quantity AS detail
+        FROM recipes r JOIN items i ON i.id = r.item_id WHERE r.entity_id = ?1 ORDER BY i.name_fr` },
   ],
   skill: [
     { title: "Arbre de talent", sql: `SELECT NULL AS id, t.name_fr AS label, s.points || ' points' AS detail
@@ -102,7 +112,7 @@ export async function listEntities(
   const where: string[] = [];
   if (kind === "item") where.push("type NOT IN ('Weapon', 'Armor', 'Decoration')");
   if (!showHidden) {
-    if (kind === "item" || kind === "weapon") where.push("jp_only = 0");
+    if (kind === "item" || kind === "weapon" || kind === "armor") where.push("jp_only = 0");
     if (kind === "quest") where.push("not_in_fr = 0");
   }
   const clause = where.length ? ` WHERE ${where.join(" AND ")}` : "";

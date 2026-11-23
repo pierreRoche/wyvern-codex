@@ -107,3 +107,26 @@ test("contenu masqué : la liste des armes change et le choix persiste", async (
     await app.close();
   }
 });
+
+test("armures : catégorie de la barre latérale, fiche, objectif visible dans le farm et lien retour vers la fiche", async () => {
+  const app = await launch();
+  try {
+    await app.page.getByTestId("sidebar-armor").click();
+    await expect(app.page.getByTestId("list-item").first()).toBeVisible();
+    await app.page.getByTestId("list-filter").fill("Heaume Rathalos");
+    await app.page.getByTestId("list-item").filter({ hasText: /^Heaume Rathalos$/ }).click();
+    await expect(app.page.getByTestId("entity-name")).toHaveText("Heaume Rathalos");
+    await expect(app.page.getByTestId("section-Matériaux").getByTestId("entity-link").first()).toBeVisible();
+    await expect(app.page.getByTestId("section-Talents")).toBeVisible();
+    await app.page.getByTestId("armor-progress-goal").click();
+    await expect(app.page.getByTestId("armor-progress-goal")).toHaveAttribute("aria-pressed", "true");
+    await app.page.getByTestId("sidebar-farm").click();
+    const goal = app.page.getByTestId("farm-goal");
+    await expect(goal).toContainText("Heaume Rathalos");
+    await expect(goal).toContainText("Armure");
+    await goal.getByTestId("entity-link").click();
+    await expect(app.page.getByTestId("entity-name")).toHaveText("Heaume Rathalos");
+  } finally {
+    await app.close();
+  }
+});

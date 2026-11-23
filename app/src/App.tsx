@@ -181,7 +181,7 @@ function App() {
         setComparator(changeMonster(comparator, monsterId));
         openComparator();
       },
-      progress, onProgress: setProgress, hunterRank, onShowInTree: (id) => openCollection("weapons", id),
+      progress, onProgress: setProgress, hunterRank, onShowInTree: (id) => openCollection("weapons", id), onShowArmor: () => openCollection("armor", null),
     });
   else if (route.view === "comparator")
     content = <ComparatorPage db={data.gameDb} showHidden={data.settings.showHidden} state={comparator}

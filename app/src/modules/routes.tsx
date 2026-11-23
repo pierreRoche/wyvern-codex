@@ -4,7 +4,7 @@ import type { GameDb } from "../data/gameDb";
 import type { Assumptions } from "../domain/assumptions";
 import type { MaterialFilters } from "../domain/materialFilters";
 import type { ProgressMap, ProgressState } from "../domain/forgeTypes";
-import { WeaponProgressBar } from "./collection/WeaponProgressBar";
+import { ArmorProgressBar, WeaponProgressBar } from "./collection/WeaponProgressBar";
 import { CanteenQuestLine } from "./canteen/CanteenQuestLine";
 import { EntityPage } from "./EntityPage";
 import { ItemPage } from "./item/ItemPage";
@@ -23,6 +23,7 @@ export interface EntityPageContext {
   progress: ProgressMap;
   onProgress: (id: string, s: ProgressState | null) => void;
   onShowInTree: (weaponId: string) => void;
+  onShowArmor: () => void;
   hunterRank: number | null;
 }
 
@@ -47,6 +48,13 @@ export function renderEntityPage(ctx: EntityPageContext): ReactNode {
       return (
         <>
           <WeaponProgressBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} onShowInTree={ctx.onShowInTree} />
+          <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
+        </>
+      );
+    case "armor":
+      return (
+        <>
+          <ArmorProgressBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} onShowInCollection={ctx.onShowArmor} />
           <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
         </>
       );
