@@ -162,6 +162,7 @@ export const GAME_SETTING_KEYS = {
   pathChoices: "forge.pathChoices",
   inventory: "farm.inventory",
   margin: "farm.margin",
+  excludedGoals: "farm.excludedGoals",
   savedBuilds: "build.saved",
   talismans: "build.talismans",
   search: "build.search",

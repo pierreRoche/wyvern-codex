@@ -15,6 +15,8 @@ import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilt
 import { rankQuests } from "../../domain/materialRanking";
 import { FilterBar } from "../item/FilterBar";
 import { InventoryList } from "./InventoryList";
+import { GoalsSection } from "./GoalsSection";
+import type { ProgressState } from "../../domain/forgeTypes";
 import { PlanView } from "./PlanView";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
@@ -33,6 +35,9 @@ export interface FarmPageProps {
   onOpen: (id: string) => void;
   onOpenCollection: () => void;
   pathChoices: PathChoices;
+  excludedGoals: string[];
+  onExcludedGoals: (ids: string[]) => void;
+  onProgress: (id: string, s: ProgressState | null) => void;
 }
 
 export function FarmPage(p: FarmPageProps) {
@@ -55,7 +60,8 @@ export function FarmPage(p: FarmPageProps) {
     };
   }, [p.db]);
 
-  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices) : null), [forge, p.progress, p.pathChoices]);
+  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices, new Set(p.excludedGoals)) : null),
+    [forge, p.progress, p.pathChoices, p.excludedGoals]);
   const lines = useMemo(() => (shopping ? needLines(shopping.list.items, p.inventory) : []), [shopping, p.inventory]);
   const missingIds = useMemo(() => lines.filter((l) => l.missing > 0).map((l) => l.itemId), [lines]);
   const missingKey = missingIds.join("|");
@@ -99,12 +105,21 @@ export function FarmPage(p: FarmPageProps) {
     <article className="farm-page" data-testid="farm-page">
       <h2>Farm</h2>
       <p className="meta">
-        <span data-testid="farm-goal-count">{shopping.goalCount} {shopping.goalCount > 1 ? "objectifs" : "objectif"}</span> ·{" "}
         <span data-testid="farm-zenny">{fmt(shopping.list.zenny)} z à réunir</span> ·{" "}
-        <button className="link" onClick={p.onOpenCollection}>Modifier les objectifs</button>
+        <button className="link" onClick={p.onOpenCollection}>Ajouter des objectifs</button>
       </p>
-      {shopping.goalCount === 0 ? (
+      {shopping.goals.length > 0 ? (
+        <GoalsSection goals={shopping.goals} onOpen={p.onOpen}
+          onInclude={(id, inc) => p.onExcludedGoals(inc ? p.excludedGoals.filter((x) => x !== id) : [...p.excludedGoals.filter((x) => x !== id), id])}
+          onRemove={(id) => {
+            p.onProgress(id, null);
+            if (p.excludedGoals.includes(id)) p.onExcludedGoals(p.excludedGoals.filter((x) => x !== id));
+          }} />
+      ) : null}
+      {shopping.goals.length === 0 ? (
         <p className="empty" data-testid="farm-empty">Aucun objectif : marque des armes ou des pièces d'armure « ★ Objectif » dans la collection.</p>
+      ) : shopping.goalCount === 0 ? (
+        <p className="empty" data-testid="farm-none-included">Aucun objectif pris en compte : coche « Pris en compte » sur ceux à farmer.</p>
       ) : (
         <>
           <div className="filters-row">

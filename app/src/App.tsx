@@ -22,6 +22,7 @@ import { ComparatorPage } from "./modules/comparator/ComparatorPage";
 import { changeMonster, DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { parsePathChoices, type PathChoices } from "./domain/forgePath";
+import { parseExcludedGoals } from "./domain/goalShopping";
 import { FarmPage } from "./modules/farm/FarmPage";
 import { ProgressionPage } from "./modules/progression/ProgressionPage";
 import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
@@ -42,6 +43,7 @@ const NO_NAMED: NamedConfig[] = [];
 const NO_INVENTORY: Inventory = {};
 const NO_TALISMANS: Talisman[] = [];
 const NO_CHOICES: PathChoices = {};
+const NO_EXCLUDED: string[] = [];
 
 function App() {
   const data = useAppData();
@@ -61,6 +63,7 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify);
   const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify);
   const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
+  const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify);
   const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
   const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
   const [progressionHub, setProgressionHub] = useGameJson(
@@ -191,7 +194,8 @@ function App() {
   else if (route.view === "farm")
     content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
-      onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} pathChoices={pathChoices} />;
+      onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} pathChoices={pathChoices}
+      excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} />;
   else if (route.view === "progression")
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
