@@ -12,3 +12,16 @@ export function WeaponProgressBar({ id, progress, onProgress, onShowInTree }: {
     </div>
   );
 }
+
+export function ArmorProgressBar({ id, progress, onProgress, onShowInCollection }: {
+  id: string; progress: ProgressMap; onProgress: (id: string, s: ProgressState | null) => void; onShowInCollection: () => void;
+}) {
+  const state = progress.get(id) ?? null;
+  return (
+    <div className="panel-actions">
+      <button data-testid="armor-progress-forged" aria-pressed={state === "forged"} onClick={() => onProgress(id, state === "forged" ? null : "forged")}>✓ Forgée</button>
+      <button data-testid="armor-progress-goal" aria-pressed={state === "goal"} onClick={() => onProgress(id, state === "goal" ? null : "goal")}>★ Objectif</button>
+      <button data-testid="armor-progress-collection" onClick={onShowInCollection}>Voir dans la collection</button>
+    </div>
+  );
+}

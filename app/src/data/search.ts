@@ -1,6 +1,6 @@
 import type { GameDb } from "./gameDb";
 
-export type EntityKind = "monster" | "item" | "quest" | "weapon" | "skill";
+export type EntityKind = "monster" | "item" | "quest" | "weapon" | "armor" | "skill";
 export interface SearchEntry { id: string; kind: EntityKind; nameFr: string; nameEn: string; hidden: boolean; key: string }
 export interface SearchHit { entry: SearchEntry; score: number } // 0 exact, 1 début, 2 contient, 3 approché
 export const SEARCH_LIMIT = 50;
@@ -45,6 +45,7 @@ const QUERIES: [EntityKind, string][] = [
   ["item", "SELECT id, name_fr, name_en, jp_only AS hidden FROM items WHERE type NOT IN ('Weapon', 'Armor', 'Decoration')"],
   ["quest", "SELECT id, name_fr, name_en, not_in_fr AS hidden FROM quests"],
   ["weapon", "SELECT id, name_fr, name_en, jp_only AS hidden FROM weapons"],
+  ["armor", "SELECT id, name_fr, name_en, jp_only AS hidden FROM armor"],
   ["skill", "SELECT id, name_fr, name_en, 0 AS hidden FROM skills"],
 ];
 
