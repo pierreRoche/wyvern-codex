@@ -23,6 +23,9 @@ import { changeMonster, DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseN
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { parsePathChoices, type PathChoices } from "./domain/forgePath";
 import { parseExcludedGoals } from "./domain/goalShopping";
+import { DEFAULT_ARMOR_TABLE, DEFAULT_WEAPON_TABLE, parseArmorTable, parseWeaponTable } from "./domain/gearTable";
+import { WeaponTablePage } from "./modules/gear/WeaponTablePage";
+import { ArmorTablePage } from "./modules/gear/ArmorTablePage";
 import { FarmPage } from "./modules/farm/FarmPage";
 import { ProgressionPage } from "./modules/progression/ProgressionPage";
 import { DEFAULT_PROGRESSION_HUB, parseHunterRank, parseProgressionHub } from "./domain/progression";
@@ -64,6 +67,8 @@ function App() {
   const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify);
   const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
   const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify);
+  const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify);
+  const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify);
   const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
   const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
   const [progressionHub, setProgressionHub] = useGameJson(
@@ -206,6 +211,12 @@ function App() {
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
       onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans}
       search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} />;
+  else if (route.view === "list" && route.kind === "weapon")
+    content = <WeaponTablePage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
+      state={weaponTable} onState={setWeaponTable} />;
+  else if (route.view === "list" && route.kind === "armor")
+    content = <ArmorTablePage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
+      state={armorTable} onState={setArmorTable} />;
   else if (route.view === "list")
     content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
   else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;

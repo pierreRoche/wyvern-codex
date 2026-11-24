@@ -166,6 +166,8 @@ export const GAME_SETTING_KEYS = {
   savedBuilds: "build.saved",
   talismans: "build.talismans",
   search: "build.search",
+  weaponTable: "lists.weaponTable",
+  armorTable: "lists.armorTable",
 } as const;
 
 export interface GameSettingsStore {

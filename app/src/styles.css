@@ -205,3 +205,15 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .farm-goal { display: flex; align-items: center; gap: 10px; }
 .farm-goal.excluded > button.link { opacity: 0.5; text-decoration: line-through; }
 .farm-goal > button:last-child { margin-left: auto; }
+.gear-page h2 { margin-top: 0; }
+.gear-page > .filters-row { margin: 8px 0; }
+.gear-scroller { overflow-x: auto; }
+.gear-table { max-width: none; font-size: 13px; }
+.gear-table td, .gear-table th { white-space: nowrap; }
+.gear-table td.wrap { white-space: normal; min-width: 180px; }
+.gear-table .num { text-align: right; }
+.gear-th { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.gear-th:hover { color: var(--text); }
+.gear-name { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
+.gear-name:hover { text-decoration: underline; }
+.gear-res-min { width: 56px; }
