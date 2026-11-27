@@ -1,4 +1,5 @@
 import type { MaterialQuest } from "../data/queries/materialSources";
+import { isRandomQuest, type RandomOverrides } from "./randomQuests";
 import type { SourceKind } from "./dropChance";
 import { HUB_ORDER, RANK_ORDER, type Hub, type Rank } from "./gameTerms";
 
@@ -14,6 +15,8 @@ export interface MaterialFilters {
   showNotInFr: boolean;
   /** Seulement les quêtes faites ou débloquées d'après la Progression. */
   availableOnly: boolean;
+  /** Masque les quêtes à apparition aléatoire. */
+  hideRandom: boolean;
 }
 
 export const SOURCE_GROUPS: SourceGroup[] = ["monsters", "rewards", "gathering"];
@@ -30,6 +33,7 @@ export const DEFAULT_FILTERS: MaterialFilters = {
   singleMonster: false,
   showNotInFr: false,
   availableOnly: false,
+  hideRandom: false,
 };
 
 export function sourceGroupOf(kind: SourceKind): SourceGroup {
@@ -69,7 +73,7 @@ export function parseFilters(raw: string | null): { value: MaterialFilters; erro
     value.starsMin = min;
     value.starsMax = max;
   } else error = true;
-  for (const k of ["singleMonster", "showNotInFr", "availableOnly"] as const) {
+  for (const k of ["singleMonster", "showNotInFr", "availableOnly", "hideRandom"] as const) {
     if (!(k in o)) continue;
     if (typeof o[k] === "boolean") value[k] = o[k] as boolean;
     else error = true;
@@ -85,15 +89,18 @@ export function largeTargets(q: MaterialQuest): number {
 
 /** Quête jouable (faite ou débloquée) ; absent : pas de progression connue, toutes les quêtes passent. */
 export type QuestAvailable = (questId: string) => boolean;
+/** Contexte du joueur pour les filtres : quêtes jouables, corrections du marquage « apparition aléatoire ». */
+export interface QuestContext { available?: QuestAvailable; randomOverrides?: RandomOverrides }
 
-export function applyFilters(quests: MaterialQuest[], f: MaterialFilters, available?: QuestAvailable): MaterialQuest[] {
+export function applyFilters(quests: MaterialQuest[], f: MaterialFilters, ctx: QuestContext = {}): MaterialQuest[] {
   const out: MaterialQuest[] = [];
   for (const q of quests) {
     if (!f.hubs.includes(q.hub) || !f.ranks.includes(q.rank)) continue;
     if (q.level < f.starsMin || q.level > f.starsMax) continue;
     if (q.notInFr && !f.showNotInFr) continue;
     if (f.singleMonster && largeTargets(q) > 1) continue;
-    if (f.availableOnly && available && !available(q.id)) continue;
+    if (f.availableOnly && ctx.available && !ctx.available(q.id)) continue;
+    if (f.hideRandom && isRandomQuest(q.id, q.randomDefault, ctx.randomOverrides)) continue;
     const sources = q.sources.filter((s) => f.sources.includes(sourceGroupOf(s.kind)));
     if (sources.length === 0) continue;
     out.push({ ...q, sources });

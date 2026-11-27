@@ -4,6 +4,7 @@ import { HUB_LABELS, RANK_LABELS, starsLabel, type Hub, type Rank } from "../../
 import type { RankedQuest } from "../../domain/materialRanking";
 import type { Progression } from "../../domain/progression";
 import { QuestAccess } from "../progression/QuestAccess";
+import { RandomBadge } from "../item/QuestCard";
 
 /** Gains moyens plus petits que ce seuil : non affichés dans la ligne d'étape. */
 const MIN_SHOWN_GAIN = 0.1;
@@ -27,6 +28,7 @@ export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset, p
                 <b> × {s.runs} {s.runs > 1 ? "passages" : "passage"}</b>
                 {s.scenario === "capture" ? <span className="tips"> · capture conseillée</span> : null}
                 <QuestAccess progression={progression} questId={s.quest.id} onOpen={onOpen} />
+                {s.quest.random ? <RandomBadge /> : null}
                 <div className="meta">
                   {s.gains.filter((g) => g.expected >= MIN_SHOWN_GAIN).map((g) => (
                     <span key={g.itemId} className={s.completed.includes(g.itemId) ? "done" : ""}>≈ {formatCount(g.expected)} {g.itemName} </span>

@@ -9,7 +9,7 @@ import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
-const meta = (id: string, stars = 1) => ({ id, name: id, hub: "guild", rank: "LR", stars, location: null });
+const meta = (id: string, stars = 1) => ({ id, name: id, hub: "guild", rank: "LR", stars, location: null, random: false });
 const opt = (id: string, expected: Record<string, number | [number, number]>, stars = 1): FarmQuestOption => ({
   quest: meta(id, stars),
   expected: Object.fromEntries(Object.entries(expected).map(([k, v]) => [k, Array.isArray(v) ? { kill: v[0], capture: v[1] } : { kill: v, capture: null }])),
@@ -87,7 +87,7 @@ describe("plan de farm", () => {
 
 describe("introuvables : en quête ou exclus par les filtres", () => {
   const quest = (id: string, notInFr = false, hub: "guild" | "caravan" = "guild"): MaterialQuest => ({
-    id, name: id, hub, rank: "LR", stars: 1, location: null, notInFr, hasSubGoal: false, captureOnly: false, goalCount: 1, level: 1, monsters: [],
+    id, name: id, hub, rank: "LR", stars: 1, location: null, notInFr, hasSubGoal: false, captureOnly: false, goalCount: 1, level: 1, randomDefault: false, monsters: [],
     sources: [{ kind: "reward", label: "Boîte A", monsterId: null, pct: 100, quantity: 1, guaranteed: true, box: "A" }],
   });
   it("sépare ce que les filtres par défaut rendraient trouvable du reste", () => {

@@ -1,0 +1,29 @@
+# Quêtes à apparition aléatoire — Monster Hunter 4 Ultimate.
+#
+# En jeu, certaines quêtes ne sont pas toujours affichées : il faut parfois finir une autre quête ou relancer le jeu
+# pour qu'elles apparaissent (constat du joueur, 2026-11-27 : « Avancé : Tempête glacée », Kushala Daora, et les
+# quêtes de dragons anciens en général). Aucune source publique trouvée ne décrit ce mécanisme ni ne liste les quêtes
+# concernées (wiki MH4U, Kiranico : recherches du 2026-11-27).
+#
+# Règle par défaut : toute quête (hors évènement) dont une cible, hors intrus, est un dragon ancien de MH4U.
+# monsters = numéros GHS (mh4u:monster:<n>) ; quests = numéros de quêtes ajoutées une à une.
+# Le joueur marque ou démarque ensuite une quête depuis sa fiche dans l'appli (réglage quests.randomOverrides).
+
+source: >-
+  Constat du joueur (2026-11-27) ; classe « dragon ancien » des monstres de MH4U. Aucune source publique sur le mécanisme.
+monsters:
+  - 93   # Kirin
+  - 94   # Kirin Oroshi
+  - 95   # Shagaru Magala
+  - 96   # Dah'ren Mohran
+  - 97   # Kushala Daora
+  - 98   # Kushala Daora de cuivre
+  - 99   # Teostra
+  - 100  # Chameleos
+  - 101  # Dalamadur
+  - 102  # Dalamadur Shah
+  - 103  # Gogmazios
+  - 104  # Fatalis
+  - 105  # Fatalis rouge
+  - 106  # Fatalis ancien
+quests: []

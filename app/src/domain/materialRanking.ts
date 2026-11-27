@@ -1,12 +1,12 @@
 import type { MaterialQuest } from "../data/queries/materialSources";
 import type { Assumptions } from "./assumptions";
 import { computeQuestChance, type QuestChance } from "./dropChance";
-import { applyFilters, DEFAULT_FILTERS, type MaterialFilters, type QuestAvailable } from "./materialFilters";
+import { applyFilters, DEFAULT_FILTERS, type MaterialFilters, type QuestContext } from "./materialFilters";
 
 export interface RankedQuest { quest: MaterialQuest; result: QuestChance }
 
-export function rankQuests(quests: MaterialQuest[], f: MaterialFilters, a: Assumptions, available?: QuestAvailable): RankedQuest[] {
-  return applyFilters(quests, f, available)
+export function rankQuests(quests: MaterialQuest[], f: MaterialFilters, a: Assumptions, ctx: QuestContext = {}): RankedQuest[] {
+  return applyFilters(quests, f, ctx)
     .map((quest) => ({
       quest,
       result: computeQuestChance({ monsters: quest.monsters, sources: quest.sources, hasSubGoal: quest.hasSubGoal, captureOnly: quest.captureOnly }, a),

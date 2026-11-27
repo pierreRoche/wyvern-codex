@@ -23,6 +23,7 @@ import { changeMonster, DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseN
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { parsePathChoices, type PathChoices } from "./domain/forgePath";
 import { parseExcludedGoals } from "./domain/goalShopping";
+import { NO_RANDOM_OVERRIDES, parseRandomOverrides } from "./domain/randomQuests";
 import { DEFAULT_ARMOR_TABLE, DEFAULT_WEAPON_TABLE, parseArmorTable, parseWeaponTable } from "./domain/gearTable";
 import { WeaponTablePage } from "./modules/gear/WeaponTablePage";
 import { ArmorTablePage } from "./modules/gear/ArmorTablePage";
@@ -67,6 +68,7 @@ function App() {
   const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify);
   const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
   const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify);
+  const [randomOverrides, setRandomOverrides] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.randomOverrides, parseRandomOverrides, NO_RANDOM_OVERRIDES, data.notify);
   const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify);
   const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify);
   const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
@@ -187,6 +189,7 @@ function App() {
         openComparator();
       },
       progress, onProgress: setProgress, hunterRank, onShowInTree: (id) => openCollection("weapons", id), onShowArmor: () => openCollection("armor", null),
+      randomOverrides, onRandomOverrides: setRandomOverrides,
     });
   else if (route.view === "comparator")
     content = <ComparatorPage db={data.gameDb} showHidden={data.settings.showHidden} state={comparator}
@@ -200,7 +203,7 @@ function App() {
     content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
       onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} pathChoices={pathChoices}
-      excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} hunterRank={hunterRank} />;
+      excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} hunterRank={hunterRank} randomOverrides={randomOverrides} />;
   else if (route.view === "progression")
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;

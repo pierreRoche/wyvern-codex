@@ -36,6 +36,7 @@ export function FilterBar({ filters: f, onChange, onAssumptions }: {
         ))}
         <Chip id="single-monster" on={f.singleMonster} label="1 seul monstre" onClick={() => onChange({ ...f, singleMonster: !f.singleMonster })} />
         <Chip id="available-only" on={f.availableOnly} label="Seulement les quêtes disponibles" onClick={() => onChange({ ...f, availableOnly: !f.availableOnly })} />
+        <Chip id="hide-random" on={f.hideRandom} label="Masquer les quêtes à apparition aléatoire" onClick={() => onChange({ ...f, hideRandom: !f.hideRandom })} />
         <Chip id="not-in-fr" on={f.showNotInFr} label="Contenu JP / absent de la version FR" onClick={() => onChange({ ...f, showNotInFr: !f.showNotInFr })} />
       </div>
       <div className="filters-row">
