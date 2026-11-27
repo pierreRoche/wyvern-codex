@@ -8,6 +8,7 @@ import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilt
 import type { ProgressMap } from "../../domain/forgeTypes";
 import { countAllQuests, rankQuests } from "../../domain/materialRanking";
 import { isQuestAvailable } from "../../domain/progression";
+import type { RandomOverrides } from "../../domain/randomQuests";
 import { useProgression } from "../progression/useProgression";
 import { FilterBar } from "./FilterBar";
 import { QuestCard } from "./QuestCard";
@@ -24,6 +25,7 @@ export interface ItemPageProps {
   onOpenAssumptions: () => void;
   progress: ProgressMap;
   hunterRank: number | null;
+  randomOverrides: RandomOverrides;
 }
 
 export function ItemPage(p: ItemPageProps) {
@@ -52,8 +54,9 @@ export function ItemPage(p: ItemPageProps) {
 
   const progression = useProgression(p.db, p.progress, p.hunterRank);
   const ranked = useMemo(
-    () => (data ? rankQuests(data.quests, p.filters, p.assumptions, (id) => isQuestAvailable(progression, id)) : []),
-    [data, p.filters, p.assumptions, progression],
+    () => (data ? rankQuests(data.quests, p.filters, p.assumptions,
+      { available: (id) => isQuestAvailable(progression, id), randomOverrides: p.randomOverrides }) : []),
+    [data, p.filters, p.assumptions, progression, p.randomOverrides],
   );
 
   const allCount = useMemo(() => (data ? countAllQuests(data.quests, p.assumptions) : 0), [data, p.assumptions]);
@@ -97,7 +100,7 @@ export function ItemPage(p: ItemPageProps) {
         ) : (
           <>
             {ranked.slice(0, limit).map((r) => (
-              <QuestCard key={r.quest.id} ranked={r} onOpen={p.onOpen} progression={progression} />
+              <QuestCard key={r.quest.id} ranked={r} onOpen={p.onOpen} progression={progression} randomOverrides={p.randomOverrides} />
             ))}
             {ranked.length > limit ? (
               <button data-testid="show-more" onClick={() => setLimit((l) => l + PAGE)}>

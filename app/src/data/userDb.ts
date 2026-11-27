@@ -168,6 +168,7 @@ export const GAME_SETTING_KEYS = {
   search: "build.search",
   weaponTable: "lists.weaponTable",
   armorTable: "lists.armorTable",
+  randomOverrides: "quests.randomOverrides",
 } as const;
 
 export interface GameSettingsStore {

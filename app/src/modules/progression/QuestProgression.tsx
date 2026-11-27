@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { extraRandom, isRandomQuest, setRandomOverride, type RandomOverrides } from "../../domain/randomQuests";
 import type { GameDb } from "../../data/gameDb";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { starsLabel } from "../../domain/gameTerms";
@@ -28,6 +29,32 @@ export function QuestDoneBar({ id, progress, onProgress }: {
         <input type="checkbox" data-testid="quest-done" checked={progress.get(id) === "done"}
           onChange={(e) => onProgress(id, e.target.checked ? "done" : null)} />{" "}
         Quête faite
+      </label>
+    </div>
+  );
+}
+
+/** Marquage « apparition aléatoire » d'une quête : défaut de la base, corrigeable par le joueur. */
+export function QuestRandomToggle({ db, id, overrides, onOverrides }: {
+  db: GameDb; id: string; overrides: RandomOverrides; onOverrides: (o: RandomOverrides) => void;
+}) {
+  const [byDefault, setByDefault] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setByDefault(null);
+    db.select<{ extra: unknown }>("SELECT extra FROM quests WHERE id = ?1", [id])
+      .then((rows) => { if (!cancelled) setByDefault(extraRandom(rows[0]?.extra)); })
+      .catch(() => { if (!cancelled) setByDefault(false); });
+    return () => { cancelled = true; };
+  }, [db, id]);
+  if (byDefault === null) return null;
+  const random = isRandomQuest(id, byDefault, overrides);
+  return (
+    <div className="filters-row">
+      <label title="Pas toujours affichée en jeu : finir une autre quête ou relancer le jeu la fait apparaître">
+        <input type="checkbox" data-testid="quest-random-toggle" checked={random}
+          onChange={(e) => onOverrides(setRandomOverride(overrides, id, e.target.checked, byDefault))} />{" "}
+        🎲 Apparition aléatoire{byDefault ? " (marquée par défaut : dragon ancien)" : ""}
       </label>
     </div>
   );

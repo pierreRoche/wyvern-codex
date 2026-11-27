@@ -4,7 +4,7 @@ import { applyFilters, DEFAULT_FILTERS, parseFilters, sourceGroupOf } from "../.
 
 function quest(extra: Partial<MaterialQuest>): MaterialQuest {
   return {
-    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false, goalCount: 1, level: 8,
+    id: "q", name: "Q", hub: "guild", rank: "G", stars: 8, location: null, notInFr: false, hasSubGoal: false, captureOnly: false, goalCount: 1, level: 8, randomDefault: false,
     monsters: [{ id: "m", name: "M", capturable: true, bodyCarves: null, unstable: false, large: true, dropRank: "G" }],
     sources: [{ kind: "body_carve", label: "Dépecer", monsterId: "m", pct: 10, quantity: 1, guaranteed: false, box: null }],
     ...extra,
@@ -15,17 +15,24 @@ describe("filtres", () => {
   it("défauts de la spec", () => {
     expect(DEFAULT_FILTERS).toEqual({
       hubs: ["guild", "caravan", "event"], ranks: ["LR", "HR", "G"], starsMin: 1, starsMax: 10,
-      sources: ["monsters", "rewards", "gathering"], singleMonster: false, showNotInFr: false, availableOnly: false,
+      sources: ["monsters", "rewards", "gathering"], singleMonster: false, showNotInFr: false, availableOnly: false, hideRandom: false,
     });
   });
   it("seulement les quêtes disponibles : écarte les quêtes verrouillées, sans effet sans progression", () => {
     const qs = [quest({ id: "a" }), quest({ id: "b" })];
     const available = (id: string) => id === "a";
-    expect(applyFilters(qs, DEFAULT_FILTERS, available)).toHaveLength(2);
-    expect(applyFilters(qs, { ...DEFAULT_FILTERS, availableOnly: true }, available).map((q) => q.id)).toEqual(["a"]);
+    expect(applyFilters(qs, DEFAULT_FILTERS, { available })).toHaveLength(2);
+    expect(applyFilters(qs, { ...DEFAULT_FILTERS, availableOnly: true }, { available }).map((q) => q.id)).toEqual(["a"]);
     expect(applyFilters(qs, { ...DEFAULT_FILTERS, availableOnly: true })).toHaveLength(2);
     expect(parseFilters(JSON.stringify({ availableOnly: true })).value.availableOnly).toBe(true);
     expect(parseFilters(JSON.stringify({ availableOnly: "oui" })).error).toBe(true);
+  });
+  it("masquer les quêtes à apparition aléatoire : marquage par défaut corrigé par le joueur", () => {
+    const qs = [quest({ id: "a", randomDefault: true }), quest({ id: "b" }), quest({ id: "c", randomDefault: true })];
+    const f = { ...DEFAULT_FILTERS, hideRandom: true };
+    expect(applyFilters(qs, DEFAULT_FILTERS)).toHaveLength(3);
+    expect(applyFilters(qs, f).map((q) => q.id)).toEqual(["b"]);
+    expect(applyFilters(qs, f, { randomOverrides: { a: false, b: true } }).map((q) => q.id)).toEqual(["a"]);
   });
   it("groupe de source", () => {
     expect(sourceGroupOf("capture")).toBe("monsters");

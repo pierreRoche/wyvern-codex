@@ -1,5 +1,6 @@
 // app/src/data/queries/materialSources.ts
 import type { Box, ChanceMonster, ChanceSource } from "../../domain/dropChance";
+import { extraRandom } from "../../domain/randomQuests";
 import { guildLevel, sourceKindOf, type Hub, type Rank } from "../../domain/gameTerms";
 import type { GameDb } from "../gameDb";
 
@@ -13,6 +14,8 @@ export interface MaterialQuest {
   goalCount: number;
   /** Niveau de progression sur l'échelle de la Guilde (la Caravane est convertie), utilisé par le filtre d'étoiles. */
   level: number;
+  /** Apparition aléatoire selon la règle par défaut de la base (le joueur peut corriger). */
+  randomDefault: boolean;
 }
 export interface ItemHeader {
   id: string; nameFr: string; nameEn: string; rarity: number | null; buy: number | null; sell: number | null;
@@ -62,7 +65,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   };
 
   const questRows = await db.select<Raw>(
-    `${QS} SELECT q.id, q.name_fr, q.name_en, q.hub, q.rank, q.stars, q.not_in_fr, q.sub_goal_en, q.goal_en, l.name_fr AS location
+    `${QS} SELECT q.id, q.name_fr, q.name_en, q.hub, q.rank, q.stars, q.not_in_fr, q.sub_goal_en, q.goal_en, q.extra, l.name_fr AS location
      FROM quests q JOIN qs ON qs.id = q.id LEFT JOIN locations l ON l.id = q.location_id`,
     [itemId],
   );
@@ -84,6 +87,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
       captureOnly: /^capture\s/i.test(str(r.goal_en)),
       goalCount: Number(/^(?:hunt|capture)\s+(\d+)\s/i.exec(str(r.goal_en))?.[1] ?? 1),
       level: guildLevel(str(r.hub), Number(r.stars), str(r.rank) as Rank, gUnlock.get(str(r.id)) ?? null),
+      randomDefault: extraRandom(r.extra),
     });
   }
 

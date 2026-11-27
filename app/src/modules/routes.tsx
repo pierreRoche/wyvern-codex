@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { RandomOverrides } from "../domain/randomQuests";
 import { kindOfId } from "../data/entities";
 import type { GameDb } from "../data/gameDb";
 import type { Assumptions } from "../domain/assumptions";
@@ -9,7 +10,7 @@ import { CanteenQuestLine } from "./canteen/CanteenQuestLine";
 import { EntityPage } from "./EntityPage";
 import { ItemPage } from "./item/ItemPage";
 import { MonsterPage } from "./monster/MonsterPage";
-import { QuestDoneBar, QuestUnlockSections } from "./progression/QuestProgression";
+import { QuestDoneBar, QuestRandomToggle, QuestUnlockSections } from "./progression/QuestProgression";
 
 export interface EntityPageContext {
   db: GameDb;
@@ -25,6 +26,8 @@ export interface EntityPageContext {
   onShowInTree: (weaponId: string) => void;
   onShowArmor: () => void;
   hunterRank: number | null;
+  randomOverrides: RandomOverrides;
+  onRandomOverrides: (o: RandomOverrides) => void;
 }
 
 /** Page riche selon le type d'entité ; page générique pour les autres types. */
@@ -38,6 +41,7 @@ export function renderEntityPage(ctx: EntityPageContext): ReactNode {
       return (
         <>
           <QuestDoneBar id={ctx.id} progress={ctx.progress} onProgress={ctx.onProgress} />
+          <QuestRandomToggle db={ctx.db} id={ctx.id} overrides={ctx.randomOverrides} onOverrides={ctx.onRandomOverrides} />
           <EntityPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} />
           <CanteenQuestLine db={ctx.db} id={ctx.id} />
           <QuestUnlockSections db={ctx.db} id={ctx.id} progress={ctx.progress}

@@ -2,10 +2,11 @@
 import type { MaterialQuest } from "../data/queries/materialSources";
 import type { Assumptions } from "./assumptions";
 import { expectedByScenario } from "./dropChance";
+import { isRandomQuest } from "./randomQuests";
 import type { FarmTarget } from "./inventory";
-import { applyFilters, DEFAULT_FILTERS, type MaterialFilters, type QuestAvailable } from "./materialFilters";
+import { applyFilters, DEFAULT_FILTERS, type MaterialFilters, type QuestContext } from "./materialFilters";
 
-export interface QuestMeta { id: string; name: string; hub: string; rank: string; stars: number; location: string | null }
+export interface QuestMeta { id: string; name: string; hub: string; rank: string; stars: number; location: string | null; random: boolean }
 export interface FarmQuestOption { quest: QuestMeta; expected: Record<string, { kill: number; capture: number | null }> }
 export interface FarmGain { itemId: string; itemName: string; expected: number }
 export interface FarmStep { quest: QuestMeta; runs: number; scenario: "kill" | "capture"; gains: FarmGain[]; completed: string[] }
@@ -15,14 +16,14 @@ export const MAX_STEPS = 30;
 const EPS = 1e-9;
 
 /** Une option par quête : espérances (tuer / capturer) de chaque matériau qu'elle rapporte, filtres appliqués. */
-export function buildFarmOptions(sources: ReadonlyMap<string, MaterialQuest[]>, filters: MaterialFilters, a: Assumptions, available?: QuestAvailable): FarmQuestOption[] {
+export function buildFarmOptions(sources: ReadonlyMap<string, MaterialQuest[]>, filters: MaterialFilters, a: Assumptions, ctx: QuestContext = {}): FarmQuestOption[] {
   const byQuest = new Map<string, FarmQuestOption>();
   for (const [itemId, quests] of sources) {
-    for (const q of applyFilters(quests, filters, available)) {
+    for (const q of applyFilters(quests, filters, ctx)) {
       const e = expectedByScenario({ monsters: q.monsters, sources: q.sources, hasSubGoal: q.hasSubGoal, captureOnly: q.captureOnly }, a);
       if (e.kill <= 0 && (e.capture ?? 0) <= 0) continue;
       const option = byQuest.get(q.id) ?? {
-        quest: { id: q.id, name: q.name, hub: q.hub, rank: q.rank, stars: q.stars, location: q.location },
+        quest: { id: q.id, name: q.name, hub: q.hub, rank: q.rank, stars: q.stars, location: q.location, random: isRandomQuest(q.id, q.randomDefault, ctx.randomOverrides) },
         expected: {},
       };
       option.expected[itemId] = e;

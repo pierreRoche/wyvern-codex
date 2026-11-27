@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { RandomOverrides } from "../../domain/randomQuests";
 import { isQuestAvailable } from "../../domain/progression";
 import { useProgression } from "../progression/useProgression";
 import { error } from "@tauri-apps/plugin-log";
@@ -41,6 +42,7 @@ export interface FarmPageProps {
   onExcludedGoals: (ids: string[]) => void;
   onProgress: (id: string, s: ProgressState | null) => void;
   hunterRank: number | null;
+  randomOverrides: RandomOverrides;
 }
 
 export function FarmPage(p: FarmPageProps) {
@@ -89,18 +91,18 @@ export function FarmPage(p: FarmPageProps) {
   const sourcesFailed = current !== null && current.map === null;
 
   const progression = useProgression(p.db, p.progress, p.hunterRank);
-  const available = useCallback((id: string) => isQuestAvailable(progression, id), [progression]);
+  const ctx = useMemo(() => ({ available: (id: string) => isQuestAvailable(progression, id), randomOverrides: p.randomOverrides }), [progression, p.randomOverrides]);
   const plan = useMemo(() => {
     if (!sources) return null;
     const targets = farmTargets(lines, MARGINS[p.margin].factor);
-    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions, available));
+    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions, ctx));
     return { plan, unreachable: classifyUnreachable(plan.unreachable, sources, p.assumptions) };
-  }, [sources, lines, p.margin, p.filters, p.assumptions, available]);
+  }, [sources, lines, p.margin, p.filters, p.assumptions, ctx]);
   const perItem = useMemo(() => {
     const out = new Map<string, ReturnType<typeof rankQuests>>();
-    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, available).slice(0, 3));
+    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, ctx).slice(0, 3));
     return out;
-  }, [sources, p.filters, p.assumptions, available]);
+  }, [sources, p.filters, p.assumptions, ctx]);
   const names = useMemo(() => new Map(lines.map((l) => [l.itemId, l.itemName])), [lines]);
 
   if (forge === undefined) return <p>Chargement…</p>;

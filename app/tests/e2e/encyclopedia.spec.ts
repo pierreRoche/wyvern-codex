@@ -131,3 +131,33 @@ test("« Où l'obtenir » : état de déblocage des quêtes et filtre « Seuleme
     await app.close();
   }
 });
+
+test("apparition aléatoire : quête de dragon ancien marquée, badge, filtre, correction mémorisée", async () => {
+  const userDir = makeTempDir("mhapp-user-");
+  let app = await launch(userDir);
+  try {
+    const page = app.page;
+    await open(page, "tempête glacée", "Avancé : Tempête glacée");
+    await expect(page.getByTestId("quest-random-toggle")).toBeChecked();
+    // Une récompense de la quête : la carte de la quête porte le badge, et le filtre la retire.
+    await page.getByTestId("section-Récompenses").getByTestId("entity-link").first().click();
+    const card = page.getByTestId("quest-card").filter({ hasText: "Avancé : Tempête glacée" });
+    await expect(card.getByTestId("quest-random")).toBeVisible();
+    await page.getByTestId("filter-hide-random").click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId("filter-hide-random").click();
+    await expect(card).toHaveCount(1);
+    await card.locator(".quest-card-head > [data-testid=\"entity-link\"]").click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Avancé : Tempête glacée");
+    await page.getByTestId("quest-random-toggle").uncheck();
+  } finally {
+    await app.close();
+  }
+  app = await launch(userDir);
+  try {
+    await open(app.page, "tempête glacée", "Avancé : Tempête glacée");
+    await expect(app.page.getByTestId("quest-random-toggle")).not.toBeChecked();
+  } finally {
+    await app.close();
+  }
+});

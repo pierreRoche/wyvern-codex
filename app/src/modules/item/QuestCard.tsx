@@ -4,8 +4,11 @@ import { HUB_LABELS, RANK_LABELS, starsLabel } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
 import type { Progression } from "../../domain/progression";
 import { QuestAccess } from "../progression/QuestAccess";
+import { isRandomQuest, type RandomOverrides } from "../../domain/randomQuests";
 
-export function QuestCard({ ranked, onOpen, progression = null }: { ranked: RankedQuest; onOpen: (id: string) => void; progression?: Progression | null }) {
+export function QuestCard({ ranked, onOpen, progression = null, randomOverrides }: {
+  ranked: RankedQuest; onOpen: (id: string) => void; progression?: Progression | null; randomOverrides?: RandomOverrides;
+}) {
   const { quest: q, result: r } = ranked;
   const names = new Map(q.monsters.map((m) => [m.id, m.name]));
   const several = q.monsters.length > 1;
@@ -26,6 +29,7 @@ export function QuestCard({ ranked, onOpen, progression = null }: { ranked: Rank
           {q.location ? ` · ${q.location}` : ""}
         </span>
         <QuestAccess progression={progression} questId={q.id} onOpen={onOpen} />
+        {isRandomQuest(q.id, q.randomDefault, randomOverrides) ? <RandomBadge /> : null}
       </div>
       <div className="meta">
         {q.monsters.map((m, i) => (
@@ -52,5 +56,13 @@ export function QuestCard({ ranked, onOpen, progression = null }: { ranked: Rank
         <div className="meta">Bonus possible si l'intrus apparaît : {r.intruderSources.map(describe).join(" · ")}</div>
       ) : null}
     </div>
+  );
+}
+
+export function RandomBadge() {
+  return (
+    <span className="quest-random" data-testid="quest-random" title="Pas toujours affichée en jeu : finir une autre quête ou relancer le jeu la fait apparaître">
+      {" "}· 🎲 apparition aléatoire
+    </span>
   );
 }
