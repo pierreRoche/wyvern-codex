@@ -200,7 +200,7 @@ function App() {
     content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
       onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} pathChoices={pathChoices}
-      excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} />;
+      excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} hunterRank={hunterRank} />;
   else if (route.view === "progression")
     content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;

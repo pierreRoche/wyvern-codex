@@ -217,3 +217,9 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .gear-name { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
 .gear-name:hover { text-decoration: underline; }
 .gear-res-min { width: 56px; }
+.quest-access { font-size: 12px; color: var(--muted); }
+.quest-access.done { color: #7fc77f; }
+.quest-access.available { color: #7fb4e0; }
+.quest-access.check { color: #e0c27f; }
+.quest-access.locked { color: #ff8a80; }
+.quest-access .link { font-size: 12px; }

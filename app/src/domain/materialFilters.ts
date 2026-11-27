@@ -12,6 +12,8 @@ export interface MaterialFilters {
   sources: SourceGroup[];
   singleMonster: boolean;
   showNotInFr: boolean;
+  /** Seulement les quêtes faites ou débloquées d'après la Progression. */
+  availableOnly: boolean;
 }
 
 export const SOURCE_GROUPS: SourceGroup[] = ["monsters", "rewards", "gathering"];
@@ -27,6 +29,7 @@ export const DEFAULT_FILTERS: MaterialFilters = {
   sources: [...SOURCE_GROUPS],
   singleMonster: false,
   showNotInFr: false,
+  availableOnly: false,
 };
 
 export function sourceGroupOf(kind: SourceKind): SourceGroup {
@@ -66,7 +69,7 @@ export function parseFilters(raw: string | null): { value: MaterialFilters; erro
     value.starsMin = min;
     value.starsMax = max;
   } else error = true;
-  for (const k of ["singleMonster", "showNotInFr"] as const) {
+  for (const k of ["singleMonster", "showNotInFr", "availableOnly"] as const) {
     if (!(k in o)) continue;
     if (typeof o[k] === "boolean") value[k] = o[k] as boolean;
     else error = true;
@@ -80,13 +83,17 @@ export function largeTargets(q: MaterialQuest): number {
   return n === 1 ? Math.max(1, q.goalCount) : n;
 }
 
-export function applyFilters(quests: MaterialQuest[], f: MaterialFilters): MaterialQuest[] {
+/** Quête jouable (faite ou débloquée) ; absent : pas de progression connue, toutes les quêtes passent. */
+export type QuestAvailable = (questId: string) => boolean;
+
+export function applyFilters(quests: MaterialQuest[], f: MaterialFilters, available?: QuestAvailable): MaterialQuest[] {
   const out: MaterialQuest[] = [];
   for (const q of quests) {
     if (!f.hubs.includes(q.hub) || !f.ranks.includes(q.rank)) continue;
     if (q.level < f.starsMin || q.level > f.starsMax) continue;
     if (q.notInFr && !f.showNotInFr) continue;
     if (f.singleMonster && largeTargets(q) > 1) continue;
+    if (f.availableOnly && available && !available(q.id)) continue;
     const sources = q.sources.filter((s) => f.sources.includes(sourceGroupOf(s.kind)));
     if (sources.length === 0) continue;
     out.push({ ...q, sources });

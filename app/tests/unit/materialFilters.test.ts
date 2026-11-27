@@ -15,8 +15,17 @@ describe("filtres", () => {
   it("défauts de la spec", () => {
     expect(DEFAULT_FILTERS).toEqual({
       hubs: ["guild", "caravan", "event"], ranks: ["LR", "HR", "G"], starsMin: 1, starsMax: 10,
-      sources: ["monsters", "rewards", "gathering"], singleMonster: false, showNotInFr: false,
+      sources: ["monsters", "rewards", "gathering"], singleMonster: false, showNotInFr: false, availableOnly: false,
     });
+  });
+  it("seulement les quêtes disponibles : écarte les quêtes verrouillées, sans effet sans progression", () => {
+    const qs = [quest({ id: "a" }), quest({ id: "b" })];
+    const available = (id: string) => id === "a";
+    expect(applyFilters(qs, DEFAULT_FILTERS, available)).toHaveLength(2);
+    expect(applyFilters(qs, { ...DEFAULT_FILTERS, availableOnly: true }, available).map((q) => q.id)).toEqual(["a"]);
+    expect(applyFilters(qs, { ...DEFAULT_FILTERS, availableOnly: true })).toHaveLength(2);
+    expect(parseFilters(JSON.stringify({ availableOnly: true })).value.availableOnly).toBe(true);
+    expect(parseFilters(JSON.stringify({ availableOnly: "oui" })).error).toBe(true);
   });
   it("groupe de source", () => {
     expect(sourceGroupOf("capture")).toBe("monsters");

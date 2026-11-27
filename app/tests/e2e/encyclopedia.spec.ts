@@ -103,3 +103,31 @@ test("quêtes masquées par les filtres : compte affiché et réinitialisation",
     await app.close();
   }
 });
+
+test("« Où l'obtenir » : état de déblocage des quêtes et filtre « Seulement les quêtes disponibles »", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("lancethon");
+    await page.getByTestId("search-result").filter({ hasText: /^Lancethon\s*Speartuna$/ }).click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Lancethon");
+    const card = page.getByTestId("quest-card").filter({ hasText: "Pêche au lancethon" });
+    await expect(card).toHaveCount(1);
+    const access = card.getByTestId("quest-access");
+    await expect(access).toHaveAttribute("data-status", "locked");
+    await expect(access).toContainText("🔒 à débloquer");
+    await page.getByTestId("filter-available-only").click();
+    await expect(page.getByTestId("filter-available-only")).toHaveAttribute("aria-pressed", "true");
+    await expect(card).toHaveCount(0);
+    // Les quêtes restantes sont toutes jouables.
+    const statuses = await page.getByTestId("quest-access").evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
+    expect(statuses.every((s) => s !== "locked")).toBe(true);
+    // Le lien de la condition manquante ouvre la quête qui débloque.
+    await page.getByTestId("filter-available-only").click();
+    await card.getByTestId("quest-access-link").first().click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Mine de poissons d'or");
+  } finally {
+    await app.close();
+  }
+});
