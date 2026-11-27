@@ -2,13 +2,15 @@ import { formatChance, formatCount } from "../../domain/format";
 import { MAX_STEPS, type FarmPlan, type UnreachableGroups } from "../../domain/farmPlan";
 import { HUB_LABELS, RANK_LABELS, starsLabel, type Hub, type Rank } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
+import type { Progression } from "../../domain/progression";
+import { QuestAccess } from "../progression/QuestAccess";
 
 /** Gains moyens plus petits que ce seuil : non affichés dans la ligne d'étape. */
 const MIN_SHOWN_GAIN = 0.1;
 
-export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset }: {
+export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset, progression = null }: {
   plan: FarmPlan; unreachable: UnreachableGroups; names: Map<string, string>; perItem: Map<string, RankedQuest[]>;
-  onOpen: (id: string) => void; onReset: () => void;
+  onOpen: (id: string) => void; onReset: () => void; progression?: Progression | null;
 }) {
   const nameOf = (id: string) => names.get(id) ?? id;
   const quests = (n: number) => `${n} ${n > 1 ? "quêtes" : "quête"}`;
@@ -24,6 +26,7 @@ export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset }:
                 <span className="meta"> · {HUB_LABELS[s.quest.hub as Hub] ?? s.quest.hub} {starsLabel(s.quest.hub, s.quest.stars)} ·{RANK_LABELS[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
                 <b> × {s.runs} {s.runs > 1 ? "passages" : "passage"}</b>
                 {s.scenario === "capture" ? <span className="tips"> · capture conseillée</span> : null}
+                <QuestAccess progression={progression} questId={s.quest.id} onOpen={onOpen} />
                 <div className="meta">
                   {s.gains.filter((g) => g.expected >= MIN_SHOWN_GAIN).map((g) => (
                     <span key={g.itemId} className={s.completed.includes(g.itemId) ? "done" : ""}>≈ {formatCount(g.expected)} {g.itemName} </span>

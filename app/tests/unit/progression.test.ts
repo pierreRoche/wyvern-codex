@@ -3,7 +3,7 @@ import type { ProgressionData, ProgressionQuest, QuestCategory, UnlockCondition,
 import type { ProgressMap } from "../../src/domain/forgeTypes";
 import type { Hub } from "../../src/domain/gameTerms";
 import {
-  conditionLabel, conditionState, createProgression, currentLevel, dependents, isLevelOpen, nextStep, parseHunterRank, parseProgressionHub,
+  conditionLabel, conditionState, createProgression, isQuestAvailable, currentLevel, dependents, isLevelOpen, nextStep, parseHunterRank, parseProgressionHub,
   questLine, questsByLevel, sanitizeHunterRank, shortcutTargets, unlockChain, type ChainStep, type Progression,
 } from "../../src/domain/progression";
 
@@ -101,6 +101,13 @@ describe("état des quêtes", () => {
     expect(status(at([1, 2, 4, 5], null), 8)).toBe("check");
     expect(status(at([20]), 21)).toBe("locked");
     expect(status(at([20, 1, 2]), 21)).toBe("available");
+  });
+  it("quête jouable pour le filtre : faite, disponible ou à vérifier ; inconnue ou sans progression : jouable", () => {
+    expect(isQuestAvailable(at([]), id(3))).toBe(false);
+    expect(isQuestAvailable(at([]), id(9))).toBe(true);
+    expect(isQuestAvailable(at([1]), id(1))).toBe(true);
+    expect(isQuestAvailable(at([]), id(999))).toBe(true);
+    expect(isQuestAvailable(null, id(3))).toBe(true);
   });
   it("condition non vérifiée : à vérifier, même remplie, jamais verrouillée", () => {
     expect(status(at([1, 2, 4, 5]), 7)).toBe("check");

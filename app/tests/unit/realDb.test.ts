@@ -10,7 +10,7 @@ import { buildFarmOptions, planFarm } from "../../src/domain/farmPlan";
 import { farmTargets, needLines } from "../../src/domain/inventory";
 import { certainAncestors, weaponPath, weaponPathOptions } from "../../src/domain/forgePath";
 import { loadProgressionData, questNumber } from "../../src/data/queries/progression";
-import { createProgression, currentLevel, isLevelOpen, shortcutTargets, unlockChain } from "../../src/domain/progression";
+import { createProgression, currentLevel, isLevelOpen, isQuestAvailable, questLine, shortcutTargets, unlockChain } from "../../src/domain/progression";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
@@ -255,6 +255,17 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
       const total = plan.steps.flatMap((s) => s.gains).filter((g) => g.itemId === t.itemId).reduce((a, g) => a + g.expected, 0);
       expect(total).toBeGreaterThanOrEqual(t.target - 1e-9);
     }
+  });
+
+  it("Pêche au lancethon : verrouillée tant que « Mine de poissons d'or » n'est pas faite", async () => {
+    const data = (await loadProgressionData(db))!;
+    const speartuna = "mh4u:quest:79";
+    const others = data.quests.map((q) => q.id).filter((id) => id !== speartuna && id !== "mh4u:quest:61");
+    const without = createProgression(data, new Map(others.map((id) => [id, "done" as const])), 999);
+    expect(questLine(without, speartuna)).toMatchObject({ status: "locked", missing: [{ questId: "mh4u:quest:61" }] });
+    expect(isQuestAvailable(without, speartuna)).toBe(false);
+    const withMine = createProgression(data, new Map([...others, "mh4u:quest:61"].map((id) => [id, "done" as const])), 999);
+    expect(isQuestAvailable(withMine, speartuna)).toBe(true);
   });
 
   it("progression : ★1 ouverts, ★2 après la règle de ★1, chaîne d'une quête G jusqu'à ★1", async () => {

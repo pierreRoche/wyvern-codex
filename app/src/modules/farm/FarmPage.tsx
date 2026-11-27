@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { isQuestAvailable } from "../../domain/progression";
+import { useProgression } from "../progression/useProgression";
 import { error } from "@tauri-apps/plugin-log";
 import type { GameDb } from "../../data/gameDb";
 import { loadArmorSets } from "../../data/queries/armorSets";
@@ -38,6 +40,7 @@ export interface FarmPageProps {
   excludedGoals: string[];
   onExcludedGoals: (ids: string[]) => void;
   onProgress: (id: string, s: ProgressState | null) => void;
+  hunterRank: number | null;
 }
 
 export function FarmPage(p: FarmPageProps) {
@@ -85,17 +88,19 @@ export function FarmPage(p: FarmPageProps) {
   const sources = current?.map ?? null;
   const sourcesFailed = current !== null && current.map === null;
 
+  const progression = useProgression(p.db, p.progress, p.hunterRank);
+  const available = useCallback((id: string) => isQuestAvailable(progression, id), [progression]);
   const plan = useMemo(() => {
     if (!sources) return null;
     const targets = farmTargets(lines, MARGINS[p.margin].factor);
-    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions));
+    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions, available));
     return { plan, unreachable: classifyUnreachable(plan.unreachable, sources, p.assumptions) };
-  }, [sources, lines, p.margin, p.filters, p.assumptions]);
+  }, [sources, lines, p.margin, p.filters, p.assumptions, available]);
   const perItem = useMemo(() => {
     const out = new Map<string, ReturnType<typeof rankQuests>>();
-    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions).slice(0, 3));
+    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, available).slice(0, 3));
     return out;
-  }, [sources, p.filters, p.assumptions]);
+  }, [sources, p.filters, p.assumptions, available]);
   const names = useMemo(() => new Map(lines.map((l) => [l.itemId, l.itemName])), [lines]);
 
   if (forge === undefined) return <p>Chargement…</p>;
@@ -144,7 +149,7 @@ export function FarmPage(p: FarmPageProps) {
           ) : sourcesFailed ? (
             <p className="warn" data-testid="farm-plan-error">Plan indisponible.</p>
           ) : plan ? (
-            <PlanView plan={plan.plan} unreachable={plan.unreachable} names={names} perItem={perItem} onOpen={p.onOpen}
+            <PlanView progression={progression} plan={plan.plan} unreachable={plan.unreachable} names={names} perItem={perItem} onOpen={p.onOpen}
               onReset={() => p.onFilters(DEFAULT_FILTERS)} />
           ) : (
             <p>Calcul du plan…</p>

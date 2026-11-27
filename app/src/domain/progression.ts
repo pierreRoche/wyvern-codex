@@ -251,3 +251,13 @@ export function parseProgressionHub(raw: string | null): { value: ProgressionHub
   }
   return { value: DEFAULT_PROGRESSION_HUB, error: true };
 }
+
+/**
+ * Quête jouable pour le filtre « Seulement les quêtes disponibles » : faite, disponible ou à vérifier en jeu.
+ * Une quête inconnue de la progression (ou sans progression chargée) n'est jamais écartée.
+ */
+export function isQuestAvailable(p: Progression | null, questId: string): boolean {
+  if (!p) return true;
+  const line = questLine(p, questId);
+  return line === null || line.status !== "locked";
+}

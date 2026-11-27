@@ -5,7 +5,10 @@ import type { GameDb } from "../../data/gameDb";
 import { loadMaterialSources, type MaterialSources } from "../../data/queries/materialSources";
 import type { Assumptions } from "../../domain/assumptions";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
+import type { ProgressMap } from "../../domain/forgeTypes";
 import { countAllQuests, rankQuests } from "../../domain/materialRanking";
+import { isQuestAvailable } from "../../domain/progression";
+import { useProgression } from "../progression/useProgression";
 import { FilterBar } from "./FilterBar";
 import { QuestCard } from "./QuestCard";
 
@@ -19,6 +22,8 @@ export interface ItemPageProps {
   filters: MaterialFilters;
   onFilters: (f: MaterialFilters) => void;
   onOpenAssumptions: () => void;
+  progress: ProgressMap;
+  hunterRank: number | null;
 }
 
 export function ItemPage(p: ItemPageProps) {
@@ -45,9 +50,10 @@ export function ItemPage(p: ItemPageProps) {
     };
   }, [p.db, p.id]);
 
+  const progression = useProgression(p.db, p.progress, p.hunterRank);
   const ranked = useMemo(
-    () => (data ? rankQuests(data.quests, p.filters, p.assumptions) : []),
-    [data, p.filters, p.assumptions],
+    () => (data ? rankQuests(data.quests, p.filters, p.assumptions, (id) => isQuestAvailable(progression, id)) : []),
+    [data, p.filters, p.assumptions, progression],
   );
 
   const allCount = useMemo(() => (data ? countAllQuests(data.quests, p.assumptions) : 0), [data, p.assumptions]);
@@ -91,7 +97,7 @@ export function ItemPage(p: ItemPageProps) {
         ) : (
           <>
             {ranked.slice(0, limit).map((r) => (
-              <QuestCard key={r.quest.id} ranked={r} onOpen={p.onOpen} />
+              <QuestCard key={r.quest.id} ranked={r} onOpen={p.onOpen} progression={progression} />
             ))}
             {ranked.length > limit ? (
               <button data-testid="show-more" onClick={() => setLimit((l) => l + PAGE)}>

@@ -2,8 +2,10 @@ import type { SourceResult } from "../../domain/dropChance";
 import { formatChance, formatCount, formatPct } from "../../domain/format";
 import { HUB_LABELS, RANK_LABELS, starsLabel } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
+import type { Progression } from "../../domain/progression";
+import { QuestAccess } from "../progression/QuestAccess";
 
-export function QuestCard({ ranked, onOpen }: { ranked: RankedQuest; onOpen: (id: string) => void }) {
+export function QuestCard({ ranked, onOpen, progression = null }: { ranked: RankedQuest; onOpen: (id: string) => void; progression?: Progression | null }) {
   const { quest: q, result: r } = ranked;
   const names = new Map(q.monsters.map((m) => [m.id, m.name]));
   const several = q.monsters.length > 1;
@@ -23,6 +25,7 @@ export function QuestCard({ ranked, onOpen }: { ranked: RankedQuest; onOpen: (id
           {" "}· {HUB_LABELS[q.hub]} {starsLabel(q.hub, q.stars)} ·{RANK_LABELS[q.rank]}
           {q.location ? ` · ${q.location}` : ""}
         </span>
+        <QuestAccess progression={progression} questId={q.id} onOpen={onOpen} />
       </div>
       <div className="meta">
         {q.monsters.map((m, i) => (
