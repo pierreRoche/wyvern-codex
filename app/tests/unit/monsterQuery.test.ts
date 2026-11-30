@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
-import { bestDamageTypes, columnMaxima, loadMonsterPage } from "../../src/data/queries/monster";
+import { bestDamageTypes, columnMaxima, loadMonsterPage, type HitzoneRow } from "../../src/data/queries/monster";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -83,5 +83,18 @@ describe("fiche monstre", () => {
     expect(max.cut).toBe(65);
     expect(max.shot).toBe(55);
     expect(max.ko).toBe(100);
+  });
+
+  it("colonne uniforme (toutes les parties à la même valeur) : rien à surligner ; une seule valeur connue : surlignée", () => {
+    const row = (part: string, dragon: number | null, ko: number | null, fire: number): HitzoneRow => ({
+      part, state: "normal",
+      values: { cut: 30, impact: 30, shot: 30, fire, water: 0, thunder: 0, ice: 0, dragon, ko },
+    } as unknown as HitzoneRow);
+    const max = columnMaxima([row("Tête", 5, 100, 15), row("Dos", 5, null, 0)]);
+    expect(max.dragon).toBeNull();
+    expect(max.cut).toBeNull();
+    expect(max.fire).toBe(15);
+    expect(max.ko).toBe(100);
+    expect(columnMaxima([row("Tête", 5, null, 0)]).dragon).toBe(5);
   });
 });

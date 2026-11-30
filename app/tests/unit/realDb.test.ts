@@ -13,7 +13,7 @@ import { loadProgressionData, questNumber } from "../../src/data/queries/progres
 import { createProgression, currentLevel, isLevelOpen, isQuestAvailable, questLine, shortcutTargets, unlockChain } from "../../src/domain/progression";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
-import { loadMonsterPage } from "../../src/data/queries/monster";
+import { columnMaxima, loadMonsterPage } from "../../src/data/queries/monster";
 import { loadWeapon, MELEE_TYPES, partHitzones } from "../../src/data/queries/weapon";
 import { loadRangedLoadout } from "../../src/data/queries/rangedRules";
 import { loadMoves } from "../../src/data/queries/moves";
@@ -67,6 +67,13 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(m.drops.map((d) => d.rank)).toEqual(["LR", "HR", "G"]);
     expect(m.weaknesses.length).toBeGreaterThan(0);
     expect(m.breakableParts.length).toBeGreaterThan(0);
+  });
+
+  it("Seregios : colonne Dragon uniforme (5 partout) non surlignée, Feu surligné sur le Dos", async () => {
+    const m = (await loadMonsterPage(db, "mh4u:monster:84"))!;
+    const max = columnMaxima(m.hitzones.filter((h) => h.state === "normal"));
+    expect(max.dragon).toBeNull();
+    expect(max.fire).toBe(15);
   });
 
   it("comparateur : Casca Daora contre Galvanisecte sur le Tetsucabra féroce", async () => {

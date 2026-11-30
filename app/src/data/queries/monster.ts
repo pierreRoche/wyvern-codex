@@ -124,11 +124,17 @@ export function bestDamageTypes(row: HitzoneRow): DamageType[] {
   return known.filter((t) => row.values[t] === best);
 }
 
+/**
+ * Valeur la plus haute de chaque colonne (partie à viser), surlignée dans le tableau. Null si la colonne est vide, ou si
+ * toutes les parties ont la même valeur (aucune partie à préférer : rien à surligner).
+ */
 export function columnMaxima(rows: HitzoneRow[]): Record<HitzoneKey, number | null> {
   const out = {} as Record<HitzoneKey, number | null>;
   for (const k of HITZONE_KEYS) {
-    const values = rows.map((r) => r.values[k]).filter((v): v is number => v !== null);
-    out[k] = values.length ? Math.max(...values) : null;
+    const all = rows.map((r) => r.values[k]);
+    const values = all.filter((v): v is number => v !== null);
+    const uniform = rows.length > 1 && values.length === all.length && values.every((v) => v === values[0]);
+    out[k] = values.length && !uniform ? Math.max(...values) : null;
   }
   return out;
 }
