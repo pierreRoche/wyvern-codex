@@ -28,7 +28,7 @@ export async function loadForgeData(db: Db): Promise<ForgeData> {
     (r.kind === "upgrade" ? rec.upgrade : rec.create).push(line);
     target.set(id, rec);
   }
-  // Tri français (SQLite trie « Éclat » après « Fouet »).
+  // Tri selon la langue de la base (db.lang), fait en JS : SQLite trie « Éclat » après « Fouet ».
   const byName = (a: RecipeLine, b: RecipeLine) => a.itemName.localeCompare(b.itemName, db.lang ?? "fr");
   for (const map of [weaponRecipes, armorRecipes]) for (const rec of map.values()) {
     rec.create.sort(byName);

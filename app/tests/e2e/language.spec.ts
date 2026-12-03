@@ -33,9 +33,16 @@ test("le choix FR / EN change l'appli tout de suite et est retenu", async () => 
   const userDir = makeTempDir("mhapp-user-");
   let app = await launch(userDir, "en-US");
   try {
-    await app.page.getByTestId("lang-fr").click();
-    await expect(app.page.getByTestId("sidebar-monster")).toContainText("Monstres");
-    await expect(app.page.locator(".home")).toContainText("Choisir une catégorie");
+    const { page } = app;
+    await expect(page.locator(".home")).toContainText("Pick a category");
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("great jaggi");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText("Great Jaggi");
+    await page.getByTestId("lang-fr").click();
+    await expect(page.getByTestId("sidebar-monster")).toContainText("Monstres");
+    await expect(page.getByTestId("entity-name")).toHaveText("Grand Jaggi");
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe("fr");
   } finally {
     await app.close();
   }
