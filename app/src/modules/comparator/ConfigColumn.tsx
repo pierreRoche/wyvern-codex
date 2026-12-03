@@ -9,8 +9,6 @@ import { pickShot, weaponClassOf } from "../../domain/rangedDamage";
 import { changeShot, changeWeapon, rangedOf, toggleModifier, updateRanged, type DamageConfig, type NamedConfig } from "../../domain/comparatorState";
 import { useI18n } from "../../i18n";
 
-const COLORS = ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Blanc", "Violet"];
-const KIND_LABELS: Record<ModifierKind, string> = { skill: "Talents", item: "Objets", food: "Repas", felyne: "Talents Félyne", other: "Autres" };
 const KIND_ORDER: ModifierKind[] = ["skill", "item", "food", "felyne", "other"];
 
 export interface ConfigColumnProps {
@@ -33,6 +31,8 @@ export interface ConfigColumnProps {
 
 export function ConfigColumn(p: ConfigColumnProps) {
   const { t } = useI18n();
+  const tc = t.comparator;
+  const tcc = tc.column;
   const c = p.config;
   const current = p.weapons.find((w) => w.id === c.weaponId);
   const [text, setText] = useState(current ? weaponLabel(current, t) : "");
@@ -54,7 +54,7 @@ export function ConfigColumn(p: ConfigColumnProps) {
   const choice = rangedOf(c);
   const shotName = (id: string) => ranged?.shots.find((s) => s.id === id)?.nameFr ?? id;
   const loadout = cls && ranged && p.loadout ? p.loadout : null;
-  const picked = cls && loadout ? pickShot(cls, loadout, choice, shotName).shot : null;
+  const picked = cls && loadout ? pickShot(cls, loadout, choice, shotName, t).shot : null;
   const pickedShot = picked ? (ranged?.shots.find((s) => s.id === picked.shotId) ?? null) : null;
 
   const moves = p.moves ?? [];
@@ -67,7 +67,7 @@ export function ConfigColumn(p: ConfigColumnProps) {
       <input
         data-testid="config-weapon"
         list={listId}
-        placeholder="Arme…"
+        placeholder={tcc.weaponPlaceholder}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -80,23 +80,23 @@ export function ConfigColumn(p: ConfigColumnProps) {
       <datalist id={listId}>
         {p.weapons.map((w) => <option key={w.id} value={weaponLabel(w, t)} />)}
       </datalist>
-      {p.weapon === null ? <p className="warn" data-testid="config-error">Arme introuvable.</p> : null}
+      {p.weapon === null ? <p className="warn" data-testid="config-error">{tcc.weaponNotFound}</p> : null}
       {p.weapon ? (
         <p className="meta">
-          {t.terms.weaponTypes[p.weapon.type]} · attaque {p.weapon.displayAttack}
-          {p.result && p.result.ok ? ` (réelle ${Math.round(p.result.attack)})` : ""}
-          {p.weapon.affinity ? ` · affinité ${p.weapon.affinity} %` : ""}
-          {p.weapon.elements.length ? ` · ${p.weapon.elements.map((e) => `${e.type} ${e.value}${e.awaken ? " (éveil)" : ""}`).join(", ")}` : ""}
+          {t.terms.weaponTypes[p.weapon.type]} · {tcc.attack(p.weapon.displayAttack)}
+          {p.result && p.result.ok ? tcc.real(Math.round(p.result.attack)) : ""}
+          {p.weapon.affinity ? tcc.affinity(p.weapon.affinity) : ""}
+          {p.weapon.elements.length ? ` · ${p.weapon.elements.map((e) => `${e.type} ${e.value}${e.awaken ? tcc.awaken : ""}`).join(", ")}` : ""}
         </p>
       ) : null}
       {cls && !ranged ? (
-        <p className="warn" data-testid="config-outdated">Arcs et fusarbalètes : base à mettre à jour (reconstruire la base de jeu avec le pipeline).</p>
+        <p className="warn" data-testid="config-outdated">{tcc.outdated}</p>
       ) : null}
-      {cls && ranged && p.loadout === null ? <p className="warn" data-testid="config-error">Munitions de l'arme illisibles.</p> : null}
+      {cls && ranged && p.loadout === null ? <p className="warn" data-testid="config-error">{tcc.shotsUnreadable}</p> : null}
       {cls === "bowgun" && loadout ? (
         <div className="filters-row">
           <label>
-            Munition{" "}
+            {tcc.ammo}{" "}
             <select data-testid="config-shot" value={picked?.shotId ?? ""} onChange={(e) => p.onChange(changeShot(c, e.target.value))}>
               {loadout.shots.map((s) => (
                 <option key={s.position} value={s.shotId}>{shotName(s.shotId)} ({s.capacity ?? "?"}){s.starred ? " *" : ""}</option>
@@ -104,10 +104,10 @@ export function ConfigColumn(p: ConfigColumnProps) {
             </select>
           </label>
           <label>
-            Nombre d'impacts{" "}
+            {tcc.hits}{" "}
             <input type="number" min={1} max={99} data-testid="config-hits" value={multi ? "" : (choice.hits ?? "")}
               disabled={multi}
-              title={multi ? "Tir à plusieurs composantes : nombre d'impacts fixé par les règles du jeu" : undefined}
+              title={multi ? tcc.hitsFixed : undefined}
               placeholder={pickedShot && pickedShot.hits.length ? String(multi ? pickedShot.hits.reduce((t, h) => t + h.count, 0) : pickedShot.hits[0].count) : ""}
               onChange={(e) => {
                 const n = Number(e.target.value);
@@ -119,17 +119,17 @@ export function ConfigColumn(p: ConfigColumnProps) {
       {cls === "bow" && loadout && ranged ? (
         <div className="filters-row">
           <label>
-            Niveau de charge{" "}
+            {tcc.chargeLevel}{" "}
             <select data-testid="config-charge" value={picked ? String(picked.position) : ""} onChange={(e) => p.onChange(updateRanged(c, { charge: Number(e.target.value) }))}>
               {loadout.shots.map((s) => (
-                <option key={s.position} value={String(s.position)}>Niveau {s.position} : {shotName(s.shotId)}{s.starred ? " *" : ""}</option>
+                <option key={s.position} value={String(s.position)}>{tcc.level(s.position)} : {shotName(s.shotId)}{s.starred ? " *" : ""}</option>
               ))}
             </select>
           </label>
           <label>
-            Enrobage{" "}
+            {tcc.coating}{" "}
             <select data-testid="config-coating" value={choice.coatingId ?? ""} onChange={(e) => p.onChange(updateRanged(c, { coatingId: e.target.value || null }))}>
-              <option value="">Sans enrobage</option>
+              <option value="">{tcc.noCoating}</option>
               {loadout.coatingIds.map((id) => <option key={id} value={id}>{ranged.coatings.find((x) => x.id === id)?.nameFr ?? id}</option>)}
             </select>
           </label>
@@ -140,41 +140,41 @@ export function ConfigColumn(p: ConfigColumnProps) {
         <label className="check">
           <input type="checkbox" data-testid="config-out-of-range" checked={choice.outOfRange}
             onChange={(e) => p.onChange(updateRanged(c, { outOfRange: e.target.checked }))} />
-          {" "}Hors distance critique
+          {" "}{tcc.outOfRange}
         </label>
       ) : null}
       {p.weapon && !cls ? (
         <label>
-          Coup{" "}
+          {tcc.move}{" "}
           <select data-testid="config-move" value={moveValue} onChange={(e) => p.onChange({ ...c, moveId: e.target.value || null })}>
-            <option value="">Combinaison de référence (défaut)</option>
+            <option value="">{tcc.referenceCombo}</option>
             {groupMoves(moves).map((g) => (
               <optgroup key={g.modeFr} label={g.modeFr}>
-                {g.moves.map((m) => <option key={m.id} value={m.id}>{moveLabel(m)}</option>)}
+                {g.moves.map((m) => <option key={m.id} value={m.id}>{moveLabel(m, t)}</option>)}
               </optgroup>
             ))}
           </select>
         </label>
       ) : null}
       {p.weapon && !cls && p.moves === null ? (
-        <p className="warn" data-testid="config-error">Coups de l'arme illisibles : combinaison de référence seulement.</p>
+        <p className="warn" data-testid="config-error">{tcc.movesUnreadable}</p>
       ) : null}
       {colors.length ? (
-        <div className="chips" role="group" aria-label="Tranchant">
+        <div className="chips" role="group" aria-label={tcc.sharpness}>
           {colors.map((i) => (
             <button key={i} className={`chip sharp-${i}`} aria-pressed={shown === i} data-testid={`config-sharpness-${i}`}
-              onClick={() => p.onChange({ ...c, sharpness: i })}>{COLORS[i]}</button>
+              onClick={() => p.onChange({ ...c, sharpness: i })}>{tcc.colors[i]}</button>
           ))}
         </div>
       ) : null}
       {options.length ? (
         <select data-testid="config-option" value={c.optionId ?? ""} onChange={(e) => p.onChange({ ...c, optionId: e.target.value || null })}>
-          <option value="">Sans mécanique</option>
+          <option value="">{tcc.noMechanic}</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.nameFr}</option>)}
         </select>
       ) : null}
       {p.weapon?.type === "switch_axe" && !c.optionId && options.some((o) => o.condition.phial !== undefined) ? (
-        <p className="meta" data-testid="config-hint">Morpho-hache : la fiole s'applique en mode épée — choisir l'option de fiole.</p>
+        <p className="meta" data-testid="config-hint">{tcc.switchAxeHint}</p>
       ) : null}
       {KIND_ORDER.map((kind) => {
         // Avec une arme : seulement les talents et objets qui s'appliquent à elle (corps à corps ou tir).
@@ -182,12 +182,12 @@ export function ConfigColumn(p: ConfigColumnProps) {
         if (mods.length === 0) return null;
         return (
           <details key={kind} open={kind === "skill"}>
-            <summary>{KIND_LABELS[kind]}</summary>
+            <summary>{tcc.kinds[kind]}</summary>
             {mods.map((m) => (
               <label key={m.id} className="check">
                 <input type="checkbox" data-testid={`config-modifier-${m.id}`} checked={c.modifierIds.includes(m.id)}
                   onChange={() => p.onChange(toggleModifier(c, m.id, p.rules.modifiers))} />
-                {" "}{m.nameFr}{m.estimate ? <span className="badge">estimation</span> : null}
+                {" "}{m.nameFr}{m.estimate ? <span className="badge">{tcc.estimate}</span> : null}
               </label>
             ))}
           </details>
@@ -195,16 +195,16 @@ export function ConfigColumn(p: ConfigColumnProps) {
       })}
       {p.result && !p.result.ok ? <p className="warn" data-testid="config-error">{p.result.error}</p> : null}
       {p.result && p.result.ok ? p.result.warnings.map((w) => <p key={w} className="warn" data-testid="config-warning">{w}</p>) : null}
-      {p.result && p.result.ok && p.result.estimate ? <span className="badge" data-testid="estimate-badge">estimation</span> : null}
+      {p.result && p.result.ok && p.result.estimate ? <span className="badge" data-testid="estimate-badge">{tcc.estimate}</span> : null}
       <div className="panel-actions">
-        <button data-testid="config-duplicate" disabled={!p.canAdd} onClick={p.onDuplicate}>Dupliquer</button>
-        <button data-testid="config-remove" disabled={!p.canRemove} onClick={p.onRemove}>Supprimer</button>
-        <button data-testid="config-save" onClick={() => setSaveName(saveName === null ? c.name : null)}>Enregistrer sous…</button>
+        <button data-testid="config-duplicate" disabled={!p.canAdd} onClick={p.onDuplicate}>{tcc.duplicate}</button>
+        <button data-testid="config-remove" disabled={!p.canRemove} onClick={p.onRemove}>{tcc.remove}</button>
+        <button data-testid="config-save" onClick={() => setSaveName(saveName === null ? c.name : null)}>{tcc.saveAs}</button>
         <select data-testid="config-load" value="" onChange={(e) => {
           const n = p.named.find((x) => x.name === e.target.value);
           if (n) p.onLoad(n);
         }}>
-          <option value="">Charger…</option>
+          <option value="">{tcc.load}</option>
           {p.named.map((n) => <option key={n.name} value={n.name}>{n.name}</option>)}
         </select>
       </div>
@@ -214,7 +214,7 @@ export function ConfigColumn(p: ConfigColumnProps) {
           <button data-testid="config-save-confirm" disabled={!saveName.trim()} onClick={() => {
             p.onSave(saveName);
             setSaveName(null);
-          }}>OK</button>
+          }}>{tcc.ok}</button>
         </div>
       ) : null}
     </section>

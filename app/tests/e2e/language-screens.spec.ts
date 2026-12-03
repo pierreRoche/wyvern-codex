@@ -129,3 +129,32 @@ test("listes d'équipement et collection en anglais", async () => {
     await app.close();
   }
 });
+
+test("comparateur en anglais : titre, configuration, résultats, défense de quête", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.getByTestId("sidebar-comparator").click();
+    const cmp = page.getByTestId("comparator-page");
+    await expect(cmp.getByRole("heading", { level: 2 })).toHaveText("Damage comparator");
+    await expect(page.getByTestId("config-add")).toHaveText("Add a setup");
+    await expect(page.getByTestId("config-name")).toHaveValue("Setup 1");
+    await expect(cmp).not.toContainText("Comparateur");
+    await expect(cmp).not.toContainText("Ajouter");
+    // Premier monstre et première arme proposés par les listes de suggestions.
+    const firstOption = (id: string) => page.locator(`datalist[id="${id}"] option`).first().getAttribute("value");
+    await page.getByTestId("comparator-monster").fill((await firstOption("comparator-monsters"))!);
+    await page.getByTestId("config-weapon").first().fill((await firstOption("weapons-c1"))!);
+    await expect(page.getByTestId("results-table")).toBeVisible();
+    await expect(page.getByTestId("results-table")).toContainText("Part average");
+    await expect(page.getByTestId("results-table")).not.toContainText("Moyenne des parties");
+    await page.getByTestId("comparator-defense").fill("0.7");
+    await expect(page.getByTestId("results-defense")).toHaveText("quest defense ×0.70 (manual value)");
+    await expect(page.getByTestId("comparator-defense-status")).toHaveText("manual value");
+    await page.getByTestId("config-duplicate").first().click();
+    await expect(page.getByTestId("config-name").nth(1)).toHaveValue("Setup 1 (copy)");
+    await expect(page.getByTestId("config-duplicate").first()).toHaveText("Duplicate");
+  } finally {
+    await app.close();
+  }
+});

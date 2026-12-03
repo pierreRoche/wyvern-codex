@@ -6,7 +6,15 @@ import type {
   CoatingEffects, DamageRules, Distance, Effects, ModifierDef, PartHitzones, PartKey, RangedInput, RangedLoadout, RangedRules,
   RangedShot, ShotHit, WeaponClass, WeaponElement, WeaponStats,
 } from "../../src/domain/damageTypes";
-import { computeRangedDamage, pickShot, weaponClassOf } from "../../src/domain/rangedDamage";
+import { computeRangedDamage as computeRangedWith, pickShot as pickShotWith, weaponClassOf } from "../../src/domain/rangedDamage";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
+
+/** Calcul et choix de tir avec les textes français (les attentes de ce fichier sont en français). */
+const computeRangedDamage = (w: WeaponStats, l: RangedLoadout, i: RangedInput, p: PartHitzones[], r: DamageRules, g: RangedRules) =>
+  computeRangedWith(w, l, i, p, r, g, fr);
+const pickShot = (cls: WeaponClass, l: RangedLoadout, c: { shotId: string | null; charge: number | null }, n: (id: string) => string) =>
+  pickShotWith(cls, l, c, n, fr);
 
 // Règles de test : attaque réelle 200 pour les deux armes ; correction du brut des fusarbalètes : légère × 1,3, lourde × 1,48, arc × 1.
 const m = (id: string, effects: Effects, nameFr = id, scope: ModifierDef["scope"] = "both", estimate = false): ModifierDef =>
@@ -327,5 +335,12 @@ describe("exemples communautaires", () => {
   });
   it("les trois valeurs relevées en jeu sont reconnues comme tronquées", () => {
     expect(COMMUNITY.filter(truncated).length).toBe(3);
+  });
+  it("en anglais : erreurs et avertissement de tir", () => {
+    const cb = weapon("charge_blade", 720);
+    expect(computeRangedWith(cb, LBG_LOAD, input(), [HEAD], RULES, RANGED, en)).toEqual({ ok: false, error: "Melee weapon: no shot calculation." });
+    expect(computeRangedWith(LBG, { shots: [], coatingIds: [] }, input(), [HEAD], RULES, RANGED, en)).toEqual({ ok: false, error: "No known ammo for this weapon." });
+    expect(computeRangedWith(BOW, { shots: [], coatingIds: [] }, input(), [HEAD], RULES, RANGED, en)).toEqual({ ok: false, error: "No known charge level for this bow." });
+    expect(pickShotWith("bow", BOW_LOAD, { shotId: null, charge: 99 }, (id) => id, en).warning).toMatch(/^Charge level 99 not available on this bow: level \d used\.$/);
   });
 });

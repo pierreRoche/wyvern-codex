@@ -1,6 +1,6 @@
 // app/src/domain/questDefense.ts — défense de quête du comparateur : valeur retenue, saisie, libellés.
 import type { QuestDefense } from "./damageTypes";
-import type { Messages } from "../i18n";
+import type { Lang, Messages } from "../i18n";
 import { starsLabel, type Hub } from "./gameTerms";
 
 export const DEFENSE_MIN = 0.1;
@@ -32,14 +32,14 @@ export function effectiveDefense(questId: string | null, manual: number | null, 
 }
 
 /** « 0,70 » : affichage des résultats. */
-export function formatDefense(x: number): string {
-  return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
+export function formatDefense(x: number, lang: Lang): string {
+  return new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
 }
 
 /** Texte du champ de saisie : vide pour une quête sans donnée, sinon « 0,7 ». */
-export function defenseInputText(info: DefenseInfo): string {
+export function defenseInputText(info: DefenseInfo, lang: Lang): string {
   if (info.origin === "unknown") return "";
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2, useGrouping: false }).format(info.factor);
+  return new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: 2, useGrouping: false }).format(info.factor);
 }
 
 /** Indication sous le champ. */

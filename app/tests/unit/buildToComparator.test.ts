@@ -6,7 +6,8 @@ import { loadBuildData } from "../../src/data/queries/builds";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { addJewel, computeBuild, newBuild, type ActiveSkill, type BuildWeapon } from "../../src/domain/build";
 import { appendToComparator, buildToComparator } from "../../src/domain/buildToComparator";
-import { DEFAULT_COMPARATOR, MAX_CONFIGS, newConfig, parseComparator } from "../../src/domain/comparatorState";
+import { fr } from "../../src/i18n/fr";
+import { defaultComparator, MAX_CONFIGS, newConfig, parseComparator } from "../../src/domain/comparatorState";
 import type { ModifierDef, ModifierKind } from "../../src/domain/damageTypes";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
@@ -65,11 +66,11 @@ describe("envoi au comparateur", () => {
   });
   it("ajout au comparateur dans son format réel ; refus quand il est plein", () => {
     const config = buildToComparator("Mon build", SWORD, [act("s:atk1", "Attaque +1")], MODS, "id1").config;
-    const next = appendToComparator(DEFAULT_COMPARATOR, config)!;
+    const next = appendToComparator(defaultComparator(fr), config)!;
     expect(next.configs).toHaveLength(2);
     expect(next.configs[1]).toBe(config);
-    expect(parseComparator(JSON.stringify(next))).toEqual({ value: next, error: false });
-    const full = { ...DEFAULT_COMPARATOR, configs: Array.from({ length: MAX_CONFIGS }, (_, i) => newConfig(`C${i}`, `c${i}`)) };
+    expect(parseComparator(JSON.stringify(next), fr)).toEqual({ value: next, error: false });
+    const full = { ...defaultComparator(fr), configs: Array.from({ length: MAX_CONFIGS }, (_, i) => newConfig(`C${i}`, `c${i}`)) };
     expect(appendToComparator(full, config)).toBeNull();
   });
   it("base de test : « Attaque + (P) » devient « Attaque +1 » du comparateur", async () => {

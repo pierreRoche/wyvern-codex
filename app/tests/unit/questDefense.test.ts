@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "../../src/i18n/en";
 import { fr } from "../../src/i18n/fr";
 import {
-  changeMonster, changeQuest, DEFAULT_COMPARATOR, newConfig, parseComparator, parseNamedConfigs, type ComparatorState,
+  changeMonster, changeQuest, defaultComparator, newConfig, parseComparator, parseNamedConfigs, type ComparatorState,
 } from "../../src/domain/comparatorState";
 import type { QuestDefense } from "../../src/domain/damageTypes";
 import {
@@ -38,11 +38,11 @@ describe("défense de quête", () => {
     expect(effectiveDefense("q2", 5, QUESTS).origin).toBe("quest");
   });
   it("textes : résultats, champ, indication, libellé de quête", () => {
-    expect(formatDefense(0.7)).toBe("0,70");
-    expect(formatDefense(1)).toBe("1,00");
-    expect(defenseInputText(effectiveDefense("q2", null, QUESTS))).toBe("0,7");
-    expect(defenseInputText(effectiveDefense(null, null, QUESTS))).toBe("1");
-    expect(defenseInputText(effectiveDefense("q5", null, QUESTS))).toBe("");
+    expect(formatDefense(0.7, "fr")).toBe("0,70");
+    expect(formatDefense(1, "fr")).toBe("1,00");
+    expect(defenseInputText(effectiveDefense("q2", null, QUESTS), "fr")).toBe("0,7");
+    expect(defenseInputText(effectiveDefense(null, null, QUESTS), "fr")).toBe("1");
+    expect(defenseInputText(effectiveDefense("q5", null, QUESTS), "fr")).toBe("");
     expect(defenseStatus(effectiveDefense("q5", 0.5, QUESTS), fr)).toBe("valeur manuelle");
     expect(defenseStatus(effectiveDefense("q5", null, QUESTS), fr)).toBe("défense inconnue, saisis-la");
     expect(defenseStatus(effectiveDefense("q2", null, QUESTS), fr)).toBe("défense de la quête");
@@ -60,29 +60,33 @@ describe("défense de quête", () => {
 describe("format enregistré (sous-projet 9)", () => {
   const base: ComparatorState = { monsterId: "mh4u:monster:72", state: "normal", configs: [newConfig("A", "a")] };
   it("coup, quête et défense saisie relus ; anciens réglages relus sans changement", () => {
-    expect(parseComparator(JSON.stringify(base))).toEqual({ value: base, error: false });
+    expect(parseComparator(JSON.stringify(base), fr)).toEqual({ value: base, error: false });
     const s: ComparatorState = { ...base, configs: [{ ...newConfig("A", "a"), moveId: "mh4u:move:x" }], questId: "mh4u:quest:2", manualDefense: 0.5 };
-    expect(parseComparator(JSON.stringify(s))).toEqual({ value: s, error: false });
+    expect(parseComparator(JSON.stringify(s), fr)).toEqual({ value: s, error: false });
     const none: ComparatorState = { ...base, configs: [{ ...newConfig("A", "a"), moveId: null }], questId: null, manualDefense: null };
-    expect(parseComparator(JSON.stringify(none))).toEqual({ value: none, error: false });
+    expect(parseComparator(JSON.stringify(none), fr)).toEqual({ value: none, error: false });
     expect(parseNamedConfigs(JSON.stringify([{ name: "A", config: s.configs[0] }]))).toEqual({ value: [{ name: "A", config: s.configs[0] }], error: false });
   });
   it("valeurs mal formées : oubliées, avec une erreur, sans perdre la comparaison", () => {
-    const bad = parseComparator(JSON.stringify({ ...base, configs: [{ ...newConfig("A", "a"), moveId: 4 }], questId: 3, manualDefense: 7 }));
+    const bad = parseComparator(JSON.stringify({ ...base, configs: [{ ...newConfig("A", "a"), moveId: 4 }], questId: 3, manualDefense: 7 }), fr);
     expect(bad.error).toBe(true);
     expect(bad.value).toEqual({ ...base, configs: [{ ...newConfig("A", "a"), moveId: null }] });
     const named = parseNamedConfigs(JSON.stringify([{ name: "A", config: { ...newConfig("A", "a"), moveId: {} } }]));
     expect(named).toEqual({ value: [{ name: "A", config: { ...newConfig("A", "a"), moveId: null } }], error: true });
-    expect(parseComparator(JSON.stringify({ ...base, manualDefense: "0,5" })).value.manualDefense).toBeUndefined();
+    expect(parseComparator(JSON.stringify({ ...base, manualDefense: "0,5" }), fr).value.manualDefense).toBeUndefined();
   });
   it("changer de monstre oublie la quête et la défense saisie ; changer de quête oublie la défense saisie", () => {
     const s: ComparatorState = { ...base, state: "enraged", questId: "q2", manualDefense: 0.5 };
     expect(changeMonster(s, "mh4u:monster:51")).toEqual({ ...s, monsterId: "mh4u:monster:51", state: "normal", questId: null, manualDefense: null });
     expect(changeQuest(s, "q5")).toEqual({ ...s, questId: "q5", manualDefense: null });
-    expect(DEFAULT_COMPARATOR.questId).toBeUndefined();
+    expect(defaultComparator(fr).questId).toBeUndefined();
   });
   it("rechoisir le même monstre ne change rien (quête et valeur saisie conservées)", () => {
     const s: ComparatorState = { ...base, monsterId: "mh4u:monster:51", state: "enraged", questId: "q2", manualDefense: 0.5 };
     expect(changeMonster(s, "mh4u:monster:51")).toBe(s);
+  });
+  it("en anglais : défense au format anglais", () => {
+    expect(formatDefense(0.7, "en")).toBe("0.70");
+    expect(defenseInputText(effectiveDefense("q2", null, QUESTS), "en")).toBe("0.7");
   });
 });

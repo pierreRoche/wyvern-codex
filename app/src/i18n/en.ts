@@ -1,3 +1,4 @@
+import { comparatorEn } from "./areas/comparator";
 import { commonEn } from "./areas/common";
 import { encyclopediaEn } from "./areas/encyclopedia";
 import { gearEn } from "./areas/gear";
@@ -40,4 +41,5 @@ export const en: Messages = {
   common: commonEn,
   encyclopedia: encyclopediaEn,
   gear: gearEn,
+  comparator: comparatorEn,
 };

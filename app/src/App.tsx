@@ -21,7 +21,7 @@ import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
-import { changeMonster, DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
+import { changeMonster, defaultComparator, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { parsePathChoices, type PathChoices } from "./domain/forgePath";
 import { parseExcludedGoals } from "./domain/goalShopping";
@@ -65,8 +65,11 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify);
   const [filters, setFilters] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify);
+  // Le comparateur de départ et ses configurations générées portent le nom de la langue active.
+  const parseComparatorT = useCallback((raw: string | null) => parseComparator(raw, t), [t]);
+  const defaultComparatorT = useMemo(() => defaultComparator(t), [t]);
   const [comparator, setComparator] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparator, DEFAULT_COMPARATOR, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparatorT, defaultComparatorT, data.notify);
   const [namedConfigs, setNamedConfigs] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify);
   const [progress, setProgress] = useProgress(data.progressStore, data.notify);

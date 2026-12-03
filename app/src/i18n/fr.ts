@@ -1,3 +1,4 @@
+import { comparatorFr } from "./areas/comparator";
 import { commonFr } from "./areas/common";
 import { encyclopediaFr } from "./areas/encyclopedia";
 import { gearFr } from "./areas/gear";
@@ -40,6 +41,7 @@ export const fr = {
   common: commonFr,
   encyclopedia: encyclopediaFr,
   gear: gearFr,
+  comparator: comparatorFr,
 };
 
 export type Messages = typeof fr;

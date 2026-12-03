@@ -1,49 +1,51 @@
 // app/src/modules/comparator/ResultsTable.tsx
 import { Fragment, useState } from "react";
+import { useI18n, type Lang, type Messages } from "../../i18n";
 import type { ComparatorResult } from "../../domain/damageTypes";
 import type { DamageConfig } from "../../domain/comparatorState";
 import { meleeColumnLabel } from "../../domain/moves";
 import { formatDefense, type DefenseInfo } from "../../domain/questDefense";
 
 type Ok = Extract<ComparatorResult, { ok: true }>;
-const fmt = (x: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(x);
-const impactsLabel = (n: number) => `par tir complet : ${n} impact${n > 1 ? "s" : ""}`;
+const makeFmt = (lang: Lang) => (x: number) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: 1 }).format(x);
 
 /** Ce que mesure la colonne : le coup choisi ou la combinaison (corps à corps), le tir choisi (arc, fusarbalète). */
-function measured(r: Ok): string {
+function measured(r: Ok, t: Messages): string {
   if (r.kind === "melee") {
-    if (!r.move) return `combo « ${r.combo.nameFr} »`;
-    const n = r.move.hits.length;
-    return `coup « ${r.move.nameFr} » (${n} impact${n > 1 ? "s" : ""})`;
+    if (!r.move) return t.comparator.results.combo(r.combo.nameFr);
+    return t.comparator.results.move(r.move.nameFr, r.move.hits.length);
   }
-  return `${r.shot.nameFr}${r.coating ? `, ${r.coating.nameFr}` : ""} (${impactsLabel(r.impacts)})`;
+  return `${r.shot.nameFr}${r.coating ? `, ${r.coating.nameFr}` : ""} (${t.comparator.results.perFullShot(r.impacts)})`;
 }
 
 export function ResultsTable({ configs, results, defense }: { configs: DamageConfig[]; results: (ComparatorResult | null)[]; defense: DefenseInfo }) {
+  const { t, lang } = useI18n();
+  const tr = t.comparator.results;
+  const fmt = makeFmt(lang);
   const [detail, setDetail] = useState<string | null>(null); // `${partIndex}:${configId}`
   const first = results.find((r): r is Ok => !!r && r.ok);
-  if (!first) return <p className="empty">Choisir un monstre et au moins une arme pour voir les dégâts.</p>;
+  if (!first) return <p className="empty">{tr.choose}</p>;
   const partNames = first.parts.map((p) => p.part);
-  const rows = [...partNames.map((name, i) => ({ name, index: i })), { name: "Moyenne des parties", index: -1 }];
+  const rows = [...partNames.map((name, i) => ({ name, index: i })), { name: tr.average, index: -1 }];
 
   return (
     <table className="grid results" data-testid="results-table">
       {defense.origin === "quest" || defense.origin === "manual" ? (
         <caption data-testid="results-defense">
-          défense de quête ×{formatDefense(defense.factor)}{defense.origin === "manual" ? " (valeur manuelle)" : ""}
+          {tr.questDefense(formatDefense(defense.factor, lang))}{defense.origin === "manual" ? tr.manualValue : ""}
         </caption>
       ) : null}
       <thead>
         <tr>
-          <th>Partie</th>
+          <th>{tr.part}</th>
           {configs.map((c, ci) => {
             const r = results[ci];
             return (
               <th key={c.id} className="num">
                 {c.name}
-                {r && r.ok && r.kind === "ranged" ? <><br /><small data-testid="result-impacts">{impactsLabel(r.impacts)}</small></> : null}
+                {r && r.ok && r.kind === "ranged" ? <><br /><small data-testid="result-impacts">{tr.perFullShot(r.impacts)}</small></> : null}
                 {r && r.ok && r.kind === "melee" ? (
-                  <><br /><small data-testid="result-move">{meleeColumnLabel(r)}</small></>
+                  <><br /><small data-testid="result-move">{meleeColumnLabel(r, t)}</small></>
                 ) : null}
               </th>
             );
@@ -82,12 +84,12 @@ export function ResultsTable({ configs, results, defense }: { configs: DamageCon
                 return (
                   <tr className="detail-row">
                     <td colSpan={configs.length + 1} data-testid="result-detail">
-                      <b>{open.name}</b> — {measured(r)}, attaque réelle {fmt(r.attack)}
-                      {p ? `, affinité ${p.affinity} %` : ""}
-                      {r.defense !== 1 ? `, défense de quête ×${formatDefense(r.defense)}` : ""}
-                      {r.elements.length ? `, élément ${r.elements.map((e) => `${e.type} ${fmt(e.value)}`).join(", ")}` : ""}.
-                      {r.applied.length ? <div>Retenus : {r.applied.map((m) => m.nameFr).join(", ")}</div> : null}
-                      {r.rejected.length ? <div>Écartés : {r.rejected.map((x) => `${x.modifier.nameFr} (${x.reason})`).join(", ")}</div> : null}
+                      <b>{open.name}</b> — {measured(r, t)}, {tr.realAttack(fmt(r.attack))}
+                      {p ? `, ${tr.detailAffinity(p.affinity)}` : ""}
+                      {r.defense !== 1 ? `, ${tr.questDefense(formatDefense(r.defense, lang))}` : ""}
+                      {r.elements.length ? `, ${tr.element(r.elements.map((e) => `${e.type} ${fmt(e.value)}`).join(", "))}` : ""}.
+                      {r.applied.length ? <div>{tr.kept}{r.applied.map((m) => m.nameFr).join(", ")}</div> : null}
+                      {r.rejected.length ? <div>{tr.rejected}{r.rejected.map((x) => `${x.modifier.nameFr} (${x.reason})`).join(", ")}</div> : null}
                     </td>
                   </tr>
                 );

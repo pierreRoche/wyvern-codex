@@ -6,6 +6,7 @@ import type {
   DamageRules, Effects, PartDamage, PartHitzones, PartKey, RangedCoating, RangedInput, RangedLoadout, RangedResult, RangedRules,
   ShotHit, WeaponClass, WeaponShot, WeaponStats,
 } from "./damageTypes";
+import type { Messages } from "../i18n";
 
 export function weaponClassOf(type: string): WeaponClass | null {
   if (type === "bow") return "bow";
@@ -15,38 +16,38 @@ export function weaponClassOf(type: string): WeaponClass | null {
 
 /** Tir retenu : celui demandé s'il existe sur l'arme, sinon le premier, avec un message. */
 export function pickShot(cls: WeaponClass, loadout: RangedLoadout, choice: { shotId: string | null; charge: number | null },
-  shotName: (id: string) => string): { shot: WeaponShot | null; warning: string | null } {
+  shotName: (id: string) => string, t: Messages): { shot: WeaponShot | null; warning: string | null } {
   const first = loadout.shots[0] ?? null;
   if (!first) return { shot: null, warning: null };
   if (cls === "bow") {
     if (choice.charge === null) return { shot: first, warning: null };
     const found = loadout.shots.find((s) => s.position === choice.charge);
-    return found ? { shot: found, warning: null } : { shot: first, warning: `Niveau de charge ${choice.charge} absent de cet arc : niveau ${first.position} utilisé.` };
+    return found ? { shot: found, warning: null } : { shot: first, warning: t.comparator.warnings.chargeMissing(choice.charge, first.position) };
   }
   if (choice.shotId === null) return { shot: first, warning: null };
   const found = loadout.shots.find((s) => s.shotId === choice.shotId);
   return found
     ? { shot: found, warning: null }
-    : { shot: first, warning: `Munition « ${shotName(choice.shotId)} » absente de cette arme : « ${shotName(first.shotId)} » utilisée.` };
+    : { shot: first, warning: t.comparator.warnings.shotMissing(shotName(choice.shotId), shotName(first.shotId)) };
 }
 
 /** Dégâts d'un tir complet par partie ; `defense` = multiplicateur de défense de la quête, appliqué en dernier (1 = aucune quête). */
 export function computeRangedDamage(weapon: WeaponStats, loadout: RangedLoadout, input: RangedInput, parts: PartHitzones[],
-  rules: DamageRules, ranged: RangedRules, defense = 1): RangedResult {
+  rules: DamageRules, ranged: RangedRules, t: Messages, defense = 1): RangedResult {
   const cls = weaponClassOf(weapon.type);
-  if (!cls) return { ok: false, error: "Arme de corps à corps : pas de calcul de tir." };
+  if (!cls) return { ok: false, error: t.comparator.warnings.meleeNoShot };
   const c = rules.constants;
   const display = c.displayMultiplier[weapon.type];
-  if (display === undefined) return { ok: false, error: "Type d'arme non pris en charge par le comparateur." };
+  if (display === undefined) return { ok: false, error: t.comparator.warnings.unsupportedWeapon };
   const byId = new Map(ranged.shots.map((s) => [s.id, s]));
   const name = (id: string) => byId.get(id)?.nameFr ?? id;
-  const picked = pickShot(cls, loadout, input, name);
-  if (!picked.shot) return { ok: false, error: cls === "bow" ? "Aucun niveau de charge connu pour cet arc." : "Aucune munition connue pour cette arme." };
+  const picked = pickShot(cls, loadout, input, name, t);
+  if (!picked.shot) return { ok: false, error: cls === "bow" ? t.comparator.warnings.noCharge : t.comparator.warnings.noAmmo };
   const weaponShot = picked.shot;
   const shot = byId.get(weaponShot.shotId);
-  if (!shot) return { ok: false, error: "Tir absent des règles : reconstruire la base avec le pipeline." };
+  if (!shot) return { ok: false, error: t.comparator.warnings.shotNotInRules };
 
-  const { applied, rejected, warnings } = selectModifiers(input.modifierIds, rules, true);
+  const { applied, rejected, warnings } = selectModifiers(input.modifierIds, rules, true, t);
   if (picked.warning) warnings.unshift(picked.warning);
 
   // Enrobage : arcs seulement, et seulement s'il est disponible sur l'arc.
@@ -54,7 +55,7 @@ export function computeRangedDamage(weapon: WeaponStats, loadout: RangedLoadout,
   if (cls === "bow" && input.coatingId !== null) {
     const def = ranged.coatings.find((x) => x.id === input.coatingId);
     if (def && loadout.coatingIds.includes(def.id)) coating = def;
-    else warnings.push(`Enrobage « ${def?.nameFr ?? input.coatingId} » indisponible pour cet arc : ignoré.`);
+    else warnings.push(t.comparator.warnings.coatingUnavailable(def?.nameFr ?? input.coatingId));
   }
 
   const effects = applied.map((m) => m.effects);
@@ -73,12 +74,12 @@ export function computeRangedDamage(weapon: WeaponStats, loadout: RangedLoadout,
   const chargeElement = cls === "bow" ? (ranged.constants.bowCharge.element[level] ?? 1) : 1;
   const coatRaw = coating?.effects.raw_mult ?? 1;
   const coatElement = coating?.effects.element_mult ?? 1;
-  const bowElements = cls === "bow" ? weaponElements(weapon, applied, null, c, warnings) : [];
+  const bowElements = cls === "bow" ? weaponElements(weapon, applied, null, c, warnings, t) : [];
 
   // Nombre d'impacts choisi (fusarbalètes) : il remplace celui de la première composante du tir.
   const hits: ShotHit[] = shot.hits.map((h, i) => (i === 0 && cls === "bowgun" && input.hits !== null ? { ...h, count: input.hits } : h));
   const impacts = sum(hits.map((h) => h.count));
-  if (hits.length === 0) warnings.push(`« ${shot.nameFr} » ne fait pas de dégâts.`);
+  if (hits.length === 0) warnings.push(t.comparator.warnings.noDamage(shot.nameFr));
   const ammoElement = (h: ShotHit): number => {
     if (!h.element || h.element.mode === "weapon" || h.element.type === null) return 0;
     const base = h.element.mode === "attack" ? attack * h.element.value : h.element.value;

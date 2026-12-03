@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { computeDamage } from "../../src/domain/damage";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import type {
   ComboHit, DamageInput, DamageRules, Effects, Move, PartHitzones, RangedLoadout, RangedRules, WeaponElement, WeaponOption, WeaponStats,
 } from "../../src/domain/damageTypes";
-import { groupMoves, meleeColumnLabel, MISSING_MOVE_WARNING, moveLabel, pickMove } from "../../src/domain/moves";
+import { groupMoves, meleeColumnLabel, moveLabel, pickMove } from "../../src/domain/moves";
 import { computeRangedDamage } from "../../src/domain/rangedDamage";
 
 // Volto-hache de test : attaque réelle 200 (720 ÷ 3,6), bleu (brut 1,2, élément 1,0625), glace 300 → 30 réel.
@@ -44,7 +46,7 @@ const HEAD: PartHitzones = { part: "Tête", values: { cut: 65, impact: 65, shot:
 const TAIL: PartHitzones = { part: "Queue", values: { cut: 40, impact: 40, shot: 30, fire: 20, water: 0, thunder: 0, ice: 20, dragon: 0 } };
 const input = (over: Partial<DamageInput> = {}): DamageInput => ({ sharpness: null, optionId: null, modifierIds: [], ...over });
 const melee = (over: Partial<DamageInput>, defense?: number, parts: PartHitzones[] = [HEAD], moves: Move[] = MOVES) => {
-  const r = computeDamage(cb, input(over), parts, RULES, moves, defense);
+  const r = computeDamage(cb, input(over), parts, RULES, fr, moves, defense);
   if (!r.ok) throw new Error(r.error);
   return r;
 };
@@ -86,18 +88,18 @@ describe("coup exact", () => {
     for (const r of [melee({ moveId: "absent" }), melee({ moveId: "db" }, 1, [HEAD], [...MOVES, OTHER]), melee({ moveId: "one" }, 1, [HEAD], [])]) {
       expect(r.move).toBeNull();
       expect(r.parts[0].raw).toBeCloseTo(39);
-      expect(r.warnings).toContain(MISSING_MOVE_WARNING);
+      expect(r.warnings).toContain("Coup enregistré introuvable pour cette arme : combinaison de référence utilisée.");
     }
   });
   it("choix, regroupement par mode et libellés", () => {
-    expect(pickMove(null, MOVES, "charge_blade")).toEqual({ move: null, warning: null });
-    expect(pickMove("two", MOVES, "charge_blade")).toEqual({ move: TWO, warning: null });
+    expect(pickMove(null, MOVES, "charge_blade", fr)).toEqual({ move: null, warning: null });
+    expect(pickMove("two", MOVES, "charge_blade", fr)).toEqual({ move: TWO, warning: null });
     expect(groupMoves([EST, TWO, ONE]).map((g) => [g.modeFr, g.moves.map((m) => m.id)])).toEqual([
       ["Mode épée", ["one", "two"]], ["Mode hache", ["est"]],
     ]);
-    expect(moveLabel(ONE)).toBe("one");
-    expect(moveLabel(TWO)).toBe("two (2 impacts)");
-    expect(moveLabel(EST)).toBe("est — nom à confirmer");
+    expect(moveLabel(ONE, fr)).toBe("one");
+    expect(moveLabel(TWO, fr)).toBe("two (2 impacts)");
+    expect(moveLabel(EST, fr)).toBe("est — nom à confirmer");
   });
 });
 
@@ -116,7 +118,7 @@ describe("défense de quête", () => {
     expect(melee({ moveId: "two" }, 0.5).parts[0].total).toBeCloseTo(49.9875); // 99,975 × 0,5
   });
   it("facteur 1 : résultat identique au calcul sans quête", () => {
-    expect(computeDamage(cb, input({ optionId: "shell" }), [HEAD, TAIL], RULES, MOVES, 1)).toEqual(computeDamage(cb, input({ optionId: "shell" }), [HEAD, TAIL], RULES));
+    expect(computeDamage(cb, input({ optionId: "shell" }), [HEAD, TAIL], RULES, fr, MOVES, 1)).toEqual(computeDamage(cb, input({ optionId: "shell" }), [HEAD, TAIL], RULES, fr));
     const plain = melee({});
     expect(plain.defense).toBe(1);
   });
@@ -133,7 +135,7 @@ describe("défense de quête", () => {
   const LOAD: RangedLoadout = { shots: [{ position: 1, shotId: "crag", capacity: 2, starred: false }], coatingIds: [] };
   const HZ: PartHitzones = { part: "Tête", values: { cut: 65, impact: 65, shot: 50, fire: 20, water: 0, thunder: 0, ice: 0, dragon: 0 } };
   const shoot = (defense?: number) => {
-    const r = computeRangedDamage(LBG, LOAD, { shotId: "crag", charge: null, coatingId: null, hits: null, outOfRange: false, modifierIds: [] }, [HZ], RULES, RANGED, defense);
+    const r = computeRangedDamage(LBG, LOAD, { shotId: "crag", charge: null, coatingId: null, hits: null, outOfRange: false, modifierIds: [] }, [HZ], RULES, RANGED, fr, defense);
     if (!r.ok) throw new Error(r.error);
     return r;
   };
@@ -176,7 +178,7 @@ describe.skipIf(COMMUNITY.length === 0)("exemples communautaires (corps à corps
       sharpness: { base: bar, plus1: bar }, phial: null, shellingType: null };
     const part: PartHitzones = { part: "Partie", values: { cut: 0, impact: 0, shot: 0, fire: 0, water: 0, thunder: 0, ice: 0, dragon: 0, ...ex.hitzone } };
     const coup = move("coup", ex.move.hits, { weaponType: ex.weaponType, elementMult: ex.move.elementMult });
-    const r = computeDamage(weapon, { sharpness: ex.sharpness, optionId: null, modifierIds: rules.modifiers.map((m) => m.id), moveId: "coup" }, [part], rules, [coup], ex.defense);
+    const r = computeDamage(weapon, { sharpness: ex.sharpness, optionId: null, modifierIds: rules.modifiers.map((m) => m.id), moveId: "coup" }, [part], rules, fr, [coup], ex.defense);
     if (!r.ok) throw new Error(r.error);
     expect(Math.abs(r.parts[0].total - ex.expectedTotal)).toBeLessThanOrEqual(ex.tolerance);
   });
@@ -185,7 +187,7 @@ describe.skipIf(COMMUNITY.length === 0)("exemples communautaires (corps à corps
 describe("coup choisi sans combinaison de référence", () => {
   const noCombos: DamageRules = { ...RULES, combos: [] };
   it("le coup suffit : calcul fait, le coup tient lieu de combinaison", () => {
-    const r = computeDamage(cb, input({ moveId: "one" }), [HEAD], noCombos, MOVES);
+    const r = computeDamage(cb, input({ moveId: "one" }), [HEAD], noCombos, fr, MOVES);
     expect(r.ok).toBe(true);
     if (r.ok && r.kind === "melee") {
       expect(r.move!.id).toBe("one");
@@ -193,18 +195,27 @@ describe("coup choisi sans combinaison de référence", () => {
     }
   });
   it("sans coup utilisable : toujours l'erreur", () => {
-    expect(computeDamage(cb, input(), [HEAD], noCombos, MOVES)).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
-    expect(computeDamage(cb, input({ moveId: "inconnu" }), [HEAD], noCombos, MOVES)).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
+    expect(computeDamage(cb, input(), [HEAD], noCombos, fr, MOVES)).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
+    expect(computeDamage(cb, input({ moveId: "inconnu" }), [HEAD], noCombos, fr, MOVES)).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
   });
 });
 
 describe("légende de colonne", () => {
   it("coup, combinaison de référence ou combinaison d'option", () => {
     const ref = melee({});
-    expect(meleeColumnLabel(ref)).toBe("combinaison de référence");
-    expect(meleeColumnLabel(melee({ moveId: "one" }))).toBe("one");
+    expect(meleeColumnLabel(ref, fr)).toBe("combinaison de référence");
+    expect(meleeColumnLabel(melee({ moveId: "one" }), fr)).toBe("one");
     const axe = melee({ optionId: "phial" });
     expect(axe.combo.id).toBe("cb_axe");
-    expect(meleeColumnLabel(axe)).toBe("Hache");
+    expect(meleeColumnLabel(axe, fr)).toBe("Hache");
   });
+
+describe("textes anglais", () => {
+  it("coup introuvable, libellés et légende de colonne", () => {
+    expect(pickMove("absent", MOVES, "charge_blade", en).warning).toBe("Saved move not found for this weapon: reference combo used.");
+    expect(moveLabel(TWO, en)).toBe("two (2 hits)");
+    expect(moveLabel(EST, en)).toBe("est — name to confirm");
+    expect(meleeColumnLabel(melee({}), en)).toBe("reference combo");
+  });
+});
 });

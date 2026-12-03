@@ -4,24 +4,25 @@ import {
   type RejectedModifier, type WeaponOption, type WeaponStats,
 } from "./damageTypes";
 import { modifierFits, stackModifiers } from "./modifierStack";
+import type { Messages } from "../i18n";
 
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const product = (xs: number[]) => xs.reduce((a, b) => a * b, 1);
 export const appliesTo = (e: Effects, element: string) => !e.element_types || e.element_types.includes(element);
 
 /** Modificateurs cochés : inconnus et hors portée signalés puis ignorés, puis règles de cumul. */
-export function selectModifiers(ids: readonly string[], rules: DamageRules, ranged: boolean):
+export function selectModifiers(ids: readonly string[], rules: DamageRules, ranged: boolean, t: Messages):
   { applied: ModifierDef[]; rejected: RejectedModifier[]; warnings: string[] } {
   const byId = new Map(rules.modifiers.map((m) => [m.id, m]));
   const selected: ModifierDef[] = [];
   const warnings: string[] = [];
   for (const id of [...new Set(ids)]) {
     const def = byId.get(id);
-    if (!def) warnings.push(`Modificateur inconnu ignoré : ${id}.`);
-    else if (!modifierFits(def, ranged)) warnings.push(`« ${def.nameFr} » ne s'applique pas ${ranged ? "au tir" : "au corps à corps"} : ignoré.`);
+    if (!def) warnings.push(t.comparator.warnings.unknownModifier(id));
+    else if (!modifierFits(def, ranged)) warnings.push(t.comparator.warnings.modifierScope(def.nameFr, ranged));
     else selected.push(def);
   }
-  return { ...stackModifiers(selected), warnings };
+  return { ...stackModifiers(selected, t), warnings };
 }
 
 /** Attaque réelle (ordre MH4U-Tool) : (attaque affichée ÷ multiplicateur d'affichage + additions) × multiplicateurs. */
@@ -44,14 +45,14 @@ export function modifierElementMult(applied: readonly ModifierDef[], element: st
 
 /** Éléments de dégâts actifs de l'arme (valeur réelle) ; statuts ignorés ; élément à éveiller seulement avec Réveil. */
 export function weaponElements(weapon: WeaponStats, applied: readonly ModifierDef[], option: WeaponOption | null,
-  c: DamageConstants, warnings: string[]): { type: string; value: number }[] {
+  c: DamageConstants, warnings: string[], t: Messages): { type: string; value: number }[] {
   const effects = [...applied.map((m) => m.effects), ...(option ? [option.effects] : [])];
   const awaken = effects.some((e) => e.awaken);
   const out: { type: string; value: number }[] = [];
   for (const el of weapon.elements) {
     if (!(DAMAGE_ELEMENTS as readonly string[]).includes(el.type)) continue;
     if (el.awaken && !awaken) {
-      warnings.push("Élément à éveiller ignoré (talent Réveil absent).");
+      warnings.push(t.comparator.warnings.awakenIgnored);
       continue;
     }
     // Plafond sur le produit des modificateurs ; l'option s'applique par-dessus, sans plafond.

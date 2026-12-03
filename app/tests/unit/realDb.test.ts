@@ -90,8 +90,8 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const casca = (await loadWeapon(db, "mh4u:weapon:6705"))!;
     const galva = (await loadWeapon(db, "mh4u:weapon:6695"))!;
     const input = { sharpness: null, optionId: null, modifierIds: [] };
-    const a = computeDamage(casca, input, parts, rules);
-    const b = computeDamage(galva, input, parts, rules);
+    const a = computeDamage(casca, input, parts, rules, fr);
+    const b = computeDamage(galva, input, parts, rules, fr);
     if (!a.ok || !b.ok) throw new Error("calcul impossible");
     expect(a.attack).toBeCloseTo(648 / 3.6);
     expect(b.attack).toBeCloseTo(792 / 3.6);
@@ -129,7 +129,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const lbgLoad = await loadRangedLoadout(db, lbg.id);
     expect(lbgLoad.shots.find((s) => s.shotId === "mh4u:shot:normal_2")).toMatchObject({ capacity: 4, starred: false });
     const normal2 = ranged.shots.find((s) => s.id === "mh4u:shot:normal_2")!;
-    const r1 = computeRangedDamage(lbg, lbgLoad, { ...none, shotId: normal2.id }, parts, rules, ranged);
+    const r1 = computeRangedDamage(lbg, lbgLoad, { ...none, shotId: normal2.id }, parts, rules, ranged, fr);
     if (!r1.ok) throw new Error(r1.error);
     const attack1 = lbg.displayAttack / c.displayMultiplier.light_bowgun;
     expect(r1.attack).toBeCloseTo(attack1, 6);
@@ -147,7 +147,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(bowLoad.coatingIds).toContain("mh4u:coating:power");
     const rapid2 = ranged.shots.find((s) => s.id === "mh4u:shot:bow_rapid_2")!;
     const power = ranged.coatings.find((x) => x.id === "mh4u:coating:power")!;
-    const r2 = computeRangedDamage(bow, bowLoad, { ...none, shotId: null, charge: 3, coatingId: power.id }, parts, rules, ranged);
+    const r2 = computeRangedDamage(bow, bowLoad, { ...none, shotId: null, charge: 3, coatingId: power.id }, parts, rules, ranged, fr);
     if (!r2.ok) throw new Error(r2.error);
     const attack2 = bow.displayAttack / c.displayMultiplier.bow;
     expect(r2.parts[head].raw).toBeCloseTo(
@@ -178,8 +178,8 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // Coup au plus grand nombre d'impacts (le premier en cas d'égalité) : brut recalculé impact par impact.
     const move = moves.reduce((a, b) => (b.hits.length > a.hits.length ? b : a));
     const base = { sharpness: null, optionId: null, modifierIds: [] };
-    const ref = computeDamage(casca, base, parts, rules, moves);
-    const r = computeDamage(casca, { ...base, moveId: move.id }, parts, rules, moves);
+    const ref = computeDamage(casca, base, parts, rules, fr, moves);
+    const r = computeDamage(casca, { ...base, moveId: move.id }, parts, rules, fr, moves);
     if (!ref.ok || !r.ok) throw new Error("calcul impossible");
     expect(r.move!.id).toBe(move.id);
     expect(r.warnings).not.toContain("Coup enregistré introuvable pour cette arme : combinaison de référence utilisée.");
@@ -197,7 +197,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(quests.find((q) => q.questId === row.quest_id)?.defense).toBe(row.defense);
     const info = effectiveDefense(row.quest_id, null, quests);
     expect(info).toMatchObject({ factor: row.defense, origin: "quest" });
-    const withQuest = computeDamage(casca, base, parts, rules, moves, info.factor);
+    const withQuest = computeDamage(casca, base, parts, rules, fr, moves, info.factor);
     if (!withQuest.ok) throw new Error(withQuest.error);
     expect(withQuest.parts[head].total).toBeCloseTo(ref.parts[head].total * row.defense, 6);
   });
