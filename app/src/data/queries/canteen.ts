@@ -1,6 +1,6 @@
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 export type LabelKind = "category" | "cooking" | "bonus";
@@ -55,7 +55,7 @@ export async function loadCanteenData(db: Db): Promise<CanteenData | null> {
     }))
     .sort(byNumber);
   const ingredients = (await db.select<Raw>(
-    "SELECT i.id, i.category, i.name_fr, i.name_en, i.level, i.unlock_quest_id, q.name_fr AS quest_name_fr, "
+    `SELECT i.id, i.category, i.name_fr, i.name_en, i.level, i.unlock_quest_id, ${loc(db, "q.name")} AS quest_name_fr, `
     + fallbackFlag("food_ingredients", "i.id") + " "
     + "FROM food_ingredients i LEFT JOIN quests q ON q.id = i.unlock_quest_id",
   ))

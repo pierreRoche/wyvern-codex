@@ -1,0 +1,36 @@
+/** Dictionnaire de référence : toute clé ajoutée ici doit l'être aussi dans en.ts (vérifié par TypeScript et par i18n.test.ts). */
+export const fr = {
+  app: {
+    loading: "Chargement…",
+    home: "Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.",
+    showHidden: "Afficher le contenu masqué",
+    alwaysOnTop: "Toujours au premier plan",
+    langSaveError: "Impossible d'enregistrer la langue.",
+  },
+  lang: { label: "Langue", fr: "Français", en: "English" },
+  kinds: {
+    monster: { full: "Monstres", short: "Mon." },
+    quest: { full: "Quêtes", short: "Qu." },
+    item: { full: "Objets", short: "Obj." },
+    weapon: { full: "Armes", short: "Arme" },
+    armor: { full: "Armures", short: "Armu." },
+    skill: { full: "Talents", short: "Tal." },
+  },
+  sidebar: {
+    categories: "Catégories",
+    comparator: { full: "Comparateur", short: "Comp.", title: "Comparateur de dégâts" },
+    collection: { full: "Collection", short: "Coll.", title: "Collection" },
+    farm: { full: "Farm", short: "Farm", title: "Farm" },
+    progression: { full: "Progression", short: "Prog.", title: "Progression" },
+    builds: { full: "Builds", short: "Build", title: "Builds" },
+    canteen: { full: "Cantine", short: "Cant.", title: "Cantine" },
+    assumptions: { full: "Hypothèses de calcul", short: "Hyp.", title: "Hypothèses de calcul" },
+  },
+  search: {
+    dialog: "Recherche",
+    placeholder: "Rechercher un monstre, un objet, une quête…",
+    empty: "Aucun résultat",
+  },
+};
+
+export type Messages = typeof fr;

@@ -20,4 +20,13 @@ describe("formats", () => {
     expect(formatCount(0.05)).toBe("0,1");
     expect(formatCount(0)).toBe("0");
   });
+  it("en anglais", () => {
+    expect(formatChance(0.042, "en")).toBe("4.2%");
+    expect(formatChance(1, "en")).toBe("100%");
+    expect(formatChance(0.996, "en")).toBe("> 99%");
+    expect(formatChance(0.0004, "en")).toBe("< 0.1%");
+    expect(formatPct(2.5, "en")).toBe("2.5%");
+    expect(formatCount(3.2258, "en")).toBe("3.2");
+    expect(formatCount(0.03, "en")).toBe("< 0.1");
+  });
 });

@@ -2,7 +2,7 @@
 import type { Box, ChanceMonster, ChanceSource } from "../../domain/dropChance";
 import { extraRandom } from "../../domain/randomQuests";
 import { guildLevel, sourceKindOf, type Hub, type Rank } from "../../domain/gameTerms";
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 
 export interface MaterialMonster extends ChanceMonster { large: boolean; dropRank: Rank | null }
 export interface MaterialQuest {
@@ -23,7 +23,7 @@ export interface ItemHeader {
 }
 export interface MaterialSources { item: ItemHeader; quests: MaterialQuest[] }
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
@@ -52,7 +52,7 @@ function quantityOf(r: Raw): number {
 
 export async function loadMaterialSources(db: Db, itemId: string): Promise<MaterialSources | null> {
   const items = await db.select<Raw>(
-    `SELECT id, name_fr, name_en, rarity, buy, sell, COALESCE(description_fr, description_en) AS description, jp_only
+    `SELECT id, name_fr, name_en, rarity, buy, sell, ${loc(db, "description")} AS description, jp_only
      FROM items WHERE id = ?1`,
     [itemId],
   );
@@ -65,7 +65,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   };
 
   const questRows = await db.select<Raw>(
-    `${QS} SELECT q.id, q.name_fr, q.name_en, q.hub, q.rank, q.stars, q.not_in_fr, q.sub_goal_en, q.goal_en, q.extra, l.name_fr AS location
+    `${QS} SELECT q.id, ${loc(db, "q.name")} AS name_fr, q.name_en, q.hub, q.rank, q.stars, q.not_in_fr, q.sub_goal_en, q.goal_en, q.extra, ${loc(db, "l.name")} AS location
      FROM quests q JOIN qs ON qs.id = q.id LEFT JOIN locations l ON l.id = q.location_id`,
     [itemId],
   );
@@ -92,11 +92,11 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   }
 
   const monsterRows = await db.select<Raw>(
-    `${QS} SELECT qm.quest_id, m.id, m.name_fr, m.size, m.body_carves, qm.unstable, qm.drop_rank, qm.quantity,
+    `${QS} SELECT qm.quest_id, m.id, ${loc(db, "m.name")} AS name_fr, m.size, m.body_carves, qm.unstable, qm.drop_rank, qm.quantity,
        EXISTS (SELECT 1 FROM monster_drops c WHERE c.monster_id = m.id AND c.rank = qm.drop_rank
                AND c.condition_kind = 'capture') AS capturable
      FROM quest_monsters qm JOIN qs ON qs.id = qm.quest_id JOIN monsters m ON m.id = qm.monster_id
-     ORDER BY qm.quest_id, qm.unstable, m.name_fr`,
+     ORDER BY qm.quest_id, qm.unstable, ${loc(db, "m.name")}`,
     [itemId],
   );
   for (const r of monsterRows) {
@@ -145,7 +145,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   }
 
   const gatherRows = await db.select<Raw>(
-    `${QS} SELECT q.id AS quest_id, g.id, g.area_fr, g.area_en, g.kind, g.kind_fr, g.percentage AS pct, g.quantity AS max_qty
+    `${QS} SELECT q.id AS quest_id, g.id, ${loc(db, "g.area")} AS area_fr, g.area_en, g.kind, g.kind_fr, g.percentage AS pct, g.quantity AS max_qty
      FROM quests q JOIN qs ON qs.id = q.id
      JOIN gathering_points g ON g.location_id = q.location_id AND g.rank = q.rank
      WHERE g.item_id = ?1 AND (g.percentage IS NULL OR g.percentage > 0)

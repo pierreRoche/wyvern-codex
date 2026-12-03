@@ -1,8 +1,8 @@
 import type { PartHitzones, WeaponElement, WeaponStats } from "../../domain/damageTypes";
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 import type { HitzoneRow } from "./monster";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 export const MELEE_TYPES = [
@@ -28,7 +28,7 @@ const parse = <T>(v: unknown, fallback: T): T => {
 
 export async function loadWeapon(db: Db, id: string): Promise<WeaponStats | null> {
   const rows = await db.select<Raw>(
-    "SELECT id, name_fr, weapon_type, attack, affinity, elements, sharpness, extra FROM weapons WHERE id = ?1", [id]);
+    `SELECT id, ${loc(db, "name")} AS name_fr, weapon_type, attack, affinity, elements, sharpness, extra FROM weapons WHERE id = ?1`, [id]);
   const r = rows[0];
   if (!r) return null;
   const extra = parse<Record<string, unknown>>(r.extra, {});
@@ -45,7 +45,7 @@ export async function loadWeapon(db: Db, id: string): Promise<WeaponStats | null
 async function listWeapons(db: Db, types: string[], showHidden: boolean): Promise<WeaponListEntry[]> {
   const marks = types.map((_, i) => `?${i + 1}`).join(", ");
   const rows = await db.select<Raw>(
-    `SELECT id, name_fr, weapon_type FROM weapons WHERE weapon_type IN (${marks})${showHidden ? "" : " AND jp_only = 0"}`,
+    `SELECT id, ${loc(db, "name")} AS name_fr, weapon_type FROM weapons WHERE weapon_type IN (${marks})${showHidden ? "" : " AND jp_only = 0"}`,
     types,
   );
   return rows
@@ -53,7 +53,7 @@ async function listWeapons(db: Db, types: string[], showHidden: boolean): Promis
       const type = String(r.weapon_type);
       return { id: String(r.id), nameFr: String(r.name_fr), type, label: `${String(r.name_fr)} · ${WEAPON_TYPE_LABELS[type]}` };
     })
-    .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+    .sort((a, b) => a.label.localeCompare(b.label, db.lang ?? "fr"));
 }
 
 export function listMeleeWeapons(db: Db, showHidden: boolean): Promise<WeaponListEntry[]> {

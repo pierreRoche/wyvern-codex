@@ -1,9 +1,9 @@
 import { ELEMENTS } from "../../domain/build";
 import type { WeaponElement } from "../../domain/damageTypes";
 import type { ArmorRow, ArmorSkill, WeaponRow } from "../../domain/gearTable";
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 const json = <T>(v: unknown, fallback: T): T => {
@@ -27,8 +27,8 @@ async function displayMultipliers(db: Db): Promise<Record<string, number>> {
 export async function loadWeaponRows(db: Db, showHidden: boolean): Promise<WeaponRow[]> {
   const mult = await displayMultipliers(db);
   const rows = await db.select<Raw>(
-    "SELECT id, name_fr, weapon_type, rarity, attack, affinity, elements, slots, is_final FROM weapons" +
-    (showHidden ? "" : " WHERE jp_only = 0") + " ORDER BY name_fr");
+    `SELECT id, ${loc(db, "name")} AS name_fr, weapon_type, rarity, attack, affinity, elements, slots, is_final FROM weapons` +
+    (showHidden ? "" : " WHERE jp_only = 0") + ` ORDER BY ${loc(db, "name")}`);
   return rows.map((r) => {
     const type = String(r.weapon_type);
     const attack = Number(r.attack ?? 0);
@@ -45,16 +45,16 @@ export async function loadWeaponRows(db: Db, showHidden: boolean): Promise<Weapo
 export async function loadArmorRows(db: Db, showHidden: boolean): Promise<ArmorRow[]> {
   const skills = new Map<string, ArmorSkill[]>();
   for (const r of await db.select<Raw>(
-    "SELECT k.armor_id, k.skill_tree_id, t.name_fr, k.points FROM armor_skills k JOIN skill_trees t ON t.id = k.skill_tree_id " +
-    "ORDER BY k.points DESC, t.name_fr")) {
+    `SELECT k.armor_id, k.skill_tree_id, ${loc(db, "t.name")} AS name_fr, k.points FROM armor_skills k JOIN skill_trees t ON t.id = k.skill_tree_id` +
+    ` ORDER BY k.points DESC, ${loc(db, "t.name")}`)) {
     const id = String(r.armor_id);
     const list = skills.get(id) ?? [];
     list.push({ treeId: String(r.skill_tree_id), name: String(r.name_fr), points: Number(r.points) });
     skills.set(id, list);
   }
   const rows = await db.select<Raw>(
-    "SELECT id, name_fr, slot, rarity, defense, max_defense, fire_res, water_res, thunder_res, ice_res, dragon_res, hunter_type, slots " +
-    "FROM armor" + (showHidden ? "" : " WHERE jp_only = 0") + " ORDER BY name_fr");
+    `SELECT id, ${loc(db, "name")} AS name_fr, slot, rarity, defense, max_defense, fire_res, water_res, thunder_res, ice_res, dragon_res, hunter_type, slots ` +
+    "FROM armor" + (showHidden ? "" : " WHERE jp_only = 0") + ` ORDER BY ${loc(db, "name")}`);
   return rows.map((r) => {
     const id = String(r.id);
     return {

@@ -42,6 +42,11 @@ describe("recherche sur la base de test", () => {
     await db.close();
   });
 
+  it("indexe les clés normalisées des deux langues", () => {
+    expect(index.every((e) => e.keyEn === normalize(e.nameEn))).toBe(true);
+    expect(index.every((e) => e.keyFr === normalize(e.nameFr))).toBe(true);
+  });
+
   it("indexe monstres, objets, quêtes, armes et talents, sans armes/armures/joyaux parmi les objets", () => {
     const has = (kind: string, name: string) => index.some((e) => e.kind === kind && e.nameFr === name);
     expect(has("monster", "Rathalos")).toBe(true);
@@ -57,7 +62,7 @@ describe("recherche sur la base de test", () => {
     expect(hits[0].entry.nameFr).toBe("Rathalos");
     expect(hits[0].score).toBe(0);
     const eclat = hits.find((h) => h.entry.nameFr === "Éclat Rathalos");
-    expect(eclat?.score).toBe(2);
+    expect(eclat?.score).toBe(1); // « Rathalos Shard » (nom anglais) commence par la requête
     expect(hits.indexOf(eclat!)).toBeGreaterThan(0);
   });
 
@@ -84,7 +89,7 @@ describe("recherche sur la base de test", () => {
   it("marque l'arme jp_only comme masquée et l'ignore sauf showHidden", () => {
     const jp = index.find((e) => e.id === "mh4u:weapon:7000");
     expect(jp?.hidden).toBe(true);
-    const synthetic: SearchEntry = { id: "x:weapon:1", kind: "weapon", nameFr: "Épée cachée", nameEn: "Hidden", hidden: true, key: normalize("Épée cachée") };
+    const synthetic: SearchEntry = { id: "x:weapon:1", kind: "weapon", nameFr: "Épée cachée", nameEn: "Hidden", hidden: true, keyFr: normalize("Épée cachée"), keyEn: normalize("Hidden") };
     expect(search([synthetic], "epee")).toEqual([]);
     expect(search([synthetic], "epee", { showHidden: true })).toHaveLength(1);
   });
@@ -97,5 +102,20 @@ describe("recherche sur la base de test", () => {
   it("respecte limit et requête vide", () => {
     expect(search(index, "a", { limit: 2 }).length).toBeLessThanOrEqual(2);
     expect(search(index, "   ")).toEqual([]);
+  });
+});
+
+describe("recherche bilingue", () => {
+  const entry = (id: string, nameFr: string, nameEn: string): SearchEntry =>
+    ({ id, kind: "monster", nameFr, nameEn, hidden: false, keyFr: normalize(nameFr), keyEn: normalize(nameEn) });
+  const index = [entry("a", "Grand Jaggi", "Great Jaggi"), entry("b", "Seltas du désert", "Desert Seltas")];
+
+  it("trouve un nom français ou anglais, quelle que soit la langue", () => {
+    expect(search(index, "great jaggi", { lang: "fr" }).map((h) => h.entry.id)).toEqual(["a"]);
+    expect(search(index, "grand jaggi", { lang: "en" }).map((h) => h.entry.id)).toEqual(["a"]);
+    expect(search(index, "desert", { lang: "fr" }).map((h) => h.entry.id)).toEqual(["b"]);
+  });
+  it("garde le meilleur score des deux noms", () => {
+    expect(search(index, "desert seltas", { lang: "fr" })[0].score).toBe(0);
   });
 });

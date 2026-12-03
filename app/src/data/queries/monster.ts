@@ -1,7 +1,7 @@
 // app/src/data/queries/monster.ts
 import type { SourceKind } from "../../domain/dropChance";
 import { conditionOrder, partName, RANK_ORDER, sourceKindOf, type Rank } from "../../domain/gameTerms";
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 
 export type WeaknessKey =
   | "fire" | "water" | "thunder" | "ice" | "dragon" | "poison" | "paralysis" | "sleep"
@@ -35,7 +35,7 @@ export const WEAKNESS_KEYS: WeaknessKey[] = [
 export const HITZONE_KEYS: HitzoneKey[] = ["cut", "impact", "shot", "fire", "water", "thunder", "ice", "dragon", "ko"];
 const DAMAGE_TYPES: DamageType[] = ["cut", "impact", "shot"];
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
@@ -56,15 +56,15 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
   )).map((r) => ({ state: str(r.state), stateFr: str(r.state_fr, str(r.state)), values: pick(r, WEAKNESS_KEYS) }));
 
   const hitzones = (await db.select<Raw>(
-    `SELECT * FROM monster_hitzones WHERE monster_id = ?1 ORDER BY CASE state WHEN 'normal' THEN 0 ELSE 1 END, rowid`,
+    `SELECT *, ${loc(db, "part")} AS part_loc FROM monster_hitzones WHERE monster_id = ?1 ORDER BY CASE state WHEN 'normal' THEN 0 ELSE 1 END, rowid`,
     [id],
   )).map((r) => ({
-    part: str(r.part_fr, str(r.part_en)), state: str(r.state), stateFr: str(r.state_fr, str(r.state)),
+    part: str(r.part_loc), state: str(r.state), stateFr: str(r.state_fr, str(r.state)),
     values: pick(r, HITZONE_KEYS),
   }));
 
   const dropRows = await db.select<Raw>(
-    `SELECT d.rank, d.condition, d.condition_fr, d.condition_kind, d.item_id, i.name_fr AS item_name,
+    `SELECT d.rank, d.condition, d.condition_fr, d.condition_kind, d.item_id, ${loc(db, "i.name")} AS item_name,
             CASE WHEN COUNT(d.percentage) < COUNT(*) THEN NULL ELSE SUM(d.percentage) END AS pct,
             MAX(d.quantity) AS quantity, MIN(d.quantity) AS min_quantity
      FROM monster_drops d JOIN items i ON i.id = d.item_id
@@ -92,7 +92,7 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
     const sorted = [...groups.values()].sort(
       (a, b) => conditionOrder(a.kind) - conditionOrder(b.kind) || a.conditionFr.localeCompare(b.conditionFr, "fr"),
     );
-    for (const g of sorted) g.lines.sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || a.itemName.localeCompare(b.itemName, "fr"));
+    for (const g of sorted) g.lines.sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || a.itemName.localeCompare(b.itemName, db.lang ?? "fr"));
     drops.push({ rank, groups: sorted });
   }
 

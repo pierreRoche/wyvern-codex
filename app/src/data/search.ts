@@ -1,7 +1,8 @@
+import { pickName, type Lang } from "../i18n/lang";
 import type { GameDb } from "./gameDb";
 
 export type EntityKind = "monster" | "item" | "quest" | "weapon" | "armor" | "skill";
-export interface SearchEntry { id: string; kind: EntityKind; nameFr: string; nameEn: string; hidden: boolean; key: string }
+export interface SearchEntry { id: string; kind: EntityKind; nameFr: string; nameEn: string; hidden: boolean; keyFr: string; keyEn: string }
 export interface SearchHit { entry: SearchEntry; score: number } // 0 exact, 1 début, 2 contient, 3 approché
 export const SEARCH_LIMIT = 50;
 
@@ -59,40 +60,44 @@ export async function buildSearchIndex(db: Pick<GameDb, "select">): Promise<Sear
         nameFr: r.name_fr,
         nameEn: r.name_en,
         hidden: Boolean(r.hidden),
-        key: normalize(r.name_fr),
+        keyFr: normalize(r.name_fr),
+        keyEn: normalize(r.name_en ?? ""),
       });
     }
   }
   return entries;
 }
 
+function scoreOf(key: string, q: string): number | null {
+  if (!key) return null;
+  if (key === q) return 0;
+  if (key.startsWith(q)) return 1;
+  if (key.includes(q)) return 2;
+  if (q.length >= 5) {
+    let best = editDistance(q, key, 2);
+    for (const word of key.split(" ")) best = Math.min(best, editDistance(q, word, 2));
+    if (best <= 2) return 3;
+  }
+  return null;
+}
+
 export function search(
   index: SearchEntry[],
   query: string,
-  options: { showHidden?: boolean; limit?: number } = {},
+  options: { showHidden?: boolean; limit?: number; lang?: Lang } = {},
 ): SearchHit[] {
   const q = normalize(query);
   if (!q) return [];
+  const lang = options.lang ?? "fr";
   const hits: SearchHit[] = [];
   for (const entry of index) {
     if (entry.hidden && !options.showHidden) continue;
-    const { key } = entry;
-    let score: number | null = null;
-    if (key === q) score = 0;
-    else if (key.startsWith(q)) score = 1;
-    else if (key.includes(q)) score = 2;
-    else if (q.length >= 5) {
-      let best = editDistance(q, key, 2);
-      for (const word of key.split(" ")) best = Math.min(best, editDistance(q, word, 2));
-      if (best <= 2) score = 3;
-    }
+    const a = scoreOf(entry.keyFr, q);
+    const b = scoreOf(entry.keyEn, q);
+    const score = a === null ? b : b === null ? a : Math.min(a, b);
     if (score !== null) hits.push({ entry, score });
   }
-  hits.sort(
-    (x, y) =>
-      x.score - y.score ||
-      x.entry.nameFr.length - y.entry.nameFr.length ||
-      x.entry.nameFr.localeCompare(y.entry.nameFr, "fr"),
-  );
+  const shown = (e: SearchEntry) => pickName(lang, e.nameFr, e.nameEn).main;
+  hits.sort((x, y) => x.score - y.score || shown(x.entry).length - shown(y.entry).length || shown(x.entry).localeCompare(shown(y.entry), lang));
   return hits.slice(0, options.limit ?? SEARCH_LIMIT);
 }

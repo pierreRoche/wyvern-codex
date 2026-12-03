@@ -20,7 +20,8 @@ fn app_paths(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
     let data_dir = std::env::var("MHAPP_DATA_DIR").map(PathBuf::from).unwrap_or(resources);
     let user = user_dir();
     std::fs::create_dir_all(&user).map_err(|e| e.to_string())?;
-    Ok(serde_json::json!({ "dataDir": plain(&data_dir), "userDir": plain(&user) }))
+    let lang = std::env::var("MHAPP_LANG").ok();
+    Ok(serde_json::json!({ "dataDir": plain(&data_dir), "userDir": plain(&user), "lang": lang }))
 }
 
 #[tauri::command]

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
-import type { GameDb } from "./data/gameDb";
+import { withLang, type GameDb } from "./data/gameDb";
+import { LangProvider, MESSAGES } from "./i18n";
+import type { Lang } from "./i18n/lang";
 import { EntityList } from "./modules/EntityList";
 import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
@@ -51,6 +53,11 @@ const NO_EXCLUDED: string[] = [];
 
 function App() {
   const data = useAppData();
+  const db = useMemo(() => (data.gameDb ? withLang(data.gameDb, data.lang) : null), [data.gameDb, data.lang]);
+  const t = MESSAGES[data.lang];
+  const dataSetLang = data.setLang;
+  const setLang = useCallback((l: Lang) => void dataSetLang(l), [dataSetLang]);
+  useEffect(() => { document.documentElement.lang = data.lang; }, [data.lang]);
   const [history, setHistory] = useState<History>({ entries: [{ view: "home" }], index: 0 });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const route = current(history);
@@ -112,8 +119,8 @@ function App() {
   const savedRef = useRef(savedBuilds);
   const talismansRef = useRef(talismans);
   const routeRef = useRef(route);
-  const dbRef = useRef(data.gameDb);
-  dbRef.current = data.gameDb;
+  const dbRef = useRef(db);
+  dbRef.current = db;
   savedRef.current = savedBuilds;
   talismansRef.current = talismans;
   routeRef.current = route;
@@ -121,7 +128,6 @@ function App() {
   const buildDataCache = useRef<{ db: GameDb; promise: Promise<BuildData> } | null>(null);
   const tryInBuild = useCallback((piece: ArmorPiece) => {
     const slot = piece.slot;
-    const db = data.gameDb;
     if (!isArmorSlot(slot) || !db || placing.current) return;
     if (!savedBuildsLoaded || !talismansLoaded) {
       data.notify("Builds et talismans en cours de chargement : réessayer dans un instant.");
@@ -149,7 +155,7 @@ function App() {
       .finally(() => {
         placing.current = false;
       });
-  }, [data.gameDb, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds]);
+  }, [db, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds]);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -180,9 +186,9 @@ function App() {
 
   let content;
   if (data.status === "error" && data.error) content = <ErrorScreen error={data.error} />;
-  else if (data.status === "loading" || !data.gameDb) content = <p>Chargement…</p>;
+  else if (data.status === "loading" || !db) content = <p>{t.app.loading}</p>;
   else if (route.view === "entity") content = renderEntityPage({
-      db: data.gameDb, id: route.id, onOpen: openEntity, assumptions, filters,
+      db, id: route.id, onOpen: openEntity, assumptions, filters,
       onFilters: setFilters, onOpenAssumptions: () => setAssumptionsOpen(true),
       onCompareMonster: (monsterId) => {
         setComparator(changeMonster(comparator, monsterId));
@@ -192,39 +198,40 @@ function App() {
       randomOverrides, onRandomOverrides: setRandomOverrides,
     });
   else if (route.view === "comparator")
-    content = <ComparatorPage db={data.gameDb} showHidden={data.settings.showHidden} state={comparator}
+    content = <ComparatorPage db={db} showHidden={data.settings.showHidden} state={comparator}
       onState={setComparator} named={namedConfigs} onNamed={setNamedConfigs} />;
   else if (route.view === "collection")
-    content = <CollectionPage db={data.gameDb} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
+    content = <CollectionPage db={db} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
       progress={progress} onProgress={setProgress} onOpen={openEntity} onTab={(tab) => openCollection(tab, null)}
       profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} onTryInBuild={tryInBuild}
       pathChoices={pathChoices} onPathChoices={setPathChoices} />;
   else if (route.view === "farm")
-    content = <FarmPage db={data.gameDb} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
+    content = <FarmPage db={db} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
       onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
       onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} pathChoices={pathChoices}
       excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} hunterRank={hunterRank} randomOverrides={randomOverrides} />;
   else if (route.view === "progression")
-    content = <ProgressionPage db={data.gameDb} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
+    content = <ProgressionPage db={db} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
   else if (route.view === "canteen")
-    content = <CanteenPage db={data.gameDb} progress={progress} onOpen={openEntity} />;
+    content = <CanteenPage db={db} progress={progress} onOpen={openEntity} />;
   else if (route.view === "builds")
-    content = <BuildsPage key={data.game ?? ""} db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
+    content = <BuildsPage key={data.game ?? ""} db={db} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
       onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans}
       search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} />;
   else if (route.view === "list" && route.kind === "weapon")
-    content = <WeaponTablePage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
+    content = <WeaponTablePage db={db} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
       state={weaponTable} onState={setWeaponTable} />;
   else if (route.view === "list" && route.kind === "armor")
-    content = <ArmorTablePage db={data.gameDb} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
+    content = <ArmorTablePage db={db} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
       state={armorTable} onState={setArmorTable} />;
   else if (route.view === "list")
-    content = <EntityList db={data.gameDb} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
-  else content = <p className="home">Choisir une catégorie à gauche, ou appuyer sur Ctrl+K pour rechercher.</p>;
+    content = <EntityList db={db} kind={route.kind} showHidden={data.settings.showHidden} onOpen={openEntity} />;
+  else content = <p className="home">{t.app.home}</p>;
 
   return (
+    <LangProvider lang={data.lang} setLang={setLang}>
     <div className="app">
       <header>
         <h1 data-testid="app-title">Wyvern Codex</h1>
@@ -236,7 +243,7 @@ function App() {
             checked={data.settings.showHidden}
             onChange={(e) => void data.setSetting("showHidden", e.target.checked)}
           />{" "}
-          Afficher le contenu masqué
+          {t.app.showHidden}
         </label>
         <label>
           <input
@@ -245,7 +252,7 @@ function App() {
             checked={data.settings.alwaysOnTop}
             onChange={(e) => void data.setSetting("alwaysOnTop", e.target.checked)}
           />{" "}
-          Toujours au premier plan
+          {t.app.alwaysOnTop}
         </label>
       </header>
       <div className="body">
@@ -270,6 +277,7 @@ function App() {
         />
       ) : null}
     </div>
+    </LangProvider>
   );
 }
 

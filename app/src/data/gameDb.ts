@@ -1,3 +1,4 @@
+import type { Lang } from "../i18n/lang";
 import type { OpenDb, Row } from "./executor";
 import type { FileOps } from "./fileOps";
 
@@ -30,8 +31,25 @@ export class IncompatibleGameDb extends Error {
 
 export interface GameDb {
   readonly game: string;
+  /** Langue des textes lus par les requêtes (`loc`). */
+  readonly lang: Lang;
   select<T extends Row = Row>(sql: string, params?: unknown[]): Promise<T[]>;
   close(): Promise<void>;
+}
+
+/** Ce dont une requête a besoin : la lecture, et la langue (français si absente, pour les tests et les bases factices). */
+export type QueryDb = Pick<GameDb, "select"> & { readonly lang?: Lang };
+
+/** La même base dans une autre langue : nouvel objet (les écrans qui dépendent de `db` se rechargent), même connexion. */
+export function withLang(db: GameDb, lang: Lang): GameDb {
+  if (db.lang === lang) return db;
+  return { game: db.game, lang, select: (sql, params) => db.select(sql, params), close: () => db.close() };
+}
+
+/** Expression SQL du texte `col` (« i.name » → colonnes i.name_fr / i.name_en) dans la langue de `db`, avec repli sur l'autre langue si vide. */
+export function loc(db: { readonly lang?: Lang }, col: string): string {
+  const [a, b] = db.lang === "en" ? ["en", "fr"] : ["fr", "en"];
+  return `COALESCE(NULLIF(${col}_${a}, ''), ${col}_${b})`;
 }
 
 export async function openGameDb(path: string, ops: FileOps, open: OpenDb): Promise<GameDb> {
@@ -53,6 +71,7 @@ export async function openGameDb(path: string, ops: FileOps, open: OpenDb): Prom
   const game = meta.get("game") ?? "";
   return {
     game,
+    lang: "fr",
     select: (sql, params) => db.select(sql, params),
     close: () => db.close(),
   };

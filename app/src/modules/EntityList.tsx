@@ -3,7 +3,7 @@ import { error } from "@tauri-apps/plugin-log";
 import { listEntities } from "../data/entities";
 import type { GameDb } from "../data/gameDb";
 import { normalize, type EntityKind } from "../data/search";
-import { KIND_LABELS } from "../shell/labels";
+import { useI18n } from "../i18n";
 
 export function EntityList({
   db,
@@ -17,6 +17,7 @@ export function EntityList({
   onOpen: (id: string) => void;
 }) {
   const [rows, setRows] = useState<{ id: string; nameFr: string }[]>([]);
+  const { t } = useI18n();
   const [filter, setFilter] = useState("");
   const [failed, setFailed] = useState(false);
 
@@ -44,7 +45,7 @@ export function EntityList({
 
   return (
     <section className="entity-list">
-      <h2>{KIND_LABELS[kind].full}</h2>
+      <h2>{t.kinds[kind].full}</h2>
       <input
         data-testid="list-filter"
         type="search"

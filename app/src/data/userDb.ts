@@ -6,6 +6,7 @@ export const SETTING_KEYS = {
   lastGame: "last_game",
   alwaysOnTop: "always_on_top",
   showHidden: "show_hidden_content",
+  language: "app.language",
 } as const;
 
 export type Migration = string[];

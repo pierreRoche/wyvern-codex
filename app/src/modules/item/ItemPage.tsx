@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import { formatValue, kindOfId, loadEntity, type LinkSection } from "../../data/entities";
 import type { GameDb } from "../../data/gameDb";
+import { useI18n } from "../../i18n";
+import { pickName } from "../../i18n/lang";
 import { loadMaterialSources, type MaterialSources } from "../../data/queries/materialSources";
 import type { Assumptions } from "../../domain/assumptions";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
@@ -29,6 +31,7 @@ export interface ItemPageProps {
 }
 
 export function ItemPage(p: ItemPageProps) {
+  const { lang } = useI18n();
   const [data, setData] = useState<MaterialSources | null | undefined>(undefined);
   const [usedIn, setUsedIn] = useState<LinkSection | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -72,11 +75,12 @@ export function ItemPage(p: ItemPageProps) {
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null) return <p>Fiche introuvable.</p>;
   const item = data.item;
+  const { main, other } = pickName(lang, item.nameFr, item.nameEn);
 
   return (
     <article className="item-page" data-testid="item-page">
-      <h2 data-testid="entity-name">{item.nameFr}</h2>
-      <p className="subtitle">{item.nameEn}</p>
+      <h2 data-testid="entity-name">{main}</h2>
+      {other ? <p className="subtitle">{other}</p> : null}
       {item.jpOnly ? <p className="banner">Contenu de la version japonaise</p> : null}
       <table className="fields">
         <tbody>

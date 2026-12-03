@@ -10,6 +10,8 @@ export interface FileOps {
 export interface AppPaths {
   dataDir: string;
   userDir: string;
+  /** Langue système imposée (MHAPP_LANG, tests) ; null : langue de la WebView. */
+  lang: string | null;
 }
 
 export const tauriFileOps: FileOps = {

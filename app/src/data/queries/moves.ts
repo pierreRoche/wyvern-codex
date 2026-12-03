@@ -1,8 +1,8 @@
 // app/src/data/queries/moves.ts — coups exacts des armes de corps à corps (schéma 9).
 import type { ComboHit, Move } from "../../domain/damageTypes";
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 const json = <T>(v: unknown, fallback: T): T => {
@@ -23,7 +23,7 @@ export async function hasMoveColumns(db: Db): Promise<boolean> {
 export async function loadMoves(db: Db, weaponType: string): Promise<Move[]> {
   if (!(await hasMoveColumns(db))) return [];
   const rows = await db.select<Raw>(
-    'SELECT id, weapon_type, attack_fr, "values" AS hits, element_mult, estimate, mode_fr, sort_order, name_to_confirm '
+    `SELECT id, weapon_type, ${loc(db, "attack")} AS attack_fr, "values" AS hits, element_mult, estimate, mode_fr, sort_order, name_to_confirm `
     + "FROM motion_values WHERE kind = ?1 AND weapon_type = ?2 ORDER BY sort_order, rowid", ["move", weaponType]);
   return rows.map((r) => ({
     id: String(r.id), weaponType: String(r.weapon_type), nameFr: String(r.attack_fr), hits: json<ComboHit[]>(r.hits, []),
