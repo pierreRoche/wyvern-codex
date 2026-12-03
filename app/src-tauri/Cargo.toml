@@ -1,8 +1,10 @@
 [package]
 name = "app"
 version = "0.1.0"
-description = "Appli compagnon Monster Hunter"
-authors = ["Pierre Roche"]
+description = "Wyvern Codex, compagnon hors ligne pour Monster Hunter"
+authors = ["pierreRoche"]
+license = "MIT"
+repository = "https://github.com/pierreRoche/wyvern-codex"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

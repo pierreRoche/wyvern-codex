@@ -1,6 +1,38 @@
 # Wyvern Codex
 
-Compagnon personnel de bureau pour Monster Hunter 4 Ultimate : fiches de monstres, armes, armures et objets, recherche rapide et suivi de progression. Voir la [feuille de route](docs/roadmap.md).
+<img src="app/src-tauri/icons/128x128@2x.png" alt="Logo Wyvern Codex" width="128" align="right">
+
+Compagnon de bureau hors ligne, en français, pour Monster Hunter 4 Ultimate. Il rassemble les informations que le jeu ne montre pas : faiblesses des monstres, chances de récompense par quête, arbres de forge, talents d'armure. Il sert aussi à suivre ta partie, quêtes faites et objectifs de forge compris. L'architecture prévoit les autres épisodes (de Monster Hunter à Generations Ultimate), mais seul MH4U est disponible aujourd'hui.
+
+Application Windows (Tauri 2, React, TypeScript), sans compte ni connexion : tout est stocké sur ton ordinateur.
+
+## Fonctionnalités
+
+- **Encyclopédie** : monstres (zones de dégâts, états, récompenses par rang), armes, armures, objets et quêtes, avec recherche rapide (Ctrl+K) et « Où l'obtenir » pour chaque matériau.
+- **Listes d'équipement** : armes et armures filtrables (type, rareté, élément, résistances, talent) et triables (brut réel, élément, affinité, emplacements, défense).
+- **Comparateur de dégâts** : jusqu'à 4 configurations comparées partie par partie sur un monstre, corps à corps, arcs et fusarbalètes, avec talents, objets, repas et défense de quête.
+- **Collection** : arbres de forge, armes et armures forgées ou en objectif, liste de courses des matériaux.
+- **Farm** : stock de matériaux, marge de sécurité et plan de quêtes pour obtenir ce qui manque.
+- **Progression** : quêtes faites, règles d'ouverture des quêtes, prochaine étape. Les quêtes à apparition aléatoire sont signalées et filtrables.
+- **Builds** : assembleur manuel (talents, joyaux, talismans) et recherche automatique des meilleurs builds.
+- **Cantine** : quels repas donnent quel talent de félyne, ingrédients débloqués.
+
+Le détail de chaque écran est décrit plus bas.
+
+## Données de jeu et sources
+
+Le dépôt ne contient **pas** la base de jeu. Tu la construis toi-même avec le pipeline Python (section « Générer la base de jeu »), à partir de deux sources :
+
+- la base de l'application [MonsterHunter4UDatabase](https://github.com/gatheringhallstudios/MonsterHunter4UDatabase) de Gathering Hall Studios ;
+- les pages de [Kiranico](https://kiranico.com) (noms français, récompenses, zones de dégâts…). Le pipeline les télécharge une par une, au plus une par seconde, et les garde en cache pour ne les demander qu'une fois.
+
+Des règles et corrections documentées s'y ajoutent (`pipeline/rules/`, `pipeline/corrections/`, recherches dans `docs/research/`). Merci à ces projets : sans eux, cette appli n'existerait pas. Les données restent la propriété de leurs auteurs ; garde la base produite pour ton usage personnel.
+
+Wyvern Codex est un projet de fan, non officiel, sans lien avec Capcom. Monster Hunter est une marque de Capcom Co., Ltd.
+
+## Licence
+
+Le code est distribué sous licence [MIT](LICENSE). Cette licence ne couvre pas les données de jeu ni les marques citées plus haut.
 
 ## Prérequis
 
