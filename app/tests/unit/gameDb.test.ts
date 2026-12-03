@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { IncompatibleGameDb, MissingGameDb, openGameDb } from "../../src/data/gameDb";
+import { IncompatibleGameDb, MissingGameDb, loc, openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
 import { openNodeDb, type SpyExecutor } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -13,9 +13,39 @@ describe("openGameDb", () => {
   it("ouvre la base de test et lit le jeu", async () => {
     const db = await openGameDb(FIXTURE, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
     expect(db.game).toBe("mh4u");
+    expect(db.lang).toBe("fr");
     const rows = await db.select<{ name_fr: string }>("SELECT name_fr FROM monsters WHERE id = ?1", ["mh4u:monster:72"]);
     expect(rows[0].name_fr).toBe("Rathalos");
     await db.close();
+  });
+
+  it("langue de la base", () => {
+    const sample = (expr: string, frValue: string, enValue: string) =>
+      (new DatabaseSync(":memory:").prepare(`SELECT ${expr} AS v FROM (SELECT ? AS name_fr, ? AS name_en)`).get(frValue, enValue) as { v: string }).v;
+
+    expect(sample(loc({ lang: "en" }, "name"), "Grand Jaggi", "Great Jaggi")).toBe("Great Jaggi");
+    expect(sample(loc({ lang: "fr" }, "name"), "Grand Jaggi", "Great Jaggi")).toBe("Grand Jaggi");
+    expect(sample(loc({}, "name"), "Grand Jaggi", "Great Jaggi")).toBe("Grand Jaggi");
+    expect(sample(loc({ lang: "en" }, "name"), "Nom", "")).toBe("Nom");
+    expect(loc({ lang: "en" }, "i.name")).toBe("COALESCE(NULLIF(i.name_en, ''), i.name_fr)");
+  });
+
+  it("withLang garde la connexion et change d'objet seulement si la langue change", async () => {
+    const calls: string[] = [];
+    const base: GameDb = {
+      game: "mh4u",
+      lang: "fr",
+      select: async (sql) => { calls.push(sql); return []; },
+      close: async () => { calls.push("close"); },
+    };
+    expect(withLang(base, "fr")).toBe(base);
+    const enDb = withLang(base, "en");
+    expect(enDb).not.toBe(base);
+    expect(enDb.lang).toBe("en");
+    expect(enDb.game).toBe("mh4u");
+    await enDb.select("SELECT 1");
+    await enDb.close();
+    expect(calls).toEqual(["SELECT 1", "close"]);
   });
 
   it("refuse une base absente sans la créer", async () => {
