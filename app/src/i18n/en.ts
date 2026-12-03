@@ -1,0 +1,35 @@
+import type { Messages } from "./fr";
+
+export const en: Messages = {
+  app: {
+    loading: "Loading…",
+    home: "Pick a category on the left, or press Ctrl+K to search.",
+    showHidden: "Show hidden content",
+    alwaysOnTop: "Always on top",
+    langSaveError: "Could not save the language.",
+  },
+  lang: { label: "Language", fr: "Français", en: "English" },
+  kinds: {
+    monster: { full: "Monsters", short: "Mon." },
+    quest: { full: "Quests", short: "Qst." },
+    item: { full: "Items", short: "Item" },
+    weapon: { full: "Weapons", short: "Wpn." },
+    armor: { full: "Armor", short: "Arm." },
+    skill: { full: "Skills", short: "Skl." },
+  },
+  sidebar: {
+    categories: "Categories",
+    comparator: { full: "Comparator", short: "Comp.", title: "Damage comparator" },
+    collection: { full: "Collection", short: "Coll.", title: "Collection" },
+    farm: { full: "Farm", short: "Farm", title: "Farm" },
+    progression: { full: "Progress", short: "Prog.", title: "Progress" },
+    builds: { full: "Builds", short: "Build", title: "Builds" },
+    canteen: { full: "Canteen", short: "Cant.", title: "Canteen" },
+    assumptions: { full: "Calculation assumptions", short: "Asm.", title: "Calculation assumptions" },
+  },
+  search: {
+    dialog: "Search",
+    placeholder: "Search for a monster, an item, a quest…",
+    empty: "No results",
+  },
+};
