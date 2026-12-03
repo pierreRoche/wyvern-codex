@@ -20,7 +20,7 @@ async function waitForCdp(port: number): Promise<void> {
   throw new Error(`Port de débogage ${port} indisponible`);
 }
 
-export async function launchApp(opts: { dataDir: string; userDir: string }): Promise<{ page: Page; close(): Promise<void> }> {
+export async function launchApp(opts: { dataDir: string; userDir: string; lang?: string }): Promise<{ page: Page; close(): Promise<void> }> {
   const port = nextPort++;
   const child = spawn(EXE, [], {
     env: {
@@ -28,6 +28,7 @@ export async function launchApp(opts: { dataDir: string; userDir: string }): Pro
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
       MHAPP_DATA_DIR: opts.dataDir,
       MHAPP_USER_DIR: opts.userDir,
+      MHAPP_LANG: opts.lang ?? "fr-FR",
     },
     stdio: "ignore",
   });
