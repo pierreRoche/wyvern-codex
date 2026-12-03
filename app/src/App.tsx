@@ -147,7 +147,7 @@ function App() {
         setSavedBuilds(r.saved);
         savedRef.current = r.saved;
         if (r.conflict) data.notify(t.common.notify.armorConflict);
-        for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
+        for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot, t));
         if (routeRef.current.view === "collection") openBuilds();
       })
       .catch((e) => {

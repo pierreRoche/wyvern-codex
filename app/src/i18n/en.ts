@@ -1,3 +1,4 @@
+import { buildsEn } from "./areas/builds";
 import { comparatorEn } from "./areas/comparator";
 import { commonEn } from "./areas/common";
 import { farmEn } from "./areas/farm";
@@ -46,4 +47,5 @@ export const en: Messages = {
   comparator: comparatorEn,
   farm: farmEn,
   progression: progressionEn,
+  builds: buildsEn,
 };

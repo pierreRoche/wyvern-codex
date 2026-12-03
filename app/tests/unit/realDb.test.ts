@@ -26,10 +26,11 @@ import type { RangedShot } from "../../src/domain/damageTypes";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { applyFilters, DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { fr } from "../../src/i18n/fr";
+const searchBuilds = (i: SearchInput, o?: SearchOptions) => searchBuildsIn(i, fr, o);
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
-import { compareResults, prepareSearch, satisfies, searchBuilds, type SearchRequest } from "../../src/domain/buildSearch";
+import { compareResults, prepareSearch, satisfies, searchBuilds as searchBuildsIn, type SearchInput, type SearchOptions, type SearchRequest } from "../../src/domain/buildSearch";
 import { buildToComparator } from "../../src/domain/buildToComparator";
 import { loadCanteenData } from "../../src/data/queries/canteen";
 import { combosForSkill, createCanteen, ingredientsUnlockedBy } from "../../src/domain/canteen";
@@ -329,7 +330,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
       ...base,
       armor: { Head: "mh4u:armor:2240", Body: "mh4u:armor:2241", Arms: "mh4u:armor:2242", Waist: "mh4u:armor:2243", Legs: "mh4u:armor:2244" },
     };
-    const r = computeBuild(set, data, []);
+    const r = computeBuild(set, data, [], fr, "fr");
     expect(Object.fromEntries(r.trees.map((t) => [t.treeName, t.total]))).toEqual({ Attaque: 15, Feu: 7, Restaurer: -10 });
     expect(r.active.map((s) => s.nameFr)).toEqual(["Attaque +2", "Restauration -"]);
     expect(r.trees.find((t) => t.treeName === "Attaque")!.next).toEqual({ points: 20, nameFr: "Attaque +3", missing: 5 });
@@ -340,7 +341,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // Joyau Attaque 2 (Attaque +3, Défense -1) dans la Casca Daora (2 emplacements). Attaque 3+2+5+2+2+3 = 17.
     const variant = addJewel({ ...set, weaponId: "mh4u:weapon:6705", armor: { ...set.armor, Legs: "mh4u:armor:1953" } },
       "weapon", "mh4u:decoration:1632", data, [])!;
-    const v = computeBuild(variant, data, []);
+    const v = computeBuild(variant, data, [], fr, "fr");
     expect(Object.fromEntries(v.trees.map((t) => [t.treeName, t.total]))).toEqual({ Attaque: 17, Feu: 8, Restaurer: -10, Défense: -1 });
     expect(v.active.map((s) => s.nameFr)).toEqual(["Attaque +2", "Restauration -"]);
     expect(v.defense).toEqual({ base: 100, max: 614 });
@@ -357,7 +358,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
       hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, weaponId: null, talismanId: null,
       wanted: ["mh4u:skill:48"], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
     };
-    const input = { data, talismans: [], progress: new Map(), showHidden: false, request };
+    const input: SearchInput = { data, talismans: [], progress: new Map(), showHidden: false, request, lang: "fr" };
     const started = performance.now();
     const out = searchBuilds(input);
     const elapsed = performance.now() - started;
@@ -372,7 +373,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const prep = prepareSearch(input);
     for (const r of out.results) {
       const b = { ...newBuild("x", "Blade", "Male", "x"), armor: r.armor, jewels: r.jewels };
-      const check = computeBuild(b, data, []);
+      const check = computeBuild(b, data, [], fr, "fr");
       expect(satisfies(check, prep, request)).toBe(true);
       expect(check.active.some((s) => s.skillId === "mh4u:skill:48")).toBe(true);
     }

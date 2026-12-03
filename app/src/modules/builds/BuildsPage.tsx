@@ -4,7 +4,7 @@ import type { GameDb } from "../../data/gameDb";
 import { loadBuildData } from "../../data/queries/builds";
 import { loadDamageRules } from "../../data/queries/damageRules";
 import {
-  addBuild, addJewel, computeBuild, currentBuild, deleteBuild, duplicateBuild, GEAR_SLOTS, GENDER_LABELS, HUNTER_LABELS,
+  addBuild, addJewel, computeBuild, currentBuild, deleteBuild, duplicateBuild, GEAR_SLOTS,
   jewelRemovedMessage, newBuild, nextBuildName, removeJewel, renameBuild, replaceBuild, sanitizeSaved, setGear,
   type Build, type BuildData, type Gender, type GearSlot, type HunterProfile, type SavedBuilds, type Talisman,
 } from "../../domain/build";
@@ -12,6 +12,7 @@ import { buildToComparator } from "../../domain/buildToComparator";
 import type { DamageConfig } from "../../domain/comparatorState";
 import type { DamageRules } from "../../domain/damageTypes";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
+import { useI18n } from "../../i18n";
 import { GearRow } from "./GearRow";
 import { ResultPanel } from "./ResultPanel";
 import { TalismanSection } from "./TalismanSection";
@@ -42,6 +43,7 @@ export interface BuildsPageProps {
 }
 
 export function BuildsPage(p: BuildsPageProps) {
+  const { t, lang } = useI18n();
   const [data, setData] = useState<BuildData | null | undefined>(undefined);
   const [rules, setRules] = useState<DamageRules | null>(null);
   const [notices, setNotices] = useState<string[]>([]);
@@ -72,22 +74,22 @@ export function BuildsPage(p: BuildsPageProps) {
   // Éléments disparus de la base et joyaux qui ne tiennent plus : retirés, enregistrés, signalés.
   useEffect(() => {
     if (!data || !p.loaded) return;
-    const r = sanitizeSaved(p.saved, data, p.talismans);
+    const r = sanitizeSaved(p.saved, data, p.talismans, t);
     if (r.warnings.length === 0) return;
     p.onSaved(r.saved);
     setNotices((n) => [...n, ...r.warnings]);
-  }, [data, p.loaded, p.saved, p.talismans]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, p.loaded, p.saved, p.talismans, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const build = currentBuild(p.saved);
-  const result = useMemo(() => (data && build ? computeBuild(build, data, p.talismans) : null), [data, build, p.talismans]);
+  const result = useMemo(() => (data && build ? computeBuild(build, data, p.talismans, t, lang) : null), [data, build, p.talismans, t, lang]);
   const exported = useMemo(() => {
     if (!data || !build || !result || !rules) return null;
     const weapon = build.weaponId ? (data.weapons.get(build.weaponId) ?? null) : null;
     return buildToComparator(build.name, weapon, result.active, rules.modifiers);
   }, [data, build, result, rules]);
 
-  if (data === undefined) return <p>Chargement…</p>;
-  if (data === null) return <p className="empty" data-testid="builds-error">Chargement des builds impossible.</p>;
+  if (data === undefined) return <p>{t.app.loading}</p>;
+  if (data === null) return <p className="empty" data-testid="builds-error">{t.builds.loadError}</p>;
 
   const switchTo = (next: SavedBuilds) => {
     setNotices([]);
@@ -102,27 +104,27 @@ export function BuildsPage(p: BuildsPageProps) {
     if (!build) return;
     const r = setGear(build, slot, id, data, p.talismans);
     update(r.build);
-    if (r.removed.length) setNotices((n) => [...n, ...r.removed.map((name) => jewelRemovedMessage(name, slot))]);
+    if (r.removed.length) setNotices((n) => [...n, ...r.removed.map((name) => jewelRemovedMessage(name, slot, t))]);
   };
   const onAddJewel = (slot: GearSlot, decorationId: string) => {
     if (!build) return;
     const next = addJewel(build, slot, decorationId, data, p.talismans);
     if (next) update(next);
-    else p.notify("Ce joyau ne tient pas : plus assez d'emplacements libres.");
+    else p.notify(t.builds.jewelDoesNotFit);
   };
 
   // « Ouvrir dans l'assembleur » : nouveau build « Recherche N », devenu le build courant, puis onglet Assembleur.
   const openResult = (r: SearchResult, request: SearchRequest) => {
-    switchTo(addBuild(p.saved, resultToBuild(r, request, nextSearchName(p.saved.builds))));
+    switchTo(addBuild(p.saved, resultToBuild(r, request, nextSearchName(p.saved.builds, t))));
     setTab("assembler");
   };
 
   return (
     <article className="builds-page" data-testid="builds-page">
-      <h2>Builds</h2>
+      <h2>{t.builds.title}</h2>
       <div className="tabs" role="tablist">
-        <button role="tab" data-testid="builds-tab-assembler" aria-selected={tab === "assembler"} onClick={() => setTab("assembler")}>Assembleur</button>
-        <button role="tab" data-testid="builds-tab-search" aria-selected={tab === "search"} onClick={() => setTab("search")}>Recherche</button>
+        <button role="tab" data-testid="builds-tab-assembler" aria-selected={tab === "assembler"} onClick={() => setTab("assembler")}>{t.builds.tabs.assembler}</button>
+        <button role="tab" data-testid="builds-tab-search" aria-selected={tab === "search"} onClick={() => setTab("search")}>{t.builds.tabs.search}</button>
       </div>
       {/* L'onglet Recherche reste monté (caché) : une recherche en cours et ses résultats survivent au passage par l'assembleur. */}
       <div hidden={tab !== "search"}>
@@ -133,29 +135,29 @@ export function BuildsPage(p: BuildsPageProps) {
       <div className="filters-row">
         {p.saved.builds.length ? (
           <label>
-            Build{" "}
+            {t.builds.build}{" "}
             <select data-testid="build-select" value={p.saved.currentId ?? ""}
               onChange={(e) => switchTo({ ...p.saved, currentId: e.target.value })}>
               {p.saved.builds.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </label>
         ) : null}
-        <button data-testid="build-new" onClick={create}>Nouveau</button>
+        <button data-testid="build-new" onClick={create}>{t.builds.newBuild}</button>
         {build ? (
           <>
-            <button data-testid="build-duplicate" onClick={() => switchTo(duplicateBuild(p.saved, build.id))}>Dupliquer</button>
-            <button data-testid="build-rename" onClick={() => setRenaming(build.name)}>Renommer</button>
-            <button data-testid="build-delete" onClick={() => setConfirmDelete(true)}>Supprimer</button>
+            <button data-testid="build-duplicate" onClick={() => switchTo(duplicateBuild(p.saved, build.id, t))}>{t.builds.duplicate}</button>
+            <button data-testid="build-rename" onClick={() => setRenaming(build.name)}>{t.builds.rename}</button>
+            <button data-testid="build-delete" onClick={() => setConfirmDelete(true)}>{t.common.delete}</button>
             <label>
-              Profil{" "}
+              {t.builds.profile}{" "}
               <select data-testid="build-hunter" value={build.hunter} onChange={(e) => update({ ...build, hunter: e.target.value as HunterProfile })}>
-                {(Object.keys(HUNTER_LABELS) as HunterProfile[]).map((h) => <option key={h} value={h}>{HUNTER_LABELS[h]}</option>)}
+                {(["Blade", "Gunner"] as const).map((h) => <option key={h} value={h}>{t.terms.hunterTypes[h]}</option>)}
               </select>
             </label>
             <label>
-              Personnage{" "}
+              {t.builds.character}{" "}
               <select data-testid="build-gender" value={build.gender} onChange={(e) => update({ ...build, gender: e.target.value as Gender })}>
-                {(Object.keys(GENDER_LABELS) as Gender[]).map((g) => <option key={g} value={g}>{GENDER_LABELS[g]}</option>)}
+                {(["Male", "Female"] as const).map((g) => <option key={g} value={g}>{t.terms.genders[g]}</option>)}
               </select>
             </label>
           </>
@@ -163,7 +165,7 @@ export function BuildsPage(p: BuildsPageProps) {
         <label>
           <input type="checkbox" data-testid="build-forged-only" checked={p.saved.forgedOnly}
             onChange={(e) => p.onSaved({ ...p.saved, forgedOnly: e.target.checked })} />{" "}
-          Seulement mes pièces forgées
+          {t.builds.forgedOnly}
         </label>
       </div>
       {renaming !== null && build ? (
@@ -172,19 +174,19 @@ export function BuildsPage(p: BuildsPageProps) {
           <button data-testid="build-rename-ok" disabled={!renaming.trim()} onClick={() => {
             p.onSaved(renameBuild(p.saved, build.id, renaming));
             setRenaming(null);
-          }}>OK</button>
-          <button onClick={() => setRenaming(null)}>Annuler</button>
+          }}>{t.builds.ok}</button>
+          <button onClick={() => setRenaming(null)}>{t.common.cancel}</button>
         </div>
       ) : null}
       {confirmDelete && build ? (
         <div className="confirm" data-testid="build-delete-confirm">
-          Supprimer le build « {build.name} » ? Cette action est définitive.{" "}
-          <button data-testid="build-delete-ok" onClick={() => switchTo(deleteBuild(p.saved, build.id))}>Supprimer</button>{" "}
-          <button data-testid="build-delete-cancel" onClick={() => setConfirmDelete(false)}>Annuler</button>
+          {t.builds.deleteBuildConfirm(build.name)}{" "}
+          <button data-testid="build-delete-ok" onClick={() => switchTo(deleteBuild(p.saved, build.id))}>{t.common.delete}</button>{" "}
+          <button data-testid="build-delete-cancel" onClick={() => setConfirmDelete(false)}>{t.common.cancel}</button>
         </div>
       ) : null}
       {build === null ? (
-        <p className="empty" data-testid="builds-empty">Aucun build : « Nouveau » pour en composer un.</p>
+        <p className="empty" data-testid="builds-empty">{t.builds.empty}</p>
       ) : (
         <div className="build-columns">
           <section className="build-gear">

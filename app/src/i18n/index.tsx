@@ -1,12 +1,12 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { en } from "./en";
 import { fr, type Messages } from "./fr";
+import { MESSAGES } from "./messages";
 import type { Lang } from "./lang";
 
 export type { Lang } from "./lang";
 export type { Messages } from "./fr";
 
-export const MESSAGES: Record<Lang, Messages> = { fr, en };
+export { MESSAGES };
 
 interface I18n {
   lang: Lang;

@@ -14,7 +14,7 @@ const DATA: BuildData = {
   armor: new Map((["Head", "Body", "Arms", "Waist", "Legs"] as const).map((s) => [s, piece(s)])),
   weapons: new Map(), decorations: new Map(), trees: new Map(TREES.map((t) => [t.id, t])), torsoUpTreeId: null,
 };
-const INPUT: SearchInput = { data: DATA, talismans: [], progress: new Map(), showHidden: false, request: { ...DEFAULT_SEARCH, wanted: ["s:atk1"] } };
+const INPUT: SearchInput = { data: DATA, talismans: [], progress: new Map(), showHidden: false, request: { ...DEFAULT_SEARCH, wanted: ["s:atk1"] }, lang: "fr" };
 
 /** Faux worker : la recherche tourne au tour suivant, comme dans un vrai worker ; `terminate` coupe les messages. */
 function fakeWorker(script?: (post: (m: SearchMessage) => void) => void): WorkerLike {

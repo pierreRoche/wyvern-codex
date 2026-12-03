@@ -83,7 +83,7 @@ describe("envoi au comparateur", () => {
       const base = newBuild("Test", "Blade", "Male", "b");
       const b = addJewel({ ...base, weaponId: "mh4u:weapon:6635", talismanId: "t", armor: { ...base.armor, Head: "mh4u:armor:1914" } },
         "Head", "mh4u:decoration:1572", data, [tal])!;
-      const r = computeBuild(b, data, [tal]);
+      const r = computeBuild(b, data, [tal], fr, "fr");
       const out = buildToComparator("Test", data.weapons.get("mh4u:weapon:6635")!, r.active, rules.modifiers);
       expect(out.config.weaponId).toBe("mh4u:weapon:6635");
       expect(out.config.modifierIds).toEqual(["mh4u:modifier:attack_up_s"]);

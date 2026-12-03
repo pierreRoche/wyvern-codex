@@ -5,6 +5,7 @@ import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadBuildData, loadRecipe } from "../../src/data/queries/builds";
 import { GAME_SETTING_KEYS } from "../../src/data/userDb";
 import { addJewel, computeBuild, newBuild, type Talisman } from "../../src/domain/build";
+import { fr } from "../../src/i18n/fr";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -72,7 +73,7 @@ describe("requêtes du constructeur de build", () => {
     const tal: Talisman = { id: "t", name: "", skill1: { treeId: "mh4u:skilltree:1", points: 7 }, skill2: null, slots: 0 };
     const base = newBuild("Test", "Blade", "Male", "b");
     const b = addJewel({ ...base, talismanId: "t", armor: { ...base.armor, Head: "mh4u:armor:1914" } }, "Head", "mh4u:decoration:1572", d, [tal])!;
-    const r = computeBuild(b, d, [tal]);
+    const r = computeBuild(b, d, [tal], fr, "fr");
     // Casque 2 + joyau 1 + talisman 7 = 10 : palier « Attaque + (P) » atteint, pas de palier suivant.
     expect(r.trees.map((t) => [t.treeId, t.total, t.next])).toEqual([["mh4u:skilltree:1", 10, null]]);
     expect(r.active.map((s) => [s.skillId, s.nameFr])).toEqual([["mh4u:skill:1", "Attaque + (P)"]]);

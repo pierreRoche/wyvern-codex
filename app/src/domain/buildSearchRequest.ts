@@ -1,9 +1,9 @@
 // Demande de recherche enregistrée (`build.search`) : lecture, nettoyage, options du formulaire, ouverture d'un résultat dans l'assembleur.
 import {
-  ARMOR_SLOTS, ELEMENTS, GEAR_SLOTS, newBuild,
-  weaponCandidates,
+  ARMOR_SLOTS, ELEMENTS, filterWeapons, GEAR_SLOTS, newBuild,
   type Build, type BuildData, type RankFilter, type ResElement, type Talisman,
 } from "./build";
+import type { Lang, Messages } from "../i18n";
 import type { ProgressMap } from "./forgeTypes";
 import { MAX_WANTED, type SearchRequest, type SearchResult, type SearchSort } from "./buildSearch";
 
@@ -58,7 +58,7 @@ export function parseSearchRequest(raw: string | null): { value: SearchRequest; 
 
 export interface SkillOption { skillId: string; treeId: string; points: number; label: string }
 
-function skillOptions(data: BuildData, positive: boolean): SkillOption[] {
+function skillOptionList(data: BuildData, positive: boolean): SkillOption[] {
   const out: SkillOption[] = [];
   for (const t of data.trees.values()) {
     if (t.id === data.torsoUpTreeId) continue;
@@ -66,16 +66,17 @@ function skillOptions(data: BuildData, positive: boolean): SkillOption[] {
       if (positive ? s.points > 0 : s.points < 0) out.push({ skillId: s.skillId, treeId: t.id, points: s.points, label: `${s.nameFr} (${t.nameFr} ${s.points})` });
     }
   }
-  return out.sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  return out;
 }
+const skillOptions = (data: BuildData, positive: boolean, lang: Lang) => skillOptionList(data, positive).sort((a, b) => a.label.localeCompare(b.label, lang));
 /** Paliers positifs proposés comme talents voulus (« Attaque +3 (Attaque 20) »), hors Torse +. */
-export const wantedOptions = (data: BuildData) => skillOptions(data, true);
+export const wantedOptions = (data: BuildData, lang: Lang) => skillOptions(data, true, lang);
 /** Paliers négatifs proposés comme talents interdits (« Restauration - (Restaurer -10) »). */
-export const forbiddenOptions = (data: BuildData) => skillOptions(data, false);
+export const forbiddenOptions = (data: BuildData, lang: Lang) => skillOptions(data, false, lang);
 
 /** Ajoute un talent voulu ; un palier du même arbre remplace l'ancien ; ignoré au-delà de 6 talents. */
 export function addWanted(req: SearchRequest, opt: SkillOption, data: BuildData): SearchRequest {
-  const treeOf = (id: string) => wantedOptions(data).find((o) => o.skillId === id)?.treeId;
+  const treeOf = (id: string) => skillOptionList(data, true).find((o) => o.skillId === id)?.treeId;
   const kept = req.wanted.filter((id) => treeOf(id) !== opt.treeId);
   if (kept.length >= MAX_WANTED) return req;
   return { ...req, wanted: [...kept, opt.skillId] };
@@ -94,13 +95,13 @@ export function setMinRes(req: SearchRequest, e: ResElement, raw: string): Searc
  * Retire de la demande les talents, l'arme ou le talisman disparus (un avertissement par retrait), les doublons, et garde un seul
  * palier voulu par arbre, le plus haut (avertissement).
  */
-export function sanitizeSearchRequest(req: SearchRequest, data: BuildData, talismans: readonly Talisman[]): { request: SearchRequest; warnings: string[] } {
+export function sanitizeSearchRequest(req: SearchRequest, data: BuildData, talismans: readonly Talisman[], t: Messages): { request: SearchRequest; warnings: string[] } {
   const warnings: string[] = [];
-  const wantedOk = new Set(wantedOptions(data).map((o) => o.skillId));
-  const forbiddenOk = new Set(forbiddenOptions(data).map((o) => o.skillId));
-  const options = new Map(wantedOptions(data).map((o) => [o.skillId, o]));
+  const wantedOk = new Set(skillOptionList(data, true).map((o) => o.skillId));
+  const forbiddenOk = new Set(skillOptionList(data, false).map((o) => o.skillId));
+  const options = new Map(skillOptionList(data, true).map((o) => [o.skillId, o]));
   const unique = [...new Set(req.wanted)].filter((id) => wantedOk.has(id));
-  for (const id of req.wanted) if (!wantedOk.has(id)) warnings.push(`Talent voulu disparu de la base (${id}) : retiré de la demande.`);
+  for (const id of req.wanted) if (!wantedOk.has(id)) warnings.push(t.builds.warn.wantedGone(id));
   // Un palier par arbre : le plus haut, à sa place dans la liste.
   const best = new Map<string, string>();
   for (const id of unique) {
@@ -110,19 +111,20 @@ export function sanitizeSearchRequest(req: SearchRequest, data: BuildData, talis
   }
   for (const [treeId, id] of best) {
     if (unique.some((x) => x !== id && options.get(x)!.treeId === treeId)) {
-      warnings.push(`Plusieurs paliers voulus pour ${data.trees.get(treeId)?.nameFr ?? treeId} : seul ${data.trees.get(treeId)?.thresholds.find((t) => t.skillId === id)?.nameFr ?? id} est gardé.`);
+      warnings.push(t.builds.warn.severalTiers(
+        data.trees.get(treeId)?.nameFr ?? treeId, data.trees.get(treeId)?.thresholds.find((th) => th.skillId === id)?.nameFr ?? id));
     }
   }
   const wanted = unique.filter((id) => best.get(options.get(id)!.treeId) === id);
   const forbidden = [...new Set(req.forbidden)].filter((id) => forbiddenOk.has(id));
-  for (const id of req.forbidden) if (!forbiddenOk.has(id)) warnings.push(`Talent négatif disparu de la base (${id}) : retiré de la demande.`);
+  for (const id of req.forbidden) if (!forbiddenOk.has(id)) warnings.push(t.builds.warn.forbiddenGone(id));
   let { weaponId, talismanId } = req;
   if (weaponId !== null && !data.weapons.has(weaponId)) {
-    warnings.push(`Arme disparue de la base (${weaponId}) : retirée de la demande.`);
+    warnings.push(t.builds.warn.requestWeaponGone(weaponId));
     weaponId = null;
   }
-  if (talismanId !== null && !talismans.some((t) => t.id === talismanId)) {
-    warnings.push("Talisman supprimé : retiré de la demande.");
+  if (talismanId !== null && !talismans.some((x) => x.id === talismanId)) {
+    warnings.push(t.builds.warn.requestTalismanGone);
     talismanId = null;
   }
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -130,9 +132,9 @@ export function sanitizeSearchRequest(req: SearchRequest, data: BuildData, talis
   return { request: changed ? { ...req, wanted, forbidden, weaponId, talismanId } : req, warnings };
 }
 
-export function nextSearchName(builds: readonly Build[]): string {
+export function nextSearchName(builds: readonly Build[], t: Messages): string {
   for (let n = 1; ; n++) {
-    const name = `Recherche ${n}`;
+    const name = t.builds.searchName(n);
     if (!builds.some((b) => b.name === name)) return name;
   }
 }
@@ -165,7 +167,7 @@ export function withFilters(
   const next = { ...req, ...change };
   if (next.weaponId === null) return next;
   const f = { hunter: next.hunter, gender: next.gender, rank: next.rank, forgedOnly: next.forgedOnly, showHidden };
-  return weaponCandidates(data, f, progress).some((w) => w.id === next.weaponId) ? next : { ...next, weaponId: null };
+  return filterWeapons(data, f, progress).some((w) => w.id === next.weaponId) ? next : { ...next, weaponId: null };
 }
 
 /** Le tri affiché diffère-t-il de celui de la recherche (élément compris pour le tri par résistance) ? */

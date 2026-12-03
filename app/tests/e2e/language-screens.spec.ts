@@ -194,3 +194,38 @@ test("farm et progression en anglais : titres, onglets, raccourci, fiche de quê
     await app.close();
   }
 });
+
+test("builds en anglais : assembleur, talismans, onglet de recherche", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.getByTestId("sidebar-builds").click();
+    const builds = page.getByTestId("builds-page");
+    await expect(builds.getByRole("heading", { level: 2 })).toHaveText("Builds");
+    await expect(page.getByTestId("builds-tab-assembler")).toHaveText("Assembler");
+    await expect(page.getByTestId("builds-tab-search")).toHaveText("Search");
+    await expect(page.getByTestId("builds-empty")).toContainText("No build");
+    await page.getByTestId("build-new").click();
+    await expect(page.getByTestId("build-new")).toHaveText("New");
+    await expect(page.getByTestId("build-duplicate")).toHaveText("Duplicate");
+    await expect(page.getByTestId("build-row-weapon")).toContainText("Weapon");
+    await expect(page.getByTestId("build-row-Head")).toContainText("Head");
+    await expect(page.getByTestId("build-result")).toContainText("Active skills");
+    await expect(page.getByTestId("build-send")).toHaveText("Send to the comparator");
+    await page.getByTestId("build-delete").click();
+    await expect(page.getByTestId("build-delete-confirm")).toContainText("This cannot be undone");
+    await page.getByTestId("build-delete-cancel").click();
+    await expect(page.getByTestId("talismans")).toContainText("My talismans");
+    await page.getByTestId("talisman-add").click();
+    await page.getByTestId("talisman-save").click();
+    await expect(page.getByTestId("talisman-error")).toHaveText("Choose the main skill.");
+    await page.getByTestId("builds-tab-search").click();
+    await expect(page.getByTestId("search-run")).toHaveText("Search");
+    await expect(page.getByTestId("search-need-skill")).toContainText("Pick at least one wanted skill");
+    await expect(builds).not.toContainText("Rechercher");
+    await expect(builds).not.toContainText("Assembleur");
+    await expect(builds).not.toContainText("Talents");
+  } finally {
+    await app.close();
+  }
+});

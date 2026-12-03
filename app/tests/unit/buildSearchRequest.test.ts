@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GAME_SETTING_KEYS } from "../../src/data/userDb";
 import { emptyJewels, newBuild, type BuildData, type SkillTree, type Talisman } from "../../src/domain/build";
 import type { SearchResult } from "../../src/domain/buildSearch";
+import { fr } from "../../src/i18n/fr";
 import {
   addWanted, DEFAULT_SEARCH, forbiddenOptions, mergeNotices, minResInput, nextSearchName, parseSearchRequest, resultToBuild, sanitizeSearchRequest, setMinRes,
   sortChanged, wantedChoices, withFilters,
@@ -44,7 +45,7 @@ describe("demande de recherche enregistrée", () => {
 
   it("nettoyage : talent, talent négatif, arme ou talisman disparus retirés, avec avertissement", () => {
     const req = { ...DEFAULT_SEARCH, weaponId: "wpX", talismanId: "talX", wanted: ["s:atk3", "s:gone", "s:torso"], forbidden: ["s:atk-1", "s:atk1"] };
-    expect(sanitizeSearchRequest(req, DATA, [TAL])).toEqual({
+    expect(sanitizeSearchRequest(req, DATA, [TAL], fr)).toEqual({
       request: { ...req, weaponId: null, talismanId: null, wanted: ["s:atk3"], forbidden: ["s:atk-1"] },
       warnings: [
         "Talent voulu disparu de la base (s:gone) : retiré de la demande.",
@@ -55,18 +56,18 @@ describe("demande de recherche enregistrée", () => {
       ],
     });
     const ok = { ...DEFAULT_SEARCH, weaponId: "wp1", talismanId: "tal", wanted: ["s:atk3"] };
-    expect(sanitizeSearchRequest(ok, DATA, [TAL])).toEqual({ request: ok, warnings: [] });
+    expect(sanitizeSearchRequest(ok, DATA, [TAL], fr)).toEqual({ request: ok, warnings: [] });
   });
 });
 
 describe("formulaire", () => {
   it("options : paliers positifs voulus, paliers négatifs interdits, sans Torse +", () => {
-    expect(wantedOptions(DATA).map((o) => o.label)).toEqual(["Attaque +1 (Attaque 10)", "Attaque +3 (Attaque 20)", "Œil critique +1 (Expert 10)"]);
-    expect(forbiddenOptions(DATA).map((o) => o.label)).toEqual(["Attaque -1 (Attaque -10)"]);
+    expect(wantedOptions(DATA, "fr").map((o) => o.label)).toEqual(["Attaque +1 (Attaque 10)", "Attaque +3 (Attaque 20)", "Œil critique +1 (Expert 10)"]);
+    expect(forbiddenOptions(DATA, "fr").map((o) => o.label)).toEqual(["Attaque -1 (Attaque -10)"]);
   });
 
   it("talents voulus : un palier par arbre, 6 au plus ; résistance minimale", () => {
-    const [atk1, atk3, exp1] = wantedOptions(DATA);
+    const [atk1, atk3, exp1] = wantedOptions(DATA, "fr");
     let req = addWanted(DEFAULT_SEARCH, atk1, DATA);
     req = addWanted(req, exp1, DATA);
     req = addWanted(req, atk3, DATA);
@@ -82,7 +83,7 @@ describe("formulaire", () => {
 
 describe("ouvrir dans l'assembleur", () => {
   it("nom « Recherche N » et build complet", () => {
-    expect(nextSearchName([newBuild("Recherche 1", "Blade", "Male", "a"), newBuild("Build 1", "Blade", "Male", "b")])).toBe("Recherche 2");
+    expect(nextSearchName([newBuild("Recherche 1", "Blade", "Male", "a"), newBuild("Build 1", "Blade", "Male", "b")], fr)).toBe("Recherche 2");
     const r: SearchResult = {
       key: "h|b|a|w|l", armor: { Head: "h", Body: "b", Arms: "a", Waist: "w", Legs: "l" },
       jewels: { ...emptyJewels(), weapon: ["d1"], Body: ["d2"] }, jewelCount: 2, forgedCount: 0,
@@ -112,7 +113,7 @@ describe("demande : cas limites", () => {
 
   it("nettoyage : doublons retirés, un seul palier voulu par arbre (le plus haut), avec avertissement", () => {
     const req = { ...DEFAULT_SEARCH, wanted: ["s:atk1", "s:exp1", "s:atk3", "s:exp1"], forbidden: ["s:atk-1", "s:atk-1"] };
-    expect(sanitizeSearchRequest(req, DATA, [TAL])).toEqual({
+    expect(sanitizeSearchRequest(req, DATA, [TAL], fr)).toEqual({
       request: { ...req, wanted: ["s:exp1", "s:atk3"], forbidden: ["s:atk-1"] },
       warnings: ["Plusieurs paliers voulus pour Attaque : seul Attaque +3 est gardé."],
     });
@@ -120,11 +121,11 @@ describe("demande : cas limites", () => {
 
   it("nettoyage : doublons seuls retirés sans avertissement, mais demande nouvelle (à enregistrer) ; demande propre inchangée", () => {
     const req = { ...DEFAULT_SEARCH, wanted: ["s:atk3", "s:atk3"], forbidden: ["s:atk-1", "s:atk-1"] };
-    const r = sanitizeSearchRequest(req, DATA, [TAL]);
+    const r = sanitizeSearchRequest(req, DATA, [TAL], fr);
     expect(r).toEqual({ request: { ...req, wanted: ["s:atk3"], forbidden: ["s:atk-1"] }, warnings: [] });
     expect(r.request).not.toBe(req);
     const clean = { ...DEFAULT_SEARCH, wanted: ["s:atk3"], forbidden: ["s:atk-1"] };
-    expect(sanitizeSearchRequest(clean, DATA, [TAL]).request).toBe(clean);
+    expect(sanitizeSearchRequest(clean, DATA, [TAL], fr).request).toBe(clean);
   });
 
   it("résistance minimale : -0 vaut 0", () => {
@@ -167,7 +168,7 @@ describe("formulaire : saisie et filtres", () => {
   });
 
   it("6 talents voulus : un autre palier d'un arbre déjà voulu reste proposé (il remplace l'ancien)", () => {
-    const opts = wantedOptions(DATA);
+    const opts = wantedOptions(DATA, "fr");
     expect(wantedChoices(opts, DEFAULT_SEARCH).map((o) => o.skillId)).toEqual(opts.map((o) => o.skillId));
     const full = { ...DEFAULT_SEARCH, wanted: ["s:atk1", "x2", "x3", "x4", "x5", "x6"] };
     expect(wantedChoices(opts, full).map((o) => o.skillId)).toEqual(["s:atk3"]);
