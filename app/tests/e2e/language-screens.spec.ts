@@ -262,3 +262,31 @@ test("cantine en anglais : onglets, recherche de talent, ingrédients sans badge
     await app.close();
   }
 });
+
+test("tour de l'appli en anglais : aucun mot repère français dans chaque écran", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    const frenchWords = ["Chargement", "Aucun", "Ajouter", "Supprimer", "Quêtes", "Objectifs", "Matériaux"];
+    const entries = [
+      "monster", "item", "weapon", "armor", "skill", "quest", "comparator", "collection", "farm", "progression", "builds", "canteen",
+    ];
+    for (const entry of entries) {
+      await page.getByTestId(`sidebar-${entry}`).click();
+      await expect(page.getByTestId(`sidebar-${entry}`)).toHaveClass(/active/);
+      await expect(page.locator("main")).toBeVisible();
+      await expect(page.locator("main")).not.toContainText("Chargement");
+      // Les notes des règles de la cantine viennent de la base en français (étape 3) : « Aucun » y apparaît.
+      for (const word of entry === "canteen" ? frenchWords.filter((w) => w !== "Aucun") : frenchWords) {
+        await expect(page.locator("main"), `${entry} : « ${word} »`).not.toContainText(word);
+      }
+    }
+    // Les hypothèses de calcul s'ouvrent dans un panneau, hors de `main`.
+    await page.getByTestId("sidebar-assumptions").click();
+    const panel = page.getByTestId("assumptions-panel");
+    await expect(panel).toContainText("Calculation assumptions");
+    for (const word of frenchWords) await expect(panel, `assumptions : « ${word} »`).not.toContainText(word);
+  } finally {
+    await app.close();
+  }
+});
