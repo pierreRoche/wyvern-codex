@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadMaterialSources } from "../../src/data/queries/materialSources";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -68,8 +70,9 @@ describe("sources d'un objet", () => {
 
   it("récolte : une ligne = un point de récolte, jamais de % additionnés", async () => {
     const q = (await loadMaterialSources(db, "mh4u:item:3"))!.quests.find((x) => x.id === "mh4u:quest:1")!;
-    const g = q.sources.filter((s) => s.kind === "gathering").map((s) => [s.label, s.pct]).sort();
+    const g = q.sources.filter((s) => s.kind === "gathering").map((s) => [s.spot ? `${s.label} ${fr.encyclopedia.quest.spot(s.spot)}` : s.label, s.pct]).sort();
     expect(g).toEqual([["Zone 3 · Minage", 36], ["Zone 5 · Minage (point 1)", 60], ["Zone 5 · Minage (point 2)", 70]]);
+    expect(en.encyclopedia.quest.spot(2)).toBe("(spot 2)");
   });
 
   it("récolte à 0 % ignorée, % inconnu conservé", async () => {

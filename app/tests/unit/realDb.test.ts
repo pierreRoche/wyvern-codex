@@ -252,11 +252,11 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const progress = new Map<string, "forged" | "goal">([["mh4u:weapon:6695", "goal"], ["mh4u:armor:2240", "goal"]]);
     const shopping = goalShopping(data, armor, progress, {}, new Set(), "fr");
     expect(shopping.goalCount).toBe(2);
-    const lines = needLines(shopping.list.items, {});
+    const lines = needLines(shopping.list.items, {}, "fr");
     const sources = await loadFarmSources(db, lines.map((l) => l.itemId));
     const targets = farmTargets(lines, 1.5);
     const options = buildFarmOptions(sources, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
-    const plan = planFarm(targets, options);
+    const plan = planFarm(targets, options, "fr");
     expect(plan.steps.length).toBeGreaterThan(0);
     expect(plan.truncated).toBe(false);
     expect(plan.totalRuns).toBeGreaterThan(0);
@@ -276,10 +276,10 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const speartuna = "mh4u:quest:79";
     const others = data.quests.map((q) => q.id).filter((id) => id !== speartuna && id !== "mh4u:quest:61");
     const without = createProgression(data, new Map(others.map((id) => [id, "done" as const])), 999);
-    expect(questLine(without, speartuna)).toMatchObject({ status: "locked", missing: [{ questId: "mh4u:quest:61" }] });
-    expect(isQuestAvailable(without, speartuna)).toBe(false);
+    expect(questLine(without, speartuna, fr)).toMatchObject({ status: "locked", missing: [{ questId: "mh4u:quest:61" }] });
+    expect(isQuestAvailable(without, speartuna, fr)).toBe(false);
     const withMine = createProgression(data, new Map([...others, "mh4u:quest:61"].map((id) => [id, "done" as const])), 999);
-    expect(isQuestAvailable(withMine, speartuna)).toBe(true);
+    expect(isQuestAvailable(withMine, speartuna, fr)).toBe(true);
   });
 
   it("progression : ★1 ouverts, ★2 après la règle de ★1, chaîne d'une quête G jusqu'à ★1", async () => {
@@ -298,7 +298,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const g = data.quests
       .filter((q) => q.hub === "guild" && q.rank === "G" && q.category === "key")
       .sort((a, b) => questNumber(a.id) - questNumber(b.id))[0];
-    const chain = unlockChain(empty, g.id);
+    const chain = unlockChain(empty, g.id, fr);
     expect(chain.some((s) => s.type === "quest" && s.quest.stars === 1)).toBe(true);
     const ids = chain.flatMap((s) => (s.type === "quest" ? [s.quest.id] : []));
     expect(new Set(ids).size).toBe(ids.length);

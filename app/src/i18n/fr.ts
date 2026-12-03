@@ -1,7 +1,9 @@
 import { comparatorFr } from "./areas/comparator";
 import { commonFr } from "./areas/common";
+import { farmFr } from "./areas/farm";
 import { encyclopediaFr } from "./areas/encyclopedia";
 import { gearFr } from "./areas/gear";
+import { progressionFr } from "./areas/progression";
 import { termsFr } from "./areas/terms";
 
 /** Dictionnaire de référence : toute clé ajoutée ici doit l'être aussi dans en.ts (vérifié par TypeScript et par i18n.test.ts). */
@@ -42,6 +44,8 @@ export const fr = {
   encyclopedia: encyclopediaFr,
   gear: gearFr,
   comparator: comparatorFr,
+  farm: farmFr,
+  progression: progressionFr,
 };
 
 export type Messages = typeof fr;

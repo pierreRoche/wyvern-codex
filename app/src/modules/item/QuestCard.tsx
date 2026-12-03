@@ -1,4 +1,4 @@
-import type { SourceResult } from "../../domain/dropChance";
+import type { ChanceSource, SourceResult } from "../../domain/dropChance";
 import { formatChance, formatCount, formatPct } from "../../domain/format";
 import { starsLabel } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
@@ -15,11 +15,13 @@ export function QuestCard({ ranked, onOpen, progression = null, randomOverrides 
   const { quest: q, result: r } = ranked;
   const names = new Map(q.monsters.map((m) => [m.id, m.name]));
   const several = q.monsters.length > 1;
+  const labelOf = (s: ChanceSource): string =>
+    s.kind === "reward" && s.box ? q9.box(s.box) : s.spot ? `${s.label} ${q9.spot(s.spot)}` : s.label;
   const describe = (s: SourceResult): string => {
     const who = several && s.source.monsterId ? `${names.get(s.source.monsterId) ?? ""} · ` : "";
     const how = s.source.guaranteed ? q9.guaranteed : `${formatPct(s.source.pct ?? 0, lang)} ×${s.draws}`;
     const sub = s.source.box === "sub" ? ` (${q9.subGoal})` : "";
-    const label = s.source.kind === "reward" && s.source.box ? q9.box(s.source.box) : s.source.label;
+    const label = labelOf(s.source);
     return `${who}${label} ${how}${sub}`;
   };
 
@@ -54,7 +56,7 @@ export function QuestCard({ ranked, onOpen, progression = null, randomOverrides 
         <div className="tips" data-testid="quest-tips">💡 {r.tips.map((tip) => tip.text).join(" · ")}</div>
       ) : null}
       {r.unknownSources.length > 0 ? (
-        <div className="warn">{q9.incomplete(r.unknownSources.map((s) => s.label).join(", "))}</div>
+        <div className="warn">{q9.incomplete(r.unknownSources.map(labelOf).join(", "))}</div>
       ) : null}
       {r.intruderSources.length > 0 ? (
         <div className="meta">{q9.intruderBonus(r.intruderSources.map(describe).join(" · "))}</div>

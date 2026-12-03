@@ -158,3 +158,39 @@ test("comparateur en anglais : titre, configuration, résultats, défense de qu�
     await app.close();
   }
 });
+
+test("farm et progression en anglais : titres, onglets, raccourci, fiche de quête", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.getByTestId("sidebar-farm").click();
+    const farm = page.getByTestId("farm-page");
+    await expect(farm.getByRole("heading", { level: 2 })).toHaveText("Farm");
+    await expect(page.getByTestId("farm-empty")).toContainText("No goals");
+    await expect(farm).not.toContainText("Aucun objectif");
+    await expect(farm).not.toContainText("Ajouter");
+
+    await page.getByTestId("sidebar-progression").click();
+    const prog = page.getByTestId("progression-page");
+    await expect(prog.getByRole("heading", { level: 2 })).toHaveText("Progress");
+    await expect(page.getByTestId("progression-tab-caravan")).toHaveText("Caravan");
+    await expect(page.getByTestId("progression-tab-guild")).toHaveText("Guild");
+    await expect(page.getByTestId("progression-next")).toContainText("Next step");
+    await expect(page.getByTestId("progression-shortcut")).toHaveText("Apply");
+    await expect(page.getByTestId("progression-empty")).toContainText("No quest ticked");
+    await expect(prog).not.toContainText("Prochaine étape");
+    await expect(prog).not.toContainText("Rang de chasseur");
+    await page.getByTestId("progression-shortcut").click();
+    await expect(page.getByTestId("progression-shortcut-confirm")).toContainText("first level");
+    await page.getByTestId("progression-shortcut-cancel").click();
+    await expect(page.getByTestId("progression-shortcut-confirm")).toHaveCount(0);
+
+    await page.getByTestId("progression-open").first().click();
+    await expect(page.getByTestId("quest-unlock")).toContainText("How to unlock it");
+    await expect(page.getByTestId("quest-unlock")).not.toContainText("Comment la débloquer");
+    await expect(page.getByTestId("quest-done").locator("..")).toContainText("Quest done");
+    await expect(page.getByTestId("quest-unlocks-next")).toContainText("Unlocks");
+  } finally {
+    await app.close();
+  }
+});

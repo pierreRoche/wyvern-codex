@@ -165,7 +165,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
     const n = (labelSeen.get(key) ?? 0) + 1;
     labelSeen.set(key, n);
     quests.get(str(r.quest_id))?.sources.push({
-      kind: "gathering", label: (labelCount.get(key) ?? 1) > 1 ? `${labelOf(r)} (point ${n})` : labelOf(r),
+      kind: "gathering", label: labelOf(r), ...((labelCount.get(key) ?? 1) > 1 ? { spot: n } : {}),
       monsterId: null, pct: num(r.pct), quantity: quantityOf(r), guaranteed: false, box: null,
     });
   }

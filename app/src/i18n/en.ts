@@ -1,7 +1,9 @@
 import { comparatorEn } from "./areas/comparator";
 import { commonEn } from "./areas/common";
+import { farmEn } from "./areas/farm";
 import { encyclopediaEn } from "./areas/encyclopedia";
 import { gearEn } from "./areas/gear";
+import { progressionEn } from "./areas/progression";
 import { termsEn } from "./areas/terms";
 import type { Messages } from "./fr";
 
@@ -42,4 +44,6 @@ export const en: Messages = {
   encyclopedia: encyclopediaEn,
   gear: gearEn,
   comparator: comparatorEn,
+  farm: farmEn,
+  progression: progressionEn,
 };

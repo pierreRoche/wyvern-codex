@@ -43,7 +43,7 @@ const DATA: ProgressionData = {
 const done = (...ns: number[]): ProgressMap => new Map(ns.map((n) => [id(n), "done" as const]));
 const at = (ns: number[], hr: number | null = null) => createProgression(DATA, done(...ns), hr);
 const ids = (lines: { quest: { id: string } }[]) => lines.map((l) => l.quest.id);
-const status = (p: Progression, n: number) => questLine(p, id(n))!.status;
+const status = (p: Progression, n: number) => questLine(p, id(n), fr)!.status;
 
 describe("ouverture des niveaux", () => {
   it("★1 toujours ouvert ; ★N+1 quand la règle de ★N est faite ; niveau actuel", () => {
@@ -82,18 +82,22 @@ describe("état des quêtes", () => {
   it("depuis zéro", () => {
     const p = at([]);
     expect(status(p, 1)).toBe("available");
-    expect(questLine(p, id(3))).toMatchObject({ status: "locked", missing: [{ label: "C3-quest", questId: id(2) }] });
-    expect(questLine(p, id(9))).toMatchObject({ status: "check", missing: [], toCheck: [{ kind: "other" }] });
+    expect(questLine(p, id(3), fr)).toMatchObject({ status: "locked", missing: [{ label: "C3-quest", questId: id(2) }] });
+    expect(questLine(p, id(9), fr)).toMatchObject({ status: "check", missing: [], toCheck: [{ kind: "other" }] });
     expect(status(p, 4)).toBe("locked");
-    expect(questLine(p, id(4))!.missing.map((m) => m.label)).toEqual(["Caravane ★2 pas encore ouvert"]);
+    expect(questLine(p, id(4), fr)!.missing.map((m) => m.label)).toEqual(["Caravane ★2 pas encore ouvert"]);
     expect(status(p, 30)).toBe("available");
-    expect(questLine(p, id(21))!.missing.map((m) => m.label)).toEqual(["Guilde ★2 pas encore ouvert", "C21-star"]);
-    expect(questLine(p, id(999))).toBeNull();
+    expect(questLine(p, id(21), fr)!.missing.map((m) => m.label)).toEqual(["Guilde ★2 pas encore ouvert", "C21-star"]);
+    expect(questLine(p, id(999), fr)).toBeNull();
+  });
+  it("textes en anglais", () => {
+    expect(questLine(at([]), id(4), en)!.missing.map((m) => m.label)).toEqual(["Caravan ★2 not open yet"]);
+    expect(questLine(at([]), id(21), en)!.missing.map((m) => m.label)[0]).toBe("Guild ★2 not open yet");
   });
   it("faite, rang de chasseur saisi ou vide, monstre chassé, niveau d'un autre lieu", () => {
     expect(status(at([1]), 1)).toBe("done");
     expect(status(at([1, 2], 1), 3)).toBe("available");
-    expect(questLine(at([1, 2], 1), id(4))!.missing.map((m) => m.label)).toEqual(["C4-hunter_rank"]);
+    expect(questLine(at([1, 2], 1), id(4), fr)!.missing.map((m) => m.label)).toEqual(["C4-hunter_rank"]);
     expect(status(at([1, 2], null), 4)).toBe("check");
     expect(status(at([1, 2], 9), 4)).toBe("available");
     expect(status(at([1, 2]), 6)).toBe("locked");
@@ -105,11 +109,11 @@ describe("état des quêtes", () => {
     expect(status(at([20, 1, 2]), 21)).toBe("available");
   });
   it("quête jouable pour le filtre : faite, disponible ou à vérifier ; inconnue ou sans progression : jouable", () => {
-    expect(isQuestAvailable(at([]), id(3))).toBe(false);
-    expect(isQuestAvailable(at([]), id(9))).toBe(true);
-    expect(isQuestAvailable(at([1]), id(1))).toBe(true);
-    expect(isQuestAvailable(at([]), id(999))).toBe(true);
-    expect(isQuestAvailable(null, id(3))).toBe(true);
+    expect(isQuestAvailable(at([]), id(3), fr)).toBe(false);
+    expect(isQuestAvailable(at([]), id(9), fr)).toBe(true);
+    expect(isQuestAvailable(at([1]), id(1), fr)).toBe(true);
+    expect(isQuestAvailable(at([]), id(999), fr)).toBe(true);
+    expect(isQuestAvailable(null, id(3), fr)).toBe(true);
   });
   it("condition non vérifiée : à vérifier, même remplie, jamais verrouillée", () => {
     expect(status(at([1, 2, 4, 5]), 7)).toBe("check");
@@ -122,7 +126,7 @@ describe("état des quêtes", () => {
 
 describe("prochaine étape", () => {
   it("depuis zéro", () => {
-    const s = nextStep(at([]), "caravan");
+    const s = nextStep(at([]), "caravan", fr);
     expect(s.level).toBe(1);
     expect(s.maxLevel).toBe(3);
     expect(ids(s.keys)).toEqual([id(1), id(2)]);
@@ -132,7 +136,7 @@ describe("prochaine étape", () => {
     expect(s.near[0].missing[0].label).toBe("C3-quest");
   });
   it("après les quêtes de ★1 : clés disponibles d'abord, urgente, débloquées et proches", () => {
-    const s = nextStep(at([1, 2], 1), "caravan");
+    const s = nextStep(at([1, 2], 1), "caravan", fr);
     expect(s.level).toBe(2);
     expect(s.keys.map((l) => [l.quest.id, l.status])).toEqual([[id(11), "available"], [id(4), "locked"]]);
     expect(s.urgent.map((l) => [l.quest.id, l.status])).toEqual([[id(5), "available"]]);
@@ -144,36 +148,36 @@ describe("prochaine étape", () => {
 describe("prochaine étape : fenêtre de niveaux", () => {
   it("débloquée / proche : seulement les niveaux effectifs ★(actuel−1) et ★(actuel)", () => {
     // ★2 : la normale 3 (★1, débloquée par 2) est dans la fenêtre ; ★3 : plus (★1 < ★2).
-    expect(ids(nextStep(at([1, 2], 1), "caravan").newlyUnlocked)).toContain(id(3));
-    const s3 = nextStep(at([1, 2, 4, 5], 9), "caravan");
+    expect(ids(nextStep(at([1, 2], 1), "caravan", fr).newlyUnlocked)).toContain(id(3));
+    const s3 = nextStep(at([1, 2, 4, 5], 9), "caravan", fr);
     expect(s3.level).toBe(3);
     expect(ids(s3.newlyUnlocked)).not.toContain(id(3));
     expect(ids(s3.newlyUnlocked)).not.toContain(id(9));
     expect(ids(s3.newlyUnlocked)).toContain(id(6)); // 6 : ★2 = ★(actuel−1), débloquée par le monstre chassé (quête 4)
   });
   it("une proche de ★1 disparaît quand le niveau actuel est ★3", () => {
-    expect(ids(nextStep(at([]), "caravan").near)).toEqual([id(3)]);
-    expect(ids(nextStep(at([1, 2, 4, 5]), "caravan").near)).not.toContain(id(3));
+    expect(ids(nextStep(at([]), "caravan", fr).near)).toEqual([id(3)]);
+    expect(ids(nextStep(at([1, 2, 4, 5]), "caravan", fr).near)).not.toContain(id(3));
   });
 });
 
 describe("chaîne de déblocage", () => {
   const steps = (s: ChainStep[]) => s.map((x) => (x.type === "quest" ? x.quest.id : `${x.condition.labelFr}:${x.state}`));
   it("ordonnée, sans doublons, en remontant les niveaux", () => {
-    expect(steps(unlockChain(at([]), id(7)))).toEqual([id(1), id(2), "C4-hunter_rank:check", id(4), id(5), "C6-monster:unmet", id(6)]);
-    expect(unlockChain(at([]), id(7)).find((s) => s.type === "quest" && s.quest.id === id(4))).toMatchObject({ status: "locked" });
-    expect(steps(unlockChain(at([1]), id(3)))).toEqual([id(2)]);
-    expect(steps(unlockChain(at([1, 2]), id(3)))).toEqual([]);
-    expect(steps(unlockChain(at([1, 2, 4, 5], 4), id(8)))).toEqual(["C8-hunter_rank:unmet"]);
-    expect(steps(unlockChain(at([20]), id(21)))).toEqual([id(1), id(2)]);
-    expect(steps(unlockChain(at([1, 2, 4, 5, 6]), id(7)))).toEqual([]);
+    expect(steps(unlockChain(at([]), id(7), fr))).toEqual([id(1), id(2), "C4-hunter_rank:check", id(4), id(5), "C6-monster:unmet", id(6)]);
+    expect(unlockChain(at([]), id(7), fr).find((s) => s.type === "quest" && s.quest.id === id(4))).toMatchObject({ status: "locked" });
+    expect(steps(unlockChain(at([1]), id(3), fr))).toEqual([id(2)]);
+    expect(steps(unlockChain(at([1, 2]), id(3), fr))).toEqual([]);
+    expect(steps(unlockChain(at([1, 2, 4, 5], 4), id(8), fr))).toEqual(["C8-hunter_rank:unmet"]);
+    expect(steps(unlockChain(at([20]), id(21), fr))).toEqual([id(1), id(2)]);
+    expect(steps(unlockChain(at([1, 2, 4, 5, 6]), id(7), fr))).toEqual([]);
   });
   it("garde-fou contre les cycles", () => {
     const cyclic: ProgressionData = {
       quests: [q(1, "caravan", 1), q(2, "caravan", 1)],
       conditions: [c(1, "quest", id(2)), c(2, "quest", id(1))], starRules: [], targets: [],
     };
-    expect(steps(unlockChain(createProgression(cyclic, done(), null), id(2)))).toEqual([id(1)]);
+    expect(steps(unlockChain(createProgression(cyclic, done(), null), id(2), fr))).toEqual([id(1)]);
   });
 });
 
@@ -193,7 +197,7 @@ describe("débloque et quêtes par niveau", () => {
     expect(dependents(at([]), id(4)).opens).toEqual([{ hub: "caravan", stars: 3 }]);
   });
   it("toutes les quêtes d'un lieu par niveau", () => {
-    expect(questsByLevel(at([1, 2]), "caravan").map((l) => [l.stars, l.open, ids(l.lines)])).toEqual([
+    expect(questsByLevel(at([1, 2]), "caravan", fr).map((l) => [l.stars, l.open, ids(l.lines)])).toEqual([
       [1, true, [id(1), id(2), id(3), id(9)]],
       [2, true, [id(4), id(5), id(6), id(11)]],
       [3, false, [id(7), id(8)]],
@@ -242,18 +246,18 @@ const op = (ns: number[]) => createProgression(OPENING, done(...ns), null);
 
 describe("quêtes d'ouverture (niveau effectif)", () => {
   it("urgente classée ★3, listée dans la règle de ★2 : accessible dès que ★2 est ouvert", () => {
-    expect(questLine(op([]), id(5))).toMatchObject({ status: "locked", missing: [{ label: "Caravane ★2 pas encore ouvert" }] });
+    expect(questLine(op([]), id(5), fr)).toMatchObject({ status: "locked", missing: [{ label: "Caravane ★2 pas encore ouvert" }] });
     expect(isLevelOpen(op([1]), "caravan", 2)).toBe(true);
     expect(isLevelOpen(op([1]), "caravan", 3)).toBe(false);
     expect(status(op([1]), 5)).toBe("available");
     expect(status(op([1]), 7)).toBe("locked");
   });
   it("prochaine étape : elle apparaît à ★2, plus à ★3", () => {
-    const s = nextStep(op([1]), "caravan");
+    const s = nextStep(op([1]), "caravan", fr);
     expect(s.level).toBe(2);
     expect(ids(s.keys)).toEqual([id(4)]);
     expect(s.urgent.map((l) => [l.quest.id, l.status])).toEqual([[id(5), "available"]]);
-    const s3 = nextStep(op([1, 4, 5]), "caravan");
+    const s3 = nextStep(op([1, 4, 5]), "caravan", fr);
     expect(s3.level).toBe(3);
     expect(ids(s3.keys)).toEqual([id(7)]);
     expect(s3.urgent).toEqual([]);
@@ -268,9 +272,9 @@ describe("quêtes d'ouverture (niveau effectif)", () => {
     expect(shortcutTargets(op([]), "caravan", 2)).toEqual([id(1)]);
   });
   it("chaîne et quêtes par niveau : rangée à son niveau effectif", () => {
-    const chain = unlockChain(op([]), id(5)).map((x) => (x.type === "quest" ? x.quest.id : x.condition.labelFr));
+    const chain = unlockChain(op([]), id(5), fr).map((x) => (x.type === "quest" ? x.quest.id : x.condition.labelFr));
     expect(chain).toEqual([id(1)]);
-    expect(questsByLevel(op([1]), "caravan").map((l) => [l.stars, l.open, ids(l.lines)])).toEqual([
+    expect(questsByLevel(op([1]), "caravan", fr).map((l) => [l.stars, l.open, ids(l.lines)])).toEqual([
       [1, true, [id(1)]],
       [2, true, [id(4), id(5)]],
       [3, false, [id(7)]],
@@ -279,8 +283,8 @@ describe("quêtes d'ouverture (niveau effectif)", () => {
     ]);
   });
   it("listée dans la règle de ★3 mais classée ★5 (N+2) : garde son niveau classé", () => {
-    expect(questLine(op([1, 4, 5]), id(12))).toMatchObject({ status: "locked", missing: [{ label: "Caravane ★5 pas encore ouvert" }] });
-    expect(nextStep(op([1, 4, 5]), "caravan").urgent).toEqual([]);
+    expect(questLine(op([1, 4, 5]), id(12), fr)).toMatchObject({ status: "locked", missing: [{ label: "Caravane ★5 pas encore ouvert" }] });
+    expect(nextStep(op([1, 4, 5]), "caravan", fr).urgent).toEqual([]);
     expect(shortcutTargets(op([]), "caravan", 4)).toEqual([id(1), id(4), id(5), id(7)]);
     expect(shortcutTargets(op([]), "caravan", 6)).toEqual([id(1), id(4), id(5), id(7), id(10), id(12)]);
   });
@@ -298,6 +302,6 @@ describe("libellé d'une condition de quête", () => {
     expect(conditionLabel(p, cross, fr)).toBe("Terminer « Q2 » (Guilde)");
     expect(conditionLabel(p, cross, en)).toBe("Terminer « Q2 » (Guild)");
     expect(conditionLabel(p, same, fr)).toBe("Terminer « Q3 »");
-    expect(questLine(p, id(1))!.missing.map((m) => m.label)).toEqual(["Terminer « Q2 » (Guilde)", "Terminer « Q3 »"]);
+    expect(questLine(p, id(1), fr)!.missing.map((m) => m.label)).toEqual(["Terminer « Q2 » (Guilde)", "Terminer « Q3 »"]);
   });
 });

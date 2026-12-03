@@ -59,7 +59,7 @@ export function ItemPage(p: ItemPageProps) {
   const progression = useProgression(p.db, p.progress, p.hunterRank);
   const ranked = useMemo(
     () => (data ? rankQuests(data.quests, p.filters, p.assumptions,
-      { available: (id) => isQuestAvailable(progression, id), randomOverrides: p.randomOverrides }, t, lang) : []),
+      { available: (id) => isQuestAvailable(progression, id, t), randomOverrides: p.randomOverrides }, t, lang) : []),
     [data, p.filters, p.assumptions, progression, p.randomOverrides, t, lang],
   );
 

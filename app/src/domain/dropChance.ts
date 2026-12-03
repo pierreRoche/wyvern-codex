@@ -10,6 +10,8 @@ export interface ChanceSource {
   kind: SourceKind;
   /** Libellé affiché : « Dépecer », « Blesser tête », « Boîte A », « Zone 3 · Minage »… */
   label: string;
+  /** Rang du point de récolte quand plusieurs points de la zone ont le même libellé ; le « (point n) » se formate à l'affichage. */
+  spot?: number;
   /** Monstre d'origine ; null pour une récompense de quête ou une récolte. */
   monsterId: string | null;
   /** % par tirage (0–100), doublons déjà additionnés ; null = inconnu. */
