@@ -13,6 +13,7 @@ import {
   addWanted, forbiddenOptions, mergeNotices, minResInput, sanitizeSearchRequest, sortChanged, wantedChoices, wantedOptions, withFilters,
   type SkillOption,
 } from "../../domain/buildSearchRequest";
+import { useI18n } from "../../i18n";
 import type { ProgressMap } from "../../domain/forgeTypes";
 import { startSearch, type SearchHandle } from "../../workers/buildSearchClient";
 
@@ -88,6 +89,7 @@ function statusText(run: Run): string | null {
 }
 
 export function SearchTab(p: SearchTabProps) {
+  const tr = useI18n().t;
   const { data, request: req } = p;
   const [run, setRun] = useState<Run>({ state: "idle" });
   const [notices, setNotices] = useState<string[]>([]);
@@ -113,7 +115,7 @@ export function SearchTab(p: SearchTabProps) {
 
   const wanted = useMemo(() => wantedOptions(data), [data]);
   const forbidden = useMemo(() => forbiddenOptions(data), [data]);
-  const labels = useMemo(() => weaponLabels(data.weapons.values()), [data.weapons]);
+  const labels = useMemo(() => weaponLabels(data.weapons.values(), tr), [data.weapons, tr]);
   const weapons = useMemo(() => weaponCandidates(
     data, { hunter: req.hunter, gender: req.gender, rank: req.rank, forgedOnly: req.forgedOnly, showHidden: p.showHidden }, p.progress,
   ).map((w) => ({ id: w.id, label: labels.get(w.id) ?? w.nameFr })), [data, labels, req.hunter, req.gender, req.rank, req.forgedOnly, p.showHidden, p.progress]);

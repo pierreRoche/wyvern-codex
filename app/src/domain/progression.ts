@@ -2,7 +2,9 @@ import {
   questNumber, type ProgressionData, type ProgressionQuest, type QuestCategory, type StarRule, type UnlockCondition,
 } from "../data/queries/progression";
 import type { ProgressMap } from "./forgeTypes";
-import { HUB_LABELS, starsLabel, type Hub } from "./gameTerms";
+import { fr } from "../i18n/fr";
+import type { Messages } from "../i18n";
+import { starsLabel, type Hub } from "./gameTerms";
 
 export type ProgressionHub = "caravan" | "guild";
 export const PROGRESSION_HUBS: ProgressionHub[] = ["caravan", "guild"];
@@ -33,8 +35,8 @@ export interface LevelGroup { stars: number; open: boolean; lines: QuestLine[] }
 
 const ruleKey = (hub: string, stars: number) => `${hub}:${stars}`;
 
-export function levelLabel(hub: Hub, stars: number): string {
-  return `${HUB_LABELS[hub]} ${starsLabel(hub, stars)}`;
+export function levelLabel(hub: Hub, stars: number, t: Messages): string {
+  return `${t.terms.hubs[hub]} ${starsLabel(hub, stars)}`;
 }
 
 /**
@@ -105,14 +107,15 @@ export function conditionState(p: Progression, c: UnlockCondition): ConditionSta
 }
 
 /** Libellé d'une condition ; une condition `quest` vers une quête d'un autre lieu précise ce lieu. */
-export function conditionLabel(p: Progression, c: UnlockCondition): string {
+export function conditionLabel(p: Progression, c: UnlockCondition, t: Messages): string {
   if (c.kind !== "quest") return c.labelFr;
   const target = p.quests.get(c.value);
   const owner = p.quests.get(c.questId);
-  return target && owner && target.hub !== owner.hub ? `${c.labelFr} (${HUB_LABELS[target.hub]})` : c.labelFr;
+  return target && owner && target.hub !== owner.hub ? `${c.labelFr} (${t.terms.hubs[target.hub]})` : c.labelFr;
 }
 
-export function questLine(p: Progression, questId: string): QuestLine | null {
+/** `t` : langue des noms de niveau et de condition (le reste du texte est traduit à l'étape 2, tâche 5). */
+export function questLine(p: Progression, questId: string, t: Messages = fr): QuestLine | null {
   const quest = p.quests.get(questId);
   if (!quest) return null;
   if (p.done.has(questId)) return { quest, status: "done", missing: [], toCheck: [] };
@@ -120,11 +123,11 @@ export function questLine(p: Progression, questId: string): QuestLine | null {
   const toCheck: UnlockCondition[] = [];
   const level = effectiveLevel(p, quest);
   if (!isLevelOpen(p, quest.hub, level)) {
-    missing.push({ label: `${levelLabel(quest.hub, level)} pas encore ouvert`, questId: null, condition: null });
+    missing.push({ label: `${levelLabel(quest.hub, level, t)} pas encore ouvert`, questId: null, condition: null });
   }
   for (const c of p.conditions.get(questId) ?? []) {
     const state = conditionState(p, c);
-    if (state === "unmet") missing.push({ label: conditionLabel(p, c), questId: c.kind === "quest" ? c.value : null, condition: c });
+    if (state === "unmet") missing.push({ label: conditionLabel(p, c, t), questId: c.kind === "quest" ? c.value : null, condition: c });
     else if (state === "check") toCheck.push(c);
   }
   const status: QuestStatus = missing.length ? "locked" : toCheck.length ? "check" : "available";

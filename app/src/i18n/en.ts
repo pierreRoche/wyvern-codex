@@ -1,3 +1,5 @@
+import { commonEn } from "./areas/common";
+import { termsEn } from "./areas/terms";
 import type { Messages } from "./fr";
 
 export const en: Messages = {
@@ -32,4 +34,6 @@ export const en: Messages = {
     placeholder: "Search for a monster, an item, a quest…",
     empty: "No results",
   },
+  terms: termsEn,
+  common: commonEn,
 };

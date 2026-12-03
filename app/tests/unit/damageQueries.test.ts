@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { loadMonsterPage } from "../../src/data/queries/monster";
-import { listMeleeWeapons, loadWeapon, MELEE_TYPES, partHitzones, WEAPON_TYPE_LABELS } from "../../src/data/queries/weapon";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
+import { listMeleeWeapons, loadWeapon, MELEE_TYPES, partHitzones, weaponLabel } from "../../src/data/queries/weapon";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -49,10 +51,11 @@ describe("requêtes du comparateur", () => {
 
   it("liste des armes de corps à corps, contenu masqué filtré", async () => {
     expect(MELEE_TYPES).toHaveLength(11);
-    expect(WEAPON_TYPE_LABELS.charge_blade).toBe("Volto-hache");
+    expect(fr.terms.weaponTypes.charge_blade).toBe("Volto-hache");
+    expect(en.terms.weaponTypes.charge_blade).toBe("Charge Blade");
     const visible = await listMeleeWeapons(db, false);
     expect(visible.map((w) => w.id)).not.toContain("mh4u:weapon:7000");
-    expect(visible.find((w) => w.id === "mh4u:weapon:9000")!.label).toBe("Lames jumelles test · Lames doubles");
+    expect(weaponLabel(visible.find((w) => w.id === "mh4u:weapon:9000")!, fr)).toBe("Lames jumelles test · Lames doubles");
     expect((await listMeleeWeapons(db, true)).map((w) => w.id)).toContain("mh4u:weapon:7000");
   });
 

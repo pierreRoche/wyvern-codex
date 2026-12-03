@@ -1,5 +1,7 @@
 // app/tests/unit/questDefense.test.ts — défense de quête du comparateur et format enregistré.
 import { describe, expect, it } from "vitest";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import {
   changeMonster, changeQuest, DEFAULT_COMPARATOR, newConfig, parseComparator, parseNamedConfigs, type ComparatorState,
 } from "../../src/domain/comparatorState";
@@ -46,8 +48,10 @@ describe("défense de quête", () => {
     expect(defenseStatus(effectiveDefense("q2", null, QUESTS))).toBe("défense de la quête");
     expect(defenseStatus(effectiveDefense("q9", null, QUESTS))).toBe("défense de la quête (estimation)");
     expect(defenseStatus(effectiveDefense(null, null, QUESTS))).toBe("");
-    expect(questLabel(QUESTS[0])).toBe("Seigneur du ciel · Guilde G★1");
-    expect(questLabel(QUESTS[1])).toBe("Le dragon noir · Caravane ★10 · intrus");
+    expect(questLabel(QUESTS[0], fr)).toBe("Seigneur du ciel · Guilde G★1");
+    expect(questLabel(QUESTS[0], en)).toBe("Seigneur du ciel · Guild G★1");
+    expect(questLabel(QUESTS[1], fr)).toBe("Le dragon noir · Caravane ★10 · intrus");
+    expect(questLabel(QUESTS[1], en)).toBe("Le dragon noir · Caravan ★10 · intruder");
   });
 });
 

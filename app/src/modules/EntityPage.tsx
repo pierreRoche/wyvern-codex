@@ -6,13 +6,13 @@ import { useI18n } from "../i18n";
 import { pickName } from "../i18n/lang";
 
 export function EntityPage({ db, id, onOpen }: { db: GameDb; id: string; onOpen: (id: string) => void }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [view, setView] = useState<EntityView | null | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
     setView(undefined);
-    loadEntity(db, id)
+    loadEntity(db, id, t)
       .then((v) => {
         if (!cancelled) setView(v);
       })
@@ -23,10 +23,10 @@ export function EntityPage({ db, id, onOpen }: { db: GameDb; id: string; onOpen:
     return () => {
       cancelled = true;
     };
-  }, [db, id]);
+  }, [db, id, t]);
 
-  if (view === undefined) return <p>Chargement…</p>;
-  if (view === null) return <p>Fiche introuvable.</p>;
+  if (view === undefined) return <p>{t.common.loading}</p>;
+  if (view === null) return <p>{t.common.notFound}</p>;
 
   const { main, other } = pickName(lang, view.nameFr, view.nameEn);
   return (
@@ -44,10 +44,10 @@ export function EntityPage({ db, id, onOpen }: { db: GameDb; id: string; onOpen:
         </tbody>
       </table>
       {view.sections.map((s) => (
-        <section key={s.title} data-testid={`section-${s.title}`}>
-          <h3>{s.title}</h3>
+        <section key={s.key} data-testid={`section-${s.title}`}>
+          <h3>{t.common.entity.sections[s.key]}</h3>
           {s.rows.length === 0 ? (
-            <p className="empty">Aucun</p>
+            <p className="empty">{t.common.none}</p>
           ) : (
             <ul>
               {s.rows.map((r, i) => (

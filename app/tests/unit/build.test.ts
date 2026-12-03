@@ -1,5 +1,7 @@
 // app/tests/unit/build.test.ts
 import { describe, expect, it } from "vitest";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import {
   activeSkill, addBuild, addJewel, armorCandidates, buildsUsingTalisman, coherenceWarnings, computeBuild, currentBuild,
   defaultBuildProfile, deleteBuild, deleteTalisman, duplicateBuild, elementPoints, EMPTY_SAVED, fitJewels, freeSlots,
@@ -378,8 +380,9 @@ describe("builds enregistrés", () => {
       w("mh4u:weapon:3", "Lancecanon Akantor", "gunlance", "G"),
       w("mh4u:weapon:4", "Hache", "sword_and_shield", "HR"),
       w("mh4u:weapon:5", "Hache", "sword_and_shield", "HR"),
-    ]);
+    ], fr);
     expect(labels.get("mh4u:weapon:1")).toBe("Épée · Grande épée");
+    expect(weaponLabels([w("mh4u:weapon:1", "Blade", "great_sword", "LR")], en).get("mh4u:weapon:1")).toBe("Blade · Great Sword");
     expect(labels.get("mh4u:weapon:2")).toBe("Lancecanon Akantor · Lancecanon · Rang Haut");
     expect(labels.get("mh4u:weapon:3")).toBe("Lancecanon Akantor · Lancecanon · Rang G");
     expect(labels.get("mh4u:weapon:4")).toBe("Hache · Épée et bouclier · Rang Haut · 4");

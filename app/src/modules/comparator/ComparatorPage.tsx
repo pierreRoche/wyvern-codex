@@ -19,6 +19,7 @@ import { defenseInputText, defenseStatus, effectiveDefense, parseDefense, questL
 import { computeRangedDamage, weaponClassOf } from "../../domain/rangedDamage";
 import { ConfigColumn } from "./ConfigColumn";
 import { ResultsTable } from "./ResultsTable";
+import { useI18n } from "../../i18n";
 
 export interface ComparatorPageProps {
   db: GameDb;
@@ -30,6 +31,7 @@ export interface ComparatorPageProps {
 }
 
 export function ComparatorPage(p: ComparatorPageProps) {
+  const { t } = useI18n();
   const [rules, setRules] = useState<DamageRules | null | undefined>(undefined);
   const [monsters, setMonsters] = useState<{ id: string; nameFr: string }[]>([]);
   const [weapons, setWeapons] = useState<WeaponListEntry[]>([]);
@@ -232,7 +234,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
           <select data-testid="comparator-quest" value={defense.quest ? defense.quest.questId : ""} disabled={!p.state.monsterId}
             onChange={(e) => p.onState(changeQuest(p.state, e.target.value || null))}>
             <option value="">Aucune quête</option>
-            {(quests ?? []).map((q) => <option key={q.questId} value={q.questId}>{questLabel(q)}</option>)}
+            {(quests ?? []).map((q) => <option key={q.questId} value={q.questId}>{questLabel(q, t)}</option>)}
           </select>
         </label>
         <label>

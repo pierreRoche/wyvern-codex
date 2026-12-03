@@ -5,9 +5,7 @@ export type Rank = "LR" | "HR" | "G";
 export type Hub = "guild" | "caravan" | "event";
 
 export const RANK_ORDER: Rank[] = ["LR", "HR", "G"];
-export const RANK_LABELS: Record<Rank, string> = { LR: "Inf.", HR: "Sup.", G: "G" };
 export const HUB_ORDER: Hub[] = ["guild", "caravan", "event"];
-export const HUB_LABELS: Record<Hub, string> = { guild: "Guilde", caravan: "Caravane", event: "Événement" };
 
 /** Premier niveau d'étoiles du Rang G à la Guilde et aux événements (GHS et Kiranico numérotent G★1–G★3 en ★8–★10). */
 export const G_RANK_FIRST_STARS = 8;

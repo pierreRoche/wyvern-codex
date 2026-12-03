@@ -1,6 +1,7 @@
 // app/src/domain/questDefense.ts — défense de quête du comparateur : valeur retenue, saisie, libellés.
 import type { QuestDefense } from "./damageTypes";
-import { HUB_LABELS, starsLabel, type Hub } from "./gameTerms";
+import type { Messages } from "../i18n";
+import { starsLabel, type Hub } from "./gameTerms";
 
 export const DEFENSE_MIN = 0.1;
 export const DEFENSE_MAX = 2;
@@ -52,6 +53,6 @@ export function defenseStatus(info: DefenseInfo): string {
 }
 
 /** « Seigneur du ciel · Guilde G★1 », « · intrus » pour un monstre non garanti. */
-export function questLabel(q: QuestDefense): string {
-  return `${q.nameFr} · ${HUB_LABELS[q.hub as Hub] ?? q.hub} ${starsLabel(q.hub, q.stars)}${q.unstable ? " · intrus" : ""}`;
+export function questLabel(q: QuestDefense, t: Messages): string {
+  return `${q.nameFr} · ${t.terms.hubs[q.hub as Hub] ?? q.hub} ${starsLabel(q.hub, q.stars)}${q.unstable ? ` · ${t.common.entity.detail.intruder}` : ""}`;
 }

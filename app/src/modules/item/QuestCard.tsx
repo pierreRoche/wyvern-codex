@@ -1,14 +1,16 @@
 import type { SourceResult } from "../../domain/dropChance";
 import { formatChance, formatCount, formatPct } from "../../domain/format";
-import { HUB_LABELS, RANK_LABELS, starsLabel } from "../../domain/gameTerms";
+import { starsLabel } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
 import type { Progression } from "../../domain/progression";
 import { QuestAccess } from "../progression/QuestAccess";
 import { isRandomQuest, type RandomOverrides } from "../../domain/randomQuests";
+import { useI18n } from "../../i18n";
 
 export function QuestCard({ ranked, onOpen, progression = null, randomOverrides }: {
   ranked: RankedQuest; onOpen: (id: string) => void; progression?: Progression | null; randomOverrides?: RandomOverrides;
 }) {
+  const { t } = useI18n();
   const { quest: q, result: r } = ranked;
   const names = new Map(q.monsters.map((m) => [m.id, m.name]));
   const several = q.monsters.length > 1;
@@ -25,7 +27,7 @@ export function QuestCard({ ranked, onOpen, progression = null, randomOverrides 
         <span className="chance" data-testid="quest-chance">{formatChance(r.chance)}</span>
         <button data-testid="entity-link" onClick={() => onOpen(q.id)}>{q.name}</button>
         <span className="meta">
-          {" "}· {HUB_LABELS[q.hub]} {starsLabel(q.hub, q.stars)} ·{RANK_LABELS[q.rank]}
+          {" "}· {t.terms.hubs[q.hub]} {starsLabel(q.hub, q.stars)} ·{t.terms.ranks[q.rank]}
           {q.location ? ` · ${q.location}` : ""}
         </span>
         <QuestAccess progression={progression} questId={q.id} onOpen={onOpen} />

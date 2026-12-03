@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
+import { MELEE_TYPES, RANGED_TYPES } from "../../data/queries/weapon";
 import type { ForgeData } from "../../data/queries/forge";
 import { weaponStats } from "../../domain/collectionStats";
 import { layoutTrees } from "../../domain/forgeLayout";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { WeaponDetail } from "./WeaponDetail";
 import type { PathChoices } from "../../domain/forgePath";
+import { useI18n } from "../../i18n";
 
 const NODE_W = 190;
 const NODE_H = 46;
@@ -14,7 +15,7 @@ const GAP_Y = 10;
 /** Marge sous le cadre de l'arbre (padding de la page) et hauteur minimale du cadre. */
 const FIT_MARGIN = 16;
 const MIN_TREE_HEIGHT = 200;
-const TYPES = Object.keys(WEAPON_TYPE_LABELS);
+const TYPES = [...MELEE_TYPES, ...RANGED_TYPES];
 let lastType = "great_sword";
 
 export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidden, choices, onChoice }: {
@@ -22,6 +23,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
   onOpen: (id: string) => void; focus: string | null; showHidden: boolean;
   choices: PathChoices; onChoice: (goalId: string, key: string | null) => void;
 }) {
+  const typeNames = useI18n().t.terms.weaponTypes;
   const byId = useMemo(() => new Map(data.weapons.map((w) => [w.id, w])), [data]);
   const focused = focus ? byId.get(focus) : undefined;
   const [type, setType] = useState(focused?.type ?? lastType);
@@ -79,7 +81,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
       <div className="chips">
         {TYPES.map((t) => (
           <button key={t} className="chip" aria-pressed={t === type} data-testid={`weapon-type-${t}`} onClick={() => choose(t)}>
-            {WEAPON_TYPE_LABELS[t]} {stats.byType[t] ? `${stats.byType[t].pct} %` : ""}
+            {typeNames[t]} {stats.byType[t] ? `${stats.byType[t].pct} %` : ""}
           </button>
         ))}
       </div>

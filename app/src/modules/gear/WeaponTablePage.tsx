@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import type { GameDb } from "../../data/gameDb";
 import { loadWeaponRows } from "../../data/queries/gearTables";
-import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
 import type { ProgressMap } from "../../domain/forgeTypes";
 import {
   chooseSort, DEFAULT_WEAPON_TABLE, filterWeapons, sortWeapons, WEAPON_ELEMENT_LABELS, WEAPON_ELEMENTS,
   type ElementFilter, type WeaponRow, type WeaponSort, type WeaponTableState,
 } from "../../domain/gearTable";
 import { GearTable, RarityRange, signed, slotsText, stateMark, TableHeader, toggle, type Column } from "./GearTable";
+import { useI18n } from "../../i18n";
 
 const SORTS: [WeaponSort, string][] = [
   ["name", "Nom"], ["rarity", "Rareté"], ["raw", "Dégâts bruts"], ["element", "Dégâts élémentaires"],
@@ -27,6 +27,7 @@ export function WeaponTablePage({ db, showHidden, progress, onOpen, state: s, on
   db: GameDb; showHidden: boolean; progress: ProgressMap; onOpen: (id: string) => void;
   state: WeaponTableState; onState: (s: WeaponTableState) => void;
 }) {
+  const typeNames = useI18n().t.terms.weaponTypes;
   const [rows, setRows] = useState<WeaponRow[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -47,7 +48,7 @@ export function WeaponTablePage({ db, showHidden, progress, onOpen, state: s, on
 
   const columns: Column<WeaponRow>[] = [
     { key: "name", label: "Nom", sort: "name", render: (w) => <button data-testid="list-item" className="gear-name" onClick={() => onOpen(w.id)}>{w.nameFr}</button> },
-    { key: "type", label: "Type", render: (w) => WEAPON_TYPE_LABELS[w.type] ?? w.type },
+    { key: "type", label: "Type", render: (w) => typeNames[w.type] ?? w.type },
     { key: "rarity", label: "Rareté", sort: "rarity", numeric: true, render: (w) => w.rarity },
     { key: "attack", label: "Attaque", sort: "raw", numeric: true, render: (w) => w.attack },
     { key: "affinity", label: "Affinité", sort: "affinity", numeric: true, render: (w) => `${signed(w.affinity)} %` },
@@ -63,7 +64,7 @@ export function WeaponTablePage({ db, showHidden, progress, onOpen, state: s, on
         count={shown.length} onReset={() => onState(DEFAULT_WEAPON_TABLE)} />
       <div className="filters">
         <div className="chips">
-          {Object.entries(WEAPON_TYPE_LABELS).map(([t, label]) => (
+          {Object.entries(typeNames).map(([t, label]) => (
             <button key={t} className="chip" data-testid={`gear-type-${t}`} aria-pressed={s.types.includes(t)}
               onClick={() => set({ types: toggle(s.types, t) })}>{label}</button>
           ))}

@@ -1,6 +1,6 @@
 // app/src/domain/build.ts
 import type { ArmorProfile } from "./collectionStats";
-import { WEAPON_TYPE_LABELS } from "../data/queries/weapon";
+import type { Messages } from "../i18n";
 import type { ProgressMap } from "./forgeTypes";
 
 export const ARMOR_SLOTS = ["Head", "Body", "Arms", "Waist", "Legs"] as const;
@@ -320,9 +320,9 @@ export function weaponCandidates(data: BuildData, f: PickerFilter, progress: Pro
  * Libellé de chaque arme dans le sélecteur : « Nom · Type » ; en cas de doublon, on ajoute le rang,
  * puis le numéro de l'identifiant si cela ne suffit pas, pour que chaque arme soit choisissable.
  */
-export function weaponLabels(weapons: Iterable<BuildWeapon>): Map<string, string> {
+export function weaponLabels(weapons: Iterable<BuildWeapon>, t: Messages): Map<string, string> {
   const list = [...weapons];
-  const base = (w: BuildWeapon) => `${w.nameFr} · ${WEAPON_TYPE_LABELS[w.type] ?? w.type}`;
+  const base = (w: BuildWeapon) => `${w.nameFr} · ${t.terms.weaponTypes[w.type] ?? w.type}`;
   const count = (f: (w: BuildWeapon) => string) => {
     const m = new Map<string, number>();
     for (const w of list) m.set(f(w), (m.get(f(w)) ?? 0) + 1);

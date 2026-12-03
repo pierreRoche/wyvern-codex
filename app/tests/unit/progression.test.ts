@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import type { ProgressionData, ProgressionQuest, QuestCategory, UnlockCondition, UnlockKind } from "../../src/data/queries/progression";
 import type { ProgressMap } from "../../src/domain/forgeTypes";
 import type { Hub } from "../../src/domain/gameTerms";
@@ -293,8 +295,9 @@ describe("libellé d'une condition de quête", () => {
   it("autre lieu : le lieu est ajouté ; même lieu : inchangé ; la liste « manque » l'utilise", () => {
     const p = createProgression(X, new Map(), null);
     const [cross, same] = X.conditions;
-    expect(conditionLabel(p, cross)).toBe("Terminer « Q2 » (Guilde)");
-    expect(conditionLabel(p, same)).toBe("Terminer « Q3 »");
+    expect(conditionLabel(p, cross, fr)).toBe("Terminer « Q2 » (Guilde)");
+    expect(conditionLabel(p, cross, en)).toBe("Terminer « Q2 » (Guild)");
+    expect(conditionLabel(p, same, fr)).toBe("Terminer « Q3 »");
     expect(questLine(p, id(1))!.missing.map((m) => m.label)).toEqual(["Terminer « Q2 » (Guilde)", "Terminer « Q3 »"]);
   });
 });

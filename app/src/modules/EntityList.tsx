@@ -49,11 +49,11 @@ export function EntityList({
       <input
         data-testid="list-filter"
         type="search"
-        placeholder="Filtrer…"
+        placeholder={t.common.filter}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
-      {failed && <p role="alert">Liste indisponible</p>}
+      {failed && <p role="alert">{t.common.listUnavailable}</p>}
       <ul>
         {shown.map((r) => (
           <li key={r.id}>

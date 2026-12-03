@@ -1,12 +1,14 @@
 import { useState } from "react";
 import type { MonsterPageData } from "../../data/queries/monster";
 import { formatPct } from "../../domain/format";
-import { RANK_LABELS, type Rank } from "../../domain/gameTerms";
+import { type Rank } from "../../domain/gameTerms";
+import { useI18n } from "../../i18n";
 
 // Rang gardé pendant la session.
 let lastRank: Rank | null = null;
 
 export function DropsTab({ data, onOpen }: { data: MonsterPageData; onOpen: (id: string) => void }) {
+  const { t } = useI18n();
   const ranks = data.drops.map((d) => d.rank);
   const [rank, setRank] = useState<Rank | null>(lastRank && ranks.includes(lastRank) ? lastRank : (ranks[ranks.length - 1] ?? null));
   if (data.drops.length === 0) return <p className="empty">Aucun drop connu.</p>;
@@ -26,7 +28,7 @@ export function DropsTab({ data, onOpen }: { data: MonsterPageData; onOpen: (id:
               setRank(d.rank);
             }}
           >
-            {RANK_LABELS[d.rank]}
+            {t.terms.ranks[d.rank]}
           </button>
         ))}
       </div>

@@ -1,3 +1,6 @@
+import { commonFr } from "./areas/common";
+import { termsFr } from "./areas/terms";
+
 /** Dictionnaire de référence : toute clé ajoutée ici doit l'être aussi dans en.ts (vérifié par TypeScript et par i18n.test.ts). */
 export const fr = {
   app: {
@@ -31,6 +34,8 @@ export const fr = {
     placeholder: "Rechercher un monstre, un objet, une quête…",
     empty: "Aucun résultat",
   },
+  terms: termsFr,
+  common: commonFr,
 };
 
 export type Messages = typeof fr;

@@ -1,7 +1,8 @@
-import { filterStarsLabel, HUB_LABELS, HUB_ORDER, RANK_LABELS, RANK_ORDER } from "../../domain/gameTerms";
+import { filterStarsLabel, HUB_ORDER, RANK_ORDER } from "../../domain/gameTerms";
 import {
   DEFAULT_FILTERS, SOURCE_GROUPS, SOURCE_LABELS, STARS_MAX, STARS_MIN, type MaterialFilters,
 } from "../../domain/materialFilters";
+import { useI18n } from "../../i18n";
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -22,14 +23,15 @@ export function FilterBar({ filters: f, onChange, onAssumptions }: {
   onChange: (f: MaterialFilters) => void;
   onAssumptions: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="filters" data-testid="filters">
       <div className="chips">
         {HUB_ORDER.map((h) => (
-          <Chip key={h} id={`hub-${h}`} on={f.hubs.includes(h)} label={HUB_LABELS[h]} onClick={() => onChange({ ...f, hubs: toggle(f.hubs, h) })} />
+          <Chip key={h} id={`hub-${h}`} on={f.hubs.includes(h)} label={t.terms.hubs[h]} onClick={() => onChange({ ...f, hubs: toggle(f.hubs, h) })} />
         ))}
         {RANK_ORDER.map((r) => (
-          <Chip key={r} id={`rank-${r}`} on={f.ranks.includes(r)} label={RANK_LABELS[r]} onClick={() => onChange({ ...f, ranks: toggle(f.ranks, r) })} />
+          <Chip key={r} id={`rank-${r}`} on={f.ranks.includes(r)} label={t.terms.ranks[r]} onClick={() => onChange({ ...f, ranks: toggle(f.ranks, r) })} />
         ))}
         {SOURCE_GROUPS.map((s) => (
           <Chip key={s} id={`source-${s}`} on={f.sources.includes(s)} label={SOURCE_LABELS[s]} onClick={() => onChange({ ...f, sources: toggle(f.sources, s) })} />

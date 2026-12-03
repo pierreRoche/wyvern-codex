@@ -1,10 +1,11 @@
 import { formatChance, formatCount } from "../../domain/format";
 import { MAX_STEPS, type FarmPlan, type UnreachableGroups } from "../../domain/farmPlan";
-import { HUB_LABELS, RANK_LABELS, starsLabel, type Hub, type Rank } from "../../domain/gameTerms";
+import { starsLabel, type Hub, type Rank } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
 import type { Progression } from "../../domain/progression";
 import { QuestAccess } from "../progression/QuestAccess";
 import { RandomBadge } from "../item/QuestCard";
+import { useI18n } from "../../i18n";
 
 /** Gains moyens plus petits que ce seuil : non affichés dans la ligne d'étape. */
 const MIN_SHOWN_GAIN = 0.1;
@@ -13,6 +14,7 @@ export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset, p
   plan: FarmPlan; unreachable: UnreachableGroups; names: Map<string, string>; perItem: Map<string, RankedQuest[]>;
   onOpen: (id: string) => void; onReset: () => void; progression?: Progression | null;
 }) {
+  const { t } = useI18n();
   const nameOf = (id: string) => names.get(id) ?? id;
   const quests = (n: number) => `${n} ${n > 1 ? "quêtes" : "quête"}`;
   return (
@@ -24,7 +26,7 @@ export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset, p
             {plan.steps.map((s, i) => (
               <li key={`${s.quest.id}-${i}`} className="farm-step" data-testid="farm-step">
                 <button data-testid="entity-link" onClick={() => onOpen(s.quest.id)}>{s.quest.name}</button>
-                <span className="meta"> · {HUB_LABELS[s.quest.hub as Hub] ?? s.quest.hub} {starsLabel(s.quest.hub, s.quest.stars)} ·{RANK_LABELS[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
+                <span className="meta"> · {t.terms.hubs[s.quest.hub as Hub] ?? s.quest.hub} {starsLabel(s.quest.hub, s.quest.stars)} ·{t.terms.ranks[s.quest.rank as Rank] ?? s.quest.rank}{s.quest.location ? ` · ${s.quest.location}` : ""}</span>
                 <b> × {s.runs} {s.runs > 1 ? "passages" : "passage"}</b>
                 {s.scenario === "capture" ? <span className="tips"> · capture conseillée</span> : null}
                 <QuestAccess progression={progression} questId={s.quest.id} onOpen={onOpen} />

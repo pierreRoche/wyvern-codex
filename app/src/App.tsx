@@ -108,12 +108,12 @@ function App() {
   const sendToComparator = useCallback((config: DamageConfig) => {
     const next = appendToComparator(comparator, config);
     if (!next) {
-      data.notify(`Le comparateur a déjà ${MAX_CONFIGS} configurations : en retirer une avant d'envoyer le build.`);
+      data.notify(t.common.notify.comparatorFull(MAX_CONFIGS));
       return;
     }
     setComparator(next);
     openComparator();
-  }, [comparator, setComparator, openComparator, data.notify]);
+  }, [comparator, setComparator, openComparator, data.notify, t]);
 
   // Dernières valeurs lues par `tryInBuild` après son attente (évite d'écraser une modification faite entre-temps).
   const savedRef = useRef(savedBuilds);
@@ -130,7 +130,7 @@ function App() {
     const slot = piece.slot;
     if (!isArmorSlot(slot) || !db || placing.current) return;
     if (!savedBuildsLoaded || !talismansLoaded) {
-      data.notify("Builds et talismans en cours de chargement : réessayer dans un instant.");
+      data.notify(t.common.notify.buildsLoading);
       return;
     }
     if (buildDataCache.current?.db !== db) buildDataCache.current = { db, promise: loadBuildData(db) };
@@ -143,19 +143,19 @@ function App() {
           savedRef.current, { id: piece.id, slot, hunterType: piece.hunterType, gender: piece.gender }, defaultBuildProfile(armorProfile), bd, talismansRef.current);
         setSavedBuilds(r.saved);
         savedRef.current = r.saved;
-        if (r.conflict) data.notify("Cette pièce n'est pas du profil du build courant : placée dans un nouveau build.");
+        if (r.conflict) data.notify(t.common.notify.armorConflict);
         for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
         if (routeRef.current.view === "collection") openBuilds();
       })
       .catch((e) => {
         if (buildDataCache.current === cached) buildDataCache.current = null;
         void error(`Essayer dans un build : échec : ${String(e)}`).catch(() => {});
-        data.notify("Impossible d'ouvrir le constructeur de build.");
+        data.notify(t.common.notify.buildOpenFailed);
       })
       .finally(() => {
         placing.current = false;
       });
-  }, [db, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds]);
+  }, [db, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds, t]);
 
   const ready = data.status === "ready";
   useEffect(() => {

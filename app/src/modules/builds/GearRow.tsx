@@ -7,6 +7,7 @@ import {
   talismanLabel, toPoints, usedSlots, weaponCandidates, weaponLabels,
   type Build, type BuildData, type BuildRank, type GearSlot, type RankFilter, type Talisman,
 } from "../../domain/build";
+import { useI18n } from "../../i18n";
 import type { ProgressMap, ProgressState, Recipes } from "../../domain/forgeTypes";
 
 export interface GearRowProps {
@@ -73,6 +74,7 @@ function RecipeView({ slot, recipe, onOpen }: { slot: GearSlot; recipe: Recipes 
 }
 
 export function GearRow(p: GearRowProps) {
+  const tr = useI18n().t;
   const { slot, build, data } = p;
   const [rank, setRank] = useState<RankFilter>("all");
   // undefined : recette fermée ; null : chargement.
@@ -85,7 +87,7 @@ export function GearRow(p: GearRowProps) {
     setRecipe(undefined);
   }, [id]);
 
-  const labels = useMemo(() => weaponLabels(data.weapons.values()), [data.weapons]);
+  const labels = useMemo(() => weaponLabels(data.weapons.values(), tr), [data.weapons, tr]);
   const options = useMemo(() => {
     const f = { hunter: build.hunter, gender: build.gender, rank, forgedOnly: p.forgedOnly, showHidden: p.showHidden };
     if (slot === "weapon") return weaponCandidates(data, f, p.progress).map((w) => ({ id: w.id, label: labels.get(w.id) ?? w.nameFr }));

@@ -9,14 +9,16 @@ import {
 } from "../../domain/progression";
 import type { ProgressionQuest } from "../../data/queries/progression";
 import { useProgressionData } from "./useProgressionData";
+import { useI18n } from "../../i18n";
+import type { Messages } from "../../i18n";
 
 const CONDITION_LABELS = { met: "remplie", unmet: "non remplie", check: CHECK_NOTE } as const;
 const sourceText = (s: string) => (s ? ` · source : ${s}` : "");
 
 /** Niveau d'une quête, avec la mention « classée ★N+1 » pour une quête d'ouverture jouable depuis ★N. */
-function levelText(p: Progression, q: ProgressionQuest): string {
+function levelText(p: Progression, q: ProgressionQuest, t: Messages): string {
   const eff = effectiveLevel(p, q);
-  return eff !== q.stars ? `${levelLabel(q.hub, eff)} (classée ${starsLabel(q.hub, q.stars)})` : levelLabel(q.hub, q.stars);
+  return eff !== q.stars ? `${levelLabel(q.hub, eff, t)} (classée ${starsLabel(q.hub, q.stars)})` : levelLabel(q.hub, q.stars, t);
 }
 
 /** Case « faite », pour toutes les quêtes (événements compris). */
@@ -63,6 +65,7 @@ export function QuestRandomToggle({ db, id, overrides, onOverrides }: {
 export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
   db: GameDb; id: string; progress: ProgressMap; hunterRank: number | null; onOpen: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const load = useProgressionData(db);
   const p = useMemo(
     () => (load.status === "ready" ? createProgression(load.data, progress, hunterRank) : null),
@@ -84,7 +87,7 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
       <section className="quest-unlock" data-testid="quest-unlock">
         <h3>Comment la débloquer</h3>
         <p className="meta" data-testid="quest-unlock-status">
-          {levelText(p, line.quest)} · {CATEGORY_LABELS[line.quest.category]} · {STATUS_LABELS[line.status]}
+          {levelText(p, line.quest, t)} · {CATEGORY_LABELS[line.quest.category]} · {STATUS_LABELS[line.status]}
           {line.status === "check" ? ` (${CHECK_NOTE})` : ""}
         </p>
         {chain.length === 0 ? (
@@ -95,7 +98,7 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
               s.type === "quest" ? (
                 <li key={s.quest.id} data-testid="quest-chain-quest" data-id={s.quest.id}>
                   <button className="link" onClick={() => onOpen(s.quest.id)}>{s.quest.nameFr}</button>
-                  <span className="detail"> — {levelText(p, s.quest)} · {CATEGORY_LABELS[s.quest.category]} · {STATUS_LABELS[s.status]}</span>
+                  <span className="detail"> — {levelText(p, s.quest, t)} · {CATEGORY_LABELS[s.quest.category]} · {STATUS_LABELS[s.status]}</span>
                 </li>
               ) : (
                 <li key={`${s.condition.questId}|${s.condition.kind}|${s.condition.value}|${s.condition.labelFr}`} data-testid="quest-chain-condition">
@@ -115,7 +118,7 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
             <ul data-testid="quest-unlock-conditions">
               {own.map((c) => (
                 <li key={`${c.kind}|${c.value}|${c.labelFr}`}>
-                  {c.kind === "quest" ? <button className="link" onClick={() => onOpen(c.value)}>{conditionLabel(p, c)}</button> : c.labelFr}
+                  {c.kind === "quest" ? <button className="link" onClick={() => onOpen(c.value)}>{conditionLabel(p, c, t)}</button> : c.labelFr}
                   <span className="detail">
                     {" "}— {CONDITION_LABELS[conditionState(p, c)]}{c.verified ? "" : " · condition non vérifiée"}{sourceText(c.source)}
                   </span>
@@ -133,13 +136,13 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
           <ul>
             {next.opens.map((o) => (
               <li key={`${o.hub}:${o.stars}`} data-testid="quest-opens-level">
-                Ouverture de {levelLabel(o.hub, o.stars)} (avec les autres quêtes de la règle d'ouverture)
+                Ouverture de {levelLabel(o.hub, o.stars, t)} (avec les autres quêtes de la règle d'ouverture)
               </li>
             ))}
             {next.quests.map((q) => (
               <li key={q.id} data-testid="quest-dependent" data-id={q.id}>
                 <button className="link" onClick={() => onOpen(q.id)}>{q.nameFr}</button>
-                <span className="detail"> — {levelText(p, q)} · {STATUS_LABELS[questLine(p, q.id)!.status]}</span>
+                <span className="detail"> — {levelText(p, q, t)} · {STATUS_LABELS[questLine(p, q.id)!.status]}</span>
               </li>
             ))}
           </ul>

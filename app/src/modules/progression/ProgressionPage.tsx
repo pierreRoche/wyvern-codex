@@ -2,13 +2,14 @@ import { useMemo, useState } from "react";
 import type { GameDb } from "../../data/gameDb";
 import type { StarRule } from "../../data/queries/progression";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
-import { HUB_LABELS, starsLabel } from "../../domain/gameTerms";
+import { starsLabel } from "../../domain/gameTerms";
 import {
   createProgression, effectiveLevel, levelLabel, nextStep, PROGRESSION_HUBS, questsByLevel, sanitizeHunterRank,
   shortcutTargets, type Progression, type ProgressionHub, type QuestLine,
 } from "../../domain/progression";
 import { QuestItem } from "./QuestItem";
 import { useProgressionData } from "./useProgressionData";
+import { useI18n } from "../../i18n";
 
 export interface ProgressionPageProps {
   db: GameDb;
@@ -43,9 +44,10 @@ function Lines({ lines, testId, empty, progression, onProgress, onOpen }: {
 function RulesPanel({ hub, maxLevel, rules, progression, onOpen }: {
   hub: ProgressionHub; maxLevel: number; rules: StarRule[]; progression: Progression; onOpen: (id: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <section data-testid="progression-rules">
-      <h3>Règles d'ouverture ({HUB_LABELS[hub]})</h3>
+      <h3>Règles d'ouverture ({t.terms.hubs[hub]})</h3>
       <ul>
         {Array.from({ length: Math.max(0, maxLevel - 1) }, (_, i) => i + 1).map((n) => {
           const rs = rules.filter((r) => r.stars === n);
@@ -79,6 +81,7 @@ function RulesPanel({ hub, maxLevel, rules, progression, onOpen }: {
 }
 
 export function ProgressionPage(p: ProgressionPageProps) {
+  const { t } = useI18n();
   const load = useProgressionData(p.db);
   const progression = useMemo(
     () => (load.status === "ready" ? createProgression(load.data, p.progress, p.hunterRank) : null),
@@ -136,7 +139,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
               setShortcutLevel(null);
               setPending(null);
             }}>
-            {HUB_LABELS[h]}
+            {t.terms.hubs[h]}
           </button>
         ))}
       </div>
@@ -161,7 +164,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
           {rankInvalid ? <span className="detail" role="alert" data-testid="progression-hunter-rank-error"> Entier de 1 à 999</span> : null}
         </label>
         <label>
-          J'en suis à {HUB_LABELS[hub]}{" "}
+          J'en suis à {t.terms.hubs[hub]}{" "}
           <select data-testid="progression-shortcut-level" value={level}
             onChange={(e) => {
               setShortcutLevel(Number(e.target.value));
@@ -180,10 +183,10 @@ export function ProgressionPage(p: ProgressionPageProps) {
           <p>
             {pending.length === 0
               ? level <= 1
-                ? `${levelLabel(hub, 1)} est le premier niveau : aucune quête à cocher en dessous. Choisis le niveau où tu en es (par exemple ${starsLabel(hub, Math.min(step.maxLevel, 8))}).`
-                : `Les quêtes clés et urgentes de ${levelLabel(hub, 1)} à ${starsLabel(hub, level - 1)} sont déjà toutes cochées.`
+                ? `${levelLabel(hub, 1, t)} est le premier niveau : aucune quête à cocher en dessous. Choisis le niveau où tu en es (par exemple ${starsLabel(hub, Math.min(step.maxLevel, 8))}).`
+                : `Les quêtes clés et urgentes de ${levelLabel(hub, 1, t)} à ${starsLabel(hub, level - 1)} sont déjà toutes cochées.`
               : `${pending.length} ${pending.length > 1 ? "quêtes clés et urgentes seront cochées" : "quête clé ou urgente sera cochée"} `
-                + `(${levelLabel(hub, 1)} à ${starsLabel(hub, level - 1)}). Les quêtes normales ne sont pas touchées ; rien n'est décoché.`}
+                + `(${levelLabel(hub, 1, t)} à ${starsLabel(hub, level - 1)}). Les quêtes normales ne sont pas touchées ; rien n'est décoché.`}
           </p>
           <button data-testid="progression-shortcut-ok" disabled={pending.length === 0} onClick={confirmShortcut}>Confirmer</button>{" "}
           <button data-testid="progression-shortcut-cancel" onClick={() => setPending(null)}>Annuler</button>
@@ -201,7 +204,7 @@ export function ProgressionPage(p: ProgressionPageProps) {
       <section data-testid="progression-next">
         <h3>Prochaine étape</h3>
         <p className="meta" data-testid="progression-level">
-          Niveau actuel : {levelLabel(hub, step.level)}{step.level === step.maxLevel ? " (dernier niveau)" : ""}
+          Niveau actuel : {levelLabel(hub, step.level, t)}{step.level === step.maxLevel ? " (dernier niveau)" : ""}
         </p>
         <h4>Quêtes clés restantes</h4>
         <Lines lines={step.keys} testId="progression-keys" empty="Toutes les quêtes clés de ce niveau sont faites." {...lines} />
@@ -213,11 +216,11 @@ export function ProgressionPage(p: ProgressionPageProps) {
         <Lines lines={step.near} testId="progression-near" empty="Aucune." {...lines} />
       </section>
       <section>
-        <h3>Toutes les quêtes ({HUB_LABELS[hub]})</h3>
+        <h3>Toutes les quêtes ({t.terms.hubs[hub]})</h3>
         {levels.map((lv) => (
           <details key={`${hub}-${lv.stars}`} data-testid={`progression-level-${lv.stars}`} open={lv.stars === step.level}>
             <summary>
-              {levelLabel(hub, lv.stars)} — {lv.lines.filter((l) => l.status === "done").length} / {lv.lines.length} faites
+              {levelLabel(hub, lv.stars, t)} — {lv.lines.filter((l) => l.status === "done").length} / {lv.lines.length} faites
               {lv.open ? "" : " · verrouillé"}
             </summary>
             <ul>

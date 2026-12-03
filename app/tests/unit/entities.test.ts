@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ENTITY_TABLES, formatValue, kindOfId, listEntities, loadEntity } from "../../src/data/entities";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
+import { en } from "../../src/i18n/en";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -52,6 +53,13 @@ describe("fiches et listes sur la base de test", () => {
     expect(row!.detail).toContain("G");
     const hit = view!.sections.find((s) => s.title === "Hitzones")!;
     expect(hit.rows.some((r) => r.label.includes("Tête"))).toBe(true);
+  });
+
+  it("mentions des lignes dans la langue demandée (clé de section stable)", async () => {
+    const view = await loadEntity(db, "mh4u:monster:72", en);
+    expect(view!.sections.map((s) => s.key)).toEqual(["drops", "quests", "hitzones"]);
+    expect(view!.sections.find((s) => s.key === "quests")!.rows[0].detail).toMatch(/^drop rank /);
+    expect(view!.sections.find((s) => s.key === "hitzones")!.rows[0].detail).toMatch(/^cut .* · impact .* · shot /);
   });
 
   it("charge une arme avec parente et matériaux", async () => {

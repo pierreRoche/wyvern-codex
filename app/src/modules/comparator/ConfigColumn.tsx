@@ -1,13 +1,13 @@
 // app/src/modules/comparator/ConfigColumn.tsx
 import { useEffect, useState } from "react";
-import type { WeaponListEntry } from "../../data/queries/weapon";
-import { WEAPON_TYPE_LABELS } from "../../data/queries/weapon";
+import { weaponLabel, type WeaponListEntry } from "../../data/queries/weapon";
 import { availableSharpness } from "../../domain/damage";
 import type { ComparatorResult, DamageRules, ModifierKind, Move, RangedLoadout, WeaponStats } from "../../domain/damageTypes";
 import { modifierOffered, optionApplies } from "../../domain/modifierStack";
 import { groupMoves, moveLabel } from "../../domain/moves";
 import { pickShot, weaponClassOf } from "../../domain/rangedDamage";
 import { changeShot, changeWeapon, rangedOf, toggleModifier, updateRanged, type DamageConfig, type NamedConfig } from "../../domain/comparatorState";
+import { useI18n } from "../../i18n";
 
 const COLORS = ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Blanc", "Violet"];
 const KIND_LABELS: Record<ModifierKind, string> = { skill: "Talents", item: "Objets", food: "Repas", felyne: "Talents Félyne", other: "Autres" };
@@ -32,15 +32,16 @@ export interface ConfigColumnProps {
 }
 
 export function ConfigColumn(p: ConfigColumnProps) {
+  const { t } = useI18n();
   const c = p.config;
   const current = p.weapons.find((w) => w.id === c.weaponId);
-  const [text, setText] = useState(current?.label ?? "");
+  const [text, setText] = useState(current ? weaponLabel(current, t) : "");
   // La liste des armes arrive après le premier rendu : afficher le nom dès qu'elle est là.
   // On ne resynchronise que si l'arme de la configuration change ou si la liste arrive.
   const listLoaded = p.weapons.length > 0;
   useEffect(() => {
-    if (listLoaded) setText(current?.label ?? "");
-  }, [c.weaponId, listLoaded, current?.label]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (listLoaded) setText(current ? weaponLabel(current, t) : "");
+  }, [c.weaponId, listLoaded, current?.nameFr, t]); // eslint-disable-line react-hooks/exhaustive-deps
   const [saveName, setSaveName] = useState<string | null>(null);
   const cls = p.weapon ? weaponClassOf(p.weapon.type) : null;
   const ranged = p.rules.ranged ?? null;
@@ -70,19 +71,19 @@ export function ConfigColumn(p: ConfigColumnProps) {
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          const w = p.weapons.find((x) => x.label === e.target.value);
+          const w = p.weapons.find((x) => weaponLabel(x, t) === e.target.value);
           const shots = ranged?.shots ?? [];
           if (w) p.onChange(changeWeapon(c, w.id, weaponClassOf(w.type), p.rules.modifiers, shots));
           else if (e.target.value === "" && c.weaponId) p.onChange(changeWeapon(c, null, null, p.rules.modifiers, shots));
         }}
       />
       <datalist id={listId}>
-        {p.weapons.map((w) => <option key={w.id} value={w.label} />)}
+        {p.weapons.map((w) => <option key={w.id} value={weaponLabel(w, t)} />)}
       </datalist>
       {p.weapon === null ? <p className="warn" data-testid="config-error">Arme introuvable.</p> : null}
       {p.weapon ? (
         <p className="meta">
-          {WEAPON_TYPE_LABELS[p.weapon.type]} · attaque {p.weapon.displayAttack}
+          {t.terms.weaponTypes[p.weapon.type]} · attaque {p.weapon.displayAttack}
           {p.result && p.result.ok ? ` (réelle ${Math.round(p.result.attack)})` : ""}
           {p.weapon.affinity ? ` · affinité ${p.weapon.affinity} %` : ""}
           {p.weapon.elements.length ? ` · ${p.weapon.elements.map((e) => `${e.type} ${e.value}${e.awaken ? " (éveil)" : ""}`).join(", ")}` : ""}
