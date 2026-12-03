@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { search, type SearchEntry } from "../data/search";
-import { KIND_LABELS, KIND_ORDER } from "./labels";
+import { pickName } from "../i18n/lang";
+import { useI18n } from "../i18n";
+import { KIND_ORDER } from "./labels";
 
 export function SearchPalette({
   index,
@@ -13,6 +15,7 @@ export function SearchPalette({
   onOpen: (id: string) => void;
   onClose: () => void;
 }) {
+  const { lang, t } = useI18n();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -26,11 +29,11 @@ export function SearchPalette({
 
   // Résultats regroupés par type, dans l'ordre d'affichage ; la sélection suit cet ordre.
   const groups = useMemo(() => {
-    const hits = search(index, query, { showHidden });
+    const hits = search(index, query, { showHidden, lang });
     return KIND_ORDER.map((kind) => ({ kind, entries: hits.filter((h) => h.entry.kind === kind).map((h) => h.entry) })).filter(
       (g) => g.entries.length > 0,
     );
-  }, [index, query, showHidden]);
+  }, [index, query, showHidden, lang]);
   const flat = groups.flatMap((g) => g.entries);
 
   useEffect(() => setSelected(0), [query]);
@@ -57,7 +60,7 @@ export function SearchPalette({
     <div className="palette-backdrop" onMouseDown={onClose}>
       <div className="palette" role="dialog"
         aria-modal="true"
-        aria-label="Recherche"
+        aria-label={t.search.dialog}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.preventDefault();
@@ -68,7 +71,7 @@ export function SearchPalette({
         <input
           ref={input}
           data-testid="search-input"
-          placeholder="Rechercher un monstre, un objet, une quête…"
+          placeholder={t.search.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
@@ -76,9 +79,10 @@ export function SearchPalette({
         <div className="palette-results" ref={results}>
           {groups.map((g) => (
             <div key={g.kind}>
-              <h4>{KIND_LABELS[g.kind].full}</h4>
+              <h4>{t.kinds[g.kind].full}</h4>
               {g.entries.map((entry) => {
                 const i = position++;
+                const { main, other } = pickName(lang, entry.nameFr, entry.nameEn);
                 return (
                   <button
                     key={entry.id}
@@ -87,14 +91,14 @@ export function SearchPalette({
                     onMouseEnter={() => setSelected(i)}
                     onClick={() => onOpen(entry.id)}
                   >
-                    {entry.nameFr}
-                    <span className="detail"> {entry.nameEn}</span>
+                    {main}
+                    {other ? <span className="detail"> {other}</span> : null}
                   </button>
                 );
               })}
             </div>
           ))}
-          {query && flat.length === 0 ? <p className="empty">Aucun résultat</p> : null}
+          {query && flat.length === 0 ? <p className="empty">{t.search.empty}</p> : null}
         </div>
       </div>
     </div>
