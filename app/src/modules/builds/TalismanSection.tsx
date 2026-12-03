@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   buildsUsingTalisman, deleteTalisman, EMPTY_TALISMAN_FORM, MAX_TALISMAN_POINTS, MAX_TALISMAN_SLOTS, talismanFromForm, talismanLabel,
   talismanToForm, upsertTalisman, type SavedBuilds, type SkillTree, type Talisman, type TalismanForm,
@@ -18,6 +18,8 @@ export function TalismanSection({ talismans, trees, torsoUpTreeId, saved, onTali
   const [editing, setEditing] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Talisman | null>(null);
+  // Le message d'erreur est déjà traduit : on l'efface au changement de langue plutôt que de le laisser dans l'ancienne.
+  useEffect(() => setFormError(null), [lang]);
   const choices = [...trees.values()].filter((x) => x.id !== torsoUpTreeId).sort((a, b) => a.nameFr.localeCompare(b.nameFr, lang));
   const usedBy = deleting ? buildsUsingTalisman(saved, deleting.id) : 0;
 

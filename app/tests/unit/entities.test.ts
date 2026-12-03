@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ENTITY_TABLES, formatValue, kindOfId, listEntities, loadEntity } from "../../src/data/entities";
-import { openGameDb, type GameDb } from "../../src/data/gameDb";
+import { openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
 import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -42,7 +43,7 @@ describe("fiches et listes sur la base de test", () => {
   });
 
   it("charge la fiche d'un monstre", async () => {
-    const view = await loadEntity(db, "mh4u:monster:72");
+    const view = await loadEntity(db, "mh4u:monster:72", fr);
     expect(view).not.toBeNull();
     expect(view!.kind).toBe("monster");
     expect(view!.nameFr).toBe("Rathalos");
@@ -62,8 +63,17 @@ describe("fiches et listes sur la base de test", () => {
     expect(view!.sections.find((s) => s.key === "hitzones")!.rows[0].detail).toMatch(/^cut .* · impact .* · shot /);
   });
 
+  it("pourcentages : « 12 % » en français, « 12% » en anglais", async () => {
+    const drops = (view: Awaited<ReturnType<typeof loadEntity>>) => view!.sections.find((s) => s.key === "drops")!.rows.map((r) => r.detail ?? "");
+    const frDrops = drops(await loadEntity(db, "mh4u:monster:72", fr));
+    const enDrops = drops(await loadEntity(withLang(db, "en"), "mh4u:monster:72", en));
+    expect(frDrops.length).toBeGreaterThan(0);
+    expect(frDrops.every((d) => / % ×/.test(d))).toBe(true);
+    expect(enDrops.every((d) => /\d% ×/.test(d) && !/ %/.test(d))).toBe(true);
+  });
+
   it("charge une arme avec parente et matériaux", async () => {
-    const view = await loadEntity(db, "mh4u:weapon:6635");
+    const view = await loadEntity(db, "mh4u:weapon:6635", fr);
     const parent = view!.sections.find((s) => s.title === "Arme parente")!;
     expect(parent.rows.map((r) => r.id)).toContain("mh4u:weapon:6634");
     const mats = view!.sections.find((s) => s.title === "Matériaux")!;
@@ -71,18 +81,18 @@ describe("fiches et listes sur la base de test", () => {
   });
 
   it("garde les sections vides et formate les NULL", async () => {
-    const view = await loadEntity(db, "mh4u:weapon:6634");
+    const view = await loadEntity(db, "mh4u:weapon:6634", fr);
     expect(view!.sections.find((s) => s.title === "Arme parente")!.rows).toEqual([]);
     expect(view!.fields.some(([k, v]) => k === "parent_id" && v === "—")).toBe(true);
   });
 
   it("renvoie null pour un id inconnu ou non navigable", async () => {
-    expect(await loadEntity(db, "mh4u:monster:999")).toBeNull();
-    expect(await loadEntity(db, "mh4u:location:4")).toBeNull();
+    expect(await loadEntity(db, "mh4u:monster:999", fr)).toBeNull();
+    expect(await loadEntity(db, "mh4u:location:4", fr)).toBeNull();
   });
 
   it("fiche d'une pièce d'armure : set, talents, matériaux ; listée parmi les armures", async () => {
-    const e = (await loadEntity(db, "mh4u:armor:9100"))!;
+    const e = (await loadEntity(db, "mh4u:armor:9100", fr))!;
     expect(e.kind).toBe("armor");
     expect(e.sections.map((s) => s.title)).toEqual(["Set", "Talents", "Matériaux"]);
     expect(e.sections[2].rows.map((r) => [r.id, r.detail])).toEqual([["mh4u:item:2", "×2"]]);
@@ -123,15 +133,15 @@ describe("fiches et listes sur la base de test", () => {
   });
 
   it("charge une quête, un talent et un objet", async () => {
-    expect((await loadEntity(db, "mh4u:quest:2"))!.kind).toBe("quest");
-    expect((await loadEntity(db, "mh4u:skill:1"))!.kind).toBe("skill");
-    const item = await loadEntity(db, "mh4u:item:1");
+    expect((await loadEntity(db, "mh4u:quest:2", fr))!.kind).toBe("quest");
+    expect((await loadEntity(db, "mh4u:skill:1", fr))!.kind).toBe("skill");
+    const item = await loadEntity(db, "mh4u:item:1", fr);
     expect(item!.kind).toBe("item");
     expect(item!.nameFr).toBe("Éclat Rathalos");
   });
 
   it("objectif FR absent : repli sur l'objectif anglais", async () => {
-    const view = await loadEntity(db, "mh4u:quest:3");
+    const view = await loadEntity(db, "mh4u:quest:3", fr);
     const en = view!.fields.find(([k]) => k === "goal_en")![1];
     expect(en).not.toBe("—");
     expect(view!.fields).toContainEqual(["goal_fr", en]);
@@ -158,14 +168,14 @@ describe("boîte sub des récompenses", () => {
   });
 
   it("n'affiche la boîte sub que si la quête a un sous-objectif (fiche quête)", async () => {
-    const noSub = await loadEntity(db, "mh4u:quest:1");
+    const noSub = await loadEntity(db, "mh4u:quest:1", fr);
     expect(noSub!.sections.find((s) => s.title === "Récompenses")!.rows).toEqual([]);
-    const withSub = await loadEntity(db, "mh4u:quest:2");
+    const withSub = await loadEntity(db, "mh4u:quest:2", fr);
     expect(withSub!.sections.find((s) => s.title === "Récompenses")!.rows.some((r) => r.detail?.startsWith("boîte sub"))).toBe(true);
   });
 
   it("idem depuis la fiche objet", async () => {
-    const item = await loadEntity(db, "mh4u:item:1");
+    const item = await loadEntity(db, "mh4u:item:1", fr);
     const ids = item!.sections.find((s) => s.title === "Récompenses de quête")!.rows.map((r) => r.id);
     expect(ids).not.toContain("mh4u:quest:1");
     expect(ids).toContain("mh4u:quest:2");

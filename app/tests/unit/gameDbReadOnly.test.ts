@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ENTITY_TABLES, listEntities, loadEntity } from "../../src/data/entities";
 import { openGameDb } from "../../src/data/gameDb";
+import { fr } from "../../src/i18n/fr";
 import { buildSearchIndex, type EntityKind } from "../../src/data/search";
 import { openNodeDb, type SpyExecutor } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
@@ -22,7 +23,7 @@ describe("base de jeu en lecture seule", () => {
     for (const kind of kinds) {
       const entry = index.find((e) => e.kind === kind);
       expect(entry, `une entité de type ${kind} dans la fixture`).toBeDefined();
-      expect(await loadEntity(db, (entry as { id: string }).id)).not.toBeNull();
+      expect(await loadEntity(db, (entry as { id: string }).id, fr)).not.toBeNull();
       for (const showHidden of [false, true]) await listEntities(db, kind, showHidden);
     }
     await db.close();

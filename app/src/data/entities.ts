@@ -1,4 +1,4 @@
-import { fr } from "../i18n/fr";
+import type { fr } from "../i18n/fr";
 import type { Messages } from "../i18n";
 import { loc, type QueryDb } from "./gameDb";
 import type { EntityKind } from "./search";
@@ -29,6 +29,9 @@ export function formatValue(value: unknown): string {
   return value === null || value === undefined || value === "" ? "—" : String(value);
 }
 
+/** Pourcentage collé au chiffre en anglais (« 12% »), avec une espace sinon (« 12 % »). */
+const pct = (db: QueryDb) => (db.lang === "en" ? "%" : " %");
+
 /** Littéral SQL entre apostrophes. */
 const lit = (text: string) => `'${text.replace(/'/g, "''")}'`;
 
@@ -37,7 +40,7 @@ const HITZONE_COLUMNS = ["cut", "impact", "shot", "fire", "water", "thunder", "i
 const SECTIONS: Record<EntityKind, { key: SectionKey; title: string; sql: (db: QueryDb, t: Messages) => string }[]> = {
   monster: [
     { key: "drops", title: "Drops", sql: (db) => `SELECT d.item_id AS id, ${loc(db, "i.name")} AS label,
-        d.rank || ' · ' || d.condition_fr || ' · ' || d.percentage || ' % ×' || d.quantity AS detail
+        d.rank || ' · ' || d.condition_fr || ' · ' || d.percentage || '${pct(db)} ×' || d.quantity AS detail
         FROM monster_drops d JOIN items i ON i.id = d.item_id WHERE d.monster_id = ?1
         ORDER BY d.rank, d.condition, d.percentage DESC` },
     { key: "quests", title: "Quêtes", sql: (db, t) => `SELECT q.id AS id, ${loc(db, "q.name")} AS label, ${lit(`${t.common.entity.detail.dropRank} `)} || COALESCE(qm.drop_rank, '—') AS detail
@@ -48,10 +51,10 @@ const SECTIONS: Record<EntityKind, { key: SectionKey; title: string; sql: (db: Q
   ],
   item: [
     { key: "monsters", title: "Monstres", sql: (db) => `SELECT d.monster_id AS id, ${loc(db, "m.name")} AS label,
-        d.rank || ' · ' || d.condition_fr || ' · ' || d.percentage || ' %' AS detail
+        d.rank || ' · ' || d.condition_fr || ' · ' || d.percentage || '${pct(db)}' AS detail
         FROM monster_drops d JOIN monsters m ON m.id = d.monster_id WHERE d.item_id = ?1 ORDER BY d.percentage DESC` },
     { key: "questRewards", title: "Récompenses de quête", sql: (db, t) => `SELECT r.quest_id AS id, ${loc(db, "q.name")} AS label,
-        ${lit(`${t.common.entity.detail.box} `)} || r.slot || ' · ' || r.percentage || ' % ×' || r.quantity AS detail
+        ${lit(`${t.common.entity.detail.box} `)} || r.slot || ' · ' || r.percentage || '${pct(db)} ×' || r.quantity AS detail
         FROM quest_rewards r JOIN quests q ON q.id = r.quest_id
         WHERE r.item_id = ?1 AND (r.slot <> 'sub' OR q.sub_goal_en IS NOT NULL) ORDER BY r.percentage DESC` },
     { key: "usedIn", title: "Utilisé dans", sql: (db) => `SELECT w.id AS id, ${loc(db, "w.name")} AS label, r.kind || ' ×' || r.quantity AS detail
@@ -64,7 +67,7 @@ const SECTIONS: Record<EntityKind, { key: SectionKey; title: string; sql: (db: Q
         || CASE WHEN qm.unstable = 1 THEN ${lit(` · ${t.common.entity.detail.intruder}`)} ELSE '' END AS detail
         FROM quest_monsters qm JOIN monsters m ON m.id = qm.monster_id WHERE qm.quest_id = ?1` },
     { key: "rewards", title: "Récompenses", sql: (db, t) => `SELECT r.item_id AS id, ${loc(db, "i.name")} AS label,
-        ${lit(`${t.common.entity.detail.box} `)} || r.slot || ' · ' || r.percentage || ' % ×' || r.quantity AS detail
+        ${lit(`${t.common.entity.detail.box} `)} || r.slot || ' · ' || r.percentage || '${pct(db)} ×' || r.quantity AS detail
         FROM quest_rewards r JOIN items i ON i.id = r.item_id JOIN quests q ON q.id = r.quest_id
         WHERE r.quest_id = ?1 AND (r.slot <> 'sub' OR q.sub_goal_en IS NOT NULL) ORDER BY r.slot, r.percentage DESC` },
   ],
@@ -89,7 +92,7 @@ const SECTIONS: Record<EntityKind, { key: SectionKey; title: string; sql: (db: Q
 };
 
 /** `t` : langue des mentions ajoutées aux lignes (« rang de drop », « boîte »…). */
-export async function loadEntity(db: QueryDb, id: string, t: Messages = fr): Promise<EntityView | null> {
+export async function loadEntity(db: QueryDb, id: string, t: Messages): Promise<EntityView | null> {
   const kind = kindOfId(id);
   if (!kind) return null;
   const rows = await db.select(`SELECT * FROM ${ENTITY_TABLES[kind]} WHERE id = ?1`, [id]);

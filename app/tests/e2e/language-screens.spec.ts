@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { launchApp, makeTempDir, removeTempDirs } from "./harness";
@@ -271,10 +272,19 @@ test("tour de l'appli en anglais : aucun mot repère français dans chaque écra
     const entries = [
       "monster", "item", "weapon", "armor", "skill", "quest", "comparator", "collection", "farm", "progression", "builds", "canteen",
     ];
+    const MARKERS: Record<string, string> = {
+      monster: '[data-testid="list-item"]', item: '[data-testid="list-item"]', weapon: '[data-testid="list-item"]',
+      armor: '[data-testid="list-item"]', skill: '[data-testid="list-item"]', quest: '[data-testid="list-item"]',
+      comparator: '[data-testid="comparator-page"]', collection: '[data-testid="collection-page"]', farm: '[data-testid="farm-page"]',
+      progression: '[data-testid="progression-page"]', builds: '[data-testid="builds-page"]', canteen: '[data-testid="canteen-page"]',
+    };
     for (const entry of entries) {
       await page.getByTestId(`sidebar-${entry}`).click();
       await expect(page.getByTestId(`sidebar-${entry}`)).toHaveClass(/active/);
       await expect(page.locator("main")).toBeVisible();
+      // Un test négatif passe sur un écran encore vide : on attend d'abord le contenu chargé (un repère positif par écran).
+      await expect(page.locator("main").locator(MARKERS[entry]).first(), `${entry} : écran chargé`).toBeVisible();
+      await expect(page.locator("main")).not.toContainText("Loading…");
       await expect(page.locator("main")).not.toContainText("Chargement");
       // Les notes des règles de la cantine viennent de la base en français (étape 3) : « Aucun » y apparaît.
       for (const word of entry === "canteen" ? frenchWords.filter((w) => w !== "Aucun") : frenchWords) {
@@ -286,6 +296,31 @@ test("tour de l'appli en anglais : aucun mot repère français dans chaque écra
     const panel = page.getByTestId("assumptions-panel");
     await expect(panel).toContainText("Calculation assumptions");
     for (const word of frenchWords) await expect(panel, `assumptions : « ${word} »`).not.toContainText(word);
+  } finally {
+    await app.close();
+  }
+});
+
+test("changement de langue en direct : les coups du comparateur passent en anglais sans quitter la page", async () => {
+  const dataDir = makeTempDir("mhapp-data-");
+  copyFileSync(join(import.meta.dirname, "..", "fixtures", "test.game.db"), join(dataDir, "mh4u.game.db"));
+  const app = await launchApp({ dataDir, userDir: makeTempDir("mhapp-user-") });
+  const { page } = app;
+  try {
+    await expect(page.locator(".home")).toBeVisible();
+    await page.getByTestId("sidebar-comparator").click();
+    await page.getByTestId("comparator-monster").fill("Rathalos");
+    await page.getByTestId("config-weapon").first().fill("Volto test · Volto-hache");
+    await expect(page.getByTestId("results-table")).toBeVisible();
+    const move = page.getByTestId("config-move");
+    await expect(move.locator("option", { hasText: "Double taille chargée" })).toHaveCount(1);
+    await move.selectOption("mh4u:move:cb_sword_double");
+    await expect(page.getByTestId("result-move")).toHaveText("Double taille chargée");
+    await page.getByTestId("lang-en").click();
+    await expect(page.getByTestId("comparator-page")).toBeVisible();
+    await expect(move.locator("option", { hasText: "Sword: Charged Double Slash" })).toHaveCount(1);
+    await expect(page.getByTestId("result-move")).toHaveText("Sword: Charged Double Slash");
+    await expect(move).toHaveValue("mh4u:move:cb_sword_double");
   } finally {
     await app.close();
   }

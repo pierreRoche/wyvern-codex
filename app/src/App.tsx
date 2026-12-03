@@ -201,7 +201,7 @@ function App() {
       randomOverrides, onRandomOverrides: setRandomOverrides,
     });
   else if (route.view === "comparator")
-    content = <ComparatorPage db={db} showHidden={data.settings.showHidden} state={comparator}
+    content = <ComparatorPage key={data.lang} db={db} showHidden={data.settings.showHidden} state={comparator}
       onState={setComparator} named={namedConfigs} onNamed={setNamedConfigs} />;
   else if (route.view === "collection")
     content = <CollectionPage db={db} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
