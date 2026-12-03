@@ -3,15 +3,15 @@ import {
   entityNumber, type CanteenData, type FelyneSkill, type FoodCombo, type FoodIngredient, type FoodRule, type LabelKind,
 } from "../data/queries/canteen";
 import type { ProgressMap } from "./forgeTypes";
+import type { Messages } from "../i18n";
+import { pickName, type Lang } from "../i18n/lang";
+import { formatPct } from "./format";
 
 /** Nom anglais GHS du talent « Talent du jour » (un talent tiré au hasard) et du bonus « Pompette ». */
 export const DAILY_SKILL_EN = "Daily Skill";
 export const TIPSY_EN = "Tipsy";
 export type LevelBasis = "none" | "sum" | "min" | "max";
 export type Levels = readonly [number, number];
-export const BASIS_LABELS: Record<LevelBasis, string> = {
-  none: "", sum: "somme des niveaux", min: "plus petit niveau", max: "plus grand niveau",
-};
 
 export interface RuleMeta { source: string; verified: boolean }
 export interface ChanceRule extends RuleMeta { basis: LevelBasis; thresholds: { min: number; bySlot: (number | null)[] }[] }
@@ -25,6 +25,8 @@ export interface CanteenRules {
   daily: DailyRule | null; tipsy: TextRule | null; notes: TextRule[];
 }
 export interface Canteen {
+  /** Langue des noms affichés (talents, ingrédients, libellés). */
+  lang: Lang;
   data: CanteenData;
   rules: CanteenRules;
   skills: ReadonlyMap<string, FelyneSkill>;
@@ -85,8 +87,9 @@ export function isIngredientUnlocked(i: FoodIngredient, progress: ProgressMap): 
   return i.unlockQuestId === null || progress.get(i.unlockQuestId) === "done";
 }
 
-export function createCanteen(data: CanteenData, progress: ProgressMap): Canteen {
+export function createCanteen(data: CanteenData, progress: ProgressMap, lang: Lang): Canteen {
   return {
+    lang,
     data,
     rules: parseRules(data.rules),
     skills: new Map(data.skills.map((s) => [s.id, s])),
@@ -97,23 +100,26 @@ export function createCanteen(data: CanteenData, progress: ProgressMap): Canteen
 }
 
 export function label(c: Canteen, kind: LabelKind, nameEn: string): string {
+  if (c.lang === "en") return nameEn;
   return c.labels.get(`${kind}|${nameEn}`) ?? nameEn;
 }
 
-/** Libellé français avec le drapeau « nom FR à confirmer » (repli anglais) pour que l'écran puisse l'annoter. */
+/** Libellé dans la langue active, avec le drapeau « nom FR à confirmer » (repli anglais, français seulement) pour que l'écran puisse l'annoter. */
 export function labelInfo(c: Canteen, kind: LabelKind, nameEn: string): { name: string; unverified: boolean } {
+  if (c.lang === "en") return { name: nameEn, unverified: false };
   const l = c.data.labels.find((x) => x.kind === kind && x.nameEn === nameEn);
   return l ? { name: l.nameFr, unverified: l.nameFrUnverified } : { name: nameEn, unverified: true };
 }
 
-/** Nom français d'un talent, avec « (non vérifié) » quand il l'est. */
-export function skillName(s: FelyneSkill): string {
-  return s.nameFrUnverified ? `${s.nameFr} (non vérifié)` : s.nameFr;
+/** Nom d'un talent dans la langue active ; en français, avec « (non vérifié) » quand le nom l'est. */
+export function skillName(s: FelyneSkill, lang: Lang, t: Messages): string {
+  if (lang === "en") return pickName(lang, s.nameFr, s.nameEn).main;
+  return s.nameFrUnverified ? `${s.nameFr}${t.canteen.unverifiedSuffix}` : s.nameFr;
 }
 
-export function dailySkillName(c: Canteen): string {
+export function dailySkillName(c: Canteen, t: Messages): string {
   const s = c.dailySkillId !== null ? c.skills.get(c.dailySkillId) : undefined;
-  return s ? skillName(s) : "Talent du jour";
+  return s ? skillName(s, c.lang, t) : t.canteen.dailySkill;
 }
 
 export function levelValue(basis: LevelBasis, levels: Levels): number {
@@ -132,8 +138,8 @@ export function pickThreshold<T extends { min: number }>(thresholds: readonly T[
   return found;
 }
 
-export function levelCondition(basis: LevelBasis, min: number): string {
-  return basis === "none" ? "toujours" : `${BASIS_LABELS[basis]} ≥ ${min}`;
+export function levelCondition(basis: LevelBasis, min: number, t: Messages): string {
+  return basis === "none" ? t.canteen.always : `${t.canteen.basis[basis]} ≥ ${min}`;
 }
 
 /** Chance de l'emplacement `slot` (0 à 2) ; sans niveaux : meilleure chance connue sur tous les seuils. */
@@ -145,10 +151,10 @@ export function slotChance(rules: CanteenRules, slot: number, levels: Levels | n
   return known.length > 0 ? Math.max(...known) : null;
 }
 
-export function chanceLabel(c: Canteen, chance: number | null): string {
-  if (chance === null) return "chance non vérifiée";
-  const text = chance === 1 ? "garanti" : `chance ${Math.round(chance * 100)} %`;
-  return c.rules.chance?.verified === false ? `${text} (non vérifié)` : text;
+export function chanceLabel(c: Canteen, chance: number | null, t: Messages): string {
+  if (chance === null) return t.canteen.chanceUnverified;
+  const text = chance === 1 ? t.canteen.guaranteed : t.canteen.chance(formatPct(Math.round(chance * 100), c.lang));
+  return c.rules.chance?.verified === false ? `${text}${t.canteen.unverifiedSuffix}` : text;
 }
 
 /** Catégories dans l'ordre GHS des ingrédients (puis celles des seules combinaisons). */
@@ -190,7 +196,7 @@ export function findCombo(c: Canteen, category1: string, category2: string, cook
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Talents dont le nom français ou anglais contient le texte (sans accents ni casse), par nom français. */
+/** Talents dont le nom français ou anglais contient le texte (sans accents ni casse), par nom dans la langue active. */
 export function searchSkills(c: Canteen, query: string): FelyneSkill[] {
   const q = fold(query.trim());
   if (q === "") return [];
@@ -198,7 +204,7 @@ export function searchSkills(c: Canteen, query: string): FelyneSkill[] {
   return c.data.skills
     .filter((s) => s.id !== c.dailySkillId)
     .filter((s) => fold(s.nameFr).includes(q) || fold(s.nameEn).includes(q))
-    .sort((a, b) => a.nameFr.localeCompare(b.nameFr, "fr"));
+    .sort((a, b) => pickName(c.lang, a.nameFr, a.nameEn).main.localeCompare(pickName(c.lang, b.nameFr, b.nameEn).main, c.lang));
 }
 
 const VIA_ORDER: Record<ComboVia, number> = { direct: 0, upgrade: 1, daily: 2 };
@@ -236,13 +242,14 @@ export function splitCombos(list: readonly SkillCombo[]): { direct: SkillCombo[]
   return { direct: list.filter((e) => e.via !== "daily"), daily: list.filter((e) => e.via === "daily") };
 }
 
-export function viaText(c: Canteen, e: SkillCombo): string {
-  if (e.via === "daily") return `si « ${dailySkillName(c)} » tombe sur ce talent`;
+export function viaText(c: Canteen, e: SkillCombo, t: Messages): string {
+  if (e.via === "daily") return t.canteen.viaDaily(dailySkillName(c, t));
   if (e.via === "upgrade") {
-    const from = (e.fromSkillId !== null ? c.skills.get(e.fromSkillId)?.nameFr : undefined) ?? e.fromSkillId ?? "";
-    return `amélioration de « ${from} » (${levelCondition(c.rules.upgrades?.basis ?? "sum", e.minLevel ?? 0)})`;
+    const fromSkill = e.fromSkillId !== null ? c.skills.get(e.fromSkillId) : undefined;
+    const from = (fromSkill ? pickName(c.lang, fromSkill.nameFr, fromSkill.nameEn).main : undefined) ?? e.fromSkillId ?? "";
+    return t.canteen.viaUpgrade(from, levelCondition(c.rules.upgrades?.basis ?? "sum", e.minLevel ?? 0, t));
   }
-  return "talent du repas";
+  return t.canteen.viaMeal;
 }
 
 function upgradeFor(c: Canteen, skillId: string, levels: Levels | null): SkillUpgrade | null {
@@ -275,11 +282,11 @@ export function composeMeal(c: Canteen, category1: string, category2: string, co
   return { combo, bonusSize, skills };
 }
 
-export function bonusText(c: Canteen, meal: Meal): string {
+export function bonusText(c: Canteen, meal: Meal, t: Messages): string {
   if (meal.combo === null) return "";
   const info = labelInfo(c, "bonus", meal.combo.bonus);
-  const name = info.unverified ? `${info.name} (non vérifié)` : info.name;
+  const name = info.unverified ? `${info.name}${t.canteen.unverifiedSuffix}` : info.name;
   const rule = c.rules.bonusSize;
-  if (rule === null || meal.bonusSize === null) return `${name} (taille non vérifiée)`;
-  return `${name} ${meal.bonusSize}${rule.verified ? "" : " (non vérifié)"}`;
+  if (rule === null || meal.bonusSize === null) return `${name}${t.canteen.sizeUnverifiedSuffix}`;
+  return `${name} ${meal.bonusSize}${rule.verified ? "" : t.canteen.unverifiedSuffix}`;
 }

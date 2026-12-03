@@ -1,4 +1,5 @@
 import { buildsFr } from "./areas/builds";
+import { canteenFr } from "./areas/canteen";
 import { comparatorFr } from "./areas/comparator";
 import { commonFr } from "./areas/common";
 import { farmFr } from "./areas/farm";
@@ -48,6 +49,7 @@ export const fr = {
   farm: farmFr,
   progression: progressionFr,
   builds: buildsFr,
+  canteen: canteenFr,
 };
 
 export type Messages = typeof fr;

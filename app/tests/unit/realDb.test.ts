@@ -422,7 +422,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const data = (await loadCanteenData(db))!;
     expect(data).not.toBeNull();
     expect(data.combos).toHaveLength(84);
-    const canteen = createCanteen(data, new Map());
+    const canteen = createCanteen(data, new Map(), "fr");
     const fallbacks = await db.select<{ table_name: string; row_id: string }>(
       "SELECT table_name, row_id FROM sources WHERE source = 'fallback_en' AND table_name IN (?1, ?2)",
       ["felyne_skills", "food_ingredients"],
@@ -438,7 +438,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // Les 24 ingrédients sont en repli anglais : chacun a un nom affiché non vide (pas de nom français exigé).
     expect(data.ingredients).toHaveLength(24);
     expect(fallbacks.filter((r) => r.table_name === "food_ingredients")).toHaveLength(24);
-    for (const i of data.ingredients) expect(ingredientName(i).trim()).not.toBe("");
+    for (const i of data.ingredients) expect(ingredientName(i, "fr", fr).trim()).not.toBe("");
     const withQuest = data.ingredients.filter((i) => i.unlockQuestId !== null);
     expect(withQuest.length).toBeGreaterThan(0);
     expect(withQuest.filter((i) => i.unlockQuestNameFr === null)).toEqual([]);

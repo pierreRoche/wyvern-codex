@@ -229,3 +229,36 @@ test("builds en anglais : assembleur, talismans, onglet de recherche", async () 
     await app.close();
   }
 });
+
+test("cantine en anglais : onglets, recherche de talent, ingrédients sans badge « nom FR à confirmer »", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.getByTestId("sidebar-canteen").click();
+    const canteen = page.getByTestId("canteen-page");
+    await expect(canteen.getByRole("heading", { level: 2 })).toHaveText("Canteen");
+    await expect(page.getByTestId("canteen-tab-search")).toHaveText("Find a skill");
+    await expect(page.getByTestId("canteen-tab-compose")).toHaveText("Compose a meal");
+    await expect(page.getByTestId("canteen-tab-ingredients")).toHaveText("Ingredients");
+    await expect(page.getByTestId("canteen-skill-search")).toHaveAttribute("placeholder", "Skill name");
+    await page.getByTestId("canteen-skill-search").fill("carver");
+    await page.locator('[data-testid="canteen-skill-option"][data-id="mh4u:felyne_skill:11"]').click();
+    const detail = page.getByTestId("canteen-skill-detail");
+    await expect(detail.getByRole("heading", { level: 3 })).toHaveText("Felyne Carver (Hi)");
+    await expect(detail.getByTestId("canteen-daily-combos")).toContainText("Possible via the daily skill");
+    await expect(canteen).toContainText("Canteen rules");
+    await expect(canteen).not.toContainText("Possible via le talent du jour");
+    await expect(canteen).not.toContainText("non vérifié");
+
+    await page.getByTestId("canteen-tab-ingredients").click();
+    await expect(page.getByTestId("canteen-ingredients-count")).toHaveText(/^\d+ \/ 24 unlocked$/);
+    const popo = page.locator('[data-testid="canteen-ingredient"][data-id="mh4u:food_ingredient:2"]');
+    await expect(popo).toContainText("Popo Tongue");
+    await expect(popo).toContainText("level");
+    await expect(popo).not.toContainText("nom FR à confirmer");
+    await expect(popo).not.toContainText("FR name to confirm");
+    await expect(canteen).not.toContainText("débloqués");
+  } finally {
+    await app.close();
+  }
+});

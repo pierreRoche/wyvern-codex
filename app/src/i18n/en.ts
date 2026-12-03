@@ -1,4 +1,5 @@
 import { buildsEn } from "./areas/builds";
+import { canteenEn } from "./areas/canteen";
 import { comparatorEn } from "./areas/comparator";
 import { commonEn } from "./areas/common";
 import { farmEn } from "./areas/farm";
@@ -48,4 +49,5 @@ export const en: Messages = {
   farm: farmEn,
   progression: progressionEn,
   builds: buildsEn,
+  canteen: canteenEn,
 };
