@@ -6,6 +6,7 @@ type Raw = Record<string, unknown>;
 
 export type UnlockKind = "quest" | "star" | "hunter_rank" | "monster" | "other";
 export type QuestCategory = "key" | "urgent" | "normal";
+/** `nameFr` contient le nom dans la langue active. */
 export interface ProgressionQuest { id: string; nameFr: string; hub: Hub; category: QuestCategory; rank: Rank; stars: number; notInFr: boolean }
 export interface UnlockCondition { questId: string; kind: UnlockKind; value: string; labelFr: string; source: string; verified: boolean }
 export interface StarRule { hub: Hub; stars: number; questId: string; source: string; verified: boolean }

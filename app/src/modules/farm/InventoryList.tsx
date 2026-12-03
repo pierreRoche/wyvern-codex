@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../../i18n";
 import { sanitizeQuantity, type Inventory, type NeedLine } from "../../domain/inventory";
 
 function Row({ line, onSet, onOpen }: { line: NeedLine; onSet: (itemId: string, qty: number) => void; onOpen: (id: string) => void }) {
+  const { t } = useI18n();
   const [text, setText] = useState(String(line.owned));
   const [invalid, setInvalid] = useState(false);
   useEffect(() => {
@@ -37,18 +39,18 @@ function Row({ line, onSet, onOpen }: { line: NeedLine; onSet: (itemId: string, 
   return (
     <li className={`farm-line ${line.missing === 0 ? "complete" : ""}`} data-testid="farm-line" data-id={line.itemId} data-need={line.need}>
       <button data-testid="entity-link" onClick={() => onOpen(line.itemId)}>{line.itemName}</button>
-      <input data-testid="farm-qty" aria-label={`Quantité possédée : ${line.itemName}`} className={invalid ? "invalid" : ""} aria-invalid={invalid} inputMode="decimal" value={text}
+      <input data-testid="farm-qty" aria-label={t.farm.inventory.ownedAria(line.itemName)} className={invalid ? "invalid" : ""} aria-invalid={invalid} inputMode="decimal" value={text}
         onChange={(e) => setText(e.target.value)} onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") commit((e.target as HTMLInputElement).value); }} />
       <span className="farm-steppers">
-        <button data-testid="farm-qty-up" aria-label={`Un de plus : ${line.itemName}`} title="+1" disabled={line.owned >= line.need} onClick={() => step(1)}>▲</button>
-        <button data-testid="farm-qty-down" aria-label={`Un de moins : ${line.itemName}`} title="−1" disabled={line.owned <= 0} onClick={() => step(-1)}>▼</button>
+        <button data-testid="farm-qty-up" aria-label={t.farm.inventory.moreAria(line.itemName)} title="+1" disabled={line.owned >= line.need} onClick={() => step(1)}>▲</button>
+        <button data-testid="farm-qty-down" aria-label={t.farm.inventory.lessAria(line.itemName)} title="−1" disabled={line.owned <= 0} onClick={() => step(-1)}>▼</button>
       </span>
       <span> / {line.need}</span>
       <label className="farm-all">
-        <input type="checkbox" data-testid="farm-all" checked={line.missing === 0} onChange={(e) => toggleAll(e.target.checked)} /> J'ai tout
+        <input type="checkbox" data-testid="farm-all" checked={line.missing === 0} onChange={(e) => toggleAll(e.target.checked)} /> {t.farm.inventory.haveAll}
       </label>
-      <span className="meta" data-testid="farm-line-status">{line.missing === 0 ? "✓ complet" : `il en manque ${line.missing}`}</span>
+      <span className="meta" data-testid="farm-line-status">{line.missing === 0 ? t.farm.inventory.complete : t.farm.inventory.missing(line.missing)}</span>
     </li>
   );
 }

@@ -57,3 +57,17 @@ describe("hypothèses de calcul", () => {
     expect(DEFAULT_ASSUMPTIONS.captures).toBe(2);
   });
 });
+
+describe("textes des hypothèses", () => {
+  it("chaque champ a un libellé et une aide dans les deux langues", async () => {
+    const { fr } = await import("../../src/i18n/fr");
+    const { en } = await import("../../src/i18n/en");
+    for (const k of (Object.keys(FIELDS) as Array<keyof typeof FIELDS>)) {
+      expect(fr.common.assumptions.fields[k].label).not.toBe("");
+      expect(en.common.assumptions.fields[k].label).not.toBe("");
+    }
+    expect(fr.common.assumptions.fields.bodyCarves.label).toBe("Découpes du corps");
+    expect(en.common.assumptions.fields.bodyCarves.label).toBe("Body carves");
+    expect(en.common.assumptions.meals.carver_plus).toBe("Felyne Carver+");
+  });
+});

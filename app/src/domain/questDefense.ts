@@ -1,6 +1,7 @@
 // app/src/domain/questDefense.ts — défense de quête du comparateur : valeur retenue, saisie, libellés.
 import type { QuestDefense } from "./damageTypes";
-import { HUB_LABELS, starsLabel, type Hub } from "./gameTerms";
+import type { Lang, Messages } from "../i18n";
+import { starsLabel, type Hub } from "./gameTerms";
 
 export const DEFENSE_MIN = 0.1;
 export const DEFENSE_MAX = 2;
@@ -31,27 +32,27 @@ export function effectiveDefense(questId: string | null, manual: number | null, 
 }
 
 /** « 0,70 » : affichage des résultats. */
-export function formatDefense(x: number): string {
-  return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
+export function formatDefense(x: number, lang: Lang): string {
+  return new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
 }
 
 /** Texte du champ de saisie : vide pour une quête sans donnée, sinon « 0,7 ». */
-export function defenseInputText(info: DefenseInfo): string {
+export function defenseInputText(info: DefenseInfo, lang: Lang): string {
   if (info.origin === "unknown") return "";
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2, useGrouping: false }).format(info.factor);
+  return new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: 2, useGrouping: false }).format(info.factor);
 }
 
 /** Indication sous le champ. */
-export function defenseStatus(info: DefenseInfo): string {
+export function defenseStatus(info: DefenseInfo, t: Messages): string {
   switch (info.origin) {
-    case "manual": return "valeur manuelle";
-    case "unknown": return "défense inconnue, saisis-la";
-    case "quest": return info.estimate ? "défense de la quête (estimation)" : "défense de la quête";
+    case "manual": return t.encyclopedia.defenseStatus.manual;
+    case "unknown": return t.encyclopedia.defenseStatus.unknown;
+    case "quest": return info.estimate ? t.encyclopedia.defenseStatus.questEstimate : t.encyclopedia.defenseStatus.quest;
     default: return "";
   }
 }
 
 /** « Seigneur du ciel · Guilde G★1 », « · intrus » pour un monstre non garanti. */
-export function questLabel(q: QuestDefense): string {
-  return `${q.nameFr} · ${HUB_LABELS[q.hub as Hub] ?? q.hub} ${starsLabel(q.hub, q.stars)}${q.unstable ? " · intrus" : ""}`;
+export function questLabel(q: QuestDefense, t: Messages): string {
+  return `${q.nameFr} · ${t.terms.hubs[q.hub as Hub] ?? q.hub} ${starsLabel(q.hub, q.stars)}${q.unstable ? ` · ${t.common.entity.detail.intruder}` : ""}`;
 }

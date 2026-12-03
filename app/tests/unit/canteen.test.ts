@@ -6,6 +6,8 @@ import {
   findCombo, ingredientsUnlockedBy, label, labelInfo, splitCombos, levelCondition, levelValue, parseRules, searchSkills, slotChance, unlockedCount, viaText,
   type Meal, type SkillCombo,
 } from "../../src/domain/canteen";
+import { fr } from "../../src/i18n/fr";
+import { en } from "../../src/i18n/en";
 
 const sk = (n: number) => `mh4u:felyne_skill:${n}`;
 const qu = (n: number) => `mh4u:quest:${n}`;
@@ -42,7 +44,7 @@ const DATA: CanteenData = {
   labels: [{ kind: "category", nameEn: "Meat", nameFr: "Viande", nameFrUnverified: false }, { kind: "category", nameEn: "Fish", nameFr: "Poisson", nameFrUnverified: false },
     { kind: "cooking", nameEn: "Saute", nameFr: "Sauté", nameFrUnverified: false }, { kind: "bonus", nameEn: "Attack Up", nameFr: "Attaque +", nameFrUnverified: false }],
 };
-const C = createCanteen(DATA, new Map());
+const C = createCanteen(DATA, new Map(), "fr");
 const rows = (list: SkillCombo[]) => list.map((e) => [e.combo.number, e.slot, e.via, e.chance]);
 const mealRows = (m: Meal) => m.skills.map((s) => [s.slot, s.skill.id, s.upgradedFrom?.id ?? null, s.daily, s.chance]);
 
@@ -65,8 +67,8 @@ describe("règles", () => {
     expect(levelValue("sum", [1, 3])).toBe(4);
     expect(levelValue("min", [1, 3])).toBe(1);
     expect(levelValue("max", [1, 3])).toBe(3);
-    expect(levelCondition("none", 0)).toBe("toujours");
-    expect(levelCondition("sum", 4)).toBe("somme des niveaux ≥ 4");
+    expect(levelCondition("none", 0, fr)).toBe("toujours");
+    expect(levelCondition("sum", 4, fr)).toBe("somme des niveaux ≥ 4");
     expect(slotChance(C.rules, 1, [1, 3])).toBe(0.75); // somme 4 → seuil 4
     expect(slotChance(C.rules, 2, [0, 1])).toBeNull(); // somme 1 → seuil 0, emplacement 3 inconnu
     expect(slotChance(C.rules, 1, null)).toBe(0.75); // meilleure chance connue
@@ -75,11 +77,11 @@ describe("règles", () => {
   });
 
   it("libellés de chance", () => {
-    expect(chanceLabel(C, 1)).toBe("garanti");
-    expect(chanceLabel(C, 0.75)).toBe("chance 75 %");
-    expect(chanceLabel(C, null)).toBe("chance non vérifiée");
-    const unverified = createCanteen({ ...DATA, rules: [{ ...RULES[3], verified: false }] }, new Map());
-    expect(chanceLabel(unverified, 0.5)).toBe("chance 50 % (non vérifié)");
+    expect(chanceLabel(C, 1, fr)).toBe("garanti");
+    expect(chanceLabel(C, 0.75, fr)).toBe("chance 75 %");
+    expect(chanceLabel(C, null, fr)).toBe("chance non vérifiée");
+    const unverified = createCanteen({ ...DATA, rules: [{ ...RULES[3], verified: false }] }, new Map(), "fr");
+    expect(chanceLabel(unverified, 0.5, fr)).toBe("chance 50 % (non vérifié)");
   });
 });
 
@@ -92,22 +94,22 @@ describe("combinaisons d'un talent", () => {
       [25, 0, "direct", 1], [8, 0, "upgrade", 1], [8, 1, "direct", 0.75], [30, 1, "upgrade", 0.75], [5, 1, "daily", null],
     ]);
     expect(list[1]).toMatchObject({ fromSkillId: sk(10), minLevel: 3 });
-    expect(viaText(C, list[0])).toBe("talent du repas");
-    expect(viaText(C, list[1])).toBe("amélioration de « Dépeceur » (plus petit niveau ≥ 3)");
-    expect(viaText(C, list[4])).toBe("si « Talent du jour » tombe sur ce talent");
-    expect(dailySkillName(C)).toBe("Talent du jour");
-    const unvDaily = createCanteen({ ...DATA, skills: DATA.skills.map((x) => (x.id === sk(1) ? { ...x, nameFrUnverified: true } : x)) }, new Map());
-    expect(dailySkillName(unvDaily)).toBe("Talent du jour (non vérifié)");
+    expect(viaText(C, list[0], fr)).toBe("talent du repas");
+    expect(viaText(C, list[1], fr)).toBe("amélioration de « Dépeceur » (plus petit niveau ≥ 3)");
+    expect(viaText(C, list[4], fr)).toBe("si « Talent du jour » tombe sur ce talent");
+    expect(dailySkillName(C, fr)).toBe("Talent du jour");
+    const unvDaily = createCanteen({ ...DATA, skills: DATA.skills.map((x) => (x.id === sk(1) ? { ...x, nameFrUnverified: true } : x)) }, new Map(), "fr");
+    expect(dailySkillName(unvDaily, fr)).toBe("Talent du jour (non vérifié)");
   });
 
   it("sans règle : talents listés seulement, dans l'ordre GHS ; talent inconnu : aucune", () => {
-    const bare = createCanteen({ ...DATA, rules: [] }, new Map());
+    const bare = createCanteen({ ...DATA, rules: [] }, new Map(), "fr");
     expect(rows(combosForSkill(bare, sk(11)))).toEqual([[8, 1, "direct", null], [25, 0, "direct", null]]);
     expect(combosForSkill(bare, sk(999))).toEqual([]);
   });
 
   it("talent du jour limité à une liste", () => {
-    const pool = createCanteen({ ...DATA, rules: [{ key: "daily_skill", value: { text_fr: "x", pool: [sk(45)] }, source: "s", verified: true }] }, new Map());
+    const pool = createCanteen({ ...DATA, rules: [{ key: "daily_skill", value: { text_fr: "x", pool: [sk(45)] }, source: "s", verified: true }] }, new Map(), "fr");
     expect(rows(combosForSkill(pool, sk(11)))).toEqual([[8, 1, "direct", null], [25, 0, "direct", null]]);
     expect(rows(combosForSkill(pool, sk(45)))).toEqual([[5, 0, "direct", null], [5, 1, "daily", null]]);
   });
@@ -133,23 +135,23 @@ describe("repas composé", () => {
     expect(mealRows(m2)).toEqual([[0, sk(11), sk(10), false, 1], [1, sk(11), null, false, 0.75]]);
     // Niveaux 0 et 0 : (P) ; talent du jour en emplacement 2, chance 0,5.
     const m3 = composeMeal(C, "Meat", "Fish", "Saute", [0, 0]);
-    expect(bonusText(C, m3)).toBe("Attaque + (P)");
+    expect(bonusText(C, m3, fr)).toBe("Attaque + (P)");
     expect(mealRows(m3)).toEqual([[0, sk(45), null, false, 1], [1, sk(1), null, true, 0.5]]);
   });
 
   it("niveaux inconnus ou règle absente : taille non vérifiée", () => {
     const m = composeMeal(C, "Meat", "Fish", "Fry", null);
     expect(m.bonusSize).toBeNull();
-    expect(bonusText(C, m)).toBe("Attaque + (taille non vérifiée)");
+    expect(bonusText(C, m, fr)).toBe("Attaque + (taille non vérifiée)");
     expect(mealRows(m)).toEqual([[0, sk(10), null, false, 1], [1, sk(11), null, false, 0.75]]);
-    const bare = createCanteen({ ...DATA, rules: [] }, new Map());
+    const bare = createCanteen({ ...DATA, rules: [] }, new Map(), "fr");
     // Libellé de bonus absent de food_labels : repli anglais, donc marqué « non vérifié ».
-    expect(bonusText(bare, composeMeal(bare, "Fish", "Fish", "Saute", [3, 3]))).toBe("Fire Res Up (non vérifié) (taille non vérifiée)");
+    expect(bonusText(bare, composeMeal(bare, "Fish", "Fish", "Saute", [3, 3]), fr)).toBe("Fire Res Up (non vérifié) (taille non vérifiée)");
   });
 
   it("libellé de bonus non vérifié : marqué dans le texte du bonus", () => {
-    const unv = createCanteen({ ...DATA, labels: DATA.labels.map((l) => (l.nameEn === "Attack Up" ? { ...l, nameFrUnverified: true } : l)) }, new Map());
-    expect(bonusText(unv, composeMeal(unv, "Meat", "Fish", "Saute", [0, 0]))).toBe("Attaque + (non vérifié) (P)");
+    const unv = createCanteen({ ...DATA, labels: DATA.labels.map((l) => (l.nameEn === "Attack Up" ? { ...l, nameFrUnverified: true } : l)) }, new Map(), "fr");
+    expect(bonusText(unv, composeMeal(unv, "Meat", "Fish", "Saute", [0, 0]), fr)).toBe("Attaque + (non vérifié) (P)");
   });
 });
 
@@ -157,7 +159,7 @@ describe("ingrédients", () => {
   it("débloqués d'emblée, puis après une quête faite (« objectif » ne compte pas)", () => {
     expect([...C.unlocked]).toEqual([ig(1), ig(5)]);
     expect(unlockedCount(C)).toEqual({ unlocked: 2, total: 5 });
-    const after = createCanteen(DATA, new Map([[qu(214), "done"], [qu(40), "goal"]]));
+    const after = createCanteen(DATA, new Map([[qu(214), "done"], [qu(40), "goal"]]), "fr");
     expect([...after.unlocked]).toEqual([ig(1), ig(2), ig(5)]);
     expect(unlockedCount(after)).toEqual({ unlocked: 3, total: 5 });
     expect(ingredientsUnlockedBy(C, qu(214)).map((i) => i.id)).toEqual([ig(2)]);
@@ -166,7 +168,7 @@ describe("ingrédients", () => {
 
   it("choix par défaut : le meilleur débloqué ; choix explicite conservé s'il est de la catégorie", () => {
     expect(chooseIngredient(C, "Meat", null)?.id).toBe(ig(1));
-    const after = createCanteen(DATA, new Map([[qu(214), "done"]]));
+    const after = createCanteen(DATA, new Map([[qu(214), "done"]]), "fr");
     expect(chooseIngredient(after, "Meat", null)?.id).toBe(ig(2));
     expect(chooseIngredient(C, "Meat", ig(4))?.id).toBe(ig(4));
     expect(chooseIngredient(C, "Meat", ig(5))?.id).toBe(ig(1));
@@ -189,7 +191,7 @@ describe("ingrédients", () => {
 
 describe("décisions du joueur : talent du jour, noms à confirmer, règles absentes", () => {
   // Données réelles : ni amélioration, ni taille de bonus, ni pompette ; talent du jour sur tout l'ensemble.
-  const real = createCanteen({ ...DATA, rules: RULES.filter((r) => r.key === "skill_chance" || r.key === "daily_skill") }, new Map());
+  const real = createCanteen({ ...DATA, rules: RULES.filter((r) => r.key === "skill_chance" || r.key === "daily_skill") }, new Map(), "fr");
 
   it("un talent joignable seulement par le talent du jour : groupe direct vide", () => {
     // Dépeceur+ (11) reste listé en 8 et 25 ; Aiguiseur (45) est listé en 5 : seul le talent du jour (1) manque d'entrées directes.
@@ -201,7 +203,7 @@ describe("décisions du joueur : talent du jour, noms à confirmer, règles abse
     expect(unlucky.direct.map((e) => e.combo.number)).toEqual([30]);
     expect(unlucky.daily.map((e) => e.combo.number)).toEqual([5]);
     // Aucune combinaison directe : tout est dans le groupe « talent du jour ».
-    const only = createCanteen({ ...DATA, combos: DATA.combos.filter((k) => k.number !== 8 && k.number !== 25), rules: real.data.rules }, new Map());
+    const only = createCanteen({ ...DATA, combos: DATA.combos.filter((k) => k.number !== 8 && k.number !== 25), rules: real.data.rules }, new Map(), "fr");
     const s = splitCombos(combosForSkill(only, sk(11)));
     expect(s.direct).toEqual([]);
     expect(s.daily).toHaveLength(1);
@@ -218,10 +220,32 @@ describe("décisions du joueur : talent du jour, noms à confirmer, règles abse
   });
 
   it("le drapeau « nom FR à confirmer » est transmis", () => {
-    const flagged = createCanteen({ ...DATA, labels: [{ kind: "cooking", nameEn: "Fry", nameFr: "Fry", nameFrUnverified: true }] }, new Map());
+    const flagged = createCanteen({ ...DATA, labels: [{ kind: "cooking", nameEn: "Fry", nameFr: "Fry", nameFrUnverified: true }] }, new Map(), "fr");
     expect(labelInfo(flagged, "cooking", "Fry")).toEqual({ name: "Fry", unverified: true });
     expect(labelInfo(C, "category", "Meat")).toEqual({ name: "Viande", unverified: false });
     expect(labelInfo(C, "bonus", "Fire Res Up")).toEqual({ name: "Fire Res Up", unverified: true });
     expect(C.data.ingredients.every((i) => i.nameFrUnverified)).toBe(true);
+  });
+});
+
+describe("anglais", () => {
+  const E = createCanteen(DATA, new Map(), "en");
+  it("noms, libellés et textes du domaine en anglais, sans mention « nom FR »", () => {
+    expect(levelCondition("none", 0, en)).toBe("always");
+    expect(levelCondition("min", 3, en)).toBe("lowest level ≥ 3");
+    expect(chanceLabel(E, 1, en)).toBe("guaranteed");
+    expect(chanceLabel(E, 0.75, en)).toBe("75% chance");
+    expect(chanceLabel(E, null, en)).toBe("chance unverified");
+    expect(dailySkillName(E, en)).toBe("Daily Skill");
+    expect(dailySkillName(createCanteen({ ...DATA, skills: [] }, new Map(), "en"), en)).toBe("Daily skill");
+    const list = combosForSkill(E, sk(11));
+    expect(viaText(E, list[1], en)).toBe("upgrade of “Felyne Carver (Lo)” (lowest level ≥ 3)");
+    expect(viaText(E, list[4], en)).toBe("if “Daily Skill” lands on this skill");
+    expect(viaText(E, list[0], en)).toBe("meal skill");
+    expect(label(E, "category", "Meat")).toBe("Meat");
+    expect(labelInfo(E, "bonus", "Fire Res Up")).toEqual({ name: "Fire Res Up", unverified: false });
+    expect(bonusText(E, composeMeal(E, "Meat", "Fish", "Saute", [0, 0]), en)).toBe("Attack Up (P)");
+    expect(bonusText(E, composeMeal(E, "Meat", "Fish", "Fry", null), en)).toBe("Attack Up (size unverified)");
+    expect(searchSkills(E, "carver").map((s) => s.nameEn)).toEqual(["Felyne Carver (Hi)", "Felyne Carver (Lo)"]);
   });
 });

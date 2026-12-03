@@ -1,8 +1,9 @@
 // app/src/domain/modifierStack.ts
+import type { Messages } from "../i18n";
 import type { ModifierDef, WeaponClass, RejectedModifier, WeaponOption, WeaponStats } from "./damageTypes";
 
 /** Dans chaque groupe de cumul, seul le modificateur de rang le plus élevé s'applique (à égalité : le premier). */
-export function stackModifiers(selected: ModifierDef[]): { applied: ModifierDef[]; rejected: RejectedModifier[] } {
+export function stackModifiers(selected: ModifierDef[], t: Messages): { applied: ModifierDef[]; rejected: RejectedModifier[] } {
   const winners = new Map<string, ModifierDef>();
   for (const m of selected) {
     const current = winners.get(m.group);
@@ -13,7 +14,7 @@ export function stackModifiers(selected: ModifierDef[]): { applied: ModifierDef[
   for (const m of selected) {
     const winner = winners.get(m.group)!;
     if (winner === m) applied.push(m);
-    else rejected.push({ modifier: m, reason: `${winner.nameFr} plus fort (même groupe)` });
+    else rejected.push({ modifier: m, reason: t.comparator.warnings.weaker(winner.nameFr) });
   }
   return { applied, rejected };
 }

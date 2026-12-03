@@ -6,10 +6,14 @@ import {
   type SkillPoints, type SkillTree, type Talisman,
 } from "../../src/domain/build";
 import {
-  compareResults, diagnose, dominates, filteredPool, fitsSizes, packJewels, prepare, prepareSearch, satisfies, searchBuilds, SEARCH_ORDER, slotCandidates, solveJewels,
-  type Candidate, type SearchInput, type SearchRequest, type SearchResult,
+  compareResults, diagnose, dominates, filteredPool, fitsSizes, packJewels, prepare, prepareSearch, satisfies, searchBuilds as searchBuildsIn, SEARCH_ORDER, slotCandidates, solveJewels,
+  type Candidate, type SearchInput, type SearchOptions, type SearchRequest, type SearchResult,
 } from "../../src/domain/buildSearch";
 import type { ProgressMap } from "../../src/domain/forgeTypes";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
+
+const searchBuilds = (i: SearchInput, o?: SearchOptions) => searchBuildsIn(i, fr, o);
 
 // --- Petite base inventée -------------------------------------------------------------------------------------------
 const TREES: SkillTree[] = [
@@ -77,7 +81,7 @@ const REQ: SearchRequest = {
   wanted: ["s:atk3"], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
 };
 const input = (r: Partial<SearchRequest> = {}, o: { progress?: ProgressMap; talismans?: Talisman[] } = {}): SearchInput => ({
-  data: DATA, talismans: o.talismans ?? [TAL], progress: o.progress ?? new Map(), showHidden: false, request: { ...REQ, ...r },
+  data: DATA, talismans: o.talismans ?? [TAL], progress: o.progress ?? new Map(), showHidden: false, request: { ...REQ, ...r }, lang: "fr",
 });
 const ids = (list: readonly Candidate[]) => list.map((c) => c.armor.id);
 // K = 1 : une pièce est retirée dès qu'une autre la domine et passe avant elle dans le classement.
@@ -115,15 +119,15 @@ function bruteForce(inp: SearchInput, pools: Record<ArmorSlotId, BuildArmor[]>):
       const elements: GearSlot[] = ["weapon", ...ARMOR_SLOTS, "talisman"];
       const push = (jewels: Record<GearSlot, string[]>, count: number) => {
         const b: Build = { ...base, jewels };
-        expect(satisfies(computeBuild(b, inp.data, inp.talismans), prep, inp.request)).toBe(true);
+        expect(satisfies(computeBuild(b, inp.data, inp.talismans, fr, "fr"), prep, inp.request)).toBe(true);
         out.push({
           key: ARMOR_SLOTS.map((s) => armor[s]).join("|"), armor: b.armor as Record<ArmorSlotId, string>, jewels: b.jewels,
           jewelCount: count, forgedCount: ARMOR_SLOTS.filter((s) => inp.progress.get(armor[s]!) === "forged").length,
-          result: computeBuild(b, inp.data, inp.talismans),
+          result: computeBuild(b, inp.data, inp.talismans, fr, "fr"),
         });
       };
       const caps = elements.map((g) => (g === "weapon" ? weaponSlots : g === "talisman" ? (talisman?.slots ?? 0) : inp.data.armor.get(armor[g]!)!.slots));
-      if (!satisfiesRes(computeBuild(base, inp.data, inp.talismans), inp.request)) return;
+      if (!satisfiesRes(computeBuild(base, inp.data, inp.talismans, fr, "fr"), inp.request)) return;
       // Totaux sans joyaux, puis chaque joyau compté une fois (une fois de plus par pièce Torse + s'il est dans le torse).
       const start = skillTotals(base, inp.data, inp.talismans);
       const copies = 1 + ARMOR_SLOTS.filter((s) => isTorsoUp(base, s, inp.data)).length;
@@ -332,13 +336,13 @@ describe("recherche", () => {
       expect(out.results.length).toBeGreaterThan(0);
       for (const x of out.results) {
         const b: Build = { ...newBuild("x", "Blade", "Male", "x"), weaponId: "wp1", armor: x.armor, jewels: x.jewels };
-        expect(satisfies(computeBuild(b, DATA, [TAL]), prep, inp.request)).toBe(true);
+        expect(satisfies(computeBuild(b, DATA, [TAL], fr, "fr"), prep, inp.request)).toBe(true);
       }
     }
     // Contrôle : un build qui n'atteint pas le palier est refusé.
     const prep = prepare(DATA, REQ);
     const weak: Build = { ...newBuild("x", "Blade", "Male", "x"), armor: { Head: "h3", Body: "b3", Arms: "r3", Waist: "w3", Legs: "l3" } };
-    expect(satisfies(computeBuild(weak, DATA, []), prep, REQ)).toBe(false);
+    expect(satisfies(computeBuild(weak, DATA, [], fr, "fr"), prep, REQ)).toBe(false);
   });
 
   it("limite : les N meilleurs, dans l'ordre", () => {
@@ -401,7 +405,8 @@ describe("diagnostic sans résultat", () => {
       text: "Chaque talent et chaque résistance est atteignable seul, mais aucune combinaison ne réunit toute la demande avec ces filtres.",
     }]);
     const empty = input({ rank: "LR" });
-    expect(diagnose(empty, prepare(DATA, empty.request))[0].text).toBe("Attaque +3 (Attaque 20) impossible avec ces filtres : aucune armure complète.");
+    expect(diagnose(empty, prepare(DATA, empty.request), fr)[0].text).toBe("Attaque +3 (Attaque 20) impossible avec ces filtres : aucune armure complète.");
+    expect(diagnose(empty, prepare(DATA, empty.request), en)[0].text).toBe("Attaque +3 (Attaque 20) impossible with these filters: no complete armor.");
   });
 });
 
@@ -414,7 +419,7 @@ describe("correctifs du moteur", () => {
     decorations: new Map(decos), trees: new Map(TREES.map((t) => [t.id, t])), torsoUpTreeId: "t:torso",
   });
   const miniInput = (data: BuildData, r: Partial<SearchRequest>): SearchInput => ({
-    data, talismans: [], progress: new Map(), showHidden: false, request: { ...REQ, weaponId: "wp", talismanId: null, ...r },
+    data, talismans: [], progress: new Map(), showHidden: false, request: { ...REQ, weaponId: "wp", talismanId: null, ...r }, lang: "fr",
   });
 
   it("pièce à défense inconnue : le cumul de défense reste fini et la borne de tri élague toujours", () => {

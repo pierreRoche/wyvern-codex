@@ -1,4 +1,5 @@
 import type { PartHitzones, WeaponElement, WeaponStats } from "../../domain/damageTypes";
+import type { Messages } from "../../i18n";
 import { loc, type QueryDb } from "../gameDb";
 import type { HitzoneRow } from "./monster";
 
@@ -10,13 +11,13 @@ export const MELEE_TYPES = [
   "lance", "gunlance", "switch_axe", "charge_blade", "insect_glaive",
 ];
 export const RANGED_TYPES = ["bow", "light_bowgun", "heavy_bowgun"];
-export const WEAPON_TYPE_LABELS: Record<string, string> = {
-  great_sword: "Grande épée", long_sword: "Épée longue", sword_and_shield: "Épée et bouclier", dual_blades: "Lames doubles",
-  hammer: "Marteau", hunting_horn: "Corne de chasse", lance: "Lance", gunlance: "Lancecanon", switch_axe: "Morpho-hache",
-  charge_blade: "Volto-hache", insect_glaive: "Insectoglaive",
-  bow: "Arc", light_bowgun: "Fusarbalète léger", heavy_bowgun: "Fusarbalète lourd",
-};
-export interface WeaponListEntry { id: string; nameFr: string; type: string; label: string }
+/** `nameFr` : nom dans la langue active. */
+export interface WeaponListEntry { id: string; nameFr: string; type: string }
+
+/** Libellé d'une arme dans une liste de choix : « Nom · Type ». */
+export function weaponLabel(w: { nameFr: string; type: string }, t: Messages): string {
+  return `${w.nameFr} · ${t.terms.weaponTypes[w.type] ?? w.type}`;
+}
 
 const parse = <T>(v: unknown, fallback: T): T => {
   try {
@@ -51,9 +52,9 @@ async function listWeapons(db: Db, types: string[], showHidden: boolean): Promis
   return rows
     .map((r) => {
       const type = String(r.weapon_type);
-      return { id: String(r.id), nameFr: String(r.name_fr), type, label: `${String(r.name_fr)} · ${WEAPON_TYPE_LABELS[type]}` };
+      return { id: String(r.id), nameFr: String(r.name_fr), type };
     })
-    .sort((a, b) => a.label.localeCompare(b.label, db.lang ?? "fr"));
+    .sort((a, b) => a.nameFr.localeCompare(b.nameFr, db.lang ?? "fr") || a.type.localeCompare(b.type));
 }
 
 export function listMeleeWeapons(db: Db, showHidden: boolean): Promise<WeaponListEntry[]> {

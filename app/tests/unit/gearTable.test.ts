@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   chooseSort, DEFAULT_ARMOR_TABLE, DEFAULT_WEAPON_TABLE, filterArmor, filterWeapons, parseArmorTable, parseWeaponTable,
-  sortArmor, sortWeapons, withSkillTree, type ArmorRow, type WeaponRow,
+  sortArmor, sortWeapons, weaponElementLabel, withSkillTree, type ArmorRow, type WeaponRow,
 } from "../../src/domain/gearTable";
+import { fr } from "../../src/i18n/fr";
+import { en } from "../../src/i18n/en";
 
 const w = (id: string, o: Partial<WeaponRow> = {}): WeaponRow => ({
   id, nameFr: id, type: "great_sword", rarity: 1, attack: 480, trueAttack: 100, affinity: 0, elements: [], slots: 0, isFinal: false, ...o,
@@ -44,7 +46,7 @@ describe("tableau des armes : tri", () => {
   const s = (o: Partial<typeof DEFAULT_WEAPON_TABLE>) => ({ ...DEFAULT_WEAPON_TABLE, ...o });
   it("brut réel entre types, pas l'attaque affichée", () => {
     const rows = [w("Hache", { attack: 700, trueAttack: 130 }), w("Lames", { attack: 196, trueAttack: 140 })];
-    expect(ids(sortWeapons(rows, s({ sort: "raw", desc: true })))).toEqual(["Lames", "Hache"]);
+    expect(ids(sortWeapons(rows, s({ sort: "raw", desc: true }), "fr"))).toEqual(["Lames", "Hache"]);
   });
   it("élément : actif avant éveil à valeur égale, armes sans élément en bas dans les deux sens", () => {
     const rows = [
@@ -53,21 +55,21 @@ describe("tableau des armes : tri", () => {
       w("Actif", { elements: [{ type: "fire", value: 300, awaken: false }] }),
       w("Faible", { elements: [{ type: "water", value: 100, awaken: false }] }),
     ];
-    expect(ids(sortWeapons(rows, s({ sort: "element", desc: true })))).toEqual(["Actif", "Eveil", "Faible", "Brut"]);
-    expect(ids(sortWeapons(rows, s({ sort: "element", desc: false }))).slice(-1)[0]).toBe("Brut");
+    expect(ids(sortWeapons(rows, s({ sort: "element", desc: true }), "fr"))).toEqual(["Actif", "Eveil", "Faible", "Brut"]);
+    expect(ids(sortWeapons(rows, s({ sort: "element", desc: false }), "fr")).slice(-1)[0]).toBe("Brut");
   });
   it("élément filtré : la valeur de cet élément, pas la plus forte", () => {
     const rows = [
       w("Double", { elements: [{ type: "water", value: 100, awaken: false }, { type: "ice", value: 400, awaken: false }] }),
       w("Eau", { elements: [{ type: "water", value: 200, awaken: false }] }),
     ];
-    expect(ids(sortWeapons(rows, s({ sort: "element", desc: true, element: "water" })))).toEqual(["Eau", "Double"]);
-    expect(ids(sortWeapons(rows, s({ sort: "element", desc: true })))).toEqual(["Double", "Eau"]);
+    expect(ids(sortWeapons(rows, s({ sort: "element", desc: true, element: "water" }), "fr"))).toEqual(["Eau", "Double"]);
+    expect(ids(sortWeapons(rows, s({ sort: "element", desc: true }), "fr"))).toEqual(["Double", "Eau"]);
   });
   it("départage : rareté décroissante puis nom", () => {
     const rows = [w("B", { rarity: 1 }), w("A", { rarity: 1 }), w("C", { rarity: 4 })];
-    expect(ids(sortWeapons(rows, s({ sort: "affinity", desc: true })))).toEqual(["C", "A", "B"]);
-    expect(ids(sortWeapons(rows, s({ sort: "name", desc: true })))).toEqual(["C", "B", "A"]);
+    expect(ids(sortWeapons(rows, s({ sort: "affinity", desc: true }), "fr"))).toEqual(["C", "A", "B"]);
+    expect(ids(sortWeapons(rows, s({ sort: "name", desc: true }), "fr"))).toEqual(["C", "B", "A"]);
   });
   it("en-tête : même colonne inverse le sens, autre colonne prend le sens par défaut", () => {
     const st = chooseSort(DEFAULT_WEAPON_TABLE, "rarity", true);
@@ -87,7 +89,7 @@ describe("tableau des armures", () => {
       skills: [{ treeId: "t1", name: "Expert", points: -1 }] }),
   ];
   const f = (o: Partial<typeof DEFAULT_ARMOR_TABLE>) => ids(filterArmor(rows, { ...DEFAULT_ARMOR_TABLE, ...o }, none));
-  const s = (o: Partial<typeof DEFAULT_ARMOR_TABLE>) => ids(sortArmor(rows, { ...DEFAULT_ARMOR_TABLE, ...o }));
+  const s = (o: Partial<typeof DEFAULT_ARMOR_TABLE>) => ids(sortArmor(rows, { ...DEFAULT_ARMOR_TABLE, ...o }, "fr"));
   it("partie, lame/artilleur (les deux toujours visibles), résistance minimale", () => {
     expect(f({ parts: ["Head", "Legs"] })).toEqual(["Casque", "Bottes"]);
     expect(f({ hunter: "Gunner" })).toEqual(["Cotte", "Bottes"]);
@@ -97,7 +99,7 @@ describe("tableau des armures", () => {
   it("talent : seulement les points positifs, tri par points", () => {
     const st = withSkillTree(DEFAULT_ARMOR_TABLE, "t1");
     expect([st.sort, st.desc]).toEqual(["skill", true]);
-    expect(ids(sortArmor(filterArmor(rows, st, none), st))).toEqual(["Cotte", "Casque"]);
+    expect(ids(sortArmor(filterArmor(rows, st, none), st, "fr"))).toEqual(["Cotte", "Casque"]);
     expect(withSkillTree(st, null).sort).toBe("name");
   });
   it("défense élémentaire : somme des éléments cochés", () => {
@@ -119,5 +121,29 @@ describe("réglages des tableaux", () => {
     expect(v).toEqual({ ...DEFAULT_WEAPON_TABLE, rarityMin: 4, sort: "raw", desc: true, types: ["bow"] });
     const ar = parseArmorTable(JSON.stringify({ parts: ["Head", "Tail"], resElement: "ice", resSort: ["fire", "x"], skillTree: "t1" })).value;
     expect(ar).toEqual({ ...DEFAULT_ARMOR_TABLE, parts: ["Head"], resElement: "ice", resSort: ["fire"], skillTree: "t1" });
+  });
+});
+
+describe("libellés d'éléments et tri par nom selon la langue", () => {
+  it("nom d'élément ou de statut d'arme : français et anglais, type inconnu tel quel", () => {
+    expect(weaponElementLabel("fire", fr)).toBe("Feu");
+    expect(weaponElementLabel("blastblight", fr)).toBe("Explosion");
+    expect(weaponElementLabel("paralysis", en)).toBe("Paralysis");
+    expect(weaponElementLabel("blastblight", en)).toBe("Blast");
+    expect(weaponElementLabel("inconnu", en)).toBe("inconnu");
+  });
+  it("tri par nom : la langue choisit l'ordre alphabétique", () => {
+    const rows = [w("Zèbre"), w("Zebu"), w("Abc")];
+    // Ce moteur ICU classe pareil en « fr » et en « en » : on vérifie que la langue est bien transmise à localeCompare.
+    for (const lang of ["fr", "en"] as const) {
+      const spy = vi.spyOn(String.prototype, "localeCompare");
+      try {
+        expect(sortWeapons(rows, DEFAULT_WEAPON_TABLE, lang).map((r) => r.id)).toEqual(["Abc", "Zèbre", "Zebu"]);
+        expect(spy).toHaveBeenCalled();
+        expect(spy.mock.calls.every((c) => c[1] === lang)).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    }
   });
 });

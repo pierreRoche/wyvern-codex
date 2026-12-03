@@ -66,6 +66,8 @@ export function useAppData(): AppData {
   const currentGameDb = useRef<GameDb | null>(null);
   const dataDir = useRef<string>("");
   const nextId = useRef(1);
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const loader = useRef(
@@ -110,7 +112,6 @@ export function useAppData(): AppData {
         }
         userDb.current = opened.db;
         if (opened.recoveredFrom !== null) {
-          notify(`Fichier de progression illisible, mis de côté : ${opened.recoveredFrom}. Une nouvelle progression a été créée.`);
           await warn(`Base de progression récupérée : ${opened.recoveryCause ?? "cause inconnue"}`).catch(() => {});
         }
         const files = await tauriFileOps.listGameDbs(paths.dataDir);
@@ -124,7 +125,10 @@ export function useAppData(): AppData {
         if (paths.lang) systemTag.current = paths.lang;
         const storedLang = await opened.db.getSetting(SETTING_KEYS.language);
         if (cancelled) return;
-        setLangState(detectLang(storedLang, systemTag.current));
+        const startLang = detectLang(storedLang, systemTag.current);
+        setLangState(startLang);
+        langRef.current = startLang;
+        if (opened.recoveredFrom !== null) notify(MESSAGES[startLang].common.notify.progressRecovered(opened.recoveredFrom));
         setSettings({ showHidden: hidden, alwaysOnTop: onTop });
         try {
           await getCurrentWindow().setAlwaysOnTop(onTop);
@@ -165,7 +169,7 @@ export function useAppData(): AppData {
     async (key: keyof AppSettings, value: boolean) => {
       const db = userDb.current;
       if (!db) {
-        notify("Réglages indisponibles : la base de progression n'est pas ouverte.");
+        notify(MESSAGES[langRef.current].common.notify.settingsUnavailable);
         return;
       }
       const previous = settingsRef.current[key];
@@ -176,7 +180,7 @@ export function useAppData(): AppData {
       } catch (e) {
         setSettings((s) => ({ ...s, [key]: previous }));
         await error(`Réglage non enregistré : ${String(e)}`).catch(() => {});
-        notify("Impossible d'enregistrer le réglage.");
+        notify(MESSAGES[langRef.current].common.notify.settingNotSaved);
         return;
       }
       if (key === "alwaysOnTop") {
@@ -189,15 +193,13 @@ export function useAppData(): AppData {
             await error(`Retour arrière du réglage impossible : ${String(e2)}`).catch(() => {});
           });
           await error(`Toujours au premier plan non appliqué : ${String(e)}`).catch(() => {});
-          notify("Impossible de changer le mode « toujours au premier plan ».");
+          notify(MESSAGES[langRef.current].common.notify.alwaysOnTopFailed);
         }
       }
     },
     [notify],
   );
 
-  const langRef = useRef(lang);
-  langRef.current = lang;
   const setLang = useCallback(async (next: Lang) => {
     const previous = langRef.current;
     if (next === previous) return;
@@ -221,7 +223,7 @@ export function useAppData(): AppData {
         await loadGame(name);
       } catch (e) {
         await error(`Changement de jeu impossible : ${String(e)}`).catch(() => {});
-        notify(`Impossible d'ouvrir le jeu « ${name} ».`);
+        notify(MESSAGES[langRef.current].common.notify.gameOpenFailed(name));
       }
     },
     [loadGame, notify],

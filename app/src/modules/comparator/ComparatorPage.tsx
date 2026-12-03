@@ -19,6 +19,7 @@ import { defenseInputText, defenseStatus, effectiveDefense, parseDefense, questL
 import { computeRangedDamage, weaponClassOf } from "../../domain/rangedDamage";
 import { ConfigColumn } from "./ConfigColumn";
 import { ResultsTable } from "./ResultsTable";
+import { useI18n } from "../../i18n";
 
 export interface ComparatorPageProps {
   db: GameDb;
@@ -30,6 +31,8 @@ export interface ComparatorPageProps {
 }
 
 export function ComparatorPage(p: ComparatorPageProps) {
+  const { t, lang } = useI18n();
+  const tc = t.comparator;
   const [rules, setRules] = useState<DamageRules | null | undefined>(undefined);
   const [monsters, setMonsters] = useState<{ id: string; nameFr: string }[]>([]);
   const [weapons, setWeapons] = useState<WeaponListEntry[]>([]);
@@ -172,8 +175,8 @@ export function ComparatorPage(p: ComparatorPageProps) {
   const defense = effectiveDefense(questId, p.state.manualDefense ?? null, quests ?? []);
   // Le champ suit la quête choisie ; une saisie invalide reste affichée (en rouge) sans changer la valeur appliquée.
   useEffect(() => {
-    setDefenseText(defenseInputText(defense));
-  }, [p.state.monsterId, questId, quests]); // eslint-disable-line react-hooks/exhaustive-deps
+    setDefenseText(defenseInputText(defense, lang));
+  }, [p.state.monsterId, questId, quests, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const defenseInvalid = parseDefense(defenseText) === null && !(defenseText.trim() === "" && defense.origin === "unknown");
 
   const states = useMemo(() => {
@@ -191,24 +194,24 @@ export function ComparatorPage(p: ComparatorPageProps) {
     if (weaponClassOf(w.type) !== null) {
       const loadout = loadouts[c.weaponId];
       if (!rules.ranged || !loadout) return null;
-      return computeRangedDamage(w, loadout, { ...rangedOf(c), modifierIds: c.modifierIds }, parts, rules, rules.ranged, defense.factor);
+      return computeRangedDamage(w, loadout, { ...rangedOf(c), modifierIds: c.modifierIds }, parts, rules, rules.ranged, t, defense.factor);
     }
     const typeMoves = moves[w.type];
     if (c.moveId && typeMoves === undefined) return null; // coups en chargement
     return computeDamage(w, { sharpness: c.sharpness, optionId: c.optionId, modifierIds: c.modifierIds, moveId: c.moveId ?? null },
-      parts, rules, typeMoves ?? [], defense.factor);
+      parts, rules, t, typeMoves ?? [], defense.factor);
   });
 
-  if (loadFailed) return <p className="empty" data-testid="comparator-error">Chargement du comparateur impossible.</p>;
-  if (rules === undefined) return <p>Chargement…</p>;
-  if (rules === null) return <p className="empty">Règles de dégâts absentes de la base de jeu : reconstruire la base avec le pipeline.</p>;
+  if (loadFailed) return <p className="empty" data-testid="comparator-error">{tc.loadFailed}</p>;
+  if (rules === undefined) return <p>{t.common.loading}</p>;
+  if (rules === null) return <p className="empty">{tc.noRules}</p>;
 
   return (
     <article className="comparator-page" data-testid="comparator-page">
-      <h2>Comparateur de dégâts</h2>
+      <h2>{tc.title}</h2>
       <div className="filters-row">
         <label>
-          Monstre{" "}
+          {tc.monster}{" "}
           <input data-testid="comparator-monster" list="comparator-monsters" value={monsterText}
             onChange={(e) => {
               setMonsterText(e.target.value);
@@ -221,43 +224,43 @@ export function ComparatorPage(p: ComparatorPageProps) {
         </label>
         {states.length > 1 ? (
           <label>
-            État{" "}
+            {tc.state}{" "}
             <select data-testid="comparator-state" value={state} onChange={(e) => p.onState({ ...p.state, state: e.target.value })}>
               {states.map((s) => <option key={s.state} value={s.state}>{s.stateFr}</option>)}
             </select>
           </label>
         ) : null}
         <label>
-          Quête{" "}
+          {tc.quest}{" "}
           <select data-testid="comparator-quest" value={defense.quest ? defense.quest.questId : ""} disabled={!p.state.monsterId}
             onChange={(e) => p.onState(changeQuest(p.state, e.target.value || null))}>
-            <option value="">Aucune quête</option>
-            {(quests ?? []).map((q) => <option key={q.questId} value={q.questId}>{questLabel(q)}</option>)}
+            <option value="">{tc.noQuest}</option>
+            {(quests ?? []).map((q) => <option key={q.questId} value={q.questId}>{questLabel(q, t)}</option>)}
           </select>
         </label>
         <label>
-          Défense ×{" "}
+          {tc.defense}{" "}
           <input data-testid="comparator-defense" inputMode="decimal" size={5} value={defenseText} aria-invalid={defenseInvalid}
-            title="Multiplicateur de défense du monstre dans la quête, de 0,1 à 2"
+            title={tc.defenseTitle}
             onChange={(e) => {
               setDefenseText(e.target.value);
               const v = parseDefense(e.target.value);
               if (v !== null) p.onState({ ...p.state, manualDefense: v });
             }} />
         </label>
-        {defenseStatus(defense) ? <span className="meta" data-testid="comparator-defense-status">{defenseStatus(defense)}</span> : null}
+        {defenseStatus(defense, t) ? <span className="meta" data-testid="comparator-defense-status">{defenseStatus(defense, t)}</span> : null}
         {defense.origin === "manual" ? (
           <button data-testid="comparator-defense-reset" onClick={() => {
             p.onState({ ...p.state, manualDefense: null });
-            setDefenseText(defenseInputText(effectiveDefense(questId, null, quests ?? [])));
-          }}>{defense.quest?.defense != null ? "Valeur de la quête" : "Effacer la valeur"}</button>
+            setDefenseText(defenseInputText(effectiveDefense(questId, null, quests ?? []), lang));
+          }}>{defense.quest?.defense != null ? tc.questValue : tc.clearValue}</button>
         ) : null}
-        <button data-testid="config-add" disabled={p.state.configs.length >= MAX_CONFIGS} onClick={() => p.onState(addConfig(p.state))}>
-          Ajouter une configuration
+        <button data-testid="config-add" disabled={p.state.configs.length >= MAX_CONFIGS} onClick={() => p.onState(addConfig(p.state, t))}>
+          {tc.addConfig}
         </button>
       </div>
-      {monsterFailed ? <p className="warn" data-testid="comparator-error">Monstre illisible.</p> : null}
-      {monster && parts.length === 0 ? <p className="empty">Hitzones inconnues pour ce monstre.</p> : null}
+      {monsterFailed ? <p className="warn" data-testid="comparator-error">{tc.monsterFailed}</p> : null}
+      {monster && parts.length === 0 ? <p className="empty">{tc.noHitzones}</p> : null}
       <div className="config-columns">
         {p.state.configs.map((c, i) => (
           <ConfigColumn
@@ -273,19 +276,15 @@ export function ComparatorPage(p: ComparatorPageProps) {
             canAdd={p.state.configs.length < MAX_CONFIGS}
             canRemove={p.state.configs.length > 1}
             onChange={(next) => p.onState(updateConfig(p.state, c.id, next))}
-            onDuplicate={() => p.onState(duplicateConfig(p.state, c.id))}
+            onDuplicate={() => p.onState(duplicateConfig(p.state, c.id, t))}
             onRemove={() => p.onState(removeConfig(p.state, c.id))}
-            onSave={(name) => p.onNamed(saveNamed(p.named, name, c))}
+            onSave={(name) => p.onNamed(saveNamed(p.named, name, c, lang))}
             onLoad={(n) => p.onState(updateConfig(p.state, c.id, { ranged: undefined, moveId: undefined, ...fromNamed(n, c.id) }))}
           />
         ))}
       </div>
       <ResultsTable configs={p.state.configs} results={results} defense={defense} />
-      <p className="meta">
-        Corps à corps : dégâts par coup moyen de la combinaison de référence, ou du coup choisi en entier (tous ses impacts),
-        sans usure du tranchant. Arcs et fusarbalètes : dégâts d'un tir complet, distance critique atteinte sauf case cochée.
-        Défense de quête : celle de la quête choisie ou la valeur saisie, sinon aucune.
-      </p>
+      <p className="meta">{tc.limits}</p>
     </article>
   );
 }

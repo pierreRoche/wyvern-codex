@@ -6,7 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { hasRangedTables, loadRangedLoadout, loadRangedRules } from "../../src/data/queries/rangedRules";
-import { listComparatorWeapons, RANGED_TYPES } from "../../src/data/queries/weapon";
+import { listComparatorWeapons, RANGED_TYPES, weaponLabel } from "../../src/data/queries/weapon";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -84,9 +86,10 @@ describe("requêtes des tirs", () => {
   it("liste du comparateur : corps à corps, arcs et fusarbalètes", async () => {
     expect(RANGED_TYPES).toEqual(["bow", "light_bowgun", "heavy_bowgun"]);
     const list = await listComparatorWeapons(db, false);
-    expect(list.find((w) => w.id === "mh4u:weapon:9004")!.label).toBe("Fusarbalète test · Fusarbalète léger");
-    expect(list.find((w) => w.id === "mh4u:weapon:9005")!.label).toBe("Arc test · Arc");
-    expect(list.find((w) => w.id === "mh4u:weapon:9006")!.label).toBe("Fusarbalète lourde test · Fusarbalète lourd");
+    expect(weaponLabel(list.find((w) => w.id === "mh4u:weapon:9004")!, fr)).toBe("Fusarbalète test · Fusarbalète léger");
+    expect(weaponLabel(list.find((w) => w.id === "mh4u:weapon:9005")!, fr)).toBe("Arc test · Arc");
+    expect(weaponLabel(list.find((w) => w.id === "mh4u:weapon:9006")!, fr)).toBe("Fusarbalète lourde test · Fusarbalète lourd");
+    expect(weaponLabel(list.find((w) => w.id === "mh4u:weapon:9005")!, en)).toBe("Arc test · Bow");
     expect(list.some((w) => w.id === "mh4u:weapon:9001")).toBe(true);
   });
 

@@ -1,7 +1,12 @@
 // app/tests/unit/damage.test.ts
 import { describe, expect, it } from "vitest";
-import { availableSharpness, computeDamage } from "../../src/domain/damage";
+import { availableSharpness, computeDamage as computeDamageWith } from "../../src/domain/damage";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import type { DamageInput, DamageRules, ModifierDef, PartHitzones, WeaponOption, WeaponStats } from "../../src/domain/damageTypes";
+
+/** Calcul avec les textes français (les attentes de ce fichier sont en français). */
+const computeDamage = (w: WeaponStats, i: DamageInput, p: PartHitzones[], r: DamageRules) => computeDamageWith(w, i, p, r, fr);
 
 const m = (id: string, effects: ModifierDef["effects"], group = id, rank = 1, nameFr = id): ModifierDef =>
   ({ id, kind: "other", skillId: null, nameFr, group, rank, effects, estimate: false });
@@ -184,5 +189,15 @@ describe("moteur de dégâts", () => {
   it("type d'arme non pris en charge ; pas de combo", () => {
     expect(computeDamage(cb({ type: "bow" }), input(), [HEAD], RULES)).toEqual({ ok: false, error: "Type d'arme non pris en charge par le comparateur." });
     expect(computeDamage(cb(), input(), [HEAD], { ...RULES, combos: [] })).toEqual({ ok: false, error: "Aucun combo de référence pour ce type d'arme." });
+  });
+  it("en anglais : avertissements et erreurs", () => {
+    const rules: DamageRules = { ...RULES, modifiers: [...RULES.modifiers, { ...m("tir", { attack_add: 50 }, "tir", 1, "Normale/Rapide +"), scope: "ranged" }] };
+    const r = ok(computeDamageWith(cb(), input({ modifierIds: ["tir", "ghost"], optionId: "nope" }), [HEAD], rules, en));
+    expect(r.warnings).toContain("“Normale/Rapide +” does not apply to melee: ignored.");
+    expect(r.warnings).toContain("Unknown modifier ignored: ghost.");
+    expect(r.warnings).toContain("Unknown option ignored: nope.");
+    expect(computeDamageWith(cb({ type: "bow" }), input(), [HEAD], RULES, en)).toEqual({ ok: false, error: "Weapon type not supported by the comparator." });
+    expect(computeDamageWith(cb(), input(), [HEAD], { ...RULES, combos: [] }, en)).toEqual({ ok: false, error: "No reference combo for this weapon type." });
+    expect(computeDamageWith(cb(), input({ sharpness: 5 }), [HEAD], RULES, en)).toEqual({ ok: false, error: "Sharpness color not available for this weapon." });
   });
 });

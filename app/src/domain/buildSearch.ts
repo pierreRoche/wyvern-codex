@@ -1,10 +1,11 @@
 // app/src/domain/buildSearch.ts
 // Recherche de builds (sous-projet 6b) : module pur, sans accès à la base ni au DOM ; exécuté dans un Web Worker par l'appli.
 import {
-  ARMOR_SLOTS, armorCandidates, computeBuild, ELEMENT_LABELS, ELEMENTS, emptyJewels, newBuild, signed,
+  ARMOR_SLOTS, armorCandidates, computeBuild, ELEMENTS, emptyJewels, newBuild, signed,
   type ArmorSlotId, type Build, type BuildArmor, type BuildData, type BuildDecoration, type BuildResult, type Gender, type GearSlot,
   type HunterProfile, type RankFilter, type ResElement, type Talisman,
 } from "./build";
+import type { Lang, Messages } from "../i18n";
 import type { ProgressMap } from "./forgeTypes";
 
 export const MAX_WANTED = 6;
@@ -13,9 +14,6 @@ export const TIME_LIMIT_MS = 60_000;
 /** Ordre du parcours : torse d'abord (les pièces Torse + en dépendent), puis tête, bras, taille, jambes. */
 export const SEARCH_ORDER: readonly ArmorSlotId[] = ["Body", "Head", "Arms", "Waist", "Legs"];
 export type SearchSort = "defense" | "jewels" | "resistance" | "forged";
-export const SORT_LABELS: Record<SearchSort, string> = {
-  defense: "Défense maximale", jewels: "Nombre de joyaux", resistance: "Résistance", forged: "Pièces déjà forgées",
-};
 
 export interface SearchRequest {
   hunter: HunterProfile;
@@ -41,6 +39,8 @@ export interface SearchInput {
   progress: ProgressMap;
   showHidden: boolean;
   request: SearchRequest;
+  /** Langue des noms triés et des textes produits par la recherche (le worker lit son dictionnaire lui-même). */
+  lang: Lang;
 }
 
 export interface SearchResult {
@@ -226,7 +226,7 @@ function toCandidate(p: BuildArmor, prep: Prepared, data: BuildData, progress: P
 export function filteredPool(input: SearchInput, prep: Prepared, slot: ArmorSlotId): Candidate[] {
   const r = input.request;
   const f = { hunter: r.hunter, gender: r.gender, rank: r.rank, forgedOnly: r.forgedOnly, showHidden: input.showHidden };
-  const allowed = new Set(armorCandidates(input.data, slot, f, input.progress));
+  const allowed = new Set(armorCandidates(input.data, slot, f, input.progress, input.lang));
   // Ordre de la base (et non l'ordre alphabétique des sélecteurs) : départage stable des pièces équivalentes.
   return [...input.data.armor.values()]
     .filter((p) => allowed.has(p) && prep.resMin.every(({ e }) => p.res[e] !== null))
@@ -524,10 +524,9 @@ export function satisfies(r: BuildResult, prep: Prepared, req: SearchRequest): b
 // ---------------------------------------------------------------------------------------------------------------------
 // Diagnostic sans résultat.
 
-const pts = (n: number) => `${n} point${Math.abs(n) > 1 ? "s" : ""}`;
-
 /** Maximum atteignable seul par talent voulu et par résistance minimale, avec les filtres (pièces filtrées, arme, talisman, joyaux). */
-export function diagnose(input: SearchInput, prep: Prepared): DiagnosisLine[] {
+export function diagnose(input: SearchInput, prep: Prepared, msg: Messages): DiagnosisLine[] {
+  const d = msg.builds.diagnosis;
   const req = input.request;
   const pools = Object.fromEntries(ARMOR_SLOTS.map((s) => [s, filteredPool(input, prep, s)])) as Record<ArmorSlotId, Candidate[]>;
   const complete = ARMOR_SLOTS.every((s) => pools[s].length > 0);
@@ -546,9 +545,7 @@ export function diagnose(input: SearchInput, prep: Prepared): DiagnosisLine[] {
     if (best === null || best < w.points) {
       lines.push({
         kind: "skill", id: w.skillId, wanted: w.points, best,
-        text: best === null
-          ? `${w.nameFr} (${w.treeName} ${w.points}) impossible avec ces filtres : aucune armure complète.`
-          : `${w.nameFr} (${w.treeName} ${w.points}) impossible avec ces filtres : au mieux ${pts(best)}.`,
+        text: d.skillImpossible(w.nameFr, w.treeName, w.points, best === null ? d.noFullArmor : d.atBest(d.points(best))),
       });
     }
   }
@@ -560,18 +557,14 @@ export function diagnose(input: SearchInput, prep: Prepared): DiagnosisLine[] {
     if (best === null || best < min) {
       lines.push({
         kind: "resistance", id: e, wanted: min, best,
-        text: best === null
-          ? `Résistance ${ELEMENT_LABELS[e]} ${signed(min)} impossible avec ces filtres : aucune armure complète.`
-          : `Résistance ${ELEMENT_LABELS[e]} ${signed(min)} impossible avec ces filtres : au mieux ${signed(best)}.`,
+        text: d.resImpossible(msg.terms.elements[e], signed(min), best === null ? d.noFullArmor : d.atBest(signed(best))),
       });
     }
   }
   if (lines.length === 0) {
     lines.push({
       kind: "combination", id: "combination", wanted: null, best: null,
-      text: req.noNegative || req.forbidden.length
-        ? "Chaque talent et chaque résistance est atteignable seul, mais aucune combinaison ne réunit toute la demande (talents négatifs compris) avec ces filtres."
-        : "Chaque talent et chaque résistance est atteignable seul, mais aucune combinaison ne réunit toute la demande avec ces filtres.",
+      text: req.noNegative || req.forbidden.length ? d.combinationNeg : d.combination,
     });
   }
   return lines;
@@ -598,7 +591,7 @@ function fixedPart(input: SearchInput, prep: Prepared): Fixed {
   return { base, best, weaponSlots, talisman, slots: weaponSlots + tSlots };
 }
 
-export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): SearchOutcome {
+export function searchBuilds(input: SearchInput, msg: Messages, opts: SearchOptions = {}): SearchOutcome {
   const now = opts.now ?? (() => Date.now());
   const started = now();
   const timeLimit = opts.timeLimitMs ?? TIME_LIMIT_MS;
@@ -720,7 +713,7 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
       ...newBuild("Recherche", req.hunter, req.gender, "search"), weaponId: req.weaponId, talismanId: fixed.talisman?.id ?? null,
       armor, jewels,
     };
-    const result = computeBuild(build, data, input.talismans);
+    const result = computeBuild(build, data, input.talismans, msg, input.lang);
     const r: SearchResult = {
       key, armor, jewels, jewelCount: plan.count,
       forgedCount: chosen.reduce((s, c) => s + c.forged, 0), result,
@@ -884,6 +877,6 @@ export function searchBuilds(input: SearchInput, opts: SearchOptions = {}): Sear
   rejected = rejectedKeys.size;
   const elapsedMs = now() - started;
   opts.onProgress?.({ ratio: status === "complete" ? 1 : ratio, found: results.length, elapsedMs }, results);
-  const diagnosis = status === "complete" && results.length === 0 ? diagnose(input, prep) : null;
+  const diagnosis = status === "complete" && results.length === 0 ? diagnose(input, prep, msg) : null;
   return { status, results, rejected, diagnosis, elapsedMs, stats: { nodes, leaves } };
 }

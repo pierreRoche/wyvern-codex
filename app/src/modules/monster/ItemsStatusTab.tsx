@@ -1,40 +1,40 @@
 import { formatValue } from "../../data/entities";
 import type { MonsterPageData, WeaknessKey } from "../../data/queries/monster";
+import { useI18n } from "../../i18n";
 import { ratingText } from "./rating";
 
-const ITEMS: [WeaknessKey, string][] = [
-  ["pitfall_trap", "Piège à fosse"], ["shock_trap", "Piège électrique"], ["flash_bomb", "Bombe flash"],
-  ["sonic_bomb", "Bombe sonique"], ["dung_bomb", "Bombe de fumier"], ["meat", "Viande"],
-];
+const ITEMS = ["pitfall_trap", "shock_trap", "flash_bomb", "sonic_bomb", "dung_bomb", "meat"] as const satisfies readonly WeaknessKey[];
 
 export function ItemsStatusTab({ data, phase }: { data: MonsterPageData; phase: number }) {
+  const { t } = useI18n();
+  const m = t.encyclopedia.monster;
   const w = data.weaknesses[phase] ?? data.weaknesses[0] ?? null;
   return (
     <div>
-      <h3>Objets</h3>
+      <h3>{m.itemsTitle}</h3>
       {w ? (
         <table className="grid">
           <tbody>
-            {ITEMS.map(([k, label]) => (
+            {ITEMS.map((k) => (
               <tr key={k}>
-                <td>{label}</td>
+                <td>{m.items[k]}</td>
                 <td className="stars" data-testid={`item-${k}`}>{ratingText(w.values[k])}</td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
-        <p className="empty">Inconnu.</p>
+        <p className="empty">{t.encyclopedia.unknown}</p>
       )}
-      <h3>Statuts</h3>
+      <h3>{m.statusesTitle}</h3>
       {data.statuses.length === 0 ? (
-        <p className="empty">Inconnu.</p>
+        <p className="empty">{t.encyclopedia.unknown}</p>
       ) : (
         <table className="grid">
           <thead>
             <tr>
-              <th>Statut</th><th className="num">Seuil initial</th><th className="num">Augmentation</th>
-              <th className="num">Maximum</th><th className="num">Durée</th><th className="num">Dégâts</th>
+              <th>{m.statusColumns.status}</th><th className="num">{m.statusColumns.initial}</th><th className="num">{m.statusColumns.increase}</th>
+              <th className="num">{m.statusColumns.max}</th><th className="num">{m.statusColumns.duration}</th><th className="num">{m.statusColumns.damage}</th>
             </tr>
           </thead>
           <tbody>

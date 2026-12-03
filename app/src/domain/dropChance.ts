@@ -1,14 +1,23 @@
 // app/src/domain/dropChance.ts
 import type { Assumptions } from "./assumptions";
+import type { Messages } from "../i18n";
 
 export type SourceKind =
   | "body_carve" | "tail_carve" | "other_carve" | "break" | "capture" | "shiny" | "other" | "reward" | "gathering";
 export type Box = "A" | "B" | "sub";
 
+/** Libellé d'une source dans la langue de `t` : boîte de récompense, ou libellé avec son « (point n) » éventuel. */
+export function chanceSourceLabel(s: ChanceSource, t: Messages): string {
+  const q = t.encyclopedia.quest;
+  return s.kind === "reward" && s.box ? q.box(s.box) : s.spot ? `${s.label} ${q.spot(s.spot)}` : s.label;
+}
+
 export interface ChanceSource {
   kind: SourceKind;
   /** Libellé affiché : « Dépecer », « Blesser tête », « Boîte A », « Zone 3 · Minage »… */
   label: string;
+  /** Rang du point de récolte quand plusieurs points de la zone ont le même libellé ; le « (point n) » se formate à l'affichage. */
+  spot?: number;
   /** Monstre d'origine ; null pour une récompense de quête ou une récolte. */
   monsterId: string | null;
   /** % par tirage (0–100), doublons déjà additionnés ; null = inconnu. */
@@ -164,7 +173,8 @@ export function expectedByScenario(input: QuestChanceInput, a: Assumptions): { k
 
 const pts = (x: number): number => Math.round(x * 100);
 
-export function computeQuestChance(input: QuestChanceInput, a: Assumptions): QuestChance {
+/** `t` : langue des conseils (« Capture plutôt que de tuer »…). */
+export function computeQuestChance(input: QuestChanceInput, a: Assumptions, t: Messages): QuestChance {
   const { monsters, main, intruders, unknownSources } = splitSources(input);
 
   const kill = evaluate(main, monsters, a, "kill");
@@ -182,8 +192,8 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions): Que
     if (gain >= 1) {
       tips.push(
         scenario === "capture"
-          ? { kind: "capture", text: `Capture plutôt que de tuer (+${gain} pts)`, gainPts: gain }
-          : { kind: "kill", text: `Tue plutôt que de capturer (+${gain} pts)`, gainPts: gain },
+          ? { kind: "capture", text: t.encyclopedia.tips.capture(gain), gainPts: gain }
+          : { kind: "kill", text: t.encyclopedia.tips.kill(gain), gainPts: gain },
       );
     }
   }
@@ -191,15 +201,15 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions): Que
     if (r.source.kind !== "break") continue;
     const without = combine(best.results.filter((x) => x !== r).map((x) => x.chance));
     const gain = pts(best.chance - without);
-    if (gain >= 1) tips.push({ kind: "break", text: `${r.source.label} (+${gain} pts)`, gainPts: gain });
+    if (gain >= 1) tips.push({ kind: "break", text: t.encyclopedia.tips.breakGain(r.source.label, gain), gainPts: gain });
   }
   if (best.results.some((r) => r.source.box === "sub" && r.source.guaranteed)) {
-    tips.push({ kind: "sub", text: "Objectif secondaire : garanti", gainPts: 0 });
+    tips.push({ kind: "sub", text: t.encyclopedia.tips.sub, gainPts: 0 });
   }
   if (a.meal === "none" && best.results.some((r) => MEAL_KINDS.includes(r.source.kind))) {
     const withMeal = evaluate(main, monsters, { ...a, meal: "carver_plus" }, scenario);
     const gain = pts(withMeal.chance - best.chance);
-    if (gain >= 1) tips.push({ kind: "meal", text: `Félyne dépeceur+ : +${gain} pts`, gainPts: gain });
+    if (gain >= 1) tips.push({ kind: "meal", text: t.encyclopedia.tips.meal(gain), gainPts: gain });
   }
 
   return {

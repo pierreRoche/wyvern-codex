@@ -1,3 +1,13 @@
+import { buildsFr } from "./areas/builds";
+import { canteenFr } from "./areas/canteen";
+import { comparatorFr } from "./areas/comparator";
+import { commonFr } from "./areas/common";
+import { farmFr } from "./areas/farm";
+import { encyclopediaFr } from "./areas/encyclopedia";
+import { gearFr } from "./areas/gear";
+import { progressionFr } from "./areas/progression";
+import { termsFr } from "./areas/terms";
+
 /** Dictionnaire de référence : toute clé ajoutée ici doit l'être aussi dans en.ts (vérifié par TypeScript et par i18n.test.ts). */
 export const fr = {
   app: {
@@ -31,6 +41,15 @@ export const fr = {
     placeholder: "Rechercher un monstre, un objet, une quête…",
     empty: "Aucun résultat",
   },
+  terms: termsFr,
+  common: commonFr,
+  encyclopedia: encyclopediaFr,
+  gear: gearFr,
+  comparator: comparatorFr,
+  farm: farmFr,
+  progression: progressionFr,
+  builds: buildsFr,
+  canteen: canteenFr,
 };
 
 export type Messages = typeof fr;

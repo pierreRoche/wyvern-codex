@@ -36,7 +36,7 @@ Le code est distribué sous licence [MIT](LICENSE). Cette licence ne couvre pas 
 
 ## Langue
 
-L'appli s'affiche en français ou en anglais. Au premier lancement, elle prend la langue de Windows (français si Windows est en français, anglais sinon) ; le sélecteur FR / EN en bas de la barre latérale change la langue tout de suite, et le choix est retenu (réglage `app.language` de `user.db`). En anglais, les noms du jeu sont ceux de la version US. La recherche (Ctrl+K) trouve un nom dans les deux langues. Les écrans sont traduits progressivement : à ce stade, la barre latérale, l'en-tête, la recherche et les noms du jeu.
+L'appli s'affiche en français ou en anglais. Au premier lancement, elle prend la langue de Windows (français si Windows est en français, anglais sinon) ; le sélecteur FR / EN en bas de la barre latérale change la langue tout de suite, et le choix est retenu (réglage `app.language` de `user.db`). En anglais, les noms du jeu sont ceux de la version US. La recherche (Ctrl+K) trouve un nom dans les deux langues. Tous les écrans sont traduits. Restent en français, en attendant leur traduction dans la base de jeu : les états des monstres, les conditions de récompense, les munitions et enrobages, les modes des coups, les conditions d'ouverture des quêtes et les notes des règles.
 
 Pour les tests, la variable d'environnement `MHAPP_LANG` (ex. `en-US`) remplace la langue de Windows.
 

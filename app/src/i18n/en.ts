@@ -1,3 +1,12 @@
+import { buildsEn } from "./areas/builds";
+import { canteenEn } from "./areas/canteen";
+import { comparatorEn } from "./areas/comparator";
+import { commonEn } from "./areas/common";
+import { farmEn } from "./areas/farm";
+import { encyclopediaEn } from "./areas/encyclopedia";
+import { gearEn } from "./areas/gear";
+import { progressionEn } from "./areas/progression";
+import { termsEn } from "./areas/terms";
 import type { Messages } from "./fr";
 
 export const en: Messages = {
@@ -32,4 +41,13 @@ export const en: Messages = {
     placeholder: "Search for a monster, an item, a quest…",
     empty: "No results",
   },
+  terms: termsEn,
+  common: commonEn,
+  encyclopedia: encyclopediaEn,
+  gear: gearEn,
+  comparator: comparatorEn,
+  farm: farmEn,
+  progression: progressionEn,
+  builds: buildsEn,
+  canteen: canteenEn,
 };

@@ -17,9 +17,8 @@ export interface Assumptions {
 
 export type NumericKey = Exclude<keyof Assumptions, "meal">;
 
+/** Bornes et statut d'un champ ; son libellé et son aide sont dans le dictionnaire (`common.assumptions.fields`). */
 export interface FieldInfo {
-  label: string;
-  help: string;
   min: number;
   max: number;
   /** Valeur non confirmée (affichée avec un badge « estimation »). */
@@ -42,26 +41,20 @@ export const DEFAULT_ASSUMPTIONS: Assumptions = {
 };
 
 export const FIELDS: Record<NumericKey, FieldInfo> = {
-  bodyCarves: { label: "Découpes du corps", help: "Découpes sur un gros monstre tué (3 dans MH4U ; certains monstres ont leur propre nombre, les petits monstres 1).", min: 1, max: 10, estimate: false },
-  tailCarves: { label: "Découpes de la queue", help: "Découpes sur une queue coupée.", min: 0, max: 10, estimate: false },
-  otherCarves: { label: "Autres découpes", help: "Tête, bouche, « feint la mort », KO…", min: 0, max: 10, estimate: true },
-  breaks: { label: "Tirages par partie cassée", help: "Objets obtenus pour chaque partie cassée.", min: 0, max: 10, estimate: true },
-  captures: { label: "Objets de capture", help: "Objets reçus en récompense d'une capture.", min: 0, max: 10, estimate: true },
-  shiny: { label: "Étoiles scintillantes", help: "Objets ramassés sur les étoiles laissées par le monstre.", min: 0, max: 10, estimate: true },
-  other: { label: "Autres sources du monstre", help: "Virus, minage sur le dos…", min: 0, max: 10, estimate: true },
-  boxLines: { label: "Lignes par boîte de récompense", help: "Tirages aléatoires dans chaque boîte (A, B, secondaire).", min: 0, max: 10, estimate: true },
-  gathering: { label: "Récoltes par point", help: "Tirages sur chaque point de récolte de la zone de la quête.", min: 0, max: 10, estimate: true },
-  carverRate: { label: "Taux Félyne dépeceur (%)", help: "Chance d'un dépeçage en plus (corps et queue). Aucun taux officiel connu.", min: 0, max: 100, estimate: true },
-  carverPlusRate: { label: "Taux Félyne dépeceur+ (%)", help: "Chance d'un dépeçage en plus (corps et queue). Aucun taux officiel connu.", min: 0, max: 100, estimate: true },
+  bodyCarves: { min: 1, max: 10, estimate: false },
+  tailCarves: { min: 0, max: 10, estimate: false },
+  otherCarves: { min: 0, max: 10, estimate: true },
+  breaks: { min: 0, max: 10, estimate: true },
+  captures: { min: 0, max: 10, estimate: true },
+  shiny: { min: 0, max: 10, estimate: true },
+  other: { min: 0, max: 10, estimate: true },
+  boxLines: { min: 0, max: 10, estimate: true },
+  gathering: { min: 0, max: 10, estimate: true },
+  carverRate: { min: 0, max: 100, estimate: true },
+  carverPlusRate: { min: 0, max: 100, estimate: true },
 };
 
-export const MEAL_LABELS: Record<Meal, string> = {
-  none: "Aucun",
-  carver: "Félyne dépeceur",
-  carver_plus: "Félyne dépeceur+",
-};
-
-const MEALS = Object.keys(MEAL_LABELS) as Meal[];
+export const MEALS: readonly Meal[] = ["none", "carver", "carver_plus"];
 
 /** Entier dans les bornes du champ, sinon null. */
 export function checkField(key: NumericKey, raw: string): number | null {
@@ -86,7 +79,7 @@ export function parseAssumptions(raw: string | null): { value: Assumptions; erro
   let error = false;
   for (const [k, v] of Object.entries(parsed)) {
     if (k === "meal") {
-      if (typeof v === "string" && (MEALS as string[]).includes(v)) value.meal = v as Meal;
+      if (typeof v === "string" && (MEALS as readonly string[]).includes(v)) value.meal = v as Meal;
       else error = true;
       continue;
     }

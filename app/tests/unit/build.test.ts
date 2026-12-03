@@ -1,7 +1,7 @@
 // app/tests/unit/build.test.ts
 import { describe, expect, it } from "vitest";
 import {
-  activeSkill, addBuild, addJewel, armorCandidates, buildsUsingTalisman, coherenceWarnings, computeBuild, currentBuild,
+  jewelRemovedMessage, activeSkill, addBuild, addJewel, armorCandidates, buildsUsingTalisman, coherenceWarnings, computeBuild, currentBuild,
   defaultBuildProfile, deleteBuild, deleteTalisman, duplicateBuild, elementPoints, EMPTY_SAVED, fitJewels, freeSlots,
   isTorsoUp, jewelCandidates, MAX_ACTIVE_SKILLS, newBuild, nextBuildName, nextThreshold, parseSavedBuilds, parseTalismans,
   pieceFits, placeArmorInBuild, weaponLabels, rankOfRarity, removeJewel, renameBuild, sanitizeBuild, sanitizeSaved, setGear, skillTotals,
@@ -9,6 +9,8 @@ import {
   type ArmorSlotId, type Build, type BuildArmor, type BuildData, type BuildDecoration, type BuildWeapon, type GearSlot,
   type PickerFilter, type SkillPoints, type SkillTree, type Talisman,
 } from "../../src/domain/build";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 
 const TREES: SkillTree[] = [
   { id: "t:torso", nameFr: "Torse +", thresholds: [{ skillId: "s:torso", points: 1, nameFr: "Torse +" }] },
@@ -79,17 +81,17 @@ describe("points de talent", () => {
   });
 
   it("résultat : talents actifs, points par arbre, défense et résistances", () => {
-    const r = computeBuild(sum, DATA, [TAL]);
+    const r = computeBuild(sum, DATA, [TAL], fr, "fr");
     expect(r.active.map((s) => [s.nameFr, s.negative])).toEqual([["Attaque +3", false], ["Défense -1", true]]);
     expect(r.active[0]).toEqual({ treeId: "t:atk", treeName: "Attaque", skillId: "s:atk3", nameFr: "Attaque +3", threshold: 20, total: 20, negative: false });
-    expect(r.trees.map(treeLineText)).toEqual(["Attaque 20", "Feu 2/10 : encore 8", "Défense -10"]);
+    expect(r.trees.map((l) => treeLineText(l, fr))).toEqual(["Attaque 20", "Feu 2/10 : encore 8", "Défense -10"]);
     expect(r.defense).toEqual({ base: 32, max: 64 });
     expect(r.res).toEqual({ fire: 3, water: 1, thunder: 0, ice: 1, dragon: -1 });
     expect(r.warnings).toEqual([]);
   });
 
   it("build vide", () => {
-    expect(computeBuild(mk({}), DATA, [])).toEqual({
+    expect(computeBuild(mk({}), DATA, [], fr, "fr")).toEqual({
       trees: [], active: [], defense: { base: 0, max: 0 }, res: { fire: 0, water: 0, thunder: 0, ice: 0, dragon: 0 }, warnings: [],
     });
   });
@@ -100,7 +102,7 @@ describe("Torse +", () => {
     const b = mk({ Head: "h1", Body: "b1", Arms: "a1", Waist: "w1" }, { Body: ["d1", "d1"], Waist: ["d1"] });
     // Torse avec joyaux : Attaque 6, Défense -2, Feu 2. Attaque 3 + 6 + 2 + 6 (copie) + 1 (joyau de la taille) = 18.
     expect(totals(b)).toEqual({ "t:atk": 18, "t:def": -7, "t:fire": 4 });
-    expect(computeBuild(b, DATA, []).active.map((s) => s.nameFr)).toEqual(["Attaque +2"]);
+    expect(computeBuild(b, DATA, [], fr, "fr").active.map((s) => s.nameFr)).toEqual(["Attaque +2"]);
     expect(isTorsoUp(b, "Waist", DATA)).toBe(true);
     expect(isTorsoUp(b, "Body", DATA)).toBe(false);
     expect(isTorsoUp(b, "Head", DATA)).toBe(false);
@@ -116,7 +118,7 @@ describe("Torse +", () => {
   it("deux pièces recopient chacune le torse une fois ; l'arbre Torse + n'est jamais compté", () => {
     const b = mk({ Head: "h1", Body: "b1", Arms: "a1", Waist: "w1", Legs: "l1" }, { Body: ["d1", "d1"], Waist: ["d1"] });
     expect(totals(b)).toEqual({ "t:atk": 24, "t:def": -9, "t:fire": 6 });
-    expect(computeBuild(b, DATA, []).active.map((s) => s.nameFr)).toEqual(["Attaque +3"]);
+    expect(computeBuild(b, DATA, [], fr, "fr").active.map((s) => s.nameFr)).toEqual(["Attaque +3"]);
   });
   it("sans torse, une pièce Torse + n'apporte rien", () => {
     expect(totals(mk({ Waist: "w1" }))).toEqual({});
@@ -140,14 +142,14 @@ describe("paliers", () => {
     expect(nextThreshold(atk, 13)).toEqual({ points: 15, nameFr: "Attaque +2", missing: 2 });
     expect(nextThreshold(atk, 20)).toBeNull();
     expect(nextThreshold(atk, -3)).toBeNull();
-    expect(treeLineText({ treeId: "t:atk", treeName: "Attaque", total: 13, active: activeSkill(atk, 13), next: nextThreshold(atk, 13) }))
+    expect(treeLineText({ treeId: "t:atk", treeName: "Attaque", total: 13, active: activeSkill(atk, 13), next: nextThreshold(atk, 13) }, fr))
       .toBe("Attaque 13/15 : encore 2");
   });
   it("limite de talents actifs", () => {
     expect(MAX_ACTIVE_SKILLS).toBeNull();
     const b = mk({ Head: "h1", Body: "b1", Arms: "a1" }, { weapon: ["d2"], Head: ["d1"], Body: ["d1", "d1"], talisman: ["d1"] },
       { weaponId: "wp1", talismanId: "tal" });
-    const r = computeBuild(b, DATA, [TAL], 1);
+    const r = computeBuild(b, DATA, [TAL], fr, "fr", 1);
     expect(r.active.map((s) => s.nameFr)).toEqual(["Attaque +3"]);
     expect(r.warnings).toEqual(["Limite de 1 talents actifs dépassée, sans effet en jeu : Défense -1."]);
   });
@@ -179,7 +181,7 @@ describe("joyaux", () => {
     expect(addJewel(charm, "talisman", "d2", DATA, [TAL])).toBeNull();
     expect(addJewel(mk({}), "Arms", "d1", DATA, [])).toBeNull();
     expect(addJewel(h2, "Head", "dj", DATA, [])).toBeNull();
-    expect(jewelCandidates(DATA, 2).map((d) => d.id)).toEqual(["d1", "d2"]);
+    expect(jewelCandidates(DATA, 2, "fr").map((d) => d.id)).toEqual(["d1", "d2"]);
   });
   it("retirer, garder ceux qui tiennent quand la pièce change", () => {
     expect(removeJewel(mk({ Head: "h2" }, { Head: ["d1", "d2"] }), "Head", 0).jewels.Head).toEqual(["d2"]);
@@ -195,43 +197,48 @@ describe("joyaux", () => {
 describe("cohérence et sélecteurs", () => {
   it("profil et sexe : signalés, le build reste calculé", () => {
     const b = mk({ Legs: "l2" }, {}, { weaponId: "wp2" });
-    expect(coherenceWarnings(b, DATA)).toEqual([
+    expect(coherenceWarnings(b, DATA, fr)).toEqual([
       "« Arc » : arme d'Artilleur avec le profil Lame.",
       "« Jambes F » : pièce réservée aux Artilleurs.",
       "« Jambes F » : pièce réservée aux femmes.",
     ]);
-    const r = computeBuild(b, DATA, []);
+    expect(coherenceWarnings(b, DATA, en)).toEqual([
+      "“Arc”: Gunner weapon with the Blademaster profile.",
+      "“Jambes F”: piece reserved for Gunners.",
+      "“Jambes F”: piece reserved for female hunters.",
+    ]);
+    const r = computeBuild(b, DATA, [], fr, "fr");
     expect(r.warnings).toHaveLength(3);
-    expect(r.trees.map(treeLineText)).toEqual(["Défense 3/10 : encore 7"]);
+    expect(r.trees.map((l) => treeLineText(l, fr))).toEqual(["Défense 3/10 : encore 7"]);
     expect(r.defense).toEqual({ base: null, max: null });
     expect(r.res).toEqual({ fire: null, water: null, thunder: null, ice: null, dragon: null });
-    expect(coherenceWarnings({ ...b, hunter: "Gunner", gender: "Female" }, DATA)).toEqual([]);
+    expect(coherenceWarnings({ ...b, hunter: "Gunner", gender: "Female" }, DATA, fr)).toEqual([]);
     expect(pieceFits({ hunterType: "Both", gender: "" }, "Gunner", "Male")).toBe(true);
   });
   it("candidats : profil, sexe, rang, forgées, contenu masqué", () => {
     const f: PickerFilter = { hunter: "Blade", gender: "Male", rank: "all", forgedOnly: false, showHidden: false };
     const ids = (list: { id: string }[]) => list.map((x) => x.id);
-    expect(ids(armorCandidates(DATA, "Head", f, new Map()))).toEqual(["h1", "h2"]);
-    expect(ids(armorCandidates(DATA, "Head", { ...f, rank: "G" }, new Map()))).toEqual(["h2"]);
-    expect(ids(armorCandidates(DATA, "Head", { ...f, forgedOnly: true }, new Map([["h2", "forged" as const], ["h1", "goal" as const]])))).toEqual(["h2"]);
-    expect(ids(armorCandidates(DATA, "Head", { ...f, showHidden: true }, new Map()))).toEqual(["h1", "h2", "h3"]);
-    expect(ids(armorCandidates(DATA, "Head", { ...f, hunter: "Gunner" }, new Map()))).toEqual([]);
-    expect(ids(armorCandidates(DATA, "Legs", f, new Map()))).toEqual(["l1"]);
-    expect(ids(weaponCandidates(DATA, f, new Map()))).toEqual(["wp1"]);
-    expect(ids(weaponCandidates(DATA, { ...f, hunter: "Gunner" }, new Map()))).toEqual(["wp2"]);
-    expect(ids(weaponCandidates(DATA, { ...f, rank: "G" }, new Map()))).toEqual([]);
+    expect(ids(armorCandidates(DATA, "Head", f, new Map(), "fr"))).toEqual(["h1", "h2"]);
+    expect(ids(armorCandidates(DATA, "Head", { ...f, rank: "G" }, new Map(), "fr"))).toEqual(["h2"]);
+    expect(ids(armorCandidates(DATA, "Head", { ...f, forgedOnly: true }, new Map([["h2", "forged" as const], ["h1", "goal" as const]]), "fr"))).toEqual(["h2"]);
+    expect(ids(armorCandidates(DATA, "Head", { ...f, showHidden: true }, new Map(), "fr"))).toEqual(["h1", "h2", "h3"]);
+    expect(ids(armorCandidates(DATA, "Head", { ...f, hunter: "Gunner" }, new Map(), "fr"))).toEqual([]);
+    expect(ids(armorCandidates(DATA, "Legs", f, new Map(), "fr"))).toEqual(["l1"]);
+    expect(ids(weaponCandidates(DATA, f, new Map(), "fr"))).toEqual(["wp1"]);
+    expect(ids(weaponCandidates(DATA, { ...f, hunter: "Gunner" }, new Map(), "fr"))).toEqual(["wp2"]);
+    expect(ids(weaponCandidates(DATA, { ...f, rank: "G" }, new Map(), "fr"))).toEqual([]);
     expect([rankOfRarity(null), rankOfRarity(3), rankOfRarity(4), rankOfRarity(7), rankOfRarity(8)]).toEqual([null, "LR", "HR", "HR", "G"]);
   });
 });
 
 describe("nettoyage", () => {
   it("pièce absente de la base : « disparue de la base »", () => {
-    const r = sanitizeBuild(mk({ Head: "zz" }), DATA, []);
+    const r = sanitizeBuild(mk({ Head: "zz" }), DATA, [], fr);
     expect(r.warnings).toEqual(["Tête : pièce disparue de la base (zz), emplacement vidé."]);
   });
   it("élément disparu, pièce au mauvais emplacement, talisman supprimé, joyaux inconnus ou sans place", () => {
     const b = mk({ Head: "h1", Arms: "h2" }, { Head: ["d2", "d1"], Body: ["zz"] }, { weaponId: "gone", talismanId: "deleted" });
-    const r = sanitizeBuild(b, DATA, [TAL]);
+    const r = sanitizeBuild(b, DATA, [TAL], fr);
     expect(r.warnings).toEqual([
       "Arme disparue de la base (gone) : emplacement vidé.",
       "Bras : pièce posée au mauvais emplacement (h2), emplacement vidé.",
@@ -241,11 +248,11 @@ describe("nettoyage", () => {
     ]);
     expect(r.build).toEqual({ ...b, weaponId: null, talismanId: null, armor: { ...b.armor, Arms: null }, jewels: { ...b.jewels, Head: ["d1"], Body: [] } });
     const saved = addBuild(EMPTY_SAVED, b);
-    const s = sanitizeSaved(saved, DATA, [TAL]);
+    const s = sanitizeSaved(saved, DATA, [TAL], fr);
     expect(s.warnings[0]).toBe("« Test » : Arme disparue de la base (gone) : emplacement vidé.");
     expect(s.saved.builds[0]).toEqual(r.build);
     const clean = addBuild(EMPTY_SAVED, mk({ Head: "h1" }, { Head: ["d1"] }));
-    expect(sanitizeSaved(clean, DATA, []).saved).toBe(clean);
+    expect(sanitizeSaved(clean, DATA, [], fr).saved).toBe(clean);
   });
 });
 
@@ -287,19 +294,21 @@ describe("lecture du JSON enregistré", () => {
 
 describe("talismans", () => {
   it("libellé", () => {
-    expect(talismanLabel(TAL, DATA.trees)).toBe("Attaque +4, Défense -3, 1 emplacement");
-    expect(talismanLabel({ ...TAL, name: " Chance ", slots: 2 }, DATA.trees)).toBe("Chance (Attaque +4, Défense -3, 2 emplacements)");
-    expect(talismanLabel({ ...TAL, skill2: null, slots: 0 }, DATA.trees)).toBe("Attaque +4");
+    expect(talismanLabel(TAL, DATA.trees, fr)).toBe("Attaque +4, Défense -3, 1 emplacement");
+    expect(talismanLabel({ ...TAL, name: " Chance ", slots: 2 }, DATA.trees, fr)).toBe("Chance (Attaque +4, Défense -3, 2 emplacements)");
+    expect(talismanLabel({ ...TAL, skill2: null, slots: 0 }, DATA.trees, fr)).toBe("Attaque +4");
+    expect(talismanLabel({ ...TAL, name: "Luck", slots: 2 }, DATA.trees, en)).toBe("Luck (Attaque +4, Défense -3, 2 slots)");
+    expect(jewelRemovedMessage("X", "Head", en)).toBe("Decoration “X” removed (Head): no room left.");
   });
   it("formulaire", () => {
-    expect(talismanFromForm({ name: " Chance ", tree1: "t:atk", points1: "+5", tree2: "t:def", points2: "-3", slots: "2" }, "x")).toEqual({
+    expect(talismanFromForm({ name: " Chance ", tree1: "t:atk", points1: "+5", tree2: "t:def", points2: "-3", slots: "2" }, fr, "x")).toEqual({
       ok: true, talisman: { id: "x", name: "Chance", skill1: sp("t:atk", 5), skill2: sp("t:def", -3), slots: 2 },
     });
-    expect(talismanFromForm({ name: "", tree1: "t:atk", points1: "5", tree2: "", points2: "abc", slots: "0" }, "y")).toEqual({
+    expect(talismanFromForm({ name: "", tree1: "t:atk", points1: "5", tree2: "", points2: "abc", slots: "0" }, fr, "y")).toEqual({
       ok: true, talisman: { id: "y", name: "", skill1: sp("t:atk", 5), skill2: null, slots: 0 },
     });
     const err = (patch: Partial<Parameters<typeof talismanFromForm>[0]>) =>
-      talismanFromForm({ name: "", tree1: "t:atk", points1: "5", tree2: "", points2: "", slots: "0", ...patch });
+      talismanFromForm({ name: "", tree1: "t:atk", points1: "5", tree2: "", points2: "", slots: "0", ...patch }, fr);
     expect(err({ tree1: "" })).toEqual({ ok: false, error: "Choisir le talent principal." });
     expect(err({ points1: "0" })).toEqual({ ok: false, error: "Points du talent principal : entier de 1 à 20." });
     expect(err({ points1: "-3" })).toEqual({ ok: false, error: "Points du talent principal : entier de 1 à 20." });
@@ -335,7 +344,7 @@ describe("builds enregistrés", () => {
     const s = addBuild(addBuild(EMPTY_SAVED, a), b);
     expect(s.currentId).toBe("B");
     expect(currentBuild(s)).toBe(b);
-    const d = duplicateBuild(s, "B", "B2");
+    const d = duplicateBuild(s, "B", fr, "B2");
     expect(d.builds.map((x) => x.name)).toEqual(["Build 1", "Build 3", "Build 3 (copie)"]);
     expect(d.currentId).toBe("B2");
     expect(d.builds[2].jewels.Head).toEqual(["d1"]);
@@ -378,8 +387,9 @@ describe("builds enregistrés", () => {
       w("mh4u:weapon:3", "Lancecanon Akantor", "gunlance", "G"),
       w("mh4u:weapon:4", "Hache", "sword_and_shield", "HR"),
       w("mh4u:weapon:5", "Hache", "sword_and_shield", "HR"),
-    ]);
+    ], fr);
     expect(labels.get("mh4u:weapon:1")).toBe("Épée · Grande épée");
+    expect(weaponLabels([w("mh4u:weapon:1", "Blade", "great_sword", "LR")], en).get("mh4u:weapon:1")).toBe("Blade · Great Sword");
     expect(labels.get("mh4u:weapon:2")).toBe("Lancecanon Akantor · Lancecanon · Rang Haut");
     expect(labels.get("mh4u:weapon:3")).toBe("Lancecanon Akantor · Lancecanon · Rang G");
     expect(labels.get("mh4u:weapon:4")).toBe("Hache · Épée et bouclier · Rang Haut · 4");

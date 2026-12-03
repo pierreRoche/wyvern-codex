@@ -1,14 +1,17 @@
 import { IncompatibleGameDb, MissingGameDb } from "../data/gameDb";
+import { useI18n } from "../i18n";
 
 export function ErrorScreen({ error }: { error: Error }) {
-  let title = "Erreur inattendue";
+  const { t } = useI18n();
+  const e = t.common.errorScreen;
+  let title = e.unexpected;
   let message = error.message;
   if (error instanceof MissingGameDb) {
-    title = "Base de jeu absente";
-    message = `Fichier introuvable : ${error.path}. Générer la base avec : .venv/Scripts/python -m pipeline build mh4u`;
+    title = e.missingTitle;
+    message = e.missing(error.path);
   } else if (error instanceof IncompatibleGameDb) {
-    title = "Base de jeu incompatible";
-    message = `Schéma ${error.found ?? "inconnu"}, attendu ${error.expected}. Régénérer la base avec le pipeline.`;
+    title = e.incompatibleTitle;
+    message = e.incompatible(error.found ?? e.unknownSchema, error.expected);
   }
   return (
     <div className="error-screen" data-testid="error-screen" role="alert">

@@ -18,43 +18,43 @@ const t = (itemId: string, target: number) => ({ itemId, itemName: itemId, targe
 
 describe("plan de farm", () => {
   it("une quête qui couvre deux matériaux passe devant deux quêtes à un seul", () => {
-    const p = planFarm([t("A", 2), t("B", 2)], [opt("Q2", { A: 1.5 }), opt("Q1", { A: 1, B: 1 }), opt("Q3", { B: 1.5 })]);
+    const p = planFarm([t("A", 2), t("B", 2)], [opt("Q2", { A: 1.5 }), opt("Q1", { A: 1, B: 1 }), opt("Q3", { B: 1.5 })], "fr");
     expect(p.steps.map((s) => [s.quest.id, s.runs, s.completed])).toEqual([["Q1", 2, ["A", "B"]]]);
     expect(p.totalRuns).toBe(2);
     expect(p.unreachable).toEqual([]);
     expect(p.truncated).toBe(false);
   });
   it("nombre de passages : le plus petit qui complète un matériau ; gains attendus", () => {
-    const p = planFarm([t("A", 5)], [opt("Q", { A: 2 })]);
+    const p = planFarm([t("A", 5)], [opt("Q", { A: 2 })], "fr");
     expect(p.steps[0].runs).toBe(3);
     expect(p.steps[0].gains).toEqual([{ itemId: "A", itemName: "A", expected: 6 }]);
   });
   it("enchaîne les étapes jusqu'à tout couvrir", () => {
-    const p = planFarm([t("A", 1), t("B", 3)], [opt("Q1", { A: 1, B: 1 }), opt("Q2", { B: 2 })]);
+    const p = planFarm([t("A", 1), t("B", 3)], [opt("Q1", { A: 1, B: 1 }), opt("Q2", { B: 2 })], "fr");
     // Q1 : score 1 + 1/3 ; Q2 : 2/3 → Q1 ×1 (complète A), reste B 2 → Q2 (score 1) contre Q1 (0,5) → Q2 ×1.
     expect(p.steps.map((s) => [s.quest.id, s.runs])).toEqual([["Q1", 1], ["Q2", 1]]);
     expect(p.totalRuns).toBe(2);
   });
   it("capture retenue quand elle rapporte plus", () => {
-    const p = planFarm([t("A", 1)], [opt("Q", { A: [0.5, 1] })]);
+    const p = planFarm([t("A", 1)], [opt("Q", { A: [0.5, 1] })], "fr");
     expect(p.steps[0]).toMatchObject({ scenario: "capture", runs: 1 });
   });
   it("à score égal, moins d'étoiles puis nom", () => {
-    const p = planFarm([t("A", 1)], [opt("Z", { A: 1 }, 3), opt("B", { A: 1 }, 1), opt("A", { A: 1 }, 1)]);
+    const p = planFarm([t("A", 1)], [opt("Z", { A: 1 }, 3), opt("B", { A: 1 }, 1), opt("A", { A: 1 }, 1)], "fr");
     expect(p.steps[0].quest.id).toBe("A");
   });
   it("matériau introuvable ; tout complet ; garde-fou", () => {
-    expect(planFarm([t("A", 1), t("C", 1)], [opt("Q", { A: 1 })]).unreachable).toEqual(["C"]);
-    expect(planFarm([], [opt("Q", { A: 1 })])).toEqual({ steps: [], totalRuns: 0, unreachable: [], truncated: false });
+    expect(planFarm([t("A", 1), t("C", 1)], [opt("Q", { A: 1 })], "fr").unreachable).toEqual(["C"]);
+    expect(planFarm([], [opt("Q", { A: 1 })], "fr")).toEqual({ steps: [], totalRuns: 0, unreachable: [], truncated: false });
     const targets = Array.from({ length: MAX_STEPS + 2 }, (_, i) => t(`I${i}`, 1));
     const options = targets.map((x) => opt(`Q${x.itemId}`, { [x.itemId]: 1 }));
-    const p = planFarm(targets, options);
+    const p = planFarm(targets, options, "fr");
     expect(p.steps).toHaveLength(MAX_STEPS);
     expect(p.truncated).toBe(true);
   });
   it("étapes consécutives sur la même quête et le même scénario fusionnées", () => {
     // Q seule : A complété en 1 passage, B en 3 → une seule étape de 3 passages.
-    const p = planFarm([t("A", 1), t("B", 3)], [opt("Q", { A: 1, B: 1 })]);
+    const p = planFarm([t("A", 1), t("B", 3)], [opt("Q", { A: 1, B: 1 })], "fr");
     expect(p.steps).toHaveLength(1);
     expect(p.steps[0]).toMatchObject({ runs: 3, completed: ["A", "B"] });
     expect(p.steps[0].gains).toEqual([{ itemId: "A", itemName: "A", expected: 1 }, { itemId: "B", itemName: "B", expected: 3 }]);
@@ -62,7 +62,7 @@ describe("plan de farm", () => {
   });
   it("une quête déjà au plan n'est pas répétée plus loin : ses passages rejoignent sa première étape", () => {
     // Glouton : Q1 ×1 (complète A, B 1,5 restant), puis Q2 ×1 (C), puis Q1 ×3 pour finir B → fusionné dans la 1re étape.
-    const p = planFarm([t("A", 1), t("B", 2), t("C", 2)], [opt("Q1", { A: 1, B: 0.5 }), opt("Q2", { C: 2 })]);
+    const p = planFarm([t("A", 1), t("B", 2), t("C", 2)], [opt("Q1", { A: 1, B: 0.5 }), opt("Q2", { C: 2 })], "fr");
     expect(p.steps.map((s) => [s.quest.id, s.runs])).toEqual([["Q1", 4], ["Q2", 1]]);
     expect(p.steps[0].gains).toEqual([{ itemId: "A", itemName: "A", expected: 1 }, { itemId: "B", itemName: "B", expected: 2 }]);
     expect(p.totalRuns).toBe(5);
@@ -71,7 +71,7 @@ describe("plan de farm", () => {
   });
   it("la fusion ne compte pas comme une nouvelle étape pour le garde-fou", () => {
     const targets = Array.from({ length: MAX_STEPS + 5 }, (_, i) => t(`I${i}`, i + 1));
-    const p = planFarm(targets, [opt("Q", Object.fromEntries(targets.map((x) => [x.itemId, 1])))]);
+    const p = planFarm(targets, [opt("Q", Object.fromEntries(targets.map((x) => [x.itemId, 1])))], "fr");
     expect(p.steps).toHaveLength(1);
     expect(p.steps[0].runs).toBe(MAX_STEPS + 5);
     expect(p.truncated).toBe(false);
@@ -79,7 +79,7 @@ describe("plan de farm", () => {
   it("plan tronqué : les introuvables sont quand même listés", () => {
     const targets = Array.from({ length: MAX_STEPS + 2 }, (_, i) => t(`I${i}`, 1));
     const options = targets.map((x) => opt(`Q${x.itemId}`, { [x.itemId]: 1 }));
-    const p = planFarm([...targets, t("Z", 1)], options);
+    const p = planFarm([...targets, t("Z", 1)], options, "fr");
     expect(p.truncated).toBe(true);
     expect(p.unreachable).toEqual(["Z"]);
   });

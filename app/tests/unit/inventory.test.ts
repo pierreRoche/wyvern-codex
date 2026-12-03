@@ -41,6 +41,7 @@ describe("stock du farm", () => {
     const lines = needLines(
       [{ itemId: "a", itemName: "Ambre", quantity: 5 }, { itemId: "b", itemName: "Bois", quantity: 2 }, { itemId: "c", itemName: "Cuir", quantity: 4 }],
       { a: 7, c: 1, z: 9 },
+      "fr",
     );
     expect(lines).toEqual([
       { itemId: "b", itemName: "Bois", need: 2, owned: 0, missing: 2 },
@@ -48,8 +49,12 @@ describe("stock du farm", () => {
       { itemId: "a", itemName: "Ambre", need: 5, owned: 5, missing: 0 },
     ]);
   });
+  it("tri par nom selon la langue", () => {
+    const items = [{ itemId: "a", itemName: "Zèbre", quantity: 1 }, { itemId: "b", itemName: "Zebra", quantity: 1 }];
+    expect(needLines(items, {}, "en").map((l) => l.itemId)).toEqual(["b", "a"]);
+  });
   it("cibles avec marge, matériaux complets exclus", () => {
-    const lines = needLines([{ itemId: "a", itemName: "A", quantity: 5 }, { itemId: "b", itemName: "B", quantity: 2 }], { b: 2 });
+    const lines = needLines([{ itemId: "a", itemName: "A", quantity: 5 }, { itemId: "b", itemName: "B", quantity: 2 }], { b: 2 }, "fr");
     expect(farmTargets(lines, 1.5)).toEqual([{ itemId: "a", itemName: "A", target: 7.5 }]);
     expect(farmTargets(lines, 1)).toEqual([{ itemId: "a", itemName: "A", target: 5 }]);
   });

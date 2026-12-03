@@ -14,7 +14,7 @@ const DATA: BuildData = {
   armor: new Map((["Head", "Body", "Arms", "Waist", "Legs"] as const).map((s) => [s, piece(s)])),
   weapons: new Map(), decorations: new Map(), trees: new Map(TREES.map((t) => [t.id, t])), torsoUpTreeId: null,
 };
-const INPUT: SearchInput = { data: DATA, talismans: [], progress: new Map(), showHidden: false, request: { ...DEFAULT_SEARCH, wanted: ["s:atk1"] } };
+const INPUT: SearchInput = { data: DATA, talismans: [], progress: new Map(), showHidden: false, request: { ...DEFAULT_SEARCH, wanted: ["s:atk1"] }, lang: "fr" };
 
 /** Faux worker : la recherche tourne au tour suivant, comme dans un vrai worker ; `terminate` coupe les messages. */
 function fakeWorker(script?: (post: (m: SearchMessage) => void) => void): WorkerLike {
@@ -48,6 +48,20 @@ function run(factory: () => WorkerLike) {
     }, factory);
   });
 }
+
+describe("runSearchJob en anglais", () => {
+  it("le diagnostic d'une recherche impossible sort en anglais", () => {
+    const weak: BuildData = {
+      ...DATA, armor: new Map([...DATA.armor].map(([k, v]) => [k, { ...v, skills: [{ treeId: "t:atk", points: 1 }] }])),
+    };
+    const msgs: SearchMessage[] = [];
+    runSearchJob({ ...INPUT, data: weak, lang: "en" }, (m) => msgs.push(m));
+    const done = msgs.find((m) => m.type === "done");
+    const lines = done && done.type === "done" ? done.outcome.diagnosis : null;
+    expect(lines?.length).toBeGreaterThan(0);
+    expect(JSON.stringify(lines)).toMatch(/impossible with these filters/);
+  });
+});
 
 describe("recherche dans un worker", () => {
   it("message de fin : 1 résultat (Attaque 10 : un seul build possible)", async () => {

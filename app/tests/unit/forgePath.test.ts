@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ArmorPiece, ForgeWeapon, ProgressMap, Recipes } from "../../src/domain/forgeTypes";
 import { armorPath, certainAncestors, parsePathChoices, weaponPath, weaponPathOptions } from "../../src/domain/forgePath";
 import { goalShopping, parseExcludedGoals } from "../../src/domain/goalShopping";
@@ -57,14 +57,29 @@ describe("chemin d'un objectif", () => {
 describe("liste de courses", () => {
   it("additionne les objectifs sans compter deux fois une étape commune", () => {
     const none = progress([]);
-    const list = shoppingList([weaponPath("B", WEAPONS, RECIPES, none), weaponPath("D", WEAPONS, RECIPES, none)]);
+    const list = shoppingList([weaponPath("B", WEAPONS, RECIPES, none), weaponPath("D", WEAPONS, RECIPES, none)], "fr");
     // B : créer A (ore 5, 1000) + améliorer B (shard 2, 2000) ; D : créer A (déjà compté) + améliorer D (ore 2, 500).
     expect(list.items).toEqual([line("ore", 7), line("shard", 2)]);
     expect(list.zenny).toBe(3500);
     expect(list.incomplete).toEqual([]);
   });
+  it("trie les objets par nom dans la langue demandée", () => {
+    const named = (itemName: string) => ({ itemId: itemName, itemName, quantity: 1 });
+    const path = { goalId: "X", startFrom: null, steps: [{ entityId: "X", kind: "create" as const, items: [named("Scale"), named("Ore"), named("Hide")], zenny: 0 }], complete: true };
+    // Ce moteur ICU classe pareil en « fr » et en « en » : on vérifie que la langue est bien transmise à localeCompare.
+    for (const lang of ["fr", "en"] as const) {
+      const spy = vi.spyOn(String.prototype, "localeCompare");
+      try {
+        expect(shoppingList([path], lang).items.map((i) => i.itemName)).toEqual(["Hide", "Ore", "Scale"]);
+        expect(spy).toHaveBeenCalled();
+        expect(spy.mock.calls.every((c) => c[1] === lang)).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  });
   it("signale les objectifs incomplets", () => {
-    const list = shoppingList([{ goalId: "X", startFrom: null, steps: [], complete: false }]);
+    const list = shoppingList([{ goalId: "X", startFrom: null, steps: [], complete: false }], "fr");
     expect(list.incomplete).toEqual(["X"]);
   });
 });
@@ -112,8 +127,8 @@ describe("chemins possibles d'un objectif", () => {
     const data = { weapons: [...WEAPONS.values()], weaponRecipes: RECIPES, armorRecipes: new Map() };
     const p = progress([["A", "forged"], ["C", "goal"]]);
     const armor = { sets: [], orphans: [] };
-    expect(goalShopping(data, armor, p).list.zenny).toBe(5000);
-    expect(goalShopping(data, armor, p, { C: "create:C" }).list).toMatchObject({ zenny: 9000, items: [line("gem", 1)] });
+    expect(goalShopping(data, armor, p, {}, new Set(), "fr").list.zenny).toBe(5000);
+    expect(goalShopping(data, armor, p, { C: "create:C" }, new Set(), "fr").list).toMatchObject({ zenny: 9000, items: [line("gem", 1)] });
   });
   it("lecture des choix enregistrés", () => {
     expect(parsePathChoices(null)).toEqual({ value: {}, error: false });
@@ -129,9 +144,9 @@ describe("objectifs écartés du farm", () => {
   const armor = { sets: [], orphans: [] };
   it("un objectif écarté reste listé mais sort de la liste de courses", () => {
     const p = progress([["B", "goal"], ["D", "goal"], ["Z", "goal"]]);
-    const all = goalShopping(data, armor, p);
+    const all = goalShopping(data, armor, p, {}, new Set(), "fr");
     expect(all.goals.map((g) => [g.id, g.included])).toEqual([["B", true], ["D", true]]); // Z inconnu : ignoré
-    const without = goalShopping(data, armor, p, {}, new Set(["D"]));
+    const without = goalShopping(data, armor, p, {}, new Set(["D"]), "fr");
     expect(without.goalCount).toBe(1);
     expect(without.goals.map((g) => [g.id, g.kind, g.included])).toEqual([["B", "weapon", true], ["D", "weapon", false]]);
     expect(without.list.items).toEqual([line("ore", 5), line("shard", 2)]); // plus l'amélioration en D (ore ×2)

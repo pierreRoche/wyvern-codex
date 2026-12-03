@@ -1,3 +1,4 @@
+import type { Lang, Messages } from "../i18n";
 import type { ModifierDef, WeaponClass } from "./damageTypes";
 import { modifierOffered } from "./modifierStack";
 import { isValidDefense } from "./questDefense";
@@ -43,17 +44,20 @@ export function newConfig(name: string, id: string = makeId()): DamageConfig {
   return { id, name, weaponId: null, sharpness: null, optionId: null, modifierIds: [] };
 }
 
-export const DEFAULT_COMPARATOR: ComparatorState = { monsterId: null, state: "normal", configs: [newConfig("Configuration 1", "c1")] };
-
-export function addConfig(s: ComparatorState, id: string = makeId()): ComparatorState {
-  if (s.configs.length >= MAX_CONFIGS) return s;
-  return { ...s, configs: [...s.configs, newConfig(`Configuration ${s.configs.length + 1}`, id)] };
+/** Comparateur de départ : une seule configuration vide, nommée dans la langue active. */
+export function defaultComparator(t: Messages): ComparatorState {
+  return { monsterId: null, state: "normal", configs: [newConfig(t.comparator.configName(1), "c1")] };
 }
 
-export function duplicateConfig(s: ComparatorState, configId: string, id: string = makeId()): ComparatorState {
+export function addConfig(s: ComparatorState, t: Messages, id: string = makeId()): ComparatorState {
+  if (s.configs.length >= MAX_CONFIGS) return s;
+  return { ...s, configs: [...s.configs, newConfig(t.comparator.configName(s.configs.length + 1), id)] };
+}
+
+export function duplicateConfig(s: ComparatorState, configId: string, t: Messages, id: string = makeId()): ComparatorState {
   const i = s.configs.findIndex((c) => c.id === configId);
   if (i < 0 || s.configs.length >= MAX_CONFIGS) return s;
-  const copy = { ...s.configs[i], id, name: `${s.configs[i].name} (copie)`, modifierIds: [...s.configs[i].modifierIds] };
+  const copy = { ...s.configs[i], id, name: t.comparator.copyName(s.configs[i].name), modifierIds: [...s.configs[i].modifierIds] };
   return { ...s, configs: [...s.configs.slice(0, i + 1), copy, ...s.configs.slice(i + 1)] };
 }
 
@@ -113,13 +117,14 @@ export function toggleModifier(config: DamageConfig, modifierId: string, all: Mo
   return { ...config, modifierIds: [...config.modifierIds.filter((m) => !sameGroup.has(m)), modifierId] };
 }
 
-const norm = (s: string) => s.trim().toLocaleLowerCase("fr");
+const norm = (s: string, lang: Lang) => s.trim().toLocaleLowerCase(lang);
 
-export function saveNamed(list: NamedConfig[], name: string, config: DamageConfig): NamedConfig[] {
+/** Les noms enregistrés sont ceux du joueur : jamais traduits, seulement comparés et triés selon la langue. */
+export function saveNamed(list: NamedConfig[], name: string, config: DamageConfig, lang: Lang): NamedConfig[] {
   const clean = name.trim();
-  const next = list.filter((n) => norm(n.name) !== norm(clean));
+  const next = list.filter((n) => norm(n.name, lang) !== norm(clean, lang));
   next.push({ name: clean, config: { ...config, name: clean } });
-  return next.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  return next.sort((a, b) => a.name.localeCompare(b.name, lang));
 }
 
 export function fromNamed(named: NamedConfig, id: string = makeId()): DamageConfig {
@@ -164,14 +169,14 @@ function repaired(c: DamageConfig): { config: DamageConfig; fixed: boolean } {
   return { config, fixed };
 }
 
-export function parseComparator(raw: string | null): { value: ComparatorState; error: boolean } {
-  if (raw === null) return { value: DEFAULT_COMPARATOR, error: false };
+export function parseComparator(raw: string | null, t: Messages): { value: ComparatorState; error: boolean } {
+  if (raw === null) return { value: defaultComparator(t), error: false };
   try {
     const o = JSON.parse(raw) as Record<string, unknown>;
-    if (typeof o !== "object" || o === null || !Array.isArray(o.configs)) return { value: DEFAULT_COMPARATOR, error: true };
+    if (typeof o !== "object" || o === null || !Array.isArray(o.configs)) return { value: defaultComparator(t), error: true };
     const fixes = o.configs.filter(isConfig).map(repaired);
     const configs = fixes.map((f) => f.config).slice(0, MAX_CONFIGS);
-    if (configs.length === 0) return { value: DEFAULT_COMPARATOR, error: true };
+    if (configs.length === 0) return { value: defaultComparator(t), error: true };
     const monsterId = typeof o.monsterId === "string" ? o.monsterId : null;
     const state = typeof o.state === "string" ? o.state : "normal";
     // Quête et défense saisie (sous-projet 9) : absentes = aucune ; mal formées = oubliées.
@@ -188,7 +193,7 @@ export function parseComparator(raw: string | null): { value: ComparatorState; e
     const error = configs.length !== o.configs.length || fixes.some((f) => f.fixed) || (o.monsterId !== null && typeof o.monsterId !== "string") || typeof o.state !== "string" || screenError;
     return { value: { monsterId, state, configs, ...screen }, error };
   } catch {
-    return { value: DEFAULT_COMPARATOR, error: true };
+    return { value: defaultComparator(t), error: true };
   }
 }
 

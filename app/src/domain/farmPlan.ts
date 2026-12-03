@@ -1,5 +1,6 @@
 // app/src/domain/farmPlan.ts
 import type { MaterialQuest } from "../data/queries/materialSources";
+import type { Lang } from "../i18n/lang";
 import type { Assumptions } from "./assumptions";
 import { expectedByScenario } from "./dropChance";
 import { isRandomQuest } from "./randomQuests";
@@ -40,7 +41,8 @@ function gainsFor(option: FarmQuestOption, scenario: "kill" | "capture"): Record
 /** Plan glouton : à chaque étape, la quête qui couvre la plus grande part de ce qui reste, autant de passages qu'il faut pour compléter un matériau.
  * Les matériaux qu'aucune option ne rapporte sont introuvables dès le départ. Une quête déjà au plan avec le même scénario
  * n'est jamais répétée plus loin : ses nouveaux passages s'ajoutent à son étape (l'ordre des passages ne change pas les gains). */
-export function planFarm(targets: FarmTarget[], options: FarmQuestOption[]): FarmPlan {
+/** `lang` : langue du tri par nom de quête (départage des égalités). */
+export function planFarm(targets: FarmTarget[], options: FarmQuestOption[], lang: Lang): FarmPlan {
   const names = new Map(targets.map((t) => [t.itemId, t.itemName]));
   const reachable = new Set(options.flatMap((o) => Object.entries(o.expected).filter(([, e]) => e.kill > 0 || (e.capture ?? 0) > 0).map(([id]) => id)));
   const wanted = targets.filter((t) => t.target > EPS);
@@ -64,7 +66,7 @@ export function planFarm(targets: FarmTarget[], options: FarmQuestOption[]): Far
         const better = !best
           || score > best.score + EPS
           || (Math.abs(score - best.score) <= EPS && (option.quest.stars < best.option.quest.stars
-            || (option.quest.stars === best.option.quest.stars && option.quest.name.localeCompare(best.option.quest.name, "fr") < 0)));
+            || (option.quest.stars === best.option.quest.stars && option.quest.name.localeCompare(best.option.quest.name, lang) < 0)));
         if (better) best = { option, scenario, score, gains };
       }
     }

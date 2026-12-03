@@ -16,13 +16,12 @@ import { goalShopping } from "../../domain/goalShopping";
 import { farmTargets, MARGINS, needLines, type Inventory, type MarginId } from "../../domain/inventory";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
 import { rankQuests } from "../../domain/materialRanking";
+import { useI18n } from "../../i18n";
 import { FilterBar } from "../item/FilterBar";
 import { InventoryList } from "./InventoryList";
 import { GoalsSection } from "./GoalsSection";
 import type { ProgressState } from "../../domain/forgeTypes";
 import { PlanView } from "./PlanView";
-
-const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 
 export interface FarmPageProps {
   db: GameDb;
@@ -46,6 +45,8 @@ export interface FarmPageProps {
 }
 
 export function FarmPage(p: FarmPageProps) {
+  const { t, lang } = useI18n();
+  const fmt = (n: number) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US").format(n);
   const [forge, setForge] = useState<{ data: ForgeData; armor: { sets: ArmorSet[]; orphans: ArmorPiece[] } } | null | undefined>(undefined);
   // Sources chargées pour une liste de manques donnée (map null : échec) ; ignorées dès que la liste change.
   const [loaded, setLoaded] = useState<{ key: string; map: Map<string, MaterialQuest[]> | null } | null>(null);
@@ -65,9 +66,9 @@ export function FarmPage(p: FarmPageProps) {
     };
   }, [p.db]);
 
-  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices, new Set(p.excludedGoals)) : null),
-    [forge, p.progress, p.pathChoices, p.excludedGoals]);
-  const lines = useMemo(() => (shopping ? needLines(shopping.list.items, p.inventory) : []), [shopping, p.inventory]);
+  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices, new Set(p.excludedGoals), lang) : null),
+    [forge, p.progress, p.pathChoices, p.excludedGoals, lang]);
+  const lines = useMemo(() => (shopping ? needLines(shopping.list.items, p.inventory, lang) : []), [shopping, p.inventory, lang]);
   const missingIds = useMemo(() => lines.filter((l) => l.missing > 0).map((l) => l.itemId), [lines]);
   const missingKey = missingIds.join("|");
 
@@ -91,29 +92,29 @@ export function FarmPage(p: FarmPageProps) {
   const sourcesFailed = current !== null && current.map === null;
 
   const progression = useProgression(p.db, p.progress, p.hunterRank);
-  const ctx = useMemo(() => ({ available: (id: string) => isQuestAvailable(progression, id), randomOverrides: p.randomOverrides }), [progression, p.randomOverrides]);
+  const ctx = useMemo(() => ({ available: (id: string) => isQuestAvailable(progression, id, t), randomOverrides: p.randomOverrides }), [progression, p.randomOverrides, t]);
   const plan = useMemo(() => {
     if (!sources) return null;
     const targets = farmTargets(lines, MARGINS[p.margin].factor);
-    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions, ctx));
+    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions, ctx), lang);
     return { plan, unreachable: classifyUnreachable(plan.unreachable, sources, p.assumptions) };
-  }, [sources, lines, p.margin, p.filters, p.assumptions, ctx]);
+  }, [sources, lines, p.margin, p.filters, p.assumptions, ctx, lang]);
   const perItem = useMemo(() => {
     const out = new Map<string, ReturnType<typeof rankQuests>>();
-    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, ctx).slice(0, 3));
+    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, ctx, t, lang).slice(0, 3));
     return out;
-  }, [sources, p.filters, p.assumptions, ctx]);
+  }, [sources, p.filters, p.assumptions, ctx, t, lang]);
   const names = useMemo(() => new Map(lines.map((l) => [l.itemId, l.itemName])), [lines]);
 
-  if (forge === undefined) return <p>Chargement…</p>;
-  if (forge === null || !shopping) return <p className="empty" data-testid="farm-error">Chargement du farm impossible.</p>;
+  if (forge === undefined) return <p>{t.common.loading}</p>;
+  if (forge === null || !shopping) return <p className="empty" data-testid="farm-error">{t.farm.loadError}</p>;
 
   return (
     <article className="farm-page" data-testid="farm-page">
-      <h2>Farm</h2>
+      <h2>{t.farm.title}</h2>
       <p className="meta">
-        <span data-testid="farm-zenny">{fmt(shopping.list.zenny)} z à réunir</span> ·{" "}
-        <button className="link" onClick={p.onOpenCollection}>Ajouter des objectifs</button>
+        <span data-testid="farm-zenny">{t.farm.zennyToGather(fmt(shopping.list.zenny))}</span> ·{" "}
+        <button className="link" onClick={p.onOpenCollection}>{t.farm.addGoals}</button>
       </p>
       {shopping.goals.length > 0 ? (
         <GoalsSection goals={shopping.goals} onOpen={p.onOpen}
@@ -124,37 +125,37 @@ export function FarmPage(p: FarmPageProps) {
           }} />
       ) : null}
       {shopping.goals.length === 0 ? (
-        <p className="empty" data-testid="farm-empty">Aucun objectif : marque des armes ou des pièces d'armure « ★ Objectif » dans la collection.</p>
+        <p className="empty" data-testid="farm-empty">{t.farm.empty}</p>
       ) : shopping.goalCount === 0 ? (
-        <p className="empty" data-testid="farm-none-included">Aucun objectif pris en compte : coche « Pris en compte » sur ceux à farmer.</p>
+        <p className="empty" data-testid="farm-none-included">{t.farm.noneIncluded}</p>
       ) : (
         <>
           <div className="filters-row">
-            <label>Marge de sécurité{" "}
+            <label>{t.farm.margin.label}{" "}
               <select data-testid="farm-margin" value={p.margin} onChange={(e) => p.onMargin(e.target.value as MarginId)}>
-                {(Object.keys(MARGINS) as MarginId[]).map((m) => <option key={m} value={m}>{MARGINS[m].label}</option>)}
+                {(Object.keys(MARGINS) as MarginId[]).map((m) => <option key={m} value={m}>{t.farm.margin[m]}</option>)}
               </select>
             </label>
           </div>
           <FilterBar filters={p.filters} onChange={p.onFilters} onAssumptions={p.onOpenAssumptions} />
           <section>
-            <h3>Ce qu'il te faut</h3>
+            <h3>{t.farm.needs}</h3>
             <InventoryList lines={lines} inventory={p.inventory} onInventory={p.onInventory} onOpen={p.onOpen} />
           </section>
           {shopping.list.incomplete.length ? (
-            <p className="warn" data-testid="farm-incomplete">Matériaux incomplets pour : {shopping.list.incomplete.map((id) => shopping.names.get(id) ?? id).join(", ")}</p>
+            <p className="warn" data-testid="farm-incomplete">{t.farm.incomplete(shopping.list.incomplete.map((id) => shopping.names.get(id) ?? id).join(", "))}</p>
           ) : null}
           {missingIds.length === 0 ? (
             lines.length > 0 && shopping.list.incomplete.length === 0 ? (
-              <p className="tips" data-testid="farm-done">Tout est réuni : direction la forge !</p>
+              <p className="tips" data-testid="farm-done">{t.farm.allGathered}</p>
             ) : null
           ) : sourcesFailed ? (
-            <p className="warn" data-testid="farm-plan-error">Plan indisponible.</p>
+            <p className="warn" data-testid="farm-plan-error">{t.farm.planUnavailable}</p>
           ) : plan ? (
             <PlanView progression={progression} plan={plan.plan} unreachable={plan.unreachable} names={names} perItem={perItem} onOpen={p.onOpen}
               onReset={() => p.onFilters(DEFAULT_FILTERS)} />
           ) : (
-            <p>Calcul du plan…</p>
+            <p>{t.farm.computing}</p>
           )}
         </>
       )}

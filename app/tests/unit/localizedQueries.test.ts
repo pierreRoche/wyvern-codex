@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listEntities, loadEntity } from "../../src/data/entities";
 import { openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
 import { loadWeaponRows } from "../../src/data/queries/gearTables";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -27,8 +29,8 @@ describe("requêtes en anglais (base de test)", () => {
 
   it("les sections d'une fiche donnent les noms anglais, le titre garde les deux noms", async () => {
     const [m] = await db.select<{ id: string }>("SELECT monster_id AS id FROM monster_drops LIMIT 1");
-    const enView = (await loadEntity(withLang(db, "en"), m.id))!;
-    const frView = (await loadEntity(db, m.id))!;
+    const enView = (await loadEntity(withLang(db, "en"), m.id, en))!;
+    const frView = (await loadEntity(db, m.id, fr))!;
     expect(enView.nameFr).toBe(frView.nameFr);
     expect(enView.nameEn).toBe(frView.nameEn);
     const enDrops = enView.sections[0].rows.map((r) => r.label);

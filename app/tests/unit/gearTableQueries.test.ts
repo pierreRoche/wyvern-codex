@@ -37,7 +37,7 @@ describe("requêtes des tableaux Armes et Armures (base de test)", () => {
     expect(casque.part).toBe("Head");
     expect(casque.res.fire).toBe(3);
     expect(casque.skills).toEqual([{ treeId: "mh4u:skilltree:1", name: expect.any(String), points: 2 }]);
-    expect(armorSkillTrees(rows).map((t) => t.id)).toEqual(["mh4u:skilltree:1"]);
+    expect(armorSkillTrees(rows, "fr").map((t) => t.id)).toEqual(["mh4u:skilltree:1"]);
   });
 });
 
@@ -54,7 +54,7 @@ describe.skipIf(!existsSync(REAL))("tableaux Armes et Armures (vraie base)", () 
     const rows = await loadWeaponRows(db, true);
     expect(rows.length).toBeGreaterThan(2000);
     expect(rows.every((r) => r.trueAttack < r.attack)).toBe(true);
-    const top = sortWeapons(filterWeapons(rows, { ...DEFAULT_WEAPON_TABLE, rarityMin: 10 }, new Map()), { ...DEFAULT_WEAPON_TABLE, sort: "raw", desc: true });
+    const top = sortWeapons(filterWeapons(rows, { ...DEFAULT_WEAPON_TABLE, rarityMin: 10 }, new Map()), { ...DEFAULT_WEAPON_TABLE, sort: "raw", desc: true }, "fr");
     expect(new Set(top.slice(0, 40).map((r) => r.type)).size).toBeGreaterThan(3);
   });
 
@@ -62,6 +62,6 @@ describe.skipIf(!existsSync(REAL))("tableaux Armes et Armures (vraie base)", () 
     const rows = await loadArmorRows(db, false);
     expect(rows.length).toBeGreaterThan(2500);
     expect(rows.filter((r) => r.skills.length > 0).length / rows.length).toBeGreaterThan(0.9);
-    expect(armorSkillTrees(rows).length).toBeGreaterThan(50);
+    expect(armorSkillTrees(rows, "fr").length).toBeGreaterThan(50);
   });
 });

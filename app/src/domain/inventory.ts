@@ -1,13 +1,15 @@
 // app/src/domain/inventory.ts
+import type { Lang } from "../i18n/lang";
 import type { ShoppingLine } from "./shoppingList";
 
 export type Inventory = Readonly<Record<string, number>>;
 export type MarginId = "none" | "careful" | "large";
 
-export const MARGINS: Record<MarginId, { label: string; factor: number }> = {
-  none: { label: "Aucune (×1)", factor: 1 },
-  careful: { label: "Prudente (×1,5)", factor: 1.5 },
-  large: { label: "Large (×2)", factor: 2 },
+/** Les libellés des marges sont dans le dictionnaire (`t.farm.margin`). */
+export const MARGINS: Record<MarginId, { factor: number }> = {
+  none: { factor: 1 },
+  careful: { factor: 1.5 },
+  large: { factor: 2 },
 };
 export const DEFAULT_MARGIN: MarginId = "careful";
 
@@ -53,12 +55,13 @@ export function parseMargin(raw: string | null): { value: MarginId; error: boole
 
 export interface NeedLine { itemId: string; itemName: string; need: number; owned: number; missing: number }
 
-export function needLines(items: ShoppingLine[], inventory: Inventory): NeedLine[] {
+/** `lang` : langue du tri par nom. */
+export function needLines(items: ShoppingLine[], inventory: Inventory, lang: Lang): NeedLine[] {
   const lines = items.map((i) => {
     const owned = Math.min(inventory[i.itemId] ?? 0, i.quantity);
     return { itemId: i.itemId, itemName: i.itemName, need: i.quantity, owned, missing: i.quantity - owned };
   });
-  const byName = (a: NeedLine, b: NeedLine) => a.itemName.localeCompare(b.itemName, "fr");
+  const byName = (a: NeedLine, b: NeedLine) => a.itemName.localeCompare(b.itemName, lang);
   return [...lines.filter((l) => l.missing > 0).sort(byName), ...lines.filter((l) => l.missing === 0).sort(byName)];
 }
 

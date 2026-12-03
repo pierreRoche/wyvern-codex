@@ -3,6 +3,7 @@ import { applyDefense, averageParts, critFactor, selectModifiers, sum, trueAttac
 import type { Combo, DamageInput, DamageResult, DamageRules, Effects, Move, PartDamage, PartHitzones, WeaponOption, WeaponStats } from "./damageTypes";
 import { optionApplies } from "./modifierStack";
 import { pickMove } from "./moves";
+import type { Messages } from "../i18n";
 
 /** Indices de couleur (0 = rouge … 6 = violet) présents dans la barre de tranchant. */
 export function availableSharpness(weapon: WeaponStats, plus: boolean): number[] {
@@ -16,20 +17,20 @@ export function availableSharpness(weapon: WeaponStats, plus: boolean): number[]
  * cherché dans `moves`) ; `defense` = multiplicateur de défense de la quête, appliqué en dernier (1 = aucune quête).
  */
 export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: PartHitzones[], rules: DamageRules,
-  moves: readonly Move[] = [], defense = 1): DamageResult {
+  t: Messages, moves: readonly Move[] = [], defense = 1): DamageResult {
   const c = rules.constants;
   const display = c.displayMultiplier[weapon.type];
-  if (display === undefined) return { ok: false, error: "Type d'arme non pris en charge par le comparateur." };
+  if (display === undefined) return { ok: false, error: t.comparator.warnings.unsupportedWeapon };
 
   // Modificateurs cochés (inconnus et réservés au tir signalés) puis règles de cumul.
-  const { applied, rejected, warnings } = selectModifiers(input.modifierIds, rules, false);
+  const { applied, rejected, warnings } = selectModifiers(input.modifierIds, rules, false, t);
 
   // Option de mécanique.
   let option: WeaponOption | null = null;
   if (input.optionId) {
     const def = rules.options.find((o) => o.id === input.optionId);
-    if (!def) warnings.push(`Option inconnue ignorée : ${input.optionId}.`);
-    else if (!optionApplies(def, weapon)) warnings.push(`Option « ${def.nameFr} » non disponible pour cette arme : ignorée.`);
+    if (!def) warnings.push(t.comparator.warnings.unknownOption(input.optionId));
+    else if (!optionApplies(def, weapon)) warnings.push(t.comparator.warnings.optionUnavailable(def.nameFr));
     else option = def;
   }
   const effects: Effects[] = [...applied.map((m) => m.effects), ...(option ? [option.effects] : [])];
@@ -40,17 +41,17 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
     ? rules.combos.find((k) => k.id === comboId)
     : rules.combos.find((k) => k.weaponType === weapon.type && k.isReference);
   // Coup choisi : remplace la combinaison (celle de l'option comprise) ; introuvable → combinaison, avec un message.
-  const picked = pickMove(input.moveId ?? null, moves, weapon.type);
+  const picked = pickMove(input.moveId ?? null, moves, weapon.type, t);
   if (picked.warning) warnings.push(picked.warning);
   const move = picked.move;
   // Une combinaison n'est exigée que si aucun coup n'est utilisé ; sinon le coup tient lieu de combinaison dans le résultat.
-  if (!combo && !move) return { ok: false, error: "Aucun combo de référence pour ce type d'arme." };
+  if (!combo && !move) return { ok: false, error: t.comparator.warnings.noCombo };
   const used: Combo = move ?? combo!;
 
   const attack = trueAttack(weapon.displayAttack, display, effects);
   const affinity = weapon.affinity + sum(effects.map((e) => e.affinity_add ?? 0));
   const weaknessExploit = effects.some((e) => e.weakness_exploit);
-  const elements = weaponElements(weapon, applied, option, c, warnings);
+  const elements = weaponElements(weapon, applied, option, c, warnings, t);
 
   // Tranchant.
   const plus = sum(effects.map((e) => e.sharpness_plus ?? 0)) >= 1;
@@ -60,11 +61,11 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   let sharpRaw = 1;
   let sharpElem = 1;
   if (!weapon.sharpness) {
-    warnings.push("Tranchant inconnu : calcul sans multiplicateur de tranchant.");
+    warnings.push(t.comparator.warnings.unknownSharpness);
   } else {
     maxSharpness = colors.length ? colors[colors.length - 1] : null;
     sharpness = input.sharpness ?? maxSharpness;
-    if (sharpness === null || !colors.includes(sharpness)) return { ok: false, error: "Couleur de tranchant indisponible pour cette arme." };
+    if (sharpness === null || !colors.includes(sharpness)) return { ok: false, error: t.comparator.warnings.sharpnessUnavailable };
     sharpRaw = c.sharpnessRaw[sharpness];
     sharpElem = c.sharpnessElement[sharpness];
   }
@@ -73,7 +74,7 @@ export function computeDamage(weapon: WeaponStats, input: DamageInput, parts: Pa
   let fixed = 0;
   if (fixedTable) {
     const value = weapon.shellingType ? fixedTable[weapon.shellingType] : undefined;
-    if (value === undefined) warnings.push("Dégâts fixes inconnus pour cet obus.");
+    if (value === undefined) warnings.push(t.comparator.warnings.unknownFixed);
     else fixed = value * (option?.effects.fixed_share ?? 1);
   }
 

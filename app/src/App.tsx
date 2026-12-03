@@ -21,7 +21,7 @@ import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
-import { changeMonster, DEFAULT_COMPARATOR, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
+import { changeMonster, defaultComparator, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
 import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
 import { parsePathChoices, type PathChoices } from "./domain/forgePath";
 import { parseExcludedGoals } from "./domain/goalShopping";
@@ -62,31 +62,34 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const route = current(history);
   const [assumptions, setAssumptions] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify, t);
   const [filters, setFilters] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify, t);
+  // Le comparateur de départ et ses configurations générées portent le nom de la langue active.
+  const parseComparatorT = useCallback((raw: string | null) => parseComparator(raw, t), [t]);
+  const defaultComparatorT = useMemo(() => defaultComparator(t), [t]);
   const [comparator, setComparator] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparator, DEFAULT_COMPARATOR, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparatorT, defaultComparatorT, data.notify, t);
   const [namedConfigs, setNamedConfigs] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify, t);
   const [progress, setProgress] = useProgress(data.progressStore, data.notify);
   const [armorProfile, setArmorProfile] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify);
-  const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify);
-  const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
-  const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify);
-  const [randomOverrides, setRandomOverrides] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.randomOverrides, parseRandomOverrides, NO_RANDOM_OVERRIDES, data.notify);
-  const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify);
-  const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify);
-  const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
-  const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify, t);
+  const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify, t);
+  const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify, t);
+  const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify, t);
+  const [randomOverrides, setRandomOverrides] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.randomOverrides, parseRandomOverrides, NO_RANDOM_OVERRIDES, data.notify, t);
+  const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify, t);
+  const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify, t);
+  const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify, t);
+  const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify, t);
   const [progressionHub, setProgressionHub] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify, t);
   const [savedBuilds, setSavedBuilds, savedBuildsLoaded] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
-  const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify, t);
+  const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify, t);
   const [searchRequest, setSearchRequest, searchLoaded] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify, t);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {
@@ -108,12 +111,12 @@ function App() {
   const sendToComparator = useCallback((config: DamageConfig) => {
     const next = appendToComparator(comparator, config);
     if (!next) {
-      data.notify(`Le comparateur a déjà ${MAX_CONFIGS} configurations : en retirer une avant d'envoyer le build.`);
+      data.notify(t.common.notify.comparatorFull(MAX_CONFIGS));
       return;
     }
     setComparator(next);
     openComparator();
-  }, [comparator, setComparator, openComparator, data.notify]);
+  }, [comparator, setComparator, openComparator, data.notify, t]);
 
   // Dernières valeurs lues par `tryInBuild` après son attente (évite d'écraser une modification faite entre-temps).
   const savedRef = useRef(savedBuilds);
@@ -130,7 +133,7 @@ function App() {
     const slot = piece.slot;
     if (!isArmorSlot(slot) || !db || placing.current) return;
     if (!savedBuildsLoaded || !talismansLoaded) {
-      data.notify("Builds et talismans en cours de chargement : réessayer dans un instant.");
+      data.notify(t.common.notify.buildsLoading);
       return;
     }
     if (buildDataCache.current?.db !== db) buildDataCache.current = { db, promise: loadBuildData(db) };
@@ -143,19 +146,19 @@ function App() {
           savedRef.current, { id: piece.id, slot, hunterType: piece.hunterType, gender: piece.gender }, defaultBuildProfile(armorProfile), bd, talismansRef.current);
         setSavedBuilds(r.saved);
         savedRef.current = r.saved;
-        if (r.conflict) data.notify("Cette pièce n'est pas du profil du build courant : placée dans un nouveau build.");
-        for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot));
+        if (r.conflict) data.notify(t.common.notify.armorConflict);
+        for (const name of r.removed) data.notify(jewelRemovedMessage(name, slot, t));
         if (routeRef.current.view === "collection") openBuilds();
       })
       .catch((e) => {
         if (buildDataCache.current === cached) buildDataCache.current = null;
         void error(`Essayer dans un build : échec : ${String(e)}`).catch(() => {});
-        data.notify("Impossible d'ouvrir le constructeur de build.");
+        data.notify(t.common.notify.buildOpenFailed);
       })
       .finally(() => {
         placing.current = false;
       });
-  }, [db, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds]);
+  }, [db, data.notify, savedBuildsLoaded, talismansLoaded, setSavedBuilds, armorProfile, openBuilds, t]);
 
   const ready = data.status === "ready";
   useEffect(() => {
@@ -198,7 +201,7 @@ function App() {
       randomOverrides, onRandomOverrides: setRandomOverrides,
     });
   else if (route.view === "comparator")
-    content = <ComparatorPage db={db} showHidden={data.settings.showHidden} state={comparator}
+    content = <ComparatorPage key={data.lang} db={db} showHidden={data.settings.showHidden} state={comparator}
       onState={setComparator} named={namedConfigs} onNamed={setNamedConfigs} />;
   else if (route.view === "collection")
     content = <CollectionPage db={db} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}

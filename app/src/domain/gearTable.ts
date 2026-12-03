@@ -2,11 +2,15 @@ import { ELEMENTS, type ResElement } from "./build";
 import type { WeaponElement } from "./damageTypes";
 import type { ProgressMap } from "./forgeTypes";
 import { normalize } from "../data/search";
+import type { Messages } from "../i18n";
+import type { Lang } from "../i18n/lang";
 
 /** Lignes et état (filtres + tri) des tableaux Armes et Armures de la barre latérale. */
 
 export interface WeaponRow {
-  id: string; nameFr: string; type: string; rarity: number; attack: number;
+  id: string;
+  /** Nom dans la langue active. */
+  nameFr: string; type: string; rarity: number; attack: number;
   /** Attaque réelle (attaque affichée ÷ multiplicateur du type), pour comparer des types différents. */
   trueAttack: number;
   affinity: number; elements: WeaponElement[]; slots: number; isFinal: boolean;
@@ -14,18 +18,24 @@ export interface WeaponRow {
 
 export interface ArmorSkill { treeId: string; name: string; points: number }
 export interface ArmorRow {
-  id: string; nameFr: string; part: string; rarity: number; defense: number; maxDefense: number;
+  id: string;
+  /** Nom dans la langue active. */
+  nameFr: string; part: string; rarity: number; defense: number; maxDefense: number;
   res: Record<ResElement, number>; hunterType: string; slots: number; skills: ArmorSkill[];
 }
 
 export const WEAPON_ELEMENTS = ["fire", "water", "thunder", "ice", "dragon", "poison", "paralysis", "sleep", "blastblight"] as const;
 export type WeaponElementType = (typeof WEAPON_ELEMENTS)[number];
-export const WEAPON_ELEMENT_LABELS: Record<WeaponElementType, string> = {
-  fire: "Feu", water: "Eau", thunder: "Foudre", ice: "Glace", dragon: "Dragon",
-  poison: "Poison", paralysis: "Paralysie", sleep: "Sommeil", blastblight: "Explosion",
-};
+/** Nom d'un élément ou statut d'arme dans la langue de `t` (type inconnu : renvoyé tel quel). */
+export function weaponElementLabel(type: string, t: Messages): string {
+  const names: Record<WeaponElementType, string> = {
+    fire: t.terms.elements.fire, water: t.terms.elements.water, thunder: t.terms.elements.thunder, ice: t.terms.elements.ice,
+    dragon: t.terms.elements.dragon, poison: t.terms.statuses.poison, paralysis: t.terms.statuses.paralysis,
+    sleep: t.terms.statuses.sleep, blastblight: t.gear.blastblight,
+  };
+  return (names as Record<string, string>)[type] ?? type;
+}
 export const ARMOR_PARTS = ["Head", "Body", "Arms", "Waist", "Legs"] as const;
-export const ARMOR_PART_LABELS: Record<string, string> = { Head: "Tête", Body: "Torse", Arms: "Bras", Waist: "Taille", Legs: "Jambes" };
 
 export type WeaponSort = "name" | "rarity" | "raw" | "element" | "affinity" | "slots";
 export type ArmorSort = "name" | "rarity" | "defense" | "res" | "slots" | "skill";
@@ -93,8 +103,8 @@ export function sortElement(w: WeaponRow, filter: ElementFilter): WeaponElement 
 type Key = number[] | null;
 
 /** Tri par clé numérique (null toujours en bas), puis rareté décroissante, puis nom. */
-function sortBy<T extends { nameFr: string; rarity: number }>(rows: readonly T[], key: ((r: T) => Key) | null, desc: boolean, byName: boolean): T[] {
-  const names = (a: T, b: T) => a.nameFr.localeCompare(b.nameFr, "fr");
+function sortBy<T extends { nameFr: string; rarity: number }>(rows: readonly T[], key: ((r: T) => Key) | null, desc: boolean, byName: boolean, lang: Lang): T[] {
+  const names = (a: T, b: T) => a.nameFr.localeCompare(b.nameFr, lang);
   return [...rows].sort((a, b) => {
     if (byName) return desc ? names(b, a) : names(a, b);
     const ka = key!(a);
@@ -110,7 +120,7 @@ function sortBy<T extends { nameFr: string; rarity: number }>(rows: readonly T[]
   });
 }
 
-export function sortWeapons(rows: readonly WeaponRow[], s: WeaponTableState): WeaponRow[] {
+export function sortWeapons(rows: readonly WeaponRow[], s: WeaponTableState, lang: Lang): WeaponRow[] {
   const keys: Record<WeaponSort, ((w: WeaponRow) => Key) | null> = {
     name: null,
     rarity: (w) => [w.rarity],
@@ -122,7 +132,7 @@ export function sortWeapons(rows: readonly WeaponRow[], s: WeaponTableState): We
     affinity: (w) => [w.affinity],
     slots: (w) => [w.slots],
   };
-  return sortBy(rows, keys[s.sort], s.desc, s.sort === "name");
+  return sortBy(rows, keys[s.sort], s.desc, s.sort === "name", lang);
 }
 
 export function armorPoints(a: ArmorRow, treeId: string | null): number {
@@ -146,7 +156,7 @@ export function filterArmor(rows: readonly ArmorRow[], s: ArmorTableState, progr
   });
 }
 
-export function sortArmor(rows: readonly ArmorRow[], s: ArmorTableState): ArmorRow[] {
+export function sortArmor(rows: readonly ArmorRow[], s: ArmorTableState, lang: Lang): ArmorRow[] {
   const keys: Record<ArmorSort, ((a: ArmorRow) => Key) | null> = {
     name: null,
     rarity: (a) => [a.rarity],
@@ -156,7 +166,7 @@ export function sortArmor(rows: readonly ArmorRow[], s: ArmorTableState): ArmorR
     skill: (a) => [armorPoints(a, s.skillTree)],
   };
   const sort = s.sort === "skill" && !s.skillTree ? "name" : s.sort;
-  return sortBy(rows, keys[sort], s.desc, sort === "name");
+  return sortBy(rows, keys[sort], s.desc, sort === "name", lang);
 }
 
 // --- Lecture tolérante des réglages ---------------------------------------------------------------

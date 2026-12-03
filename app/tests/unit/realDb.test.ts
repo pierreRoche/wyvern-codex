@@ -25,16 +25,19 @@ import { computeRangedDamage } from "../../src/domain/rangedDamage";
 import type { RangedShot } from "../../src/domain/damageTypes";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { applyFilters, DEFAULT_FILTERS } from "../../src/domain/materialFilters";
+import { fr } from "../../src/i18n/fr";
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
-import { compareResults, prepareSearch, satisfies, searchBuilds, type SearchRequest } from "../../src/domain/buildSearch";
+import { compareResults, prepareSearch, satisfies, searchBuilds as searchBuildsIn, type SearchInput, type SearchOptions, type SearchRequest } from "../../src/domain/buildSearch";
 import { buildToComparator } from "../../src/domain/buildToComparator";
 import { loadCanteenData } from "../../src/data/queries/canteen";
 import { combosForSkill, createCanteen, ingredientsUnlockedBy } from "../../src/domain/canteen";
 import { ingredientName } from "../../src/modules/canteen/names";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
+
+const searchBuilds = (i: SearchInput, o?: SearchOptions) => searchBuildsIn(i, fr, o);
 
 const REAL = join(import.meta.dirname, "..", "..", "..", "data", "mh4u.game.db");
 
@@ -55,7 +58,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
   it("Rubis Rathalos : des quêtes de rang G, une chance non nulle, un scénario capture", async () => {
     const s = (await loadMaterialSources(db, "mh4u:item:695"))!;
     expect(s.item.nameFr).toBe("Rubis Rathalos");
-    const ranked = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
+    const ranked = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS, {}, fr, "fr");
     expect(ranked.length).toBeGreaterThan(5);
     expect(ranked.some((r) => r.quest.rank === "G")).toBe(true);
     expect(ranked[0].result.chance).toBeGreaterThan(0);
@@ -89,8 +92,8 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const casca = (await loadWeapon(db, "mh4u:weapon:6705"))!;
     const galva = (await loadWeapon(db, "mh4u:weapon:6695"))!;
     const input = { sharpness: null, optionId: null, modifierIds: [] };
-    const a = computeDamage(casca, input, parts, rules);
-    const b = computeDamage(galva, input, parts, rules);
+    const a = computeDamage(casca, input, parts, rules, fr);
+    const b = computeDamage(galva, input, parts, rules, fr);
     if (!a.ok || !b.ok) throw new Error("calcul impossible");
     expect(a.attack).toBeCloseTo(648 / 3.6);
     expect(b.attack).toBeCloseTo(792 / 3.6);
@@ -128,7 +131,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const lbgLoad = await loadRangedLoadout(db, lbg.id);
     expect(lbgLoad.shots.find((s) => s.shotId === "mh4u:shot:normal_2")).toMatchObject({ capacity: 4, starred: false });
     const normal2 = ranged.shots.find((s) => s.id === "mh4u:shot:normal_2")!;
-    const r1 = computeRangedDamage(lbg, lbgLoad, { ...none, shotId: normal2.id }, parts, rules, ranged);
+    const r1 = computeRangedDamage(lbg, lbgLoad, { ...none, shotId: normal2.id }, parts, rules, ranged, fr);
     if (!r1.ok) throw new Error(r1.error);
     const attack1 = lbg.displayAttack / c.displayMultiplier.light_bowgun;
     expect(r1.attack).toBeCloseTo(attack1, 6);
@@ -146,7 +149,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(bowLoad.coatingIds).toContain("mh4u:coating:power");
     const rapid2 = ranged.shots.find((s) => s.id === "mh4u:shot:bow_rapid_2")!;
     const power = ranged.coatings.find((x) => x.id === "mh4u:coating:power")!;
-    const r2 = computeRangedDamage(bow, bowLoad, { ...none, shotId: null, charge: 3, coatingId: power.id }, parts, rules, ranged);
+    const r2 = computeRangedDamage(bow, bowLoad, { ...none, shotId: null, charge: 3, coatingId: power.id }, parts, rules, ranged, fr);
     if (!r2.ok) throw new Error(r2.error);
     const attack2 = bow.displayAttack / c.displayMultiplier.bow;
     expect(r2.parts[head].raw).toBeCloseTo(
@@ -177,8 +180,8 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // Coup au plus grand nombre d'impacts (le premier en cas d'égalité) : brut recalculé impact par impact.
     const move = moves.reduce((a, b) => (b.hits.length > a.hits.length ? b : a));
     const base = { sharpness: null, optionId: null, modifierIds: [] };
-    const ref = computeDamage(casca, base, parts, rules, moves);
-    const r = computeDamage(casca, { ...base, moveId: move.id }, parts, rules, moves);
+    const ref = computeDamage(casca, base, parts, rules, fr, moves);
+    const r = computeDamage(casca, { ...base, moveId: move.id }, parts, rules, fr, moves);
     if (!ref.ok || !r.ok) throw new Error("calcul impossible");
     expect(r.move!.id).toBe(move.id);
     expect(r.warnings).not.toContain("Coup enregistré introuvable pour cette arme : combinaison de référence utilisée.");
@@ -196,7 +199,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(quests.find((q) => q.questId === row.quest_id)?.defense).toBe(row.defense);
     const info = effectiveDefense(row.quest_id, null, quests);
     expect(info).toMatchObject({ factor: row.defense, origin: "quest" });
-    const withQuest = computeDamage(casca, base, parts, rules, moves, info.factor);
+    const withQuest = computeDamage(casca, base, parts, rules, fr, moves, info.factor);
     if (!withQuest.ok) throw new Error(withQuest.error);
     expect(withQuest.parts[head].total).toBeCloseTo(ref.parts[head].total * row.defense, 6);
   });
@@ -249,13 +252,13 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const data = await loadForgeData(db);
     const armor = await loadArmorSets(db);
     const progress = new Map<string, "forged" | "goal">([["mh4u:weapon:6695", "goal"], ["mh4u:armor:2240", "goal"]]);
-    const shopping = goalShopping(data, armor, progress);
+    const shopping = goalShopping(data, armor, progress, {}, new Set(), "fr");
     expect(shopping.goalCount).toBe(2);
-    const lines = needLines(shopping.list.items, {});
+    const lines = needLines(shopping.list.items, {}, "fr");
     const sources = await loadFarmSources(db, lines.map((l) => l.itemId));
     const targets = farmTargets(lines, 1.5);
     const options = buildFarmOptions(sources, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
-    const plan = planFarm(targets, options);
+    const plan = planFarm(targets, options, "fr");
     expect(plan.steps.length).toBeGreaterThan(0);
     expect(plan.truncated).toBe(false);
     expect(plan.totalRuns).toBeGreaterThan(0);
@@ -275,10 +278,10 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const speartuna = "mh4u:quest:79";
     const others = data.quests.map((q) => q.id).filter((id) => id !== speartuna && id !== "mh4u:quest:61");
     const without = createProgression(data, new Map(others.map((id) => [id, "done" as const])), 999);
-    expect(questLine(without, speartuna)).toMatchObject({ status: "locked", missing: [{ questId: "mh4u:quest:61" }] });
-    expect(isQuestAvailable(without, speartuna)).toBe(false);
+    expect(questLine(without, speartuna, fr)).toMatchObject({ status: "locked", missing: [{ questId: "mh4u:quest:61" }] });
+    expect(isQuestAvailable(without, speartuna, fr)).toBe(false);
     const withMine = createProgression(data, new Map([...others, "mh4u:quest:61"].map((id) => [id, "done" as const])), 999);
-    expect(isQuestAvailable(withMine, speartuna)).toBe(true);
+    expect(isQuestAvailable(withMine, speartuna, fr)).toBe(true);
   });
 
   it("progression : ★1 ouverts, ★2 après la règle de ★1, chaîne d'une quête G jusqu'à ★1", async () => {
@@ -297,7 +300,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const g = data.quests
       .filter((q) => q.hub === "guild" && q.rank === "G" && q.category === "key")
       .sort((a, b) => questNumber(a.id) - questNumber(b.id))[0];
-    const chain = unlockChain(empty, g.id);
+    const chain = unlockChain(empty, g.id, fr);
     expect(chain.some((s) => s.type === "quest" && s.quest.stars === 1)).toBe(true);
     const ids = chain.flatMap((s) => (s.type === "quest" ? [s.quest.id] : []));
     expect(new Set(ids).size).toBe(ids.length);
@@ -328,7 +331,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
       ...base,
       armor: { Head: "mh4u:armor:2240", Body: "mh4u:armor:2241", Arms: "mh4u:armor:2242", Waist: "mh4u:armor:2243", Legs: "mh4u:armor:2244" },
     };
-    const r = computeBuild(set, data, []);
+    const r = computeBuild(set, data, [], fr, "fr");
     expect(Object.fromEntries(r.trees.map((t) => [t.treeName, t.total]))).toEqual({ Attaque: 15, Feu: 7, Restaurer: -10 });
     expect(r.active.map((s) => s.nameFr)).toEqual(["Attaque +2", "Restauration -"]);
     expect(r.trees.find((t) => t.treeName === "Attaque")!.next).toEqual({ points: 20, nameFr: "Attaque +3", missing: 5 });
@@ -339,7 +342,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // Joyau Attaque 2 (Attaque +3, Défense -1) dans la Casca Daora (2 emplacements). Attaque 3+2+5+2+2+3 = 17.
     const variant = addJewel({ ...set, weaponId: "mh4u:weapon:6705", armor: { ...set.armor, Legs: "mh4u:armor:1953" } },
       "weapon", "mh4u:decoration:1632", data, [])!;
-    const v = computeBuild(variant, data, []);
+    const v = computeBuild(variant, data, [], fr, "fr");
     expect(Object.fromEntries(v.trees.map((t) => [t.treeName, t.total]))).toEqual({ Attaque: 17, Feu: 8, Restaurer: -10, Défense: -1 });
     expect(v.active.map((s) => s.nameFr)).toEqual(["Attaque +2", "Restauration -"]);
     expect(v.defense).toEqual({ base: 100, max: 614 });
@@ -356,7 +359,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
       hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, weaponId: null, talismanId: null,
       wanted: ["mh4u:skill:48"], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
     };
-    const input = { data, talismans: [], progress: new Map(), showHidden: false, request };
+    const input: SearchInput = { data, talismans: [], progress: new Map(), showHidden: false, request, lang: "fr" };
     const started = performance.now();
     const out = searchBuilds(input);
     const elapsed = performance.now() - started;
@@ -371,7 +374,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const prep = prepareSearch(input);
     for (const r of out.results) {
       const b = { ...newBuild("x", "Blade", "Male", "x"), armor: r.armor, jewels: r.jewels };
-      const check = computeBuild(b, data, []);
+      const check = computeBuild(b, data, [], fr, "fr");
       expect(satisfies(check, prep, request)).toBe(true);
       expect(check.active.some((s) => s.skillId === "mh4u:skill:48")).toBe(true);
     }
@@ -420,7 +423,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const data = (await loadCanteenData(db))!;
     expect(data).not.toBeNull();
     expect(data.combos).toHaveLength(84);
-    const canteen = createCanteen(data, new Map());
+    const canteen = createCanteen(data, new Map(), "fr");
     const fallbacks = await db.select<{ table_name: string; row_id: string }>(
       "SELECT table_name, row_id FROM sources WHERE source = 'fallback_en' AND table_name IN (?1, ?2)",
       ["felyne_skills", "food_ingredients"],
@@ -436,7 +439,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     // Les 24 ingrédients sont en repli anglais : chacun a un nom affiché non vide (pas de nom français exigé).
     expect(data.ingredients).toHaveLength(24);
     expect(fallbacks.filter((r) => r.table_name === "food_ingredients")).toHaveLength(24);
-    for (const i of data.ingredients) expect(ingredientName(i).trim()).not.toBe("");
+    for (const i of data.ingredients) expect(ingredientName(i, "fr", fr).trim()).not.toBe("");
     const withQuest = data.ingredients.filter((i) => i.unlockQuestId !== null);
     expect(withQuest.length).toBeGreaterThan(0);
     expect(withQuest.filter((i) => i.unlockQuestNameFr === null)).toEqual([]);
@@ -467,7 +470,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const s = (await loadMaterialSources(db, "mh4u:item:592"))!;
     const q = s.quests.find((x) => x.id === "mh4u:quest:369")!;
     expect(q.captureOnly).toBe(true);
-    const r = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS)
+    const r = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS, {}, fr, "fr")
       .find((x) => x.quest.id === "mh4u:quest:369")!;
     expect(r.result.scenario).toBe("capture");
     expect(r.result.otherChance).toBeNull();

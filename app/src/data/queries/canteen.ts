@@ -5,7 +5,9 @@ type Raw = Record<string, unknown>;
 
 export type LabelKind = "category" | "cooking" | "bonus";
 export type SkillSlots = [string | null, string | null, string | null];
+/** `nameFr` / `descriptionFr` : colonnes françaises brutes ; la langue d'affichage est choisie par le domaine (`skillName`). */
 export interface FelyneSkill { id: string; nameFr: string; nameFrUnverified: boolean; nameEn: string; descriptionFr: string | null; descriptionEn: string | null }
+/** `unlockQuestNameFr` contient le nom de la quête dans la langue active (`loc`). */
 export interface FoodIngredient {
   id: string; category: string; nameFr: string; nameFrUnverified: boolean; nameEn: string; level: number; unlockQuestId: string | null; unlockQuestNameFr: string | null;
 }

@@ -31,7 +31,8 @@ export interface ItemPageProps {
 }
 
 export function ItemPage(p: ItemPageProps) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
+  const it = t.encyclopedia.item;
   const [data, setData] = useState<MaterialSources | null | undefined>(undefined);
   const [usedIn, setUsedIn] = useState<LinkSection | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -40,11 +41,11 @@ export function ItemPage(p: ItemPageProps) {
     let cancelled = false;
     setData(undefined);
     setLimit(PAGE);
-    Promise.all([loadMaterialSources(p.db, p.id), loadEntity(p.db, p.id)])
+    Promise.all([loadMaterialSources(p.db, p.id), loadEntity(p.db, p.id, t)])
       .then(([sources, view]) => {
         if (cancelled) return;
         setData(sources);
-        setUsedIn(view?.sections.find((s) => s.title === "Utilisé dans") ?? null);
+        setUsedIn(view?.sections.find((s) => s.key === "usedIn") ?? null);
       })
       .catch((e) => {
         void error(`Fiche objet impossible (${p.id}) : ${String(e)}`).catch(() => {});
@@ -53,27 +54,27 @@ export function ItemPage(p: ItemPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [p.db, p.id]);
+  }, [p.db, p.id, t]);
 
   const progression = useProgression(p.db, p.progress, p.hunterRank);
   const ranked = useMemo(
     () => (data ? rankQuests(data.quests, p.filters, p.assumptions,
-      { available: (id) => isQuestAvailable(progression, id), randomOverrides: p.randomOverrides }) : []),
-    [data, p.filters, p.assumptions, progression, p.randomOverrides],
+      { available: (id) => isQuestAvailable(progression, id, t), randomOverrides: p.randomOverrides }, t, lang) : []),
+    [data, p.filters, p.assumptions, progression, p.randomOverrides, t, lang],
   );
 
-  const allCount = useMemo(() => (data ? countAllQuests(data.quests, p.assumptions) : 0), [data, p.assumptions]);
+  const allCount = useMemo(() => (data ? countAllQuests(data.quests, p.assumptions, t, lang) : 0), [data, p.assumptions, t, lang]);
   const obtainable = allCount > 0;
   const hidden = Math.max(0, allCount - ranked.length);
   const hiddenNote = hidden > 0 ? (
     <p className="meta" data-testid="hidden-count">
-      {hidden === 1 ? "1 quête masquée" : `${hidden} quêtes masquées`} par les filtres actuels.{" "}
-      <button className="link" onClick={() => p.onFilters(DEFAULT_FILTERS)}>Réinitialiser</button>
+      {it.hidden(hidden)}{" "}
+      <button className="link" onClick={() => p.onFilters(DEFAULT_FILTERS)}>{t.encyclopedia.filters.reset}</button>
     </p>
   ) : null;
 
-  if (data === undefined) return <p>Chargement…</p>;
-  if (data === null) return <p>Fiche introuvable.</p>;
+  if (data === undefined) return <p>{t.common.loading}</p>;
+  if (data === null) return <p>{t.common.notFound}</p>;
   const item = data.item;
   const { main, other } = pickName(lang, item.nameFr, item.nameEn);
 
@@ -81,24 +82,24 @@ export function ItemPage(p: ItemPageProps) {
     <article className="item-page" data-testid="item-page">
       <h2 data-testid="entity-name">{main}</h2>
       {other ? <p className="subtitle">{other}</p> : null}
-      {item.jpOnly ? <p className="banner">Contenu de la version japonaise</p> : null}
+      {item.jpOnly ? <p className="banner">{it.banner}</p> : null}
       <table className="fields">
         <tbody>
-          <tr><th>Rareté</th><td>{formatValue(item.rarity)}</td></tr>
-          <tr><th>Prix d'achat</th><td>{formatValue(item.buy)}</td></tr>
-          <tr><th>Prix de vente</th><td>{formatValue(item.sell)}</td></tr>
+          <tr><th>{it.rarity}</th><td>{formatValue(item.rarity)}</td></tr>
+          <tr><th>{it.buy}</th><td>{formatValue(item.buy)}</td></tr>
+          <tr><th>{it.sell}</th><td>{formatValue(item.sell)}</td></tr>
         </tbody>
       </table>
       {item.description ? <p className="description">{item.description}</p> : null}
 
       <section data-testid="where-to-get">
-        <h3>Où l'obtenir</h3>
+        <h3>{it.whereToGet}</h3>
         <FilterBar filters={p.filters} onChange={p.onFilters} onAssumptions={p.onOpenAssumptions} />
         {!obtainable ? (
-          <p className="empty" data-testid="no-source">Cet objet ne s'obtient pas en quête.</p>
+          <p className="empty" data-testid="no-source">{it.noSource}</p>
         ) : ranked.length === 0 ? (
           <>
-            <p className="empty" data-testid="no-match">Aucune quête ne donne cet objet avec ces filtres.</p>
+            <p className="empty" data-testid="no-match">{it.noMatch}</p>
             {hiddenNote}
           </>
         ) : (
@@ -108,7 +109,7 @@ export function ItemPage(p: ItemPageProps) {
             ))}
             {ranked.length > limit ? (
               <button data-testid="show-more" onClick={() => setLimit((l) => l + PAGE)}>
-                Afficher plus ({ranked.length - limit} restantes)
+                {it.showMore(ranked.length - limit)}
               </button>
             ) : null}
             {hiddenNote}
@@ -118,7 +119,7 @@ export function ItemPage(p: ItemPageProps) {
 
       {usedIn && usedIn.rows.length > 0 ? (
         <section data-testid="section-Utilisé dans">
-          <h3>Utilisé dans</h3>
+          <h3>{t.common.entity.sections.usedIn}</h3>
           <ul>
             {usedIn.rows.map((r, i) => (
               <li key={`${r.id ?? "x"}-${i}`}>

@@ -1,4 +1,5 @@
 import type { ForgeData } from "../data/queries/forge";
+import type { Lang } from "../i18n/lang";
 import { armorPath, weaponPath, type PathChoices } from "./forgePath";
 import type { ArmorPiece, ArmorSet, ProgressMap } from "./forgeTypes";
 import { shoppingList, type ShoppingList } from "./shoppingList";
@@ -15,10 +16,11 @@ export interface GoalShopping {
 /**
  * Liste de courses des objectifs (armes et armures), selon les chemins choisis ; les identifiants inconnus sont ignorés.
  * Les objectifs de `excluded` restent listés dans `goals` mais ne comptent pas dans la liste.
+ * `lang` : langue des tris par nom.
  */
 export function goalShopping(
-  data: ForgeData, armor: { sets: ArmorSet[]; orphans: ArmorPiece[] }, progress: ProgressMap, choices: PathChoices = {},
-  excluded: ReadonlySet<string> = new Set(),
+  data: ForgeData, armor: { sets: ArmorSet[]; orphans: ArmorPiece[] }, progress: ProgressMap, choices: PathChoices,
+  excluded: ReadonlySet<string>, lang: Lang,
 ): GoalShopping {
   const byId = new Map(data.weapons.map((w) => [w.id, w]));
   const pieces = new Map([...armor.sets.flatMap((s) => s.pieces), ...armor.orphans].map((x) => [x.id, x]));
@@ -31,8 +33,8 @@ export function goalShopping(
     ...[...pieces.values()].map((x) => [x.id, x.nameFr] as [string, string]),
   ]);
   const goals: GoalEntry[] = all.map((id) => ({ id, name: names.get(id) ?? id, kind: byId.has(id) ? "weapon" : "armor", included: !excluded.has(id) }));
-  goals.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, "fr") : a.kind === "weapon" ? -1 : 1));
-  return { list: shoppingList(paths), names, goalCount: paths.length, goals };
+  goals.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, lang) : a.kind === "weapon" ? -1 : 1));
+  return { list: shoppingList(paths, lang), names, goalCount: paths.length, goals };
 }
 
 /** Objectifs écartés du farm (réglage JSON : liste d'identifiants). */

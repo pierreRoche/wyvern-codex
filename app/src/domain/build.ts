@@ -1,25 +1,18 @@
 // app/src/domain/build.ts
 import type { ArmorProfile } from "./collectionStats";
-import { WEAPON_TYPE_LABELS } from "../data/queries/weapon";
+import type { Lang, Messages } from "../i18n";
 import type { ProgressMap } from "./forgeTypes";
 
 export const ARMOR_SLOTS = ["Head", "Body", "Arms", "Waist", "Legs"] as const;
 export type ArmorSlotId = (typeof ARMOR_SLOTS)[number];
 export type GearSlot = "weapon" | ArmorSlotId | "talisman";
 export const GEAR_SLOTS: readonly GearSlot[] = ["weapon", ...ARMOR_SLOTS, "talisman"];
-export const SLOT_LABELS: Record<GearSlot, string> = {
-  weapon: "Arme", Head: "Tête", Body: "Torse", Arms: "Bras", Waist: "Taille", Legs: "Jambes", talisman: "Talisman",
-};
 export type HunterProfile = "Blade" | "Gunner";
 export type Gender = "Male" | "Female";
-export const HUNTER_LABELS: Record<HunterProfile, string> = { Blade: "Lame", Gunner: "Artilleur" };
-export const GENDER_LABELS: Record<Gender, string> = { Male: "Homme", Female: "Femme" };
 export type BuildRank = "LR" | "HR" | "G";
 export type RankFilter = BuildRank | "all";
-export const RANK_LABELS: Record<BuildRank, string> = { LR: "Rang Bas", HR: "Rang Haut", G: "Rang G" };
 export const ELEMENTS = ["fire", "water", "thunder", "ice", "dragon"] as const;
 export type ResElement = (typeof ELEMENTS)[number];
-export const ELEMENT_LABELS: Record<ResElement, string> = { fire: "Feu", water: "Eau", thunder: "Foudre", ice: "Glace", dragon: "Dragon" };
 export const GUNNER_WEAPON_TYPES: readonly string[] = ["bow", "light_bowgun", "heavy_bowgun"];
 export const MAX_TALISMAN_POINTS = 20;
 export const MAX_TALISMAN_SLOTS = 3;
@@ -28,13 +21,18 @@ export const MAX_ACTIVE_SKILLS: number | null = null;
 
 export interface SkillPoints { treeId: string; points: number }
 export type Resistances = Record<ResElement, number | null>;
+/** `nameFr` contient le nom dans la langue active. */
 export interface BuildArmor {
   id: string; nameFr: string; slot: ArmorSlotId; rank: BuildRank | null; defense: number | null; maxDefense: number | null;
   res: Resistances; gender: string; hunterType: string; slots: number; jpOnly: boolean; skills: SkillPoints[];
 }
+/** `nameFr` contient le nom dans la langue active. */
 export interface BuildWeapon { id: string; nameFr: string; type: string; rank: BuildRank | null; slots: number; jpOnly: boolean }
+/** `nameFr` contient le nom dans la langue active. */
 export interface BuildDecoration { id: string; nameFr: string; slots: number; jpOnly: boolean; skills: SkillPoints[] }
+/** `nameFr` contient le nom dans la langue active. */
 export interface SkillThreshold { skillId: string; points: number; nameFr: string }
+/** `nameFr` contient le nom dans la langue active. */
 export interface SkillTree { id: string; nameFr: string; thresholds: SkillThreshold[] }
 export interface BuildData {
   armor: ReadonlyMap<string, BuildArmor>;
@@ -52,7 +50,7 @@ export interface SavedBuilds { currentId: string | null; forgedOnly: boolean; bu
 export const EMPTY_SAVED: SavedBuilds = { currentId: null, forgedOnly: false, builds: [] };
 
 const makeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `b${Date.now()}${Math.random()}`);
-const byFr = (a: string, b: string) => a.localeCompare(b, "fr");
+const byName = (lang: Lang) => (a: string, b: string) => a.localeCompare(b, lang);
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 export const toPoints = (m: ReadonlyMap<string, number>): SkillPoints[] => [...m].map(([treeId, points]) => ({ treeId, points }));
 
@@ -136,7 +134,7 @@ export function removeJewel(build: Build, slot: GearSlot, index: number): Build 
   return { ...build, jewels: { ...build.jewels, [slot]: build.jewels[slot].filter((_, i) => i !== index) } };
 }
 
-export const jewelRemovedMessage = (name: string, slot: GearSlot) => `Joyau « ${name} » retiré (${SLOT_LABELS[slot]}) : plus de place.`;
+export const jewelRemovedMessage = (name: string, slot: GearSlot, t: Messages) => t.builds.warn.jewelRemoved(name, t.builds.slots[slot]);
 
 /** Change l'élément d'un emplacement ; les joyaux qui ne tiennent plus sont retirés (noms renvoyés). */
 export function setGear(build: Build, slot: GearSlot, id: string | null, data: BuildData, talismans: readonly Talisman[]): { build: Build; removed: string[] } {
@@ -194,7 +192,9 @@ export function skillTotals(build: Build, data: BuildData, talismans: readonly T
   return totals;
 }
 
+/** `nameFr` contient le nom dans la langue active. */
 export interface ActiveSkill { treeId: string; treeName: string; skillId: string; nameFr: string; threshold: number; total: number; negative: boolean }
+/** `nameFr` contient le nom dans la langue active. */
 export interface NextThreshold { points: number; nameFr: string; missing: number }
 export interface TreeLine { treeId: string; treeName: string; total: number; active: ActiveSkill | null; next: NextThreshold | null }
 export interface BuildResult {
@@ -226,8 +226,8 @@ export function nextThreshold(tree: SkillTree, total: number): NextThreshold | n
 }
 
 /** « Attaque 13/15 : encore 2 » ; sans palier suivant : « Attaque 25 ». */
-export function treeLineText(l: TreeLine): string {
-  return l.next ? `${l.treeName} ${l.total}/${l.next.points} : encore ${l.next.missing}` : `${l.treeName} ${l.total}`;
+export function treeLineText(l: TreeLine, t: Messages): string {
+  return t.builds.treeLine(l.treeName, l.total, l.next);
 }
 
 export function pieceFits(p: { hunterType: string; gender: string }, hunter: HunterProfile, gender: Gender): boolean {
@@ -240,21 +240,21 @@ export function weaponFits(w: BuildWeapon, hunter: HunterProfile): boolean {
   return GUNNER_WEAPON_TYPES.includes(w.type) === (hunter === "Gunner");
 }
 
-export function coherenceWarnings(build: Build, data: BuildData): string[] {
+export function coherenceWarnings(build: Build, data: BuildData, t: Messages): string[] {
   const out: string[] = [];
   const w = build.weaponId ? data.weapons.get(build.weaponId) : undefined;
   if (w && !weaponFits(w, build.hunter)) {
-    out.push(`« ${w.nameFr} » : arme ${build.hunter === "Blade" ? "d'Artilleur" : "de Lame"} avec le profil ${HUNTER_LABELS[build.hunter]}.`);
+    out.push(t.builds.warn.weaponProfile(w.nameFr, build.hunter === "Blade", t.terms.hunterTypes[build.hunter]));
   }
   for (const s of ARMOR_SLOTS) {
     const id = build.armor[s];
     const p = id ? data.armor.get(id) : undefined;
     if (!p) continue;
     if (!pieceFits({ hunterType: p.hunterType, gender: "Both" }, build.hunter, build.gender)) {
-      out.push(`« ${p.nameFr} » : pièce réservée aux ${p.hunterType === "Blade" ? "Lames" : "Artilleurs"}.`);
+      out.push(t.builds.warn.pieceHunter(p.nameFr, p.hunterType === "Blade"));
     }
     if (!pieceFits({ hunterType: "Both", gender: p.gender }, build.hunter, build.gender)) {
-      out.push(`« ${p.nameFr} » : pièce réservée aux ${p.gender === "Female" ? "femmes" : "hommes"}.`);
+      out.push(t.builds.warn.pieceGender(p.nameFr, p.gender === "Female"));
     }
   }
   return out;
@@ -265,7 +265,10 @@ function sumKnown(values: (number | null)[]): number | null {
   return values.some((v) => v === null) ? null : values.reduce<number>((a, v) => a + (v ?? 0), 0);
 }
 
-export function computeBuild(build: Build, data: BuildData, talismans: readonly Talisman[], maxActive: number | null = MAX_ACTIVE_SKILLS): BuildResult {
+export function computeBuild(
+  build: Build, data: BuildData, talismans: readonly Talisman[], t: Messages, lang: Lang, maxActive: number | null = MAX_ACTIVE_SKILLS,
+): BuildResult {
+  const cmp = byName(lang);
   const trees: TreeLine[] = [...skillTotals(build, data, talismans)]
     .map(([treeId, total]): TreeLine => {
       const tree = data.trees.get(treeId);
@@ -273,18 +276,18 @@ export function computeBuild(build: Build, data: BuildData, talismans: readonly 
         ? { treeId, treeName: tree.nameFr, total, active: activeSkill(tree, total), next: nextThreshold(tree, total) }
         : { treeId, treeName: treeId, total, active: null, next: null };
     })
-    .sort((a, b) => b.total - a.total || byFr(a.treeName, b.treeName));
+    .sort((a, b) => b.total - a.total || cmp(a.treeName, b.treeName));
   let reached = trees.flatMap((t) => (t.active ? [t.active] : []));
-  const warnings = coherenceWarnings(build, data);
+  const warnings = coherenceWarnings(build, data, t);
   if (maxActive !== null && reached.length > maxActive) {
     const order = [...data.trees.keys()];
     const byTree = [...reached].sort((a, b) => order.indexOf(a.treeId) - order.indexOf(b.treeId));
-    warnings.push(`Limite de ${maxActive} talents actifs dépassée, sans effet en jeu : ${byTree.slice(maxActive).map((s) => s.nameFr).join(", ")}.`);
+    warnings.push(t.builds.warn.maxActive(maxActive, byTree.slice(maxActive).map((s) => s.nameFr).join(", ")));
     reached = byTree.slice(0, maxActive);
   }
   const active = [
-    ...reached.filter((s) => !s.negative).sort((a, b) => byFr(a.nameFr, b.nameFr)),
-    ...reached.filter((s) => s.negative).sort((a, b) => byFr(a.nameFr, b.nameFr)),
+    ...reached.filter((s) => !s.negative).sort((a, b) => cmp(a.nameFr, b.nameFr)),
+    ...reached.filter((s) => s.negative).sort((a, b) => cmp(a.nameFr, b.nameFr)),
   ];
   const pieces = ARMOR_SLOTS.flatMap((s) => {
     const id = build.armor[s];
@@ -304,31 +307,34 @@ const keep = (x: { id: string; rank: BuildRank | null; jpOnly: boolean }, f: Pic
   (f.showHidden || !x.jpOnly) && (f.rank === "all" || x.rank === f.rank) && (!f.forgedOnly || progress.get(x.id) === "forged");
 
 /** Pièces proposées pour un emplacement : compatibles avec le profil et le sexe, filtres appliqués, triées par nom. */
-export function armorCandidates(data: BuildData, slot: ArmorSlotId, f: PickerFilter, progress: ProgressMap): BuildArmor[] {
+export function armorCandidates(data: BuildData, slot: ArmorSlotId, f: PickerFilter, progress: ProgressMap, lang: Lang): BuildArmor[] {
   return [...data.armor.values()]
     .filter((p) => p.slot === slot && pieceFits(p, f.hunter, f.gender) && keep(p, f, progress))
-    .sort((a, b) => byFr(a.nameFr, b.nameFr));
+    .sort((a, b) => byName(lang)(a.nameFr, b.nameFr));
 }
 
-export function weaponCandidates(data: BuildData, f: PickerFilter, progress: ProgressMap): BuildWeapon[] {
-  return [...data.weapons.values()]
-    .filter((w) => weaponFits(w, f.hunter) && keep(w, f, progress))
-    .sort((a, b) => byFr(a.nameFr, b.nameFr));
+/** Armes qui passent les filtres, sans tri. */
+export function filterWeapons(data: BuildData, f: PickerFilter, progress: ProgressMap): BuildWeapon[] {
+  return [...data.weapons.values()].filter((w) => weaponFits(w, f.hunter) && keep(w, f, progress));
+}
+
+export function weaponCandidates(data: BuildData, f: PickerFilter, progress: ProgressMap, lang: Lang): BuildWeapon[] {
+  return filterWeapons(data, f, progress).sort((a, b) => byName(lang)(a.nameFr, b.nameFr));
 }
 
 /**
  * Libellé de chaque arme dans le sélecteur : « Nom · Type » ; en cas de doublon, on ajoute le rang,
  * puis le numéro de l'identifiant si cela ne suffit pas, pour que chaque arme soit choisissable.
  */
-export function weaponLabels(weapons: Iterable<BuildWeapon>): Map<string, string> {
+export function weaponLabels(weapons: Iterable<BuildWeapon>, t: Messages): Map<string, string> {
   const list = [...weapons];
-  const base = (w: BuildWeapon) => `${w.nameFr} · ${WEAPON_TYPE_LABELS[w.type] ?? w.type}`;
+  const base = (w: BuildWeapon) => `${w.nameFr} · ${t.terms.weaponTypes[w.type] ?? w.type}`;
   const count = (f: (w: BuildWeapon) => string) => {
     const m = new Map<string, number>();
     for (const w of list) m.set(f(w), (m.get(f(w)) ?? 0) + 1);
     return m;
   };
-  const withRank = (w: BuildWeapon) => (w.rank ? `${base(w)} · ${RANK_LABELS[w.rank]}` : base(w));
+  const withRank = (w: BuildWeapon) => (w.rank ? `${base(w)} · ${t.builds.ranks[w.rank]}` : base(w));
   const baseCount = count(base);
   const rankCount = count(withRank);
   return new Map(list.map((w) => {
@@ -339,8 +345,8 @@ export function weaponLabels(weapons: Iterable<BuildWeapon>): Map<string, string
 }
 
 /** Joyaux qui tiennent dans la place libre (jamais les joyaux jp_only). */
-export function jewelCandidates(data: BuildData, free: number): BuildDecoration[] {
-  return [...data.decorations.values()].filter((d) => !d.jpOnly && d.slots <= free).sort((a, b) => byFr(a.nameFr, b.nameFr));
+export function jewelCandidates(data: BuildData, free: number, lang: Lang): BuildDecoration[] {
+  return [...data.decorations.values()].filter((d) => !d.jpOnly && d.slots <= free).sort((a, b) => byName(lang)(a.nameFr, b.nameFr));
 }
 
 export function pointsText(points: readonly SkillPoints[], trees: ReadonlyMap<string, SkillTree>): string {
@@ -351,43 +357,41 @@ export function pointsText(points: readonly SkillPoints[], trees: ReadonlyMap<st
 }
 
 /** Vide les éléments disparus et retire les joyaux inconnus ou sans place ; un message par correction. */
-export function sanitizeBuild(build: Build, data: BuildData, talismans: readonly Talisman[]): { build: Build; warnings: string[] } {
+export function sanitizeBuild(build: Build, data: BuildData, talismans: readonly Talisman[], t: Messages): { build: Build; warnings: string[] } {
   const warnings: string[] = [];
   let b = build;
   if (b.weaponId !== null && !data.weapons.has(b.weaponId)) {
-    warnings.push(`Arme disparue de la base (${b.weaponId}) : emplacement vidé.`);
+    warnings.push(t.builds.warn.weaponGone(b.weaponId));
     b = { ...b, weaponId: null };
   }
   for (const s of ARMOR_SLOTS) {
     const id = b.armor[s];
     const found = id === null ? undefined : data.armor.get(id);
     if (id !== null && found?.slot !== s) {
-      warnings.push(found
-        ? `${SLOT_LABELS[s]} : pièce posée au mauvais emplacement (${id}), emplacement vidé.`
-        : `${SLOT_LABELS[s]} : pièce disparue de la base (${id}), emplacement vidé.`);
+      warnings.push(found ? t.builds.warn.pieceWrongSlot(t.builds.slots[s], id) : t.builds.warn.pieceGone(t.builds.slots[s], id));
       b = { ...b, armor: { ...b.armor, [s]: null } };
     }
   }
   const talismanId = b.talismanId;
   if (talismanId !== null && !talismans.some((t) => t.id === talismanId)) {
-    warnings.push("Talisman supprimé : emplacement vidé.");
+    warnings.push(t.builds.warn.talismanDeleted);
     b = { ...b, talismanId: null };
   }
   for (const s of GEAR_SLOTS) {
     const fit = fitJewels(b.jewels[s], slotCount(b, s, data, talismans), data);
     if (fit.unknown.length === 0 && fit.noRoom.length === 0) continue;
-    for (const id of fit.noRoom) warnings.push(jewelRemovedMessage(data.decorations.get(id)?.nameFr ?? id, s));
-    for (const id of fit.unknown) warnings.push(`Joyau disparu de la base (${id}) : retiré.`);
+    for (const id of fit.noRoom) warnings.push(jewelRemovedMessage(data.decorations.get(id)?.nameFr ?? id, s, t));
+    for (const id of fit.unknown) warnings.push(t.builds.warn.jewelGone(id));
     b = { ...b, jewels: { ...b.jewels, [s]: fit.kept } };
   }
   return { build: b, warnings };
 }
 
-export function sanitizeSaved(s: SavedBuilds, data: BuildData, talismans: readonly Talisman[]): { saved: SavedBuilds; warnings: string[] } {
+export function sanitizeSaved(s: SavedBuilds, data: BuildData, talismans: readonly Talisman[], t: Messages): { saved: SavedBuilds; warnings: string[] } {
   const warnings: string[] = [];
   const builds = s.builds.map((b) => {
-    const r = sanitizeBuild(b, data, talismans);
-    warnings.push(...r.warnings.map((w) => `« ${b.name} » : ${w}`));
+    const r = sanitizeBuild(b, data, talismans, t);
+    warnings.push(...r.warnings.map((w) => t.builds.warn.ofBuild(b.name, w)));
     return r.build;
   });
   return { saved: warnings.length ? { ...s, builds } : s, warnings };
@@ -482,10 +486,10 @@ export function parseTalismans(raw: string | null): { value: Talisman[]; error: 
   return { value, error: value.length !== list.length };
 }
 
-export function talismanLabel(t: Talisman, trees: ReadonlyMap<string, SkillTree>): string {
-  const skills = pointsText(t.skill2 ? [t.skill1, t.skill2] : [t.skill1], trees);
-  const slots = t.slots ? `, ${t.slots} emplacement${t.slots > 1 ? "s" : ""}` : "";
-  const name = t.name.trim();
+export function talismanLabel(tal: Talisman, trees: ReadonlyMap<string, SkillTree>, t: Messages): string {
+  const skills = pointsText(tal.skill2 ? [tal.skill1, tal.skill2] : [tal.skill1], trees);
+  const slots = tal.slots ? `, ${t.builds.talismans.slotsText(tal.slots)}` : "";
+  const name = tal.name.trim();
   return name ? `${name} (${skills}${slots})` : `${skills}${slots}`;
 }
 
@@ -507,22 +511,21 @@ function readFormPoints(raw: string, main: boolean): number | null {
   return n !== 0 && Math.abs(n) <= MAX_TALISMAN_POINTS && !(main && n < 0) ? n : null;
 }
 
-export function talismanFromForm(form: TalismanForm, id: string = makeId()): { ok: true; talisman: Talisman } | { ok: false; error: string } {
-  const range = `entier non nul de -${MAX_TALISMAN_POINTS} à ${MAX_TALISMAN_POINTS}.`;
-  const mainRange = `entier de 1 à ${MAX_TALISMAN_POINTS}.`;
-  if (!form.tree1) return { ok: false, error: "Choisir le talent principal." };
+export function talismanFromForm(form: TalismanForm, t: Messages, id: string = makeId()): { ok: true; talisman: Talisman } | { ok: false; error: string } {
+  const e = t.builds.talismans;
+  if (!form.tree1) return { ok: false, error: e.errMain };
   const p1 = readFormPoints(form.points1, true);
-  if (p1 === null) return { ok: false, error: `Points du talent principal : ${mainRange}` };
+  if (p1 === null) return { ok: false, error: e.errMainPoints(MAX_TALISMAN_POINTS) };
   let skill2: SkillPoints | null = null;
   if (form.tree2) {
-    if (form.tree2 === form.tree1) return { ok: false, error: "Les deux talents doivent être différents." };
+    if (form.tree2 === form.tree1) return { ok: false, error: e.errDifferent };
     const p2 = readFormPoints(form.points2, false);
-    if (p2 === null) return { ok: false, error: `Points du second talent : ${range}` };
+    if (p2 === null) return { ok: false, error: e.errSecondPoints(MAX_TALISMAN_POINTS) };
     skill2 = { treeId: form.tree2, points: p2 };
   }
   const slots = Number(form.slots);
   if (!Number.isInteger(slots) || slots < 0 || slots > MAX_TALISMAN_SLOTS) {
-    return { ok: false, error: `Emplacements : de 0 à ${MAX_TALISMAN_SLOTS}.` };
+    return { ok: false, error: e.errSlots(MAX_TALISMAN_SLOTS) };
   }
   return { ok: true, talisman: { id, name: form.name.trim(), skill1: { treeId: form.tree1, points: p1 }, skill2, slots } };
 }
@@ -560,13 +563,13 @@ export function replaceBuild(s: SavedBuilds, b: Build): SavedBuilds {
   return { ...s, builds: s.builds.map((x) => (x.id === b.id ? b : x)) };
 }
 
-export function duplicateBuild(s: SavedBuilds, id: string, newId: string = makeId()): SavedBuilds {
+export function duplicateBuild(s: SavedBuilds, id: string, t: Messages, newId: string = makeId()): SavedBuilds {
   const i = s.builds.findIndex((b) => b.id === id);
   if (i < 0) return s;
   const src = s.builds[i];
   const jewels = emptyJewels();
   for (const g of GEAR_SLOTS) jewels[g] = [...src.jewels[g]];
-  const copy: Build = { ...src, id: newId, name: `${src.name} (copie)`, armor: { ...src.armor }, jewels };
+  const copy: Build = { ...src, id: newId, name: `${src.name} ${t.builds.copySuffix}`, armor: { ...src.armor }, jewels };
   return { ...s, builds: [...s.builds.slice(0, i + 1), copy, ...s.builds.slice(i + 1)], currentId: newId };
 }
 
