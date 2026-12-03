@@ -1,9 +1,11 @@
+import type { Lang } from "../i18n/lang";
 import type { ForgePath } from "./forgeTypes";
 
 export interface ShoppingLine { itemId: string; itemName: string; quantity: number }
 export interface ShoppingList { items: ShoppingLine[]; zenny: number; incomplete: string[] }
 
-export function shoppingList(paths: ForgePath[]): ShoppingList {
+/** `lang` : langue du tri par nom d'objet. */
+export function shoppingList(paths: ForgePath[], lang: Lang): ShoppingList {
   const seen = new Set<string>();
   const totals = new Map<string, ShoppingLine>();
   let zenny = 0;
@@ -20,7 +22,7 @@ export function shoppingList(paths: ForgePath[]): ShoppingList {
     }
   }
   return {
-    items: [...totals.values()].sort((a, b) => a.itemName.localeCompare(b.itemName, "fr")),
+    items: [...totals.values()].sort((a, b) => a.itemName.localeCompare(b.itemName, lang)),
     zenny,
     incomplete: paths.filter((p) => !p.complete).map((p) => p.goalId),
   };

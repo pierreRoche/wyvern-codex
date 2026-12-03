@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ProgressMap } from "../../domain/forgeTypes";
+import { useI18n } from "../../i18n";
 
 export interface Column<R> {
   key: string;
@@ -63,15 +64,16 @@ const RARITIES = Array.from({ length: 10 }, (_, i) => i + 1);
 
 /** Rareté min/max : déplacer une borne au-delà de l'autre emmène l'autre avec elle. */
 export function RarityRange({ min, max, onChange }: { min: number; max: number; onChange: (min: number, max: number) => void }) {
+  const { gear } = useI18n().t;
   return (
     <label>
-      Rareté{" "}
-      <select data-testid="gear-rarity-min" aria-label="Rareté minimale" value={min}
+      {gear.rarity}{" "}
+      <select data-testid="gear-rarity-min" aria-label={gear.rarityRange.min} value={min}
         onChange={(e) => { const v = Number(e.target.value); onChange(v, Math.max(v, max)); }}>
         {RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}
       </select>
-      {" à "}
-      <select data-testid="gear-rarity-max" aria-label="Rareté maximale" value={max}
+      {gear.rarityRange.to}
+      <select data-testid="gear-rarity-max" aria-label={gear.rarityRange.max} value={max}
         onChange={(e) => { const v = Number(e.target.value); onChange(Math.min(min, v), v); }}>
         {RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}
       </select>
@@ -85,20 +87,21 @@ export function TableHeader({ title, text, onText, sort, sorts, desc, onSort, on
   sort: string; sorts: [string, string][]; desc: boolean; onSort: (s: string) => void; onDir: () => void;
   count: number; onReset: () => void;
 }) {
+  const { gear } = useI18n().t;
   return (
     <>
       <h2>{title}</h2>
       <div className="filters-row">
-        <input data-testid="list-filter" type="search" placeholder="Filtrer…" value={text} onChange={(e) => onText(e.target.value)} />
+        <input data-testid="list-filter" type="search" placeholder={gear.header.filterPlaceholder} value={text} onChange={(e) => onText(e.target.value)} />
         <label>
-          Trier par{" "}
+          {gear.header.sortBy}{" "}
           <select data-testid="gear-sort" value={sort} onChange={(e) => onSort(e.target.value)}>
             {sorts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
-        <button className="chip" data-testid="gear-sort-dir" title={desc ? "Décroissant" : "Croissant"} onClick={onDir}>{desc ? "↓ décroissant" : "↑ croissant"}</button>
-        <span data-testid="gear-count">{count} résultat{count > 1 ? "s" : ""}</span>
-        <button className="chip" data-testid="gear-reset" onClick={onReset}>Réinitialiser</button>
+        <button className="chip" data-testid="gear-sort-dir" title={desc ? gear.header.descending : gear.header.ascending} onClick={onDir}>{desc ? gear.header.descendingButton : gear.header.ascendingButton}</button>
+        <span data-testid="gear-count">{gear.header.results(count)}</span>
+        <button className="chip" data-testid="gear-reset" onClick={onReset}>{gear.header.reset}</button>
       </div>
     </>
   );

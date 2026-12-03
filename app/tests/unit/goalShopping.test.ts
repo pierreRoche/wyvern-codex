@@ -21,7 +21,7 @@ describe("liste de courses des objectifs et sources du farm", () => {
     const data = await loadForgeData(db);
     const armor = await loadArmorSets(db);
     const progress = new Map<string, "forged" | "goal">([["mh4u:weapon:9002", "goal"], ["mh4u:armor:9100", "goal"], ["mh4u:weapon:999999", "goal"]]);
-    const g = goalShopping(data, armor, progress);
+    const g = goalShopping(data, armor, progress, {}, new Set(), "fr");
     expect(g.goalCount).toBe(2);
     // 9002 : créer 6634 (Minerai ×5, 1 000 z) + améliorer en 9002 (Fouet ×3, 3 000 z) ; 9100 : Fouet ×2, 4 000 z.
     expect(g.list.items.map((i) => [i.itemId, i.quantity])).toEqual([["mh4u:item:2", 5], ["mh4u:item:3", 5]]);

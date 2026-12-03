@@ -1,6 +1,7 @@
 import { ELEMENTS } from "../../domain/build";
 import type { WeaponElement } from "../../domain/damageTypes";
 import type { ArmorRow, ArmorSkill, WeaponRow } from "../../domain/gearTable";
+import type { Lang } from "../../i18n/lang";
 import { loc, type QueryDb } from "../gameDb";
 
 type Db = QueryDb;
@@ -67,8 +68,8 @@ export async function loadArmorRows(db: Db, showHidden: boolean): Promise<ArmorR
 }
 
 /** Arbres de talent présents sur au moins une armure, pour le filtre « Talent ». */
-export function armorSkillTrees(rows: readonly ArmorRow[]): { id: string; name: string }[] {
+export function armorSkillTrees(rows: readonly ArmorRow[], lang: Lang): { id: string; name: string }[] {
   const seen = new Map<string, string>();
   for (const a of rows) for (const k of a.skills) if (k.points > 0 && !seen.has(k.treeId)) seen.set(k.treeId, k.name);
-  return [...seen].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name, "fr"));
+  return [...seen].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name, lang));
 }

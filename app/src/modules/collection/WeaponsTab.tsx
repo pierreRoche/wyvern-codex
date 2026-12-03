@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MELEE_TYPES, RANGED_TYPES } from "../../data/queries/weapon";
 import type { ForgeData } from "../../data/queries/forge";
 import { weaponStats } from "../../domain/collectionStats";
+import { formatPct } from "../../domain/format";
 import { layoutTrees } from "../../domain/forgeLayout";
 import type { ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { WeaponDetail } from "./WeaponDetail";
@@ -23,7 +24,8 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
   onOpen: (id: string) => void; focus: string | null; showHidden: boolean;
   choices: PathChoices; onChoice: (goalId: string, key: string | null) => void;
 }) {
-  const typeNames = useI18n().t.terms.weaponTypes;
+  const { t, lang } = useI18n();
+  const typeNames = t.terms.weaponTypes;
   const byId = useMemo(() => new Map(data.weapons.map((w) => [w.id, w])), [data]);
   const focused = focus ? byId.get(focus) : undefined;
   const [type, setType] = useState(focused?.type ?? lastType);
@@ -79,13 +81,13 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
   return (
     <div className="weapons-tab">
       <div className="chips">
-        {TYPES.map((t) => (
-          <button key={t} className="chip" aria-pressed={t === type} data-testid={`weapon-type-${t}`} onClick={() => choose(t)}>
-            {typeNames[t]} {stats.byType[t] ? `${stats.byType[t].pct} %` : ""}
+        {TYPES.map((ty) => (
+          <button key={ty} className="chip" aria-pressed={ty === type} data-testid={`weapon-type-${ty}`} onClick={() => choose(ty)}>
+            {typeNames[ty]} {stats.byType[ty] ? formatPct(stats.byType[ty].pct, lang) : ""}
           </button>
         ))}
       </div>
-      <input data-testid="weapon-search" list="forge-weapons" placeholder="Chercher une arme…" value={search}
+      <input data-testid="weapon-search" list="forge-weapons" placeholder={t.gear.collection.searchWeapon} value={search}
         onChange={(e) => {
           setSearch(e.target.value);
           const w = visible.find((x) => x.nameFr === e.target.value);
@@ -99,13 +101,13 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
       <datalist id="forge-weapons">{visible.map((w) => <option key={w.id} value={w.nameFr} />)}</datalist>
       <div className="forge-layout">
         <div className="forge-scroller" ref={scroller} style={maxHeight !== null ? { maxHeight } : undefined}>
-          {trees.map((t) => (
-            <div key={t.rootId} className="forge-tree" data-testid="forge-tree"
-              style={{ width: t.cols * (NODE_W + GAP_X), height: t.rows * (NODE_H + GAP_Y) }}>
-              <svg className="forge-edges" width={t.cols * (NODE_W + GAP_X)} height={t.rows * (NODE_H + GAP_Y)}>
-                {t.edges.map((e) => {
-                  const a = t.index.get(e.from);
-                  const b = t.index.get(e.to);
+          {trees.map((tree) => (
+            <div key={tree.rootId} className="forge-tree" data-testid="forge-tree"
+              style={{ width: tree.cols * (NODE_W + GAP_X), height: tree.rows * (NODE_H + GAP_Y) }}>
+              <svg className="forge-edges" width={tree.cols * (NODE_W + GAP_X)} height={tree.rows * (NODE_H + GAP_Y)}>
+                {tree.edges.map((e) => {
+                  const a = tree.index.get(e.from);
+                  const b = tree.index.get(e.to);
                   if (!a || !b) return null;
                   const x1 = a.col * (NODE_W + GAP_X) + NODE_W;
                   const y1 = a.row * (NODE_H + GAP_Y) + NODE_H / 2;
@@ -114,7 +116,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
                   return <path key={`${e.from}-${e.to}`} d={`M${x1},${y1} H${x1 + GAP_X / 2} V${y2} H${x2}`} />;
                 })}
               </svg>
-              {t.nodes.map((n) => {
+              {tree.nodes.map((n) => {
                 const w = byId.get(n.id)!;
                 const state = progress.get(n.id) ?? "";
                 return (
@@ -123,7 +125,7 @@ export function WeaponsTab({ data, progress, onProgress, onOpen, focus, showHidd
                     style={{ left: n.col * (NODE_W + GAP_X), top: n.row * (NODE_H + GAP_Y), width: NODE_W, height: NODE_H }}
                     onClick={() => setSelected(n.id)}>
                     <span className="forge-name">{state === "forged" ? "✓ " : state === "goal" ? "★ " : ""}{w.nameFr}</span>
-                    <small>Rareté {w.rarity ?? "—"} · {w.attack}</small>
+                    <small>{t.gear.collection.nodeInfo(w.rarity ?? "—", w.attack)}</small>
                   </button>
                 );
               })}

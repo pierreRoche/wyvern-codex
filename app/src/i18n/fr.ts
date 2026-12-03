@@ -1,5 +1,6 @@
 import { commonFr } from "./areas/common";
 import { encyclopediaFr } from "./areas/encyclopedia";
+import { gearFr } from "./areas/gear";
 import { termsFr } from "./areas/terms";
 
 /** Dictionnaire de référence : toute clé ajoutée ici doit l'être aussi dans en.ts (vérifié par TypeScript et par i18n.test.ts). */
@@ -38,6 +39,7 @@ export const fr = {
   terms: termsFr,
   common: commonFr,
   encyclopedia: encyclopediaFr,
+  gear: gearFr,
 };
 
 export type Messages = typeof fr;

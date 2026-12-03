@@ -250,7 +250,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const data = await loadForgeData(db);
     const armor = await loadArmorSets(db);
     const progress = new Map<string, "forged" | "goal">([["mh4u:weapon:6695", "goal"], ["mh4u:armor:2240", "goal"]]);
-    const shopping = goalShopping(data, armor, progress);
+    const shopping = goalShopping(data, armor, progress, {}, new Set(), "fr");
     expect(shopping.goalCount).toBe(2);
     const lines = needLines(shopping.list.items, {});
     const sources = await loadFarmSources(db, lines.map((l) => l.itemId));

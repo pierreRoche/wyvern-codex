@@ -67,8 +67,8 @@ export function FarmPage(p: FarmPageProps) {
     };
   }, [p.db]);
 
-  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices, new Set(p.excludedGoals)) : null),
-    [forge, p.progress, p.pathChoices, p.excludedGoals]);
+  const shopping = useMemo(() => (forge ? goalShopping(forge.data, forge.armor, p.progress, p.pathChoices, new Set(p.excludedGoals), lang) : null),
+    [forge, p.progress, p.pathChoices, p.excludedGoals, lang]);
   const lines = useMemo(() => (shopping ? needLines(shopping.list.items, p.inventory) : []), [shopping, p.inventory]);
   const missingIds = useMemo(() => lines.filter((l) => l.missing > 0).map((l) => l.itemId), [lines]);
   const missingKey = missingIds.join("|");

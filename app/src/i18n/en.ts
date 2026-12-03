@@ -1,5 +1,6 @@
 import { commonEn } from "./areas/common";
 import { encyclopediaEn } from "./areas/encyclopedia";
+import { gearEn } from "./areas/gear";
 import { termsEn } from "./areas/terms";
 import type { Messages } from "./fr";
 
@@ -38,4 +39,5 @@ export const en: Messages = {
   terms: termsEn,
   common: commonEn,
   encyclopedia: encyclopediaEn,
+  gear: gearEn,
 };

@@ -76,3 +76,54 @@ test("encyclopédie en anglais : fiche monstre, fiche objet, « Où l'obtenir »
     await app.close();
   }
 });
+
+test("listes d'équipement et collection en anglais", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.getByTestId("sidebar-weapon").click();
+    const table = page.getByTestId("weapon-table-page");
+    await expect(page.getByTestId("gear-row").first()).toBeVisible();
+    await expect(page.getByTestId("gear-th-rarity")).toHaveText("Rarity");
+    await expect(page.getByTestId("gear-th-affinity")).toHaveText(/^Affinity/);
+    await expect(page.getByTestId("gear-count")).toHaveText(/^\d+ results?$/);
+    await expect(page.getByTestId("gear-reset")).toHaveText("Reset");
+    await expect(table).toContainText("My weapons");
+    await expect(table).not.toContainText("Rareté");
+    await page.getByTestId("gear-element-filter").selectOption("fire");
+    expect((await page.getByTestId("gear-element").allTextContents()).every((t) => t.includes("Fire"))).toBe(true);
+
+    await page.getByTestId("sidebar-armor").click();
+    const armor = page.getByTestId("armor-table-page");
+    await expect(page.getByTestId("gear-row").first()).toBeVisible();
+    await expect(page.getByTestId("gear-th-defense")).toHaveText("Defense");
+    await expect(armor).toContainText("Blademaster / Gunner");
+    await expect(armor).toContainText("My armor");
+    await expect(armor).not.toContainText("Résistance");
+
+    await page.getByTestId("sidebar-collection").click();
+    await expect(page.getByTestId("collection-tab-weapons")).toHaveText("Weapons");
+    await expect(page.getByTestId("collection-tab-armor")).toHaveText("Armor");
+    await expect(page.getByTestId("collection-total")).toContainText("weapons crafted");
+    await page.getByTestId("weapon-type-charge_blade").click();
+    await expect(page.getByTestId("forge-tree").first()).toBeVisible();
+    await page.getByTestId("forge-node").nth(2).click();
+    await expect(page.getByTestId("forge-toggle-forged")).toContainText("Crafted");
+    await page.getByTestId("forge-toggle-goal").click();
+    await expect(page.getByTestId("forge-path")).toContainText("Craft");
+    await expect(page.getByTestId("forge-path-total")).toContainText("Total:");
+    await page.getByTestId("open-shopping").click();
+    const shopping = page.getByTestId("shopping-panel");
+    await expect(shopping.getByRole("heading", { level: 2 })).toHaveText("Shopping list");
+    await expect(page.getByTestId("shopping-zenny")).toContainText("Zenny:");
+    await expect(shopping).not.toContainText("Zennys");
+    await page.getByTestId("shopping-close").click();
+    await page.getByTestId("collection-tab-armor").click();
+    await expect(page.getByTestId("armor-total")).toContainText("pieces crafted");
+    await expect(page.getByTestId("armor-gender")).toContainText("Female");
+    await expect(page.getByTestId("collection-page")).toContainText("Low Rank");
+    await expect(page.getByTestId("collection-page")).not.toContainText("Rang inférieur");
+  } finally {
+    await app.close();
+  }
+});
