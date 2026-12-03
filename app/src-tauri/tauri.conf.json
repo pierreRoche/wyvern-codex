@@ -36,6 +36,11 @@
     ],
     "resources": {
       "resources/data/": "data/"
+    },
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico"
+      }
     }
   }
 }
