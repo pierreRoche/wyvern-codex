@@ -29,7 +29,7 @@ export function ArmorTab({ sets, orphans, progress, onProgress, profile, onProfi
   const visible = (p: ArmorPiece) => (showHidden || !p.jpOnly) && pieceMatches(p, profile);
   const groups: { id: string; label: string; sets: ArmorSet[] }[] = RANKS.map((r) => ({ id: r, label: t.terms.rankNames[r], sets: sets.filter((s) => s.rank === r && s.pieces.some(visible)) }));
   const orphanVisible = orphans.filter(visible);
-  if (orphanVisible.length) groups.push({ id: "none", label: "Sans set", sets: [{ id: "none", nameFr: "Sans set", rank: "LR", hunterType: "", rarity: null, pieces: orphanVisible }] });
+  if (orphanVisible.length) groups.push({ id: "none", label: gear.collection.noSet, sets: [{ id: "none", nameFr: gear.collection.noSet, rank: "LR", hunterType: "", rarity: null, pieces: orphanVisible }] });
 
   return (
     <div className="armor-tab">

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   chooseSort, DEFAULT_ARMOR_TABLE, DEFAULT_WEAPON_TABLE, filterArmor, filterWeapons, parseArmorTable, parseWeaponTable,
   sortArmor, sortWeapons, weaponElementLabel, withSkillTree, type ArmorRow, type WeaponRow,
@@ -134,8 +134,16 @@ describe("libellés d'éléments et tri par nom selon la langue", () => {
   });
   it("tri par nom : la langue choisit l'ordre alphabétique", () => {
     const rows = [w("Zèbre"), w("Zebu"), w("Abc")];
-    const names = (lang: "fr" | "en") => sortWeapons(rows, DEFAULT_WEAPON_TABLE, lang).map((r) => r.id);
-    expect(names("fr")).toEqual(["Abc", "Zèbre", "Zebu"]);
-    expect(names("en")).toEqual(["Abc", "Zèbre", "Zebu"]);
+    // Ce moteur ICU classe pareil en « fr » et en « en » : on vérifie que la langue est bien transmise à localeCompare.
+    for (const lang of ["fr", "en"] as const) {
+      const spy = vi.spyOn(String.prototype, "localeCompare");
+      try {
+        expect(sortWeapons(rows, DEFAULT_WEAPON_TABLE, lang).map((r) => r.id)).toEqual(["Abc", "Zèbre", "Zebu"]);
+        expect(spy).toHaveBeenCalled();
+        expect(spy.mock.calls.every((c) => c[1] === lang)).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    }
   });
 });

@@ -121,6 +121,8 @@ test("listes d'équipement et collection en anglais", async () => {
     await page.getByTestId("collection-tab-armor").click();
     await expect(page.getByTestId("armor-total")).toContainText("pieces crafted");
     await expect(page.getByTestId("armor-gender")).toContainText("Female");
+    await expect(page.getByTestId("collection-page")).toContainText("No set");
+    await expect(page.getByTestId("collection-page")).not.toContainText("Sans set");
     await expect(page.getByTestId("collection-page")).toContainText("Low Rank");
     await expect(page.getByTestId("collection-page")).not.toContainText("Rang inférieur");
   } finally {

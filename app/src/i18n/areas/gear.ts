@@ -64,6 +64,7 @@ export const gearFr = {
     iPlay: "Je joue",
     bothHunters: "Lame et Artilleur",
     character: "Personnage",
+    noSet: "Sans set",
   },
   detail: {
     page: "Fiche",
@@ -152,6 +153,7 @@ export const gearEn: typeof gearFr = {
     iPlay: "I play",
     bothHunters: "Blademaster and Gunner",
     character: "Character",
+    noSet: "No set",
   },
   detail: {
     page: "Page",

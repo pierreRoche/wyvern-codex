@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ArmorPiece, ForgeWeapon, ProgressMap, Recipes } from "../../src/domain/forgeTypes";
 import { armorPath, certainAncestors, parsePathChoices, weaponPath, weaponPathOptions } from "../../src/domain/forgePath";
 import { goalShopping, parseExcludedGoals } from "../../src/domain/goalShopping";
@@ -66,8 +66,17 @@ describe("liste de courses", () => {
   it("trie les objets par nom dans la langue demandée", () => {
     const named = (itemName: string) => ({ itemId: itemName, itemName, quantity: 1 });
     const path = { goalId: "X", startFrom: null, steps: [{ entityId: "X", kind: "create" as const, items: [named("Scale"), named("Ore"), named("Hide")], zenny: 0 }], complete: true };
-    expect(shoppingList([path], "en").items.map((i) => i.itemName)).toEqual(["Hide", "Ore", "Scale"]);
-    expect(shoppingList([path], "fr").items.map((i) => i.itemName)).toEqual(["Hide", "Ore", "Scale"]);
+    // Ce moteur ICU classe pareil en « fr » et en « en » : on vérifie que la langue est bien transmise à localeCompare.
+    for (const lang of ["fr", "en"] as const) {
+      const spy = vi.spyOn(String.prototype, "localeCompare");
+      try {
+        expect(shoppingList([path], lang).items.map((i) => i.itemName)).toEqual(["Hide", "Ore", "Scale"]);
+        expect(spy).toHaveBeenCalled();
+        expect(spy.mock.calls.every((c) => c[1] === lang)).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    }
   });
   it("signale les objectifs incomplets", () => {
     const list = shoppingList([{ goalId: "X", startFrom: null, steps: [], complete: false }], "fr");
