@@ -1,7 +1,7 @@
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 import type { Hub, Rank } from "../../domain/gameTerms";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 export type UnlockKind = "quest" | "star" | "hunter_rank" | "monster" | "other";
@@ -29,7 +29,7 @@ export async function hasUnlockTables(db: Db): Promise<boolean> {
 /** Quêtes, conditions de déblocage, règles d'ouverture et cibles ; null si la base est trop ancienne. */
 export async function loadProgressionData(db: Db): Promise<ProgressionData | null> {
   if (!(await hasUnlockTables(db))) return null;
-  const quests = (await db.select<Raw>("SELECT id, name_fr, hub, category, rank, stars, not_in_fr FROM quests"))
+  const quests = (await db.select<Raw>(`SELECT id, ${loc(db, "name")} AS name_fr, hub, category, rank, stars, not_in_fr FROM quests`))
     .map((r): ProgressionQuest => ({
       id: String(r.id), nameFr: String(r.name_fr), hub: String(r.hub) as Hub, category: String(r.category) as QuestCategory,
       rank: String(r.rank) as Rank, stars: Number(r.stars), notInFr: Number(r.not_in_fr) === 1,

@@ -1,8 +1,8 @@
 // app/src/data/queries/questDefense.ts — quêtes d'un monstre et leur défense (schéma 9 : quest_monster_mods).
 import type { QuestDefense } from "../../domain/damageTypes";
-import type { GameDb } from "../gameDb";
+import { loc, type QueryDb } from "../gameDb";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 /** Vrai si la base a la table de défense de quête (schéma 9). */
@@ -22,7 +22,7 @@ export async function loadQuestDefenses(db: Db, monsterId: string, showHidden: b
   const columns = mods ? "m.defense, m.hp, m.attack, m.estimate, m.source" : "NULL AS defense, NULL AS hp, NULL AS attack, 0 AS estimate, NULL AS source";
   const join = mods ? "LEFT JOIN quest_monster_mods m ON m.quest_id = qm.quest_id AND m.monster_id = qm.monster_id " : "";
   const rows = await db.select<Raw>(
-    `SELECT q.id, q.name_fr, q.hub, q.stars, q.rank, qm.unstable, ${columns} `
+    `SELECT q.id, ${loc(db, "q.name")} AS name_fr, q.hub, q.stars, q.rank, qm.unstable, ${columns} `
     + `FROM quest_monsters qm JOIN quests q ON q.id = qm.quest_id ${join}`
     + "WHERE qm.monster_id = ?1 AND (?2 = 1 OR q.not_in_fr = 0) "
     + "ORDER BY CASE q.hub WHEN 'guild' THEN 0 WHEN 'caravan' THEN 1 ELSE 2 END, q.stars, q.rowid",

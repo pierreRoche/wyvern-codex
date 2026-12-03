@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { openGameDb, type GameDb } from "../../src/data/gameDb";
+import { listEntities } from "../../src/data/entities";
+import { openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
 import { loadArmorSets } from "../../src/data/queries/armorSets";
 import { loadForgeData } from "../../src/data/queries/forge";
 import { loadFarmSources } from "../../src/data/queries/farmSources";
@@ -44,6 +45,11 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
   });
   afterAll(async () => {
     await db.close();
+  });
+
+  it("en anglais, Grand Jaggi s'appelle Great Jaggi", async () => {
+    const list = await listEntities(withLang(db, "en"), "monster", false);
+    expect(list).toContainEqual({ id: "mh4u:monster:31", nameFr: "Great Jaggi" });
   });
 
   it("Rubis Rathalos : des quêtes de rang G, une chance non nulle, un scénario capture", async () => {
