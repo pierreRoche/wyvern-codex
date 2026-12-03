@@ -1,4 +1,4 @@
-# Monster Hunter Appli
+# Wyvern Codex
 
 Compagnon personnel de bureau pour Monster Hunter 4 Ultimate : fiches de monstres, armes, armures et objets, recherche rapide et suivi de progression. Voir la [feuille de route](docs/roadmap.md).
 

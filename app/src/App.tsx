@@ -227,7 +227,7 @@ function App() {
   return (
     <div className="app">
       <header>
-        <h1 data-testid="app-title">Monster Hunter Appli</h1>
+        <h1 data-testid="app-title">Wyvern Codex</h1>
         <GameSelector games={data.games} game={data.game} onSelect={(g) => void data.selectGame(g)} />
         <label>
           <input

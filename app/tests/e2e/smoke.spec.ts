@@ -10,7 +10,7 @@ test("l'appli s'ouvre", async () => {
   const userDir = makeTempDir("mhapp-user-");
   const app = await launchApp({ dataDir: join(import.meta.dirname, "..", "..", "..", "data"), userDir });
   try {
-    await expect(app.page.getByTestId("app-title")).toHaveText("Monster Hunter Appli");
+    await expect(app.page.getByTestId("app-title")).toHaveText("Wyvern Codex");
   } finally {
     await app.close();
   }
@@ -21,7 +21,7 @@ test("une seconde instance ne s'ouvre pas (instance unique)", async () => {
   const dataDir = join(import.meta.dirname, "..", "..", "..", "data");
   const app = await launchApp({ dataDir, userDir });
   try {
-    await expect(app.page.getByTestId("app-title")).toHaveText("Monster Hunter Appli");
+    await expect(app.page.getByTestId("app-title")).toHaveText("Wyvern Codex");
     const second = spawn(EXE, [], { env: { ...process.env, MHAPP_DATA_DIR: dataDir, MHAPP_USER_DIR: userDir }, stdio: "ignore" });
     const code = await new Promise<number | null>((res) => {
       const timer = setTimeout(() => {
@@ -34,7 +34,7 @@ test("une seconde instance ne s'ouvre pas (instance unique)", async () => {
       });
     });
     expect(code).toBe(0); // la seconde instance s'est arrêtée d'elle-même
-    await expect(app.page.getByTestId("app-title")).toHaveText("Monster Hunter Appli"); // la première tourne toujours
+    await expect(app.page.getByTestId("app-title")).toHaveText("Wyvern Codex"); // la première tourne toujours
   } finally {
     await app.close();
   }
@@ -47,7 +47,7 @@ test("la base de jeu est ouverte en lecture seule (?mode=ro)", async () => {
   copyFileSync(join(import.meta.dirname, "..", "..", "..", "data", "mh4u.game.db"), join(dataDir, "mh4u.game.db"));
   const app = await launchApp({ dataDir, userDir });
   try {
-    await expect(app.page.getByTestId("app-title")).toHaveText("Monster Hunter Appli");
+    await expect(app.page.getByTestId("app-title")).toHaveText("Wyvern Codex");
     await expect(app.page.locator(".home")).toBeVisible(); // bases ouvertes
     const db = `sqlite:${dataDir.split("\\").join("/")}/mh4u.game.db?mode=ro`;
     const outcome = await app.page.evaluate(async (key) => {
