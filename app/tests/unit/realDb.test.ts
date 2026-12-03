@@ -25,6 +25,7 @@ import { computeRangedDamage } from "../../src/domain/rangedDamage";
 import type { RangedShot } from "../../src/domain/damageTypes";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { applyFilters, DEFAULT_FILTERS } from "../../src/domain/materialFilters";
+import { fr } from "../../src/i18n/fr";
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
@@ -55,7 +56,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
   it("Rubis Rathalos : des quêtes de rang G, une chance non nulle, un scénario capture", async () => {
     const s = (await loadMaterialSources(db, "mh4u:item:695"))!;
     expect(s.item.nameFr).toBe("Rubis Rathalos");
-    const ranked = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS);
+    const ranked = rankQuests(s.quests, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS, {}, fr, "fr");
     expect(ranked.length).toBeGreaterThan(5);
     expect(ranked.some((r) => r.quest.rank === "G")).toBe(true);
     expect(ranked[0].result.chance).toBeGreaterThan(0);
@@ -467,7 +468,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const s = (await loadMaterialSources(db, "mh4u:item:592"))!;
     const q = s.quests.find((x) => x.id === "mh4u:quest:369")!;
     expect(q.captureOnly).toBe(true);
-    const r = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS)
+    const r = rankQuests(s.quests, { ...DEFAULT_FILTERS, showNotInFr: true }, DEFAULT_ASSUMPTIONS, {}, fr, "fr")
       .find((x) => x.quest.id === "mh4u:quest:369")!;
     expect(r.result.scenario).toBe("capture");
     expect(r.result.otherChance).toBeNull();

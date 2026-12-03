@@ -10,21 +10,15 @@ import { ItemsStatusTab } from "./ItemsStatusTab";
 import { ratingText } from "./rating";
 
 type Tab = "drops" | "hitzones" | "items";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "drops", label: "Drops" },
-  { id: "hitzones", label: "Hitzones" },
-  { id: "items", label: "Objets et statuts" },
-];
-const WEAKNESSES: [WeaknessKey, string][] = [
-  ["fire", "Feu"], ["water", "Eau"], ["thunder", "Foudre"], ["ice", "Glace"], ["dragon", "Dragon"],
-  ["poison", "Poison"], ["paralysis", "Paralysie"], ["sleep", "Sommeil"],
-];
+const TABS: Tab[] = ["drops", "hitzones", "items"];
+const WEAKNESSES = ["fire", "water", "thunder", "ice", "dragon", "poison", "paralysis", "sleep"] as const satisfies readonly WeaknessKey[];
 
 // Onglet gardé pendant la session, d'une fiche à l'autre.
 let lastTab: Tab = "drops";
 
 export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: string; onOpen: (id: string) => void; onCompare?: (monsterId: string) => void }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
+  const m = t.encyclopedia.monster;
   const [data, setData] = useState<MonsterPageData | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>(lastTab);
   const [phase, setPhase] = useState(0);
@@ -46,14 +40,14 @@ export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: str
     };
   }, [db, id]);
 
-  if (data === undefined) return <p>Chargement…</p>;
-  if (data === null) return <p>Fiche introuvable.</p>;
+  if (data === undefined) return <p>{t.common.loading}</p>;
+  if (data === null) return <p>{t.common.notFound}</p>;
 
   const { main, other } = pickName(lang, data.nameFr, data.nameEn);
   const weakness = data.weaknesses[phase] ?? null;
-  const choose = (t: Tab) => {
-    lastTab = t;
-    setTab(t);
+  const choose = (next: Tab) => {
+    lastTab = next;
+    setTab(next);
   };
 
   return (
@@ -61,23 +55,23 @@ export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: str
       <h2 data-testid="entity-name">{main}</h2>
       {other ? <p className="subtitle">{other}</p> : null}
       {onCompare ? (
-        <button className="link" data-testid="compare-monster" onClick={() => onCompare(data.id)}>Comparer sur ce monstre</button>
+        <button className="link" data-testid="compare-monster" onClick={() => onCompare(data.id)}>{m.compare}</button>
       ) : null}
       <section className="summary">
         {weakness ? (
           <div className="weaknesses">
-            {WEAKNESSES.map(([k, label]) => (
+            {WEAKNESSES.map((k) => (
               <span key={k} data-testid={`weakness-${k}`}>
-                <span className="weakness-label">{label}</span> <span className="stars">{ratingText(weakness.values[k])}</span>
+                <span className="weakness-label">{k === "poison" || k === "paralysis" || k === "sleep" ? t.terms.statuses[k] : t.terms.elements[k]}</span> <span className="stars">{ratingText(weakness.values[k])}</span>
               </span>
             ))}
           </div>
         ) : (
-          <p className="empty">Faiblesses inconnues</p>
+          <p className="empty">{m.weaknessesUnknown}</p>
         )}
         {data.weaknesses.length > 1 ? (
-          <div className="chips" role="group" aria-label="Phase">
-            Phase :
+          <div className="chips" role="group" aria-label={m.phase}>
+            {m.phaseLabel}
             {data.weaknesses.map((w, i) => (
               <button key={w.state} className="chip" aria-pressed={i === phase} data-testid={`phase-${w.state}`} onClick={() => setPhase(i)}>
                 {w.stateFr}
@@ -89,14 +83,14 @@ export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: str
           {data.breakableParts.map((p) => (
             <span key={p} className="chip static">{p}</span>
           ))}
-          {data.tailCuttable ? <span className="chip static">Queue (coupe)</span> : null}
-          {!data.capturable ? <span className="chip static warn" data-testid="not-capturable">Non capturable</span> : null}
+          {data.tailCuttable ? <span className="chip static">{m.tailCuttable}</span> : null}
+          {!data.capturable ? <span className="chip static warn" data-testid="not-capturable">{m.notCapturable}</span> : null}
         </div>
       </section>
       <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} onClick={() => choose(t.id)}>
-            {t.label}
+        {TABS.map((id) => (
+          <button key={id} role="tab" aria-selected={tab === id} data-testid={`tab-${id}`} onClick={() => choose(id)}>
+            {m.tabs[id]}
           </button>
         ))}
       </div>

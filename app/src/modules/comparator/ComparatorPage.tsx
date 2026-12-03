@@ -247,7 +247,7 @@ export function ComparatorPage(p: ComparatorPageProps) {
               if (v !== null) p.onState({ ...p.state, manualDefense: v });
             }} />
         </label>
-        {defenseStatus(defense) ? <span className="meta" data-testid="comparator-defense-status">{defenseStatus(defense)}</span> : null}
+        {defenseStatus(defense, t) ? <span className="meta" data-testid="comparator-defense-status">{defenseStatus(defense, t)}</span> : null}
         {defense.origin === "manual" ? (
           <button data-testid="comparator-defense-reset" onClick={() => {
             p.onState({ ...p.state, manualDefense: null });

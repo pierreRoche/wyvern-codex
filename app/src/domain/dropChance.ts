@@ -1,5 +1,6 @@
 // app/src/domain/dropChance.ts
 import type { Assumptions } from "./assumptions";
+import type { Messages } from "../i18n";
 
 export type SourceKind =
   | "body_carve" | "tail_carve" | "other_carve" | "break" | "capture" | "shiny" | "other" | "reward" | "gathering";
@@ -164,7 +165,8 @@ export function expectedByScenario(input: QuestChanceInput, a: Assumptions): { k
 
 const pts = (x: number): number => Math.round(x * 100);
 
-export function computeQuestChance(input: QuestChanceInput, a: Assumptions): QuestChance {
+/** `t` : langue des conseils (« Capture plutôt que de tuer »…). */
+export function computeQuestChance(input: QuestChanceInput, a: Assumptions, t: Messages): QuestChance {
   const { monsters, main, intruders, unknownSources } = splitSources(input);
 
   const kill = evaluate(main, monsters, a, "kill");
@@ -182,8 +184,8 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions): Que
     if (gain >= 1) {
       tips.push(
         scenario === "capture"
-          ? { kind: "capture", text: `Capture plutôt que de tuer (+${gain} pts)`, gainPts: gain }
-          : { kind: "kill", text: `Tue plutôt que de capturer (+${gain} pts)`, gainPts: gain },
+          ? { kind: "capture", text: t.encyclopedia.tips.capture(gain), gainPts: gain }
+          : { kind: "kill", text: t.encyclopedia.tips.kill(gain), gainPts: gain },
       );
     }
   }
@@ -194,12 +196,12 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions): Que
     if (gain >= 1) tips.push({ kind: "break", text: `${r.source.label} (+${gain} pts)`, gainPts: gain });
   }
   if (best.results.some((r) => r.source.box === "sub" && r.source.guaranteed)) {
-    tips.push({ kind: "sub", text: "Objectif secondaire : garanti", gainPts: 0 });
+    tips.push({ kind: "sub", text: t.encyclopedia.tips.sub, gainPts: 0 });
   }
   if (a.meal === "none" && best.results.some((r) => MEAL_KINDS.includes(r.source.kind))) {
     const withMeal = evaluate(main, monsters, { ...a, meal: "carver_plus" }, scenario);
     const gain = pts(withMeal.chance - best.chance);
-    if (gain >= 1) tips.push({ kind: "meal", text: `Félyne dépeceur+ : +${gain} pts`, gainPts: gain });
+    if (gain >= 1) tips.push({ kind: "meal", text: t.encyclopedia.tips.meal(gain), gainPts: gain });
   }
 
   return {

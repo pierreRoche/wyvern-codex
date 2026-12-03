@@ -8,10 +8,10 @@ import { useI18n } from "../../i18n";
 let lastRank: Rank | null = null;
 
 export function DropsTab({ data, onOpen }: { data: MonsterPageData; onOpen: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const ranks = data.drops.map((d) => d.rank);
   const [rank, setRank] = useState<Rank | null>(lastRank && ranks.includes(lastRank) ? lastRank : (ranks[ranks.length - 1] ?? null));
-  if (data.drops.length === 0) return <p className="empty">Aucun drop connu.</p>;
+  if (data.drops.length === 0) return <p className="empty">{t.encyclopedia.monster.noDrops}</p>;
   const current = data.drops.find((d) => d.rank === rank) ?? data.drops[data.drops.length - 1];
 
   return (
@@ -48,7 +48,7 @@ export function DropsTab({ data, onOpen }: { data: MonsterPageData; onOpen: (id:
                     </button>
                     {l.minQuantity !== l.quantity ? ` ×${l.minQuantity}–${l.quantity}` : l.quantity > 1 ? ` ×${l.quantity}` : ""}
                   </td>
-                  <td className="num">{l.pct === null ? "—" : formatPct(l.pct)}</td>
+                  <td className="num">{l.pct === null ? "—" : formatPct(l.pct, lang)}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MaterialQuest } from "../../src/data/queries/materialSources";
-import { applyFilters, DEFAULT_FILTERS, parseFilters, sourceGroupOf } from "../../src/domain/materialFilters";
+import { applyFilters, DEFAULT_FILTERS, parseFilters, sourceGroupOf, sourceLabel } from "../../src/domain/materialFilters";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 
 function quest(extra: Partial<MaterialQuest>): MaterialQuest {
   return {
@@ -72,5 +74,15 @@ describe("filtres", () => {
     expect(bad.error).toBe(true);
     expect(bad.value.hubs).toEqual(DEFAULT_FILTERS.hubs);
     expect([bad.value.starsMin, bad.value.starsMax]).toEqual([1, 10]);
+  });
+});
+
+describe("sourceLabel", () => {
+  it("libellés des puces de source dans les deux langues", () => {
+    expect(sourceLabel("monsters", fr)).toBe("Monstres");
+    expect(sourceLabel("rewards", fr)).toBe("Récompenses");
+    expect(sourceLabel("gathering", fr)).toBe("Récolte");
+    expect(sourceLabel("monsters", en)).toBe("Monsters");
+    expect(sourceLabel("gathering", en)).toBe("Gathering");
   });
 });

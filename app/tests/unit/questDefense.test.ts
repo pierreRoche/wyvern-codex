@@ -43,11 +43,13 @@ describe("défense de quête", () => {
     expect(defenseInputText(effectiveDefense("q2", null, QUESTS))).toBe("0,7");
     expect(defenseInputText(effectiveDefense(null, null, QUESTS))).toBe("1");
     expect(defenseInputText(effectiveDefense("q5", null, QUESTS))).toBe("");
-    expect(defenseStatus(effectiveDefense("q5", 0.5, QUESTS))).toBe("valeur manuelle");
-    expect(defenseStatus(effectiveDefense("q5", null, QUESTS))).toBe("défense inconnue, saisis-la");
-    expect(defenseStatus(effectiveDefense("q2", null, QUESTS))).toBe("défense de la quête");
-    expect(defenseStatus(effectiveDefense("q9", null, QUESTS))).toBe("défense de la quête (estimation)");
-    expect(defenseStatus(effectiveDefense(null, null, QUESTS))).toBe("");
+    expect(defenseStatus(effectiveDefense("q5", 0.5, QUESTS), fr)).toBe("valeur manuelle");
+    expect(defenseStatus(effectiveDefense("q5", null, QUESTS), fr)).toBe("défense inconnue, saisis-la");
+    expect(defenseStatus(effectiveDefense("q2", null, QUESTS), fr)).toBe("défense de la quête");
+    expect(defenseStatus(effectiveDefense("q9", null, QUESTS), fr)).toBe("défense de la quête (estimation)");
+    expect(defenseStatus(effectiveDefense(null, null, QUESTS), fr)).toBe("");
+    expect(defenseStatus(effectiveDefense("q9", null, QUESTS), en)).toBe("quest defense (estimate)");
+    expect(defenseStatus(effectiveDefense("q5", 0.5, QUESTS), en)).toBe("manual value");
     expect(questLabel(QUESTS[0], fr)).toBe("Seigneur du ciel · Guilde G★1");
     expect(questLabel(QUESTS[0], en)).toBe("Seigneur du ciel · Guild G★1");
     expect(questLabel(QUESTS[1], fr)).toBe("Le dragon noir · Caravane ★10 · intrus");

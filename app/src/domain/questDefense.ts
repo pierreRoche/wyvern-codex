@@ -43,11 +43,11 @@ export function defenseInputText(info: DefenseInfo): string {
 }
 
 /** Indication sous le champ. */
-export function defenseStatus(info: DefenseInfo): string {
+export function defenseStatus(info: DefenseInfo, t: Messages): string {
   switch (info.origin) {
-    case "manual": return "valeur manuelle";
-    case "unknown": return "défense inconnue, saisis-la";
-    case "quest": return info.estimate ? "défense de la quête (estimation)" : "défense de la quête";
+    case "manual": return t.encyclopedia.defenseStatus.manual;
+    case "unknown": return t.encyclopedia.defenseStatus.unknown;
+    case "quest": return info.estimate ? t.encyclopedia.defenseStatus.questEstimate : t.encyclopedia.defenseStatus.quest;
     default: return "";
   }
 }

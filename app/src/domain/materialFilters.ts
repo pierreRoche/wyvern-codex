@@ -2,6 +2,7 @@ import type { MaterialQuest } from "../data/queries/materialSources";
 import { isRandomQuest, type RandomOverrides } from "./randomQuests";
 import type { SourceKind } from "./dropChance";
 import { HUB_ORDER, RANK_ORDER, type Hub, type Rank } from "./gameTerms";
+import type { Messages } from "../i18n";
 
 export type SourceGroup = "monsters" | "rewards" | "gathering";
 
@@ -20,7 +21,8 @@ export interface MaterialFilters {
 }
 
 export const SOURCE_GROUPS: SourceGroup[] = ["monsters", "rewards", "gathering"];
-export const SOURCE_LABELS: Record<SourceGroup, string> = { monsters: "Monstres", rewards: "Récompenses", gathering: "Récolte" };
+/** Libellé d'une puce de source (monstres, récompenses, récolte). */
+export const sourceLabel = (group: SourceGroup, t: Messages): string => t.encyclopedia.filters.sources[group];
 export const STARS_MIN = 1;
 export const STARS_MAX = 10;
 

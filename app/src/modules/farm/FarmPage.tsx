@@ -16,6 +16,7 @@ import { goalShopping } from "../../domain/goalShopping";
 import { farmTargets, MARGINS, needLines, type Inventory, type MarginId } from "../../domain/inventory";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
 import { rankQuests } from "../../domain/materialRanking";
+import { useI18n } from "../../i18n";
 import { FilterBar } from "../item/FilterBar";
 import { InventoryList } from "./InventoryList";
 import { GoalsSection } from "./GoalsSection";
@@ -46,6 +47,7 @@ export interface FarmPageProps {
 }
 
 export function FarmPage(p: FarmPageProps) {
+  const { t, lang } = useI18n();
   const [forge, setForge] = useState<{ data: ForgeData; armor: { sets: ArmorSet[]; orphans: ArmorPiece[] } } | null | undefined>(undefined);
   // Sources chargées pour une liste de manques donnée (map null : échec) ; ignorées dès que la liste change.
   const [loaded, setLoaded] = useState<{ key: string; map: Map<string, MaterialQuest[]> | null } | null>(null);
@@ -100,9 +102,9 @@ export function FarmPage(p: FarmPageProps) {
   }, [sources, lines, p.margin, p.filters, p.assumptions, ctx]);
   const perItem = useMemo(() => {
     const out = new Map<string, ReturnType<typeof rankQuests>>();
-    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, ctx).slice(0, 3));
+    if (sources) for (const [id, quests] of sources) out.set(id, rankQuests(quests, p.filters, p.assumptions, ctx, t, lang).slice(0, 3));
     return out;
-  }, [sources, p.filters, p.assumptions, ctx]);
+  }, [sources, p.filters, p.assumptions, ctx, t, lang]);
   const names = useMemo(() => new Map(lines.map((l) => [l.itemId, l.itemName])), [lines]);
 
   if (forge === undefined) return <p>Chargement…</p>;
