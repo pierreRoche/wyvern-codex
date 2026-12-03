@@ -6,6 +6,12 @@ export type SourceKind =
   | "body_carve" | "tail_carve" | "other_carve" | "break" | "capture" | "shiny" | "other" | "reward" | "gathering";
 export type Box = "A" | "B" | "sub";
 
+/** Libellé d'une source dans la langue de `t` : boîte de récompense, ou libellé avec son « (point n) » éventuel. */
+export function chanceSourceLabel(s: ChanceSource, t: Messages): string {
+  const q = t.encyclopedia.quest;
+  return s.kind === "reward" && s.box ? q.box(s.box) : s.spot ? `${s.label} ${q.spot(s.spot)}` : s.label;
+}
+
 export interface ChanceSource {
   kind: SourceKind;
   /** Libellé affiché : « Dépecer », « Blesser tête », « Boîte A », « Zone 3 · Minage »… */
@@ -195,7 +201,7 @@ export function computeQuestChance(input: QuestChanceInput, a: Assumptions, t: M
     if (r.source.kind !== "break") continue;
     const without = combine(best.results.filter((x) => x !== r).map((x) => x.chance));
     const gain = pts(best.chance - without);
-    if (gain >= 1) tips.push({ kind: "break", text: `${r.source.label} (+${gain} pts)`, gainPts: gain });
+    if (gain >= 1) tips.push({ kind: "break", text: t.encyclopedia.tips.breakGain(r.source.label, gain), gainPts: gain });
   }
   if (best.results.some((r) => r.source.box === "sub" && r.source.guaranteed)) {
     tips.push({ kind: "sub", text: t.encyclopedia.tips.sub, gainPts: 0 });

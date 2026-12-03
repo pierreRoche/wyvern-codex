@@ -26,7 +26,6 @@ import type { RangedShot } from "../../src/domain/damageTypes";
 import { DEFAULT_ASSUMPTIONS } from "../../src/domain/assumptions";
 import { applyFilters, DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { fr } from "../../src/i18n/fr";
-const searchBuilds = (i: SearchInput, o?: SearchOptions) => searchBuildsIn(i, fr, o);
 import { rankQuests } from "../../src/domain/materialRanking";
 import { loadBuildData } from "../../src/data/queries/builds";
 import { addJewel, computeBuild, newBuild } from "../../src/domain/build";
@@ -37,6 +36,8 @@ import { combosForSkill, createCanteen, ingredientsUnlockedBy } from "../../src/
 import { ingredientName } from "../../src/modules/canteen/names";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
+
+const searchBuilds = (i: SearchInput, o?: SearchOptions) => searchBuildsIn(i, fr, o);
 
 const REAL = join(import.meta.dirname, "..", "..", "..", "data", "mh4u.game.db");
 

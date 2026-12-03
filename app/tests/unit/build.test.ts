@@ -1,7 +1,5 @@
 // app/tests/unit/build.test.ts
 import { describe, expect, it } from "vitest";
-import { en } from "../../src/i18n/en";
-import { fr } from "../../src/i18n/fr";
 import {
   jewelRemovedMessage, activeSkill, addBuild, addJewel, armorCandidates, buildsUsingTalisman, coherenceWarnings, computeBuild, currentBuild,
   defaultBuildProfile, deleteBuild, deleteTalisman, duplicateBuild, elementPoints, EMPTY_SAVED, fitJewels, freeSlots,
@@ -11,6 +9,8 @@ import {
   type ArmorSlotId, type Build, type BuildArmor, type BuildData, type BuildDecoration, type BuildWeapon, type GearSlot,
   type PickerFilter, type SkillPoints, type SkillTree, type Talisman,
 } from "../../src/domain/build";
+import { en } from "../../src/i18n/en";
+import { fr } from "../../src/i18n/fr";
 
 const TREES: SkillTree[] = [
   { id: "t:torso", nameFr: "Torse +", thresholds: [{ skillId: "s:torso", points: 1, nameFr: "Torse +" }] },

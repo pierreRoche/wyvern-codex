@@ -6,6 +6,7 @@ import type { ComparatorResult, DamageRules, ModifierKind, Move, RangedLoadout, 
 import { modifierOffered, optionApplies } from "../../domain/modifierStack";
 import { groupMoves, moveLabel } from "../../domain/moves";
 import { pickShot, weaponClassOf } from "../../domain/rangedDamage";
+import { weaponElementLabel } from "../../domain/gearTable";
 import { changeShot, changeWeapon, rangedOf, toggleModifier, updateRanged, type DamageConfig, type NamedConfig } from "../../domain/comparatorState";
 import { useI18n } from "../../i18n";
 
@@ -86,7 +87,7 @@ export function ConfigColumn(p: ConfigColumnProps) {
           {t.terms.weaponTypes[p.weapon.type]} · {tcc.attack(p.weapon.displayAttack)}
           {p.result && p.result.ok ? tcc.real(Math.round(p.result.attack)) : ""}
           {p.weapon.affinity ? tcc.affinity(p.weapon.affinity) : ""}
-          {p.weapon.elements.length ? ` · ${p.weapon.elements.map((e) => `${e.type} ${e.value}${e.awaken ? tcc.awaken : ""}`).join(", ")}` : ""}
+          {p.weapon.elements.length ? ` · ${p.weapon.elements.map((e) => `${weaponElementLabel(e.type, t)} ${e.value}${e.awaken ? tcc.awaken : ""}`).join(", ")}` : ""}
         </p>
       ) : null}
       {cls && !ranged ? (

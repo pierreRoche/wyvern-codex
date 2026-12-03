@@ -1,4 +1,4 @@
-import type { ChanceSource, SourceResult } from "../../domain/dropChance";
+import { chanceSourceLabel, type ChanceSource, type SourceResult } from "../../domain/dropChance";
 import { formatChance, formatCount, formatPct } from "../../domain/format";
 import { starsLabel } from "../../domain/gameTerms";
 import type { RankedQuest } from "../../domain/materialRanking";
@@ -15,8 +15,7 @@ export function QuestCard({ ranked, onOpen, progression = null, randomOverrides 
   const { quest: q, result: r } = ranked;
   const names = new Map(q.monsters.map((m) => [m.id, m.name]));
   const several = q.monsters.length > 1;
-  const labelOf = (s: ChanceSource): string =>
-    s.kind === "reward" && s.box ? q9.box(s.box) : s.spot ? `${s.label} ${q9.spot(s.spot)}` : s.label;
+  const labelOf = (s: ChanceSource): string => chanceSourceLabel(s, t);
   const describe = (s: SourceResult): string => {
     const who = several && s.source.monsterId ? `${names.get(s.source.monsterId) ?? ""} · ` : "";
     const how = s.source.guaranteed ? q9.guaranteed : `${formatPct(s.source.pct ?? 0, lang)} ×${s.draws}`;

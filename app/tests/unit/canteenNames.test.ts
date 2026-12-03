@@ -82,8 +82,8 @@ describe("names.ts", () => {
     expect(skillNameById(c, sk(45), en)).toBe("Felyne Polisher");
     expect(labelText(c, "cooking", "Fry", en)).toBe("Fry");
     const viaDaily = combosForSkill(c, sk(11)).find((e) => e.via === "daily")!;
-    expect(viaLabel(c, viaDaily, en)).toBe("if « Daily Skill » lands on this skill (unverified)");
+    expect(viaLabel(c, viaDaily, en)).toBe("if “Daily Skill” lands on this skill (unverified)");
     const first = composeMeal(c, "Meat", "Fish", "Fry", [3, 3]).skills[0];
-    expect(mealSkillNote(c, first, en)).toBe("upgrade of « Felyne Carver (Lo) » (unverified)");
+    expect(mealSkillNote(c, first, en)).toBe("upgrade of “Felyne Carver (Lo)” (unverified)");
   });
 });

@@ -4,7 +4,7 @@ import { DEFAULT_ASSUMPTIONS as A } from "../../src/domain/assumptions";
 import { en } from "../../src/i18n/en";
 import { fr } from "../../src/i18n/fr";
 import {
-  atLeastOne, combine, computeQuestChance, drawsFor, expectedByScenario, questsFor,
+  atLeastOne, chanceSourceLabel, combine, computeQuestChance, drawsFor, expectedByScenario, questsFor,
   type ChanceMonster, type ChanceSource,
 } from "../../src/domain/dropChance";
 
@@ -236,5 +236,16 @@ describe("plusieurs exemplaires du même monstre", () => {
     expect(two.expected).toBeCloseTo(one.expected * 2, 10);
     expect(two.sources[0].draws).toBe(6);
     expect(expectedByScenario({ monsters: [{ ...m, count: 2 }], sources: [src], hasSubGoal: false }, a).kill).toBeCloseTo(0.6, 10);
+  });
+});
+
+describe("libellé d'une source (labelOf de QuestCard)", () => {
+  it("boîte et point de récolte dans la langue demandée", () => {
+    const box = src("reward", 50, { box: "sub" });
+    expect(chanceSourceLabel(box, fr)).toBe("Boîte secondaire");
+    expect(chanceSourceLabel(box, en)).toBe("Sub-quest box");
+    const spot = src("gathering", 50, { label: "Zone 3", spot: 2 });
+    expect(chanceSourceLabel(spot, fr)).toBe("Zone 3 (point 2)");
+    expect(chanceSourceLabel(spot, en)).toBe("Zone 3 (spot 2)");
   });
 });

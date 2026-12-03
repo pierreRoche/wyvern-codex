@@ -1,3 +1,19 @@
+import type { NumericKey } from "../../domain/assumptions";
+
+const assumptionFieldsFr: Record<NumericKey, { label: string; help: string }> = {
+      bodyCarves: { label: "Découpes du corps", help: "Découpes sur un gros monstre tué (3 dans MH4U ; certains monstres ont leur propre nombre, les petits monstres 1)." },
+      tailCarves: { label: "Découpes de la queue", help: "Découpes sur une queue coupée." },
+      otherCarves: { label: "Autres découpes", help: "Tête, bouche, « feint la mort », KO…" },
+      breaks: { label: "Tirages par partie cassée", help: "Objets obtenus pour chaque partie cassée." },
+      captures: { label: "Objets de capture", help: "Objets reçus en récompense d'une capture." },
+      shiny: { label: "Étoiles scintillantes", help: "Objets ramassés sur les étoiles laissées par le monstre." },
+      other: { label: "Autres sources du monstre", help: "Virus, minage sur le dos…" },
+      boxLines: { label: "Lignes par boîte de récompense", help: "Tirages aléatoires dans chaque boîte (A, B, secondaire)." },
+      gathering: { label: "Récoltes par point", help: "Tirages sur chaque point de récolte de la zone de la quête." },
+      carverRate: { label: "Taux Félyne dépeceur (%)", help: "Chance d'un dépeçage en plus (corps et queue). Aucun taux officiel connu." },
+      carverPlusRate: { label: "Taux Félyne dépeceur+ (%)", help: "Chance d'un dépeçage en plus (corps et queue). Aucun taux officiel connu." },
+};
+
 /** Textes génériques, notifications de l'appli, fiches génériques et hypothèses de calcul. */
 export const commonFr = {
   loading: "Chargement…",
@@ -22,6 +38,7 @@ export const commonFr = {
     progressRecovered: (path: string) => `Fichier de progression illisible, mis de côté : ${path}. Une nouvelle progression a été créée.`,
     settingsUnavailable: "Réglages indisponibles : la base de progression n'est pas ouverte.",
     settingNotSaved: "Impossible d'enregistrer le réglage.",
+    settingsUnreadable: "Réglages illisibles : valeurs par défaut rétablies pour les valeurs en cause.",
     alwaysOnTopFailed: "Impossible de changer le mode « toujours au premier plan ».",
     gameOpenFailed: (name: string) => `Impossible d'ouvrir le jeu « ${name} ».`,
   },
@@ -51,19 +68,7 @@ export const commonFr = {
     range: (min: number, max: number) => `(${min} à ${max})`,
     meal: "Repas",
     reset: "Valeurs par défaut",
-    fields: {
-      bodyCarves: { label: "Découpes du corps", help: "Découpes sur un gros monstre tué (3 dans MH4U ; certains monstres ont leur propre nombre, les petits monstres 1)." },
-      tailCarves: { label: "Découpes de la queue", help: "Découpes sur une queue coupée." },
-      otherCarves: { label: "Autres découpes", help: "Tête, bouche, « feint la mort », KO…" },
-      breaks: { label: "Tirages par partie cassée", help: "Objets obtenus pour chaque partie cassée." },
-      captures: { label: "Objets de capture", help: "Objets reçus en récompense d'une capture." },
-      shiny: { label: "Étoiles scintillantes", help: "Objets ramassés sur les étoiles laissées par le monstre." },
-      other: { label: "Autres sources du monstre", help: "Virus, minage sur le dos…" },
-      boxLines: { label: "Lignes par boîte de récompense", help: "Tirages aléatoires dans chaque boîte (A, B, secondaire)." },
-      gathering: { label: "Récoltes par point", help: "Tirages sur chaque point de récolte de la zone de la quête." },
-      carverRate: { label: "Taux Félyne dépeceur (%)", help: "Chance d'un dépeçage en plus (corps et queue). Aucun taux officiel connu." },
-      carverPlusRate: { label: "Taux Félyne dépeceur+ (%)", help: "Chance d'un dépeçage en plus (corps et queue). Aucun taux officiel connu." },
-    } as Record<string, { label: string; help: string }>,
+    fields: assumptionFieldsFr,
     meals: { none: "Aucun", carver: "Félyne dépeceur", carver_plus: "Félyne dépeceur+" } as Record<"none" | "carver" | "carver_plus", string>,
   },
 };
@@ -91,6 +96,7 @@ export const commonEn: typeof commonFr = {
     progressRecovered: (path: string) => `Progress file unreadable, set aside: ${path}. A new progress file has been created.`,
     settingsUnavailable: "Settings unavailable: the progress database is not open.",
     settingNotSaved: "Could not save the setting.",
+    settingsUnreadable: "Settings unreadable: defaults restored for the affected values.",
     alwaysOnTopFailed: "Could not change the \"always on top\" mode.",
     gameOpenFailed: (name: string) => `Could not open the game "${name}".`,
   },

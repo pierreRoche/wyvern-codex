@@ -62,6 +62,7 @@ export const encyclopediaFr = {
     kill: (gain: number) => `Tue plutôt que de capturer (+${gain} pts)`,
     sub: "Objectif secondaire : garanti",
     meal: (gain: number) => `Félyne dépeceur+ : +${gain} pts`,
+    breakGain: (label: string, gain: number) => `${label} (+${gain} pts)`,
   },
   defenseStatus: {
     manual: "valeur manuelle",
@@ -134,6 +135,7 @@ export const encyclopediaEn: typeof encyclopediaFr = {
     kill: (gain: number) => `Kill rather than capture (+${gain} pts)`,
     sub: "Sub-quest goal: guaranteed",
     meal: (gain: number) => `Felyne Carver+: +${gain} pts`,
+    breakGain: (label: string, gain: number) => `${label} (+${gain} pts)`,
   },
   defenseStatus: {
     manual: "manual value",

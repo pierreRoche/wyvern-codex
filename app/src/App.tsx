@@ -62,34 +62,34 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const route = current(history);
   const [assumptions, setAssumptions] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify, t);
   const [filters, setFilters] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.filters, parseFilters, DEFAULT_FILTERS, data.notify, t);
   // Le comparateur de départ et ses configurations générées portent le nom de la langue active.
   const parseComparatorT = useCallback((raw: string | null) => parseComparator(raw, t), [t]);
   const defaultComparatorT = useMemo(() => defaultComparator(t), [t]);
   const [comparator, setComparator] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparatorT, defaultComparatorT, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparatorT, defaultComparatorT, data.notify, t);
   const [namedConfigs, setNamedConfigs] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify, t);
   const [progress, setProgress] = useProgress(data.progressStore, data.notify);
   const [armorProfile, setArmorProfile] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify);
-  const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify);
-  const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify);
-  const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify);
-  const [randomOverrides, setRandomOverrides] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.randomOverrides, parseRandomOverrides, NO_RANDOM_OVERRIDES, data.notify);
-  const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify);
-  const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify);
-  const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify);
-  const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify, t);
+  const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify, t);
+  const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify, t);
+  const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify, t);
+  const [randomOverrides, setRandomOverrides] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.randomOverrides, parseRandomOverrides, NO_RANDOM_OVERRIDES, data.notify, t);
+  const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify, t);
+  const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify, t);
+  const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify, t);
+  const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify, t);
   const [progressionHub, setProgressionHub] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify, t);
   const [savedBuilds, setSavedBuilds, savedBuildsLoaded] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify);
-  const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.savedBuilds, parseSavedBuilds, EMPTY_SAVED, data.notify, t);
+  const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify, t);
   const [searchRequest, setSearchRequest, searchLoaded] = useGameJson(
-    data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify);
+    data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify, t);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const openEntity = useCallback((id: string) => {

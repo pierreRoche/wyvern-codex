@@ -62,7 +62,7 @@ describe("textes des hypothèses", () => {
   it("chaque champ a un libellé et une aide dans les deux langues", async () => {
     const { fr } = await import("../../src/i18n/fr");
     const { en } = await import("../../src/i18n/en");
-    for (const k of Object.keys(FIELDS)) {
+    for (const k of (Object.keys(FIELDS) as Array<keyof typeof FIELDS>)) {
       expect(fr.common.assumptions.fields[k].label).not.toBe("");
       expect(en.common.assumptions.fields[k].label).not.toBe("");
     }

@@ -49,6 +49,20 @@ function run(factory: () => WorkerLike) {
   });
 }
 
+describe("runSearchJob en anglais", () => {
+  it("le diagnostic d'une recherche impossible sort en anglais", () => {
+    const weak: BuildData = {
+      ...DATA, armor: new Map([...DATA.armor].map(([k, v]) => [k, { ...v, skills: [{ treeId: "t:atk", points: 1 }] }])),
+    };
+    const msgs: SearchMessage[] = [];
+    runSearchJob({ ...INPUT, data: weak, lang: "en" }, (m) => msgs.push(m));
+    const done = msgs.find((m) => m.type === "done");
+    const lines = done && done.type === "done" ? done.outcome.diagnosis : null;
+    expect(lines?.length).toBeGreaterThan(0);
+    expect(JSON.stringify(lines)).toMatch(/impossible with these filters/);
+  });
+});
+
 describe("recherche dans un worker", () => {
   it("message de fin : 1 résultat (Attaque 10 : un seul build possible)", async () => {
     const r = await run(() => fakeWorker());

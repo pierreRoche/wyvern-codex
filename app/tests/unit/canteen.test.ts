@@ -239,8 +239,8 @@ describe("anglais", () => {
     expect(dailySkillName(E, en)).toBe("Daily Skill");
     expect(dailySkillName(createCanteen({ ...DATA, skills: [] }, new Map(), "en"), en)).toBe("Daily skill");
     const list = combosForSkill(E, sk(11));
-    expect(viaText(E, list[1], en)).toBe("upgrade of « Felyne Carver (Lo) » (lowest level ≥ 3)");
-    expect(viaText(E, list[4], en)).toBe("if « Daily Skill » lands on this skill");
+    expect(viaText(E, list[1], en)).toBe("upgrade of “Felyne Carver (Lo)” (lowest level ≥ 3)");
+    expect(viaText(E, list[4], en)).toBe("if “Daily Skill” lands on this skill");
     expect(viaText(E, list[0], en)).toBe("meal skill");
     expect(label(E, "category", "Meat")).toBe("Meat");
     expect(labelInfo(E, "bonus", "Fire Res Up")).toEqual({ name: "Fire Res Up", unverified: false });

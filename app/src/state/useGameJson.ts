@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import type { GameSettingsStore } from "../data/userDb";
+import type { Messages } from "../i18n";
 
 /**
  * Réglage JSON propre au jeu : chargé à chaque changement de jeu, enregistré à chaque modification.
@@ -12,6 +13,7 @@ export function useGameJson<T>(
   parse: (raw: string | null) => { value: T; error: boolean },
   fallback: T,
   notify: (text: string) => void,
+  t: Messages,
 ): [T, (value: T) => void, boolean] {
   const [value, setValue] = useState<T>(fallback);
   // Jeu/clé dont la valeur est chargée (état, pour que le changement redéclenche un rendu).
@@ -20,9 +22,11 @@ export function useGameJson<T>(
   const parseRef = useRef(parse);
   const fallbackRef = useRef(fallback);
   const notifyRef = useRef(notify);
+  const tRef = useRef(t);
   parseRef.current = parse;
   fallbackRef.current = fallback;
   notifyRef.current = notify;
+  tRef.current = t;
   // Jeu/clé pour lesquels la valeur courante est chargée (null : chargement en cours).
   // Tant que ce n'est pas le cas, `update` est ignoré : on ne doit pas écrire dans la base
   // du nouveau jeu une valeur dérivée de l'ancien, ni laisser le chargement écraser un choix.
@@ -45,7 +49,7 @@ export function useGameJson<T>(
         const parsed = parseRef.current(raw);
         setValue(parsed.value);
         markLoaded();
-        if (parsed.error) notifyRef.current("Réglages illisibles : valeurs par défaut rétablies pour les valeurs en cause.");
+        if (parsed.error) notifyRef.current(tRef.current.common.notify.settingsUnreadable);
       })
       .catch(async (e) => {
         if (!cancelled) markLoaded();
@@ -67,7 +71,7 @@ export function useGameJson<T>(
       setValue(next);
       store.set(key, JSON.stringify(next)).catch(async (e) => {
         await error(`Réglage ${key} non enregistré : ${String(e)}`).catch(() => {});
-        notify("Impossible d'enregistrer le réglage.");
+        notify(tRef.current.common.notify.settingNotSaved);
       });
     },
     [store, key, notify],
