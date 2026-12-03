@@ -8,6 +8,8 @@ import { gameSettingsStore, openUserDb, SETTING_KEYS, type GameSettingsStore, ty
 import { buildSearchIndex, type SearchEntry } from "../data/search";
 import { createGameLoader } from "./gameLoader";
 import { shouldCloseLoaded } from "./ownership";
+import { detectLang, systemLang, type Lang } from "../i18n/lang";
+import { MESSAGES } from "../i18n";
 
 export interface AppSettings {
   showHidden: boolean;
@@ -33,6 +35,8 @@ export interface AppData {
   gameSettings: GameSettingsStore | null;
   progressStore: ProgressStore | null;
   notify: (text: string) => void;
+  lang: Lang;
+  setLang: (lang: Lang) => Promise<void>;
 }
 
 const DEFAULT_SETTINGS: AppSettings = { showHidden: false, alwaysOnTop: false };
@@ -56,6 +60,8 @@ export function useAppData(): AppData {
   const [index, setIndex] = useState<SearchEntry[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [lang, setLangState] = useState<Lang>(() => systemLang(navigator.language));
+  const systemTag = useRef<string>(navigator.language);
   const userDb = useRef<UserDb | null>(null);
   const currentGameDb = useRef<GameDb | null>(null);
   const dataDir = useRef<string>("");
@@ -115,7 +121,10 @@ export function useAppData(): AppData {
         setGames(names);
         const hidden = (await opened.db.getSetting(SETTING_KEYS.showHidden)) === "1";
         const onTop = (await opened.db.getSetting(SETTING_KEYS.alwaysOnTop)) === "1";
+        if (paths.lang) systemTag.current = paths.lang;
+        const storedLang = await opened.db.getSetting(SETTING_KEYS.language);
         if (cancelled) return;
+        setLangState(detectLang(storedLang, systemTag.current));
         setSettings({ showHidden: hidden, alwaysOnTop: onTop });
         try {
           await getCurrentWindow().setAlwaysOnTop(onTop);
@@ -187,6 +196,23 @@ export function useAppData(): AppData {
     [notify],
   );
 
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const setLang = useCallback(async (next: Lang) => {
+    const previous = langRef.current;
+    if (next === previous) return;
+    setLangState(next);
+    const db = userDb.current;
+    if (!db) return;
+    try {
+      await db.setSetting(SETTING_KEYS.language, next);
+    } catch (e) {
+      setLangState(previous);
+      await error(`Langue non enregistrée : ${String(e)}`).catch(() => {});
+      notify(MESSAGES[next].app.langSaveError);
+    }
+  }, [notify]);
+
   const dismiss = useCallback((id: number) => setNotifications((n) => n.filter((x) => x.id !== id)), []);
 
   const selectGame = useCallback(
@@ -214,6 +240,6 @@ export function useAppData(): AppData {
 
   return {
     status, error: err, gameDb, games, game, index, settings, setSetting,
-    notifications, dismiss, selectGame, gameSettings, progressStore, notify,
+    notifications, dismiss, selectGame, gameSettings, progressStore, notify, lang, setLang,
   };
 }

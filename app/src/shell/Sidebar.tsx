@@ -1,5 +1,7 @@
 import type { EntityKind } from "../data/search";
-import { KIND_LABELS, KIND_ORDER } from "./labels";
+import { useI18n } from "../i18n";
+import { KIND_ORDER } from "./labels";
+import { LangSwitch } from "./LangSwitch";
 
 export function Sidebar({ active, onSelect, onAssumptions, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive, onProgression, progressionActive, onBuilds, buildsActive, onCanteen, canteenActive }: {
   active: EntityKind | null;
@@ -18,83 +20,85 @@ export function Sidebar({ active, onSelect, onAssumptions, onComparator, compara
   onCanteen: () => void;
   canteenActive: boolean;
 }) {
+  const { t } = useI18n();
   return (
-    <nav className="sidebar" aria-label="Catégories">
+    <nav className="sidebar" aria-label={t.sidebar.categories}>
       {KIND_ORDER.map((k) => (
         <button
           key={k}
           data-testid={`sidebar-${k}`}
           className={k === active ? "active" : ""}
-          title={KIND_LABELS[k].full}
+          title={t.kinds[k].full}
           onClick={() => onSelect(k)}
         >
-          <span className="full">{KIND_LABELS[k].full}</span>
-          <span className="short">{KIND_LABELS[k].short}</span>
+          <span className="full">{t.kinds[k].full}</span>
+          <span className="short">{t.kinds[k].short}</span>
         </button>
       ))}
       <button
         data-testid="sidebar-comparator"
         className={comparatorActive ? "active" : ""}
-        title="Comparateur de dégâts"
+        title={t.sidebar.comparator.title}
         onClick={onComparator}
       >
-        <span className="full">Comparateur</span>
-        <span className="short">Comp.</span>
+        <span className="full">{t.sidebar.comparator.full}</span>
+        <span className="short">{t.sidebar.comparator.short}</span>
       </button>
       <button
         data-testid="sidebar-collection"
         className={collectionActive ? "active" : ""}
-        title="Collection"
+        title={t.sidebar.collection.title}
         onClick={onCollection}
       >
-        <span className="full">Collection</span>
-        <span className="short">Coll.</span>
+        <span className="full">{t.sidebar.collection.full}</span>
+        <span className="short">{t.sidebar.collection.short}</span>
       </button>
       <button
         data-testid="sidebar-farm"
         className={farmActive ? "active" : ""}
-        title="Farm"
+        title={t.sidebar.farm.title}
         onClick={onFarm}
       >
-        <span className="full">Farm</span>
-        <span className="short">Farm</span>
+        <span className="full">{t.sidebar.farm.full}</span>
+        <span className="short">{t.sidebar.farm.short}</span>
       </button>
       <button
         data-testid="sidebar-progression"
         className={progressionActive ? "active" : ""}
-        title="Progression"
+        title={t.sidebar.progression.title}
         onClick={onProgression}
       >
-        <span className="full">Progression</span>
-        <span className="short">Prog.</span>
+        <span className="full">{t.sidebar.progression.full}</span>
+        <span className="short">{t.sidebar.progression.short}</span>
       </button>
       <button
         data-testid="sidebar-builds"
         className={buildsActive ? "active" : ""}
-        title="Builds"
+        title={t.sidebar.builds.title}
         onClick={onBuilds}
       >
-        <span className="full">Builds</span>
-        <span className="short">Build</span>
+        <span className="full">{t.sidebar.builds.full}</span>
+        <span className="short">{t.sidebar.builds.short}</span>
       </button>
       <button
         data-testid="sidebar-canteen"
         className={canteenActive ? "active" : ""}
-        title="Cantine"
+        title={t.sidebar.canteen.title}
         onClick={onCanteen}
       >
-        <span className="full">Cantine</span>
-        <span className="short">Cant.</span>
+        <span className="full">{t.sidebar.canteen.full}</span>
+        <span className="short">{t.sidebar.canteen.short}</span>
       </button>
       <button
         data-testid="sidebar-assumptions"
         className="sidebar-extra"
-        title="Hypothèses de calcul"
+        title={t.sidebar.assumptions.title}
         onClick={onAssumptions}
       >
-        <span className="full">Hypothèses de calcul</span>
-        <span className="short">Hyp.</span>
+        <span className="full">{t.sidebar.assumptions.full}</span>
+        <span className="short">{t.sidebar.assumptions.short}</span>
       </button>
+      <LangSwitch />
     </nav>
   );
 }

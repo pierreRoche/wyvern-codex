@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import type { GameDb } from "../../data/gameDb";
+import { useI18n } from "../../i18n";
+import { pickName } from "../../i18n/lang";
 import { loadMonsterPage, type MonsterPageData, type WeaknessKey } from "../../data/queries/monster";
 import { DropsTab } from "./DropsTab";
 import { HitzonesTab } from "./HitzonesTab";
@@ -22,6 +24,7 @@ const WEAKNESSES: [WeaknessKey, string][] = [
 let lastTab: Tab = "drops";
 
 export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: string; onOpen: (id: string) => void; onCompare?: (monsterId: string) => void }) {
+  const { lang } = useI18n();
   const [data, setData] = useState<MonsterPageData | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>(lastTab);
   const [phase, setPhase] = useState(0);
@@ -46,6 +49,7 @@ export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: str
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null) return <p>Fiche introuvable.</p>;
 
+  const { main, other } = pickName(lang, data.nameFr, data.nameEn);
   const weakness = data.weaknesses[phase] ?? null;
   const choose = (t: Tab) => {
     lastTab = t;
@@ -54,8 +58,8 @@ export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: str
 
   return (
     <article className="monster-page" data-testid="monster-page">
-      <h2 data-testid="entity-name">{data.nameFr}</h2>
-      <p className="subtitle">{data.nameEn}</p>
+      <h2 data-testid="entity-name">{main}</h2>
+      {other ? <p className="subtitle">{other}</p> : null}
       {onCompare ? (
         <button className="link" data-testid="compare-monster" onClick={() => onCompare(data.id)}>Comparer sur ce monstre</button>
       ) : null}
