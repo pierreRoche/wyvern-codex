@@ -32,6 +32,7 @@ export function AboutSection({ db }: { db: GameDb | null }) {
       <p>{a.unofficial}</p>
       <p>{a.trademark}</p>
       <p>{a.license}</p>
+      <p className="selectable" data-testid="about-source">{a.sourceCode}</p>
       <h4>{a.contact}</h4>
       <p className="selectable" data-testid="about-contact">{a.contactText}</p>
       <h4>{a.sources}</h4>

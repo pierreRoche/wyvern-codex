@@ -30,7 +30,7 @@ Le dépôt ne contient **pas** la base de jeu. Tu la construis toi-même avec le
 
 Des règles et corrections documentées s'y ajoutent (`pipeline/rules/`, `pipeline/corrections/`, recherches dans `docs/research/`). Merci à ces projets : sans eux, cette appli n'existerait pas. Les données restent la propriété de leurs auteurs.
 
-L'installeur public, qui embarque la base de jeu, est distribué gratuitement sur un dépôt séparé ; le texte de sa page est dans [`docs/release/README.md`](docs/release/README.md). Contact, y compris pour toute demande d'ayant droit : studio.roche.officiel@gmail.com. L'appli ou une donnée est retirée sur simple demande.
+L'installeur public, qui embarque la base de jeu, est distribué gratuitement sur un dépôt séparé ([wyvern-codex-releases](https://github.com/pierreRoche/wyvern-codex-releases/releases/latest)) ; le texte de sa page est dans [`docs/release/README.md`](docs/release/README.md). Contact, y compris pour toute demande d'ayant droit : studio.roche.officiel@gmail.com. L'appli ou une donnée est retirée sur simple demande.
 
 Wyvern Codex est un projet de fan, non officiel, sans lien avec Capcom. Monster Hunter est une marque de Capcom Co., Ltd.
 
