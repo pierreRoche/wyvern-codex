@@ -56,6 +56,8 @@ test("Échap et clic sur le fond ferment le panneau", async () => {
   try {
     const { page } = app;
     await openSettings(page);
+    await page.getByTestId("settings-general").click();
+    await expect(page.getByTestId("settings-panel")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("settings-panel")).toHaveCount(0);
     await openSettings(page);
@@ -104,6 +106,27 @@ test("la section Données montre exporter, importer et réinitialiser", async ()
     for (const id of ["data-export", "data-import", "data-reset"]) {
       await expect(data.getByTestId(id)).toBeVisible();
     }
+  } finally {
+    await app.close();
+  }
+});
+
+test("Ctrl+K et Alt+flèches sont sans effet tant que le panneau est ouvert", async () => {
+  const app = await launch();
+  try {
+    const { page } = app;
+    await page.getByTestId("sidebar-monster").click();
+    await expect(page.getByTestId("nav-back")).toBeEnabled();
+    await openSettings(page);
+    await page.keyboard.press("Control+K");
+    await expect(page.getByTestId("search-input")).toHaveCount(0);
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("settings-panel")).toBeVisible();
+    await expect(page.locator(".home")).toHaveCount(0);
+    await closeSettings(page);
+    await expect(page.locator(".home")).toHaveCount(0);
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.locator(".home")).toBeVisible();
   } finally {
     await app.close();
   }

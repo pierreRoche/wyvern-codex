@@ -3,17 +3,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import type { GameDb } from "../../data/gameDb";
 import { loadMeta } from "../../data/queries/meta";
 import { useI18n } from "../../i18n";
-
-/** Nombre de pages Kiranico en cache d'après `meta.source_versions` (JSON), ou null si absent. */
-function cachedPages(raw: string | undefined): string | null {
-  if (!raw) return null;
-  try {
-    const v = (JSON.parse(raw) as Record<string, unknown>).kiranico_cached_pages;
-    return v === undefined || v === null ? null : String(v);
-  } catch {
-    return null;
-  }
-}
+import { cachedPages, formatBuiltAt } from "./aboutData";
 
 export function AboutSection({ db }: { db: GameDb | null }) {
   const { lang, t } = useI18n();
@@ -33,10 +23,7 @@ export function AboutSection({ db }: { db: GameDb | null }) {
     return () => { live = false; };
   }, [db]);
 
-  const builtAt = meta?.get("built_at");
-  const builtText = builtAt && !Number.isNaN(Date.parse(builtAt))
-    ? new Date(builtAt).toLocaleString(lang === "fr" ? "fr-FR" : "en-US")
-    : a.unknown;
+  const builtText = formatBuiltAt(meta?.get("built_at"), lang) ?? a.unknown;
   const pages = cachedPages(meta?.get("source_versions")) ?? a.unknown;
 
   return (

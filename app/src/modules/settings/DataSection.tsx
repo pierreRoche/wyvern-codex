@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { error } from "@tauri-apps/plugin-log";
 import { backupFileName, parseUserData, serializeUserData } from "../../data/userData";
-import { getAppPaths, tauriFileOps } from "../../data/fileOps";
+import { getAppPaths, joinPath, tauriFileOps } from "../../data/fileOps";
 import { RestoreFailedError, type UserDb } from "../../data/userDb";
 import { useI18n } from "../../i18n";
 
@@ -39,7 +39,7 @@ export function DataSection({ userDb, game, notify }: { userDb: UserDb | null; g
       if (!parsed) return notify(d.invalidFile);
       if (!window.confirm(d.confirmImport)) return;
       const { userDir } = await getAppPaths();
-      const backup = await tauriFileOps.backup(`${userDir.replace(/[\/]+$/, "")}/user.db`, "avant-import");
+      const backup = await tauriFileOps.backup(joinPath(userDir, "user.db"), "avant-import");
       try {
         await userDb.replaceAll(parsed);
       } catch (e) {

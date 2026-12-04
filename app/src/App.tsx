@@ -183,6 +183,8 @@ function App() {
         setSettingsSection(null);
         return;
       }
+      // Le panneau Paramètres est modal : ni palette ni navigation derrière lui.
+      if (settingsSection !== null) return;
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (ready) setPaletteOpen(true);
@@ -200,7 +202,7 @@ function App() {
     function onMouseUp(e: MouseEvent) {
       if (e.button !== 3 && e.button !== 4) return;
       e.preventDefault();
-      if (paletteOpen) return;
+      if (paletteOpen || settingsSection !== null) return;
       if (e.button === 3) goBack();
       else goForward();
     }

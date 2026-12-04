@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { error, warn } from "@tauri-apps/plugin-log";
 import { openTauri, openTauriReadOnly } from "../data/tauriExecutor";
-import { getAppPaths, tauriFileOps } from "../data/fileOps";
+import { getAppPaths, joinPath, tauriFileOps } from "../data/fileOps";
 import { openGameDb, MissingGameDb, type GameDb } from "../data/gameDb";
 import { gameSettingsStore, openUserDb, SETTING_KEYS, type GameSettingsStore, type ProgressStore, type UserDb } from "../data/userDb";
 import { buildSearchIndex, type SearchEntry } from "../data/search";
@@ -41,10 +41,6 @@ export interface AppData {
 }
 
 const DEFAULT_SETTINGS: AppSettings = { showHidden: false, alwaysOnTop: false };
-
-function joinPath(dir: string, name: string): string {
-  return `${dir.replace(/[\\/]+$/, "")}/${name}`;
-}
 
 /** Nom de jeu (« mh4u ») d'un chemin de base de jeu « …/mh4u.game.db ». */
 function gameOf(path: string): string {

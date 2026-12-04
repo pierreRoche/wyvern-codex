@@ -39,36 +39,36 @@ export function AssumptionsSection({ value, onChange }: {
 
   return (
     <div data-testid="assumptions-section">
-        <h4>{a.title}</h4>
-        <p className="subtitle">{a.intro}</p>
-        {KEYS.map((k) => (
-          <label key={k} className={invalid.has(k) ? "field invalid" : "field"}>
-            <span>
-              {a.fields[k].label}
-              {FIELDS[k].estimate ? <span className="badge">{a.estimate}</span> : null}
-            </span>
-            <input
-              type="number"
-              min={FIELDS[k].min}
-              max={FIELDS[k].max}
-              step={1}
-              data-testid={`assumption-${k}`}
-              aria-invalid={invalid.has(k)}
-              value={raw[k]}
-              onChange={(e) => edit(k, e.target.value)}
-            />
-            <small>{a.fields[k].help} {a.range(FIELDS[k].min, FIELDS[k].max)}</small>
-          </label>
-        ))}
-        <label className="field">
-          <span>{a.meal}</span>
-          <select data-testid="assumption-meal" value={value.meal} onChange={(e) => onChange({ ...value, meal: e.target.value as Meal })}>
-            {MEALS.map((m) => <option key={m} value={m}>{a.meals[m]}</option>)}
-          </select>
+      <h4>{a.title}</h4>
+      <p className="subtitle">{a.intro}</p>
+      {KEYS.map((k) => (
+        <label key={k} className={invalid.has(k) ? "field invalid" : "field"}>
+          <span>
+            {a.fields[k].label}
+            {FIELDS[k].estimate ? <span className="badge">{a.estimate}</span> : null}
+          </span>
+          <input
+            type="number"
+            min={FIELDS[k].min}
+            max={FIELDS[k].max}
+            step={1}
+            data-testid={`assumption-${k}`}
+            aria-invalid={invalid.has(k)}
+            value={raw[k]}
+            onChange={(e) => edit(k, e.target.value)}
+          />
+          <small>{a.fields[k].help} {a.range(FIELDS[k].min, FIELDS[k].max)}</small>
         </label>
-        <div className="panel-actions">
-          <button data-testid="assumptions-reset" onClick={() => onChange({ ...DEFAULT_ASSUMPTIONS })}>{a.reset}</button>
-        </div>
+      ))}
+      <label className="field">
+        <span>{a.meal}</span>
+        <select data-testid="assumption-meal" value={value.meal} onChange={(e) => onChange({ ...value, meal: e.target.value as Meal })}>
+          {MEALS.map((m) => <option key={m} value={m}>{a.meals[m]}</option>)}
+        </select>
+      </label>
+      <div className="panel-actions">
+        <button data-testid="assumptions-reset" onClick={() => onChange({ ...DEFAULT_ASSUMPTIONS })}>{a.reset}</button>
+      </div>
     </div>
   );
 }
