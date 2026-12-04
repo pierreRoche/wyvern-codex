@@ -9,7 +9,7 @@ from pipeline.report import Report
 
 DEFENSE_MIN = 0.1
 DEFENSE_MAX = 2.0
-ENTRY_KEYS = {"quest", "monster", "defense", "hp", "attack", "estimate", "source"}
+ENTRY_KEYS = {"quest", "monster", "defense", "hp", "attack", "estimate", "source", "source_en"}
 
 
 @dataclass
@@ -83,10 +83,14 @@ def import_quest_mods(conn: sqlite3.Connection, mods: QuestMods | None, game: st
             for message in errors:
                 report.error(f"Défense de quête : {where} : {message}")
             continue
+        source_en = entry.get("source_en")
+        source_en = source_en.strip() if isinstance(source_en, str) else ""
+        if not source_en:
+            report.warn(f"Défense de quête : {where} : source_en manquante", "Anglais manquant")
         conn.execute(
-            "INSERT INTO quest_monster_mods (quest_id, monster_id, defense, hp, attack, estimate, source) "
-            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO quest_monster_mods (quest_id, monster_id, defense, hp, attack, estimate, source, source_en) "
+            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             (key[0], key[1], float(entry["defense"]), entry.get("hp"),
              None if entry.get("attack") is None else float(entry["attack"]),
-             1 if entry.get("estimate") else 0, entry["source"].strip()))
+             1 if entry.get("estimate") else 0, entry["source"].strip(), source_en))
     conn.commit()

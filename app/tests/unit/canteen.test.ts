@@ -62,6 +62,23 @@ describe("règles", () => {
     expect(parseRules([{ key: "bonus_size", value: "x", source: "", verified: false }]).bonusSize).toBeNull();
   });
 
+  it("textes dans la langue active, repli sur le français", () => {
+    const rules: FoodRule[] = [
+      { key: "daily_skill", value: { text_fr: "Un talent par jour.", text_en: "A skill each day.", pool: "all" }, source: "s", verified: true },
+      { key: "tipsy", value: { text_fr: "Alcool.", text_en: "Booze." }, source: "", verified: false },
+      { key: "note:a", value: { title_fr: "Titre", title_en: "Title", text_fr: "Texte", text_en: "Text" }, source: "s", verified: true },
+      { key: "note:b", value: { title_fr: "Seul", text_fr: "Français seul" }, source: "s", verified: true },
+    ];
+    const e = createCanteen({ ...DATA, rules }, new Map(), "en").rules;
+    expect(e.daily!.textFr).toBe("A skill each day.");
+    expect(e.tipsy!.textFr).toBe("Booze.");
+    expect(e.notes.map((n) => [n.titleFr, n.textFr])).toEqual([["Title", "Text"], ["Seul", "Français seul"]]);
+    const f = createCanteen({ ...DATA, rules }, new Map(), "fr").rules;
+    expect(f.daily!.textFr).toBe("Un talent par jour.");
+    expect(f.notes.map((n) => [n.titleFr, n.textFr])).toEqual([["Titre", "Texte"], ["Seul", "Français seul"]]);
+    expect(parseRules(rules).daily!.textFr).toBe("Un talent par jour.");
+  });
+
   it("valeur de niveau et seuils", () => {
     expect(levelValue("none", [1, 3])).toBe(0);
     expect(levelValue("sum", [1, 3])).toBe(4);

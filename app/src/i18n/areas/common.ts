@@ -28,7 +28,7 @@ export const commonFr = {
   no: "Non",
   noResults: "Aucun résultat",
   none: "Aucun",
-  dbOutdated: "base à mettre à jour",
+  dbOutdated: "Base de jeu à mettre à jour",
   game: "Jeu",
   notify: {
     comparatorFull: (n: number) => `Le comparateur a déjà ${n} configurations : en retirer une avant d'envoyer le build.`,
@@ -86,7 +86,7 @@ export const commonEn: typeof commonFr = {
   no: "No",
   noResults: "No results",
   none: "None",
-  dbOutdated: "database needs updating",
+  dbOutdated: "Game database out of date",
   game: "Game",
   notify: {
     comparatorFull: (n: number) => `The comparator already has ${n} setups: remove one before sending the build.`,

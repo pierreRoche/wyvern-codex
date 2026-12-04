@@ -22,6 +22,23 @@
 #   [YUMI]   MH4G 弓@wiki — https://w.atwiki.jp/mh4_yumi/pages/77.html (ダメージ計算), …/pages/38.html (基本動作),
 #            …/pages/24.html (スキル情報)
 
+# Libellés anglais des modes de coups (mode_fr -> mode_en), noms US de MH4U.
+mode_names:
+  "Attaques musicales": "Music attacks"
+  "Attaques spirituelles": "Spirit attacks"
+  "Bouclier": "Shield"
+  "Charge": "Charge"
+  "Coups aériens": "Aerial attacks"
+  "Coups chargés": "Charged attacks"
+  "Coups de base": "Basic attacks"
+  "Extrait rouge": "Red extract"
+  "Garde et contre": "Guard and counter"
+  "Mode archidémon": "Archdemon mode"
+  "Mode démon": "Demon mode"
+  "Mode hache": "Axe mode"
+  "Mode épée": "Sword mode"
+  "Récital": "Recital"
+
 constants:
   display_multiplier:
     value: {great_sword: 4.8, long_sword: 3.3, sword_and_shield: 1.4, dual_blades: 1.4, hammer: 5.2,
@@ -113,6 +130,11 @@ constants:
         Munition chargeable seulement avec le talent qui l'autorise (Expert munition, Expert perçant, Perçant NV1, Expert
         grenaille, Grenaille NV1, Expert antiblind., Antiblindage NV1, Expert frag, Frag NV 1, Tranchant +, Explosion +) ;
         Feu de wyverne : fusarbalète lourde au limiteur retiré.
+      bow_en: "Charge level only available with the Load Up skill."
+      bowgun_en: >-
+        Shot that can only be loaded with the skill that allows it (Use Any Normal S, Use Any Pierce S, Use Lv1 Pierce S,
+        Use Any Pellet S, Use Lv1 Pellet S, Use Any Crag S, Use Lv1 Crag S, Use Any Clust S, Use Lv1 Clust S, Use Slicing S,
+        Use Blast S); WyvernFire: Heavy Bowgun with the limiter removed.
     estimate: true
     ref: >-
       Arc : Laxaria, MH4U « Armor Skills » (Load Up « Adds another Charge Level to Bows, up to a maximum of 4 ») —
@@ -1807,53 +1829,53 @@ modifiers:
      effects: {element_mult: 1.15, element_add: 9, element_types: [dragon]},
      ref: "モンスターハンター大辞典 « スキル/属性攻撃 », section ○属性攻撃強化 MH4(G) : +3 = 1.15倍 puis +90 (affiché, soit +9 réel) — https://wikiwiki.jp/nenaiko/スキル/属性攻撃"}
   # Talents conditionnels
-  - {id: latent_power_1, kind: skill, skill_id: "mh4u:skill:38", name_fr: "Force latente +1 (déclenchée)", group: latent_power, rank: 1,
+  - {id: latent_power_1, kind: skill, skill_id: "mh4u:skill:38", name_fr: "Force latente +1 (déclenchée)", name_en: "Latent Power +1 (triggered)", group: latent_power, rank: 1,
      effects: {affinity_add: 30}, estimate: true,
      ref: "モンスターハンター大辞典 « スキル/本気 » : 力の解放+1 会心率+30% (section MHP3/MH3G ; la section MH4(G) confirme un bonus d'affinité sans chiffre) — https://wikiwiki.jp/nenaiko/スキル/本気"}
-  - {id: latent_power_2, kind: skill, skill_id: "mh4u:skill:37", name_fr: "Force latente +2 (déclenchée)", group: latent_power, rank: 2,
+  - {id: latent_power_2, kind: skill, skill_id: "mh4u:skill:37", name_fr: "Force latente +2 (déclenchée)", name_en: "Latent Power +2 (triggered)", group: latent_power, rank: 2,
      effects: {affinity_add: 50}, estimate: true,
      ref: "モンスターハンター大辞典 « スキル/本気 » : 力の解放+2 会心率+50% (section MHP3/MH3G ; la section MH4(G) confirme un bonus d'affinité sans chiffre) — https://wikiwiki.jp/nenaiko/スキル/本気"}
-  - {id: challenger_1, kind: skill, skill_id: "mh4u:skill:40", name_fr: "Challenger +1 (monstre enragé)", group: challenger, rank: 1,
+  - {id: challenger_1, kind: skill, skill_id: "mh4u:skill:40", name_fr: "Challenger +1 (monstre enragé)", name_en: "Challenger +1 (enraged monster)", group: challenger, rank: 1,
      effects: {attack_add: 10, affinity_add: 10},
      ref: "モンスターハンター大辞典 « スキル/闘魂 », section MH3G～MH4G : 挑戦者+1 武器倍率+10, 会心率+10% — https://wikiwiki.jp/nenaiko/スキル/闘魂"}
-  - {id: challenger_2, kind: skill, skill_id: "mh4u:skill:39", name_fr: "Challenger +2 (monstre enragé)", group: challenger, rank: 2,
+  - {id: challenger_2, kind: skill, skill_id: "mh4u:skill:39", name_fr: "Challenger +2 (monstre enragé)", name_en: "Challenger +2 (enraged monster)", group: challenger, rank: 2,
      effects: {attack_add: 25, affinity_add: 20},
      ref: "モンスターハンター大辞典 « スキル/闘魂 », section MH3G～MH4G : 挑戦者+2 武器倍率+25, 会心率+20% — https://wikiwiki.jp/nenaiko/スキル/闘魂"}
-  - {id: peak_performance, kind: skill, skill_id: "mh4u:skill:120", name_fr: "Perfection (santé pleine)", group: peak_performance, rank: 1,
+  - {id: peak_performance, kind: skill, skill_id: "mh4u:skill:120", name_fr: "Perfection (santé pleine)", name_en: "Peak Performance (full health)", group: peak_performance, rank: 1,
      effects: {attack_add: 20},
      ref: "モンスターハンター大辞典 « スキル/無傷 » : フルチャージ 武器倍率+20 (MH3G～MHXX) — https://wikiwiki.jp/nenaiko/スキル/無傷"}
-  - {id: adrenaline_2, kind: skill, skill_id: "mh4u:skill:105", name_fr: "Adrénaline +2 (santé ≤ 40 %)", group: adrenaline, rank: 1,
+  - {id: adrenaline_2, kind: skill, skill_id: "mh4u:skill:105", name_fr: "Adrénaline +2 (santé ≤ 40 %)", name_en: "Adrenaline +2 (health ≤ 40%)", group: adrenaline, rank: 1,
      effects: {attack_mult: 1.3}, estimate: true,
      ref: "モンスターハンター大辞典 « スキル/底力 » : 火事場力 攻撃力1.3倍, santé ≤ 40 % (description « MH3以降 », MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/スキル/底力 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: fortify_1, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (1 évanouissement)", group: fortify, rank: 1,
+  - {id: fortify_1, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (1 évanouissement)", name_en: "Fortify (1 faint)", group: fortify, rank: 1,
      effects: {attack_mult: 1.1}, estimate: true,
      ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 1乙で1.1倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: fortify_2, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (2 évanouissements)", group: fortify, rank: 2,
+  - {id: fortify_2, kind: skill, skill_id: "mh4u:skill:198", name_fr: "Ténacité (2 évanouissements)", name_en: "Fortify (2 faints)", group: fortify, rank: 2,
      effects: {attack_mult: 1.2}, estimate: true,
      ref: "モンスターハンター大辞典 « スキル/逆境 » : 不屈 2乙で1.2倍 (description générale de la série, MH4(G) non chiffré) — https://wikiwiki.jp/nenaiko/スキル/逆境 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Objets et repas. Repas et démoniaques partagent un groupe (pas de cumul jusqu'à MH4G).
-  - {id: food_attack_s, kind: food, name_fr: "Repas : attaque (petit)", group: demondrug, rank: 1,
+  - {id: food_attack_s, kind: food, name_fr: "Repas : attaque (petit)", name_en: "Meal: attack (small)", group: demondrug, rank: 1,
      effects: {attack_add: 3}, estimate: true,
      ref: "Valeur +3 non trouvée pour MH4U (connaissance générale) ; groupe partagé avec Démoniaque : モンスターハンター大辞典 « アイテム/鬼人薬 » (MH3G : même groupe que les repas ; « システム/食事 » : MH4(G) « 基本はMH3Gと同じ ») — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
-  - {id: demondrug, kind: item, name_fr: "Démoniaque", group: demondrug, rank: 2,
+  - {id: demondrug, kind: item, name_fr: "Démoniaque", name_en: "Demondrug", group: demondrug, rank: 2,
      effects: {attack_add: 5},
      ref: "モンスターハンター大辞典 « アイテム/鬼人薬 » : MHP3以降 鬼人薬 武器倍率+5 (la section MHX précise : comme la série 4) — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
-  - {id: food_attack_m, kind: food, name_fr: "Repas : attaque (moyen)", group: demondrug, rank: 2,
+  - {id: food_attack_m, kind: food, name_fr: "Repas : attaque (moyen)", name_en: "Meal: attack (medium)", group: demondrug, rank: 2,
      effects: {attack_add: 5}, estimate: true,
      ref: "Valeur +5 non trouvée pour MH4U (connaissance générale) ; groupe partagé avec Démoniaque : モンスターハンター大辞典 « アイテム/鬼人薬 » — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
-  - {id: mega_demondrug, kind: item, name_fr: "Méga démoniaque", group: demondrug, rank: 3,
+  - {id: mega_demondrug, kind: item, name_fr: "Méga démoniaque", name_en: "Mega Demondrug", group: demondrug, rank: 3,
      effects: {attack_add: 7},
      ref: "モンスターハンター大辞典 « アイテム/鬼人薬 » : MHP3以降 鬼人薬グレート 武器倍率+7 (la section MHX précise : comme la série 4) — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
-  - {id: food_attack_l, kind: food, name_fr: "Repas : attaque (grand)", group: demondrug, rank: 3,
+  - {id: food_attack_l, kind: food, name_fr: "Repas : attaque (grand)", name_en: "Meal: attack (large)", group: demondrug, rank: 3,
      effects: {attack_add: 7}, estimate: true,
      ref: "モンスターハンター大辞典 « アイテム/鬼人薬 », section MH3G : repas 攻撃力【大】+7, même groupe que le Démoniaque ; MH4(G) supposé identique (« システム/食事 » : 基本はMH3Gと同じ) — https://wikiwiki.jp/nenaiko/アイテム/鬼人薬"}
-  - {id: powercharm, kind: item, name_fr: "Charme de puissance", group: powercharm, rank: 1,
+  - {id: powercharm, kind: item, name_fr: "Charme de puissance", name_en: "Powercharm", group: powercharm, rank: 1,
      effects: {attack_add: 6}, estimate: true,
      ref: "モンスターハンター大辞典 « アイテム/護符 » : 力の護符 武器倍率+6, cumulable avec 力の爪 (description générale, jeu non précisé) — https://wikiwiki.jp/nenaiko/アイテム/護符"}
-  - {id: powertalon, kind: item, name_fr: "Griffe de puissance", group: powertalon, rank: 1,
+  - {id: powertalon, kind: item, name_fr: "Griffe de puissance", name_en: "Powertalon", group: powertalon, rank: 1,
      effects: {attack_add: 9}, estimate: true,
      ref: "モンスターハンター大辞典 « アイテム/護符 » : 力の爪 武器倍率+9, cumulable avec 力の護符 (description générale, jeu non précisé) — https://wikiwiki.jp/nenaiko/アイテム/護符"}
-  - {id: might_seed, kind: item, name_fr: "Graine de puissance", group: might_seed, rank: 1,
+  - {id: might_seed, kind: item, name_fr: "Graine de puissance", name_en: "Might Seed", group: might_seed, rank: 1,
      effects: {attack_add: 10}, estimate: true,
      ref: "モンスターハンター大辞典 « アイテム/怪力の種 » : 武器倍率が3分間+10, groupe distinct du Démoniaque (description générale, MH4(G) non nommé) — https://wikiwiki.jp/nenaiko/アイテム/怪力の種"}
   # Talents de tir (scope ranged). Groupes de tir : normal = munitions normales et flèches rapides, pierce = munitions et
@@ -1880,49 +1902,50 @@ modifiers:
 
 options:
   # Morpho-hache (switch_axe)
-  - {id: sa_power_phial, name_fr: "Épée, fiole de puissance", weapon_types: [switch_axe], condition: {phial: Power},
+  - {id: sa_power_phial, name_fr: "Épée, fiole de puissance", name_en: "Sword, Power Phial", weapon_types: [switch_axe], condition: {phial: Power},
      effects: {attack_mult: 1.2},
      ref: "モンスターハンター大辞典 « システム/ビン » : 強撃ビン MH3～MHXX モーション値1.2倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: sa_element_phial, name_fr: "Épée, fiole élémentaire", weapon_types: [switch_axe], condition: {phial: Element},
+  - {id: sa_element_phial, name_fr: "Épée, fiole élémentaire", name_en: "Sword, Element Phial", weapon_types: [switch_axe], condition: {phial: Element},
      effects: {element_mult: 1.25},
      ref: "モンスターハンター大辞典 « システム/ビン » : 強属性ビン MHXXまでは1.25倍 (mode épée uniquement) — https://wikiwiki.jp/nenaiko/システム/ビン"}
-  - {id: sa_axe_mode, name_fr: "Mode hache (sans effet de fiole)", weapon_types: [switch_axe],
+  - {id: sa_axe_mode, name_fr: "Mode hache (sans effet de fiole)", name_en: "Axe mode (no phial effect)", weapon_types: [switch_axe],
      effects: {combo: switch_axe_axe},
      ref: "Combo de hache : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons ; fioles sans effet en mode hache : モンスターハンター大辞典 « システム/ビン » — https://wikiwiki.jp/nenaiko/システム/ビン"}
   # Volto-hache (charge_blade) : explosions de fioles non modélisées
-  - {id: cb_axe_impact_phial, name_fr: "Hache, décharges, fiole Impact (explosions non comptées)", weapon_types: [charge_blade],
+  - {id: cb_axe_impact_phial, name_fr: "Hache, décharges, fiole Impact (explosions non comptées)", name_en: "Axe, discharges, Impact Phial (explosions not counted)", weapon_types: [charge_blade],
      condition: {phial: Impact}, effects: {combo: charge_blade_axe}, estimate: true,
      ref: "Combo : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons. Les explosions (榴弾ビン : dégâts fixes = attaque réelle × 0,05, × 0,1 en libération amplifiée ; モンスターハンター大辞典 « システム/ビン », description générale — https://wikiwiki.jp/nenaiko/システム/ビン) ne sont pas comptées : dégâts sous-estimés."}
-  - {id: cb_axe_element_phial, name_fr: "Hache, décharges, fiole Élément (explosions non comptées)", weapon_types: [charge_blade],
+  - {id: cb_axe_element_phial, name_fr: "Hache, décharges, fiole Élément (explosions non comptées)", name_en: "Axe, discharges, Element Phial (explosions not counted)", weapon_types: [charge_blade],
      condition: {phial: Element}, effects: {combo: charge_blade_axe}, estimate: true,
      ref: "Combo : Kiranico, MH4U Wiki « Weapons » — https://kiranico.com/en/mh4u/wiki/weapons. Les explosions (強属性ビン : élément × 3 ; モンスターハンター大辞典 « システム/ビン », description générale — https://wikiwiki.jp/nenaiko/システム/ビン) ne sont pas comptées : dégâts sous-estimés."}
-  - {id: cb_axe_charged_shield, name_fr: "Hache, décharges, bouclier chargé (explosions non comptées)", weapon_types: [charge_blade],
+  - {id: cb_axe_charged_shield, name_fr: "Hache, décharges, bouclier chargé (explosions non comptées)", name_en: "Axe, discharges, charged shield (explosions not counted)", weapon_types: [charge_blade],
      effects: {combo: charge_blade_axe, attack_mult: 1.2}, estimate: true,
      ref: "GamerGuides, MH4U « Charge Blade » : Elemental Boost = « 20% increase to all attacks in Axe Mode » — https://www.gamerguides.com/monster-hunter-4/equipment/weapons/charge-blade ; état ajouté dans MH4G (モンスターハンター大辞典 « 武器/チャージアックス »). Appliqué comme ×1,2 sur l'attaque brute ; explosions de fioles non comptées ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Insecto-glaive
-  - {id: ig_red, name_fr: "Extrait rouge", weapon_types: [insect_glaive], effects: {combo: insect_glaive_red},
+  - {id: ig_red, name_fr: "Extrait rouge", name_en: "Red extract", weapon_types: [insect_glaive], effects: {combo: insect_glaive_red},
      ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 赤 = 攻撃モーションが変化する (pas de multiplicateur) — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; combo : Kiranico, MH4U Wiki « Weapons »"}
-  - {id: ig_red_white, name_fr: "Extraits rouge + blanc", weapon_types: [insect_glaive],
+  - {id: ig_red_white, name_fr: "Extraits rouge + blanc", name_en: "Red + white extracts", weapon_types: [insect_glaive],
      effects: {combo: insect_glaive_red, attack_mult: 1.2},
      ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : 【赤+白】 攻撃力が1.2倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: ig_triple, name_fr: "Extraits rouge + blanc + orange", weapon_types: [insect_glaive],
+  - {id: ig_triple, name_fr: "Extraits rouge + blanc + orange", name_en: "Red + white + orange extracts", weapon_types: [insect_glaive],
      effects: {combo: insect_glaive_red, attack_mult: 1.25},
      ref: "モンスターハンター大辞典 « 武器/操虫棍 » (概要, MH4/MH4G) : トリプルアップ 攻撃力1.25倍 — https://wikiwiki.jp/nenaiko/武器/操虫棍 ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Épée longue : aura (couleur) et jauge pleine (clignotante)
-  - {id: ls_aura_white, name_fr: "Jauge blanche", weapon_types: [long_sword], effects: {attack_mult: 1.05},
+  - {id: ls_aura_white, name_fr: "Jauge blanche", name_en: "White gauge", weapon_types: [long_sword], effects: {attack_mult: 1.05},
      ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 白 1.05倍 (390 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : white 5% ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: ls_aura_yellow, name_fr: "Jauge jaune", weapon_types: [long_sword], effects: {attack_mult: 1.1},
+  - {id: ls_aura_yellow, name_fr: "Jauge jaune", name_en: "Yellow gauge", weapon_types: [long_sword], effects: {attack_mult: 1.1},
      ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 黄 1.1倍 (270 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : yellow 10% ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: ls_aura_red, name_fr: "Jauge rouge", weapon_types: [long_sword], effects: {attack_mult: 1.3},
+  - {id: ls_aura_red, name_fr: "Jauge rouge", name_en: "Red gauge", weapon_types: [long_sword], effects: {attack_mult: 1.3},
      ref: "モンスターハンター大辞典 « システム/練気ゲージ », colonne MH4/MH4G : 赤 1.3倍 (120 s) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; GamerGuides MH4U « Long Sword » : red 30% — https://www.gamerguides.com/monster-hunter-4/guide/equipment/weapons/long-sword ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: ls_gauge_full, name_fr: "Jauge pleine (clignotante)", weapon_types: [long_sword], effects: {attack_mult: 1.125},
+  - {id: ls_gauge_full, name_fr: "Jauge pleine (clignotante)", name_en: "Full gauge (flashing)", weapon_types: [long_sword], effects: {attack_mult: 1.125},
      ref: "モンスターハンター大辞典 « システム/練気ゲージ » : 練気ゲージ明滅中 斬れ味補正1.125倍 (MHP2以降 ; appliqué au brut) — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
-  - {id: ls_aura_red_gauge_full, name_fr: "Jauge rouge + jauge pleine", weapon_types: [long_sword], effects: {attack_mult: 1.4625},
+  - {id: ls_aura_red_gauge_full, name_fr: "Jauge rouge + jauge pleine", name_en: "Red gauge + full gauge", weapon_types: [long_sword], effects: {attack_mult: 1.4625},
      estimate: true,
      ref: "Produit déduit 1,3 × 1,125 (cumul supposé de l'aura rouge et de la jauge clignotante) : モンスターハンター大辞典 « システム/練気ゲージ » — https://wikiwiki.jp/nenaiko/システム/練気ゲージ ; ordre (base + additions) × multiplicateurs conforme à MH4U-Tool"}
   # Lancecanon : obus (dégâts fixes = puissance + feu, Kiranico ; hitzones ignorées)
   - id: gl_shelling
     name_fr: "Combo avec obus (un obus par coup)"
+    name_en: "Combo with shelling (one shell per hit)"
     weapon_types: [gunlance]
     effects:
       combo: gunlance_shelling
@@ -1945,6 +1968,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Normal1"
     name_fr: "Munit. normale NV1"
+    name_en: "Normal S Lv1"
     group: normal
     hits:
       - {count: 1, mv: 6}
@@ -1954,6 +1978,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Normal2"
     name_fr: "Munit. normale NV2"
+    name_en: "Normal S Lv2"
     group: normal
     hits:
       - {count: 1, mv: 12}
@@ -1963,6 +1988,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Normal3"
     name_fr: "Munit. normale NV3"
+    name_en: "Normal S Lv3"
     group: normal
     hits:
       - {count: 1, mv: 10}
@@ -1972,6 +1998,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Pierce1"
     name_fr: "Balle perçante NV1"
+    name_en: "Pierce S Lv1"
     group: pierce
     hits:
       - {count: 3, mv: 10}
@@ -1981,6 +2008,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Pierce2"
     name_fr: "Balle perçante NV2"
+    name_en: "Pierce S Lv2"
     group: pierce
     hits:
       - {count: 4, mv: 9}
@@ -1990,6 +2018,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Pierce3"
     name_fr: "Balle perçante NV3"
+    name_en: "Pierce S Lv3"
     group: pierce
     hits:
       - {count: 5, mv: 8}
@@ -1999,6 +2028,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Pellet1"
     name_fr: "Grenaille NV1"
+    name_en: "Pellet S Lv1"
     group: pellet
     hits:
       - {count: 3, mv: 5}
@@ -2008,6 +2038,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Pellet2"
     name_fr: "Grenaille NV2"
+    name_en: "Pellet S Lv2"
     group: pellet
     hits:
       - {count: 4, mv: 5}
@@ -2017,6 +2048,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Pellet3"
     name_fr: "Grenaille NV3"
+    name_en: "Pellet S Lv3"
     group: pellet
     hits:
       - {count: 5, mv: 5}
@@ -2026,6 +2058,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Crag1"
     name_fr: "Antiblindage NV1"
+    name_en: "Crag S Lv1"
     group: crag
     hits:
       - {count: 1, mv: 3}
@@ -2037,6 +2070,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Crag2"
     name_fr: "Antiblindage NV2"
+    name_en: "Crag S Lv2"
     group: crag
     hits:
       - {count: 1, mv: 3}
@@ -2048,6 +2082,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Crag3"
     name_fr: "Antiblindage NV3"
+    name_en: "Crag S Lv3"
     group: crag
     hits:
       - {count: 1, mv: 3}
@@ -2060,6 +2095,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Clust1"
     name_fr: "Fragmentation NV1"
+    name_en: "Clust S Lv1"
     group: clust
     hits:
       - {count: 1, mv: 6}
@@ -2071,6 +2107,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Clust2"
     name_fr: "Fragmentation NV2"
+    name_en: "Clust S Lv2"
     group: clust
     hits:
       - {count: 1, mv: 6}
@@ -2082,6 +2119,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Clust3"
     name_fr: "Fragmentation NV3"
+    name_en: "Clust S Lv3"
     group: clust
     hits:
       - {count: 1, mv: 6}
@@ -2093,6 +2131,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Recov1"
     name_fr: "Guérison NV1"
+    name_en: "Recover S Lv1"
     group: support
     hits: []
     critical_distance: false
@@ -2101,6 +2140,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Recov2"
     name_fr: "Guérison NV2"
+    name_en: "Recover S Lv2"
     group: support
     hits: []
     critical_distance: false
@@ -2109,6 +2149,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Poison1"
     name_fr: "Toxique NV1"
+    name_en: "Poison S Lv1"
     group: status
     hits:
       - {count: 1, mv: 10}
@@ -2118,6 +2159,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Poison2"
     name_fr: "Toxique NV2"
+    name_en: "Poison S Lv2"
     group: status
     hits:
       - {count: 1, mv: 15}
@@ -2127,6 +2169,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Para1"
     name_fr: "Paralysant NV1"
+    name_en: "Para S Lv1"
     group: status
     hits:
       - {count: 1, mv: 10}
@@ -2136,6 +2179,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Para2"
     name_fr: "Paralysant NV2"
+    name_en: "Para S Lv2"
     group: status
     hits:
       - {count: 1, mv: 15}
@@ -2145,6 +2189,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Sleep1"
     name_fr: "Somnifère NV1"
+    name_en: "Sleep S Lv1"
     group: status
     hits: []
     critical_distance: false
@@ -2153,6 +2198,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Sleep2"
     name_fr: "Somnifère NV2"
+    name_en: "Sleep S Lv2"
     group: status
     hits: []
     critical_distance: false
@@ -2161,6 +2207,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Exhaust1"
     name_fr: "Léthargique NV1"
+    name_en: "Exhaust S Lv1"
     group: status
     hits:
       - {count: 1, mv: 15}
@@ -2170,6 +2217,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Exhaust2"
     name_fr: "Léthargique NV2"
+    name_en: "Exhaust S Lv2"
     group: status
     hits:
       - {count: 1, mv: 20}
@@ -2179,6 +2227,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Flaming"
     name_fr: "Munition de feu"
+    name_en: "Flaming S"
     group: element
     hits:
       - {count: 1, mv: 7, element: {type: fire, mode: attack, value: 0.45}}
@@ -2188,6 +2237,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Water"
     name_fr: "Munition aquatique"
+    name_en: "Water S"
     group: element
     hits:
       - {count: 1, mv: 7, element: {type: water, mode: attack, value: 0.45}}
@@ -2197,6 +2247,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Thunder"
     name_fr: "Munition de foudre"
+    name_en: "Thunder S"
     group: element
     hits:
       - {count: 1, mv: 7, element: {type: thunder, mode: attack, value: 0.45}}
@@ -2206,6 +2257,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Freeze"
     name_fr: "Munition de glace"
+    name_en: "Freeze S"
     group: element
     hits:
       - {count: 1, mv: 7, element: {type: ice, mode: attack, value: 0.45}}
@@ -2215,6 +2267,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Dragon"
     name_fr: "Munition anti-dragon"
+    name_en: "Dragon S"
     group: element
     hits:
       - {count: 5, mv: 1, element: {type: dragon, mode: attack, value: 0.4}}
@@ -2224,6 +2277,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Tranq"
     name_fr: "Tranquillisant"
+    name_en: "Tranq S"
     group: support
     hits: []
     critical_distance: false
@@ -2232,6 +2286,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Paint"
     name_fr: "Paintball"
+    name_en: "Paint S"
     group: support
     hits: []
     critical_distance: false
@@ -2240,6 +2295,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Demon"
     name_fr: "Munition démoniaque"
+    name_en: "Demon S"
     group: support
     hits: []
     critical_distance: false
@@ -2248,6 +2304,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Armor"
     name_fr: "Munition défensive"
+    name_en: "Armor S"
     group: support
     hits: []
     critical_distance: false
@@ -2256,6 +2313,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Slicing"
     name_fr: "Munition tranchante"
+    name_en: "Slicing S"
     group: slicing
     hits:
       - {count: 1, mv: 1}
@@ -2267,6 +2325,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "Blast"
     name_fr: "Munition explosive"
+    name_en: "Blast S"
     group: status
     hits:
       - {count: 1, mv: 10}
@@ -2276,6 +2335,7 @@ ranged_shots:
     weapon_class: bowgun
     ghs: "WyvernFire"
     name_fr: "Feu de wyverne"
+    name_en: "WyvernFire"
     group: special
     hits:
       - {count: 2, mv: 25, fixed: 35}
@@ -2286,6 +2346,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Rapid L1"
     name_fr: "Flèches rapides NV1"
+    name_en: "Rapid Lv1"
     group: normal
     hits:
       - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
@@ -2295,6 +2356,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Rapid L2"
     name_fr: "Flèches rapides NV2"
+    name_en: "Rapid Lv2"
     group: normal
     hits:
       - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
@@ -2305,6 +2367,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Rapid L3"
     name_fr: "Flèches rapides NV3"
+    name_en: "Rapid Lv3"
     group: normal
     hits:
       - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
@@ -2316,6 +2379,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Rapid L4"
     name_fr: "Flèches rapides NV4"
+    name_en: "Rapid Lv4"
     group: normal
     hits:
       - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
@@ -2328,6 +2392,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Rapid L5"
     name_fr: "Flèches rapides NV5"
+    name_en: "Rapid Lv5"
     group: normal
     hits:
       - {count: 1, mv: 12, element: {mode: weapon, value: 1.0}}
@@ -2340,6 +2405,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Spread L1"
     name_fr: "Flèches dispersées NV1"
+    name_en: "Spread Lv1"
     group: pellet
     hits:
       - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2351,6 +2417,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Spread L2"
     name_fr: "Flèches dispersées NV2"
+    name_en: "Spread Lv2"
     group: pellet
     hits:
       - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
@@ -2362,6 +2429,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Spread L3"
     name_fr: "Flèches dispersées NV3"
+    name_en: "Spread Lv3"
     group: pellet
     hits:
       - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2375,6 +2443,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Spread L4"
     name_fr: "Flèches dispersées NV4"
+    name_en: "Spread Lv4"
     group: pellet
     hits:
       - {count: 1, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2388,6 +2457,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Spread L5"
     name_fr: "Flèches dispersées NV5"
+    name_en: "Spread Lv5"
     group: pellet
     hits:
       - {count: 1, mv: 5, element: {mode: weapon, value: 1.0}}
@@ -2401,6 +2471,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Pierce L1"
     name_fr: "Flèche perçante NV1"
+    name_en: "Pierce Lv1"
     group: pierce
     hits:
       - {count: 3, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2411,6 +2482,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Pierce L2"
     name_fr: "Flèche perçante NV2"
+    name_en: "Pierce Lv2"
     group: pierce
     hits:
       - {count: 4, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2421,6 +2493,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Pierce L3"
     name_fr: "Flèche perçante NV3"
+    name_en: "Pierce Lv3"
     group: pierce
     hits:
       - {count: 5, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2431,6 +2504,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Pierce L4"
     name_fr: "Flèche perçante NV4"
+    name_en: "Pierce Lv4"
     group: pierce
     hits:
       - {count: 5, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2441,6 +2515,7 @@ ranged_shots:
     weapon_class: bow
     ghs: "Pierce L5"
     name_fr: "Flèche perçante NV5"
+    name_en: "Pierce Lv5"
     group: pierce
     hits:
       - {count: 5, mv: 4, element: {mode: weapon, value: 1.0}}
@@ -2452,21 +2527,21 @@ ranged_coatings:
   # Effet sur les dégâts seulement (statut, marquage et épuisement non comptés). Noms : fioles Kiranico FR (« Fiole de
   # combat » : « augmente l'attaque et le tranchant des armes de mêlée » = C. Range ; « Fiole de faiblesse » : « drainer le
   # stamina » = Exhaust) — https://kiranico.com/fr/mh4u/article/fiole-de-combat, …/fiole-de-faiblesse.
-  - {id: power, ghs: Power, name_fr: "Fiole de force", effects: {raw_mult: 1.5},
+  - {id: power, ghs: Power, name_fr: "Fiole de force", name_en: "Power Coating", effects: {raw_mult: 1.5},
      ref: "Laxaria, MH4U « Bow Mechanics », Coatings : Power Coating « 1.5x Raw Multiplier » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html ; MH4G 弓@wiki « 予備知識 » : 強撃ビン « 物理ダメージを1.5倍 » — https://w.atwiki.jp/mh4_yumi/pages/38.html"}
-  - {id: poison, ghs: Poison, name_fr: "Fiole de poison", effects: {element_mult: 0},
+  - {id: poison, ghs: Poison, name_fr: "Fiole de poison", name_en: "Poison Coating", effects: {element_mult: 0},
      ref: "MH4G 弓@wiki « 予備知識 » : 状態異常属性付与 (毒・麻痺・睡眠・減気・爆破ビン) « 武器の固有属性が一時的に上書きされる（消える） » — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » : « Bow Coatings will override the element » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html. Poison non compté."}
-  - {id: para, ghs: Para, name_fr: "Fiole de paralysie", effects: {element_mult: 0},
+  - {id: para, ghs: Para, name_fr: "Fiole de paralysie", name_en: "Para Coating", effects: {element_mult: 0},
      ref: "MH4G 弓@wiki « 予備知識 » : 麻痺ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html"}
-  - {id: sleep, ghs: Sleep, name_fr: "Fiole de sommeil", effects: {element_mult: 0},
+  - {id: sleep, ghs: Sleep, name_fr: "Fiole de sommeil", name_en: "Sleep Coating", effects: {element_mult: 0},
      ref: "MH4G 弓@wiki « 予備知識 » : 睡眠ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html"}
-  - {id: close_range, ghs: "C. Range", name_fr: "Fiole de combat", effects: {},
+  - {id: close_range, ghs: "C. Range", name_fr: "Fiole de combat", name_en: "C.Range Coating", effects: {},
      ref: "Laxaria, MH4U « Bow Mechanics » : Close Range Coating « Turns shorter than critical distance shots into critical distance shots », « does not add additional shot damage » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html ; MH4G 弓@wiki « 予備知識 » : 接撃ビン « 厳密には威力上昇ではない » — https://w.atwiki.jp/mh4_yumi/pages/38.html. Sans effet dans le modèle (distance critique supposée atteinte) ; le bonus 1.5x des arcs Seregios (« Close Range Coating Boost ») n'est pas modélisé."}
-  - {id: paint, ghs: Paint, name_fr: "Fiole de peinture", effects: {}, estimate: true,
+  - {id: paint, ghs: Paint, name_fr: "Fiole de peinture", name_en: "Paint Coating", effects: {}, estimate: true,
      ref: "Laxaria, MH4U « Bow Mechanics » : Paint Coating « Applies a paintball effect » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html. Estimé : la même page dit que les fioles remplacent l'élément de l'arc, mais MH4G 弓@wiki ne le dit que des fioles d'état (https://w.atwiki.jp/mh4_yumi/pages/38.html) ; élément gardé."}
-  - {id: exhaust, ghs: Exhaust, name_fr: "Fiole de faiblesse", effects: {element_mult: 0},
+  - {id: exhaust, ghs: Exhaust, name_fr: "Fiole de faiblesse", name_en: "Exhaust Coating", effects: {element_mult: 0},
      ref: "MH4G 弓@wiki « 予備知識 » : 減気ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » (8 épuisement et 4 KO par flèche, non comptés) — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html"}
-  - {id: blast, ghs: Blast, name_fr: "Fiole explosive", effects: {element_mult: 0},
+  - {id: blast, ghs: Blast, name_fr: "Fiole explosive", name_en: "Blast Coating", effects: {element_mult: 0},
      ref: "MH4G 弓@wiki « 予備知識 » : 爆破ビン, élément de l'arc effacé (状態異常属性付与) — https://w.atwiki.jp/mh4_yumi/pages/38.html ; Laxaria, MH4U « Bow Mechanics » — http://laxgg.blogspot.com/p/mh4u-bow-mechanics.html. Explosion non comptée."}
 
 # Corrections des munitions GHS d'une fusarbalète (weapons.extra.ammo), appliquées par le pipeline après la lecture de

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { IncompatibleGameDb, MissingGameDb, loc, openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
+import { IncompatibleGameDb, MissingGameDb, loc, locText, openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
 import { openNodeDb, type SpyExecutor } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -30,11 +30,34 @@ describe("openGameDb", () => {
     expect(loc({ lang: "en" }, "i.name")).toBe("COALESCE(NULLIF(i.name_en, ''), i.name_fr)");
   });
 
+  it("locText : français, anglais sur schéma 10, anglais sur schéma 9, repli brut", () => {
+    const sample = (expr: string, row: { fr: string | null; en: string | null; raw: string | null }) =>
+      (new DatabaseSync(":memory:").prepare(`SELECT ${expr} AS v FROM (SELECT ? AS state_fr, ? AS state_en, ? AS state)`).get(row.fr, row.en, row.raw) as { v: string | null }).v;
+    const row = { fr: "Enragé", en: "Enraged", raw: "enraged" };
+    expect(sample(locText({ lang: "fr", schemaVersion: 10 }, "state_fr", "state_en", "state"), row)).toBe("Enragé");
+    expect(sample(locText({ lang: "en", schemaVersion: 10 }, "state_fr", "state_en", "state"), row)).toBe("Enraged");
+    expect(sample(locText({ lang: "en", schemaVersion: 9 }, "state_fr", "state_en", "state"), row)).toBe("Enragé");
+    expect(sample(locText({ lang: "en" }, "state_fr", "state_en", "state"), row)).toBe("Enragé");
+    expect(sample(locText({ lang: "en", schemaVersion: 10 }, "state_fr", "state_en", "state"), { ...row, en: "" })).toBe("Enragé");
+    expect(sample(locText({ lang: "en", schemaVersion: 10 }, "state_fr", "state_en", "state"), { fr: null, en: null, raw: "enraged" })).toBe("enraged");
+    expect(sample(locText({ lang: "fr", schemaVersion: 10 }, "state_fr", "state_en", "state"), { fr: null, en: "Enraged", raw: "enraged" })).toBe("enraged");
+    expect(locText({ lang: "en", schemaVersion: 10 }, "a_fr", "a_en")).toBe("COALESCE(NULLIF(a_en, ''), a_fr)");
+    expect(locText({ lang: "fr", schemaVersion: 10 }, "a_fr", "a_en")).toBe("a_fr");
+  });
+
+  it("schemaVersion est lu dans meta et gardé par withLang", async () => {
+    const db = await openGameDb(FIXTURE, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    expect(db.schemaVersion).toBe(10);
+    expect(withLang(db, "en").schemaVersion).toBe(10);
+    await db.close();
+  });
+
   it("withLang garde la connexion et change d'objet seulement si la langue change", async () => {
     const calls: string[] = [];
     const base: GameDb = {
       game: "mh4u",
       lang: "fr",
+      schemaVersion: 10,
       select: async (sql) => { calls.push(sql); return []; },
       close: async () => { calls.push("close"); },
     };
@@ -63,7 +86,7 @@ describe("openGameDb", () => {
     const error = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p)).catch((e) => e);
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
-    expect(error.expected).toBe("9");
+    expect(error.expected).toBe("10");
   });
 
   it("accepte encore une base de schéma 5 (sans tables de déblocage)", async () => {

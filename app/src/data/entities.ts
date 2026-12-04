@@ -1,6 +1,6 @@
 import type { fr } from "../i18n/fr";
 import type { Messages } from "../i18n";
-import { loc, type QueryDb } from "./gameDb";
+import { loc, locText, type QueryDb } from "./gameDb";
 import type { EntityKind } from "./search";
 
 export interface LinkRow { id: string | null; label: string; detail: string | null }
@@ -40,18 +40,18 @@ const HITZONE_COLUMNS = ["cut", "impact", "shot", "fire", "water", "thunder", "i
 const SECTIONS: Record<EntityKind, { key: SectionKey; title: string; sql: (db: QueryDb, t: Messages) => string }[]> = {
   monster: [
     { key: "drops", title: "Drops", sql: (db) => `SELECT d.item_id AS id, ${loc(db, "i.name")} AS label,
-        d.rank || ' · ' || d.condition_fr || ' · ' || d.percentage || '${pct(db)} ×' || d.quantity AS detail
+        d.rank || ' · ' || ${locText(db, "d.condition_fr", "d.condition_en", "d.condition")} || ' · ' || d.percentage || '${pct(db)} ×' || d.quantity AS detail
         FROM monster_drops d JOIN items i ON i.id = d.item_id WHERE d.monster_id = ?1
         ORDER BY d.rank, d.condition, d.percentage DESC` },
     { key: "quests", title: "Quêtes", sql: (db, t) => `SELECT q.id AS id, ${loc(db, "q.name")} AS label, ${lit(`${t.common.entity.detail.dropRank} `)} || COALESCE(qm.drop_rank, '—') AS detail
         FROM quest_monsters qm JOIN quests q ON q.id = qm.quest_id WHERE qm.monster_id = ?1 ORDER BY q.hub, q.stars` },
-    { key: "hitzones", title: "Hitzones", sql: (db, t) => `SELECT NULL AS id, ${loc(db, "part")} || ' (' || COALESCE(state_fr, state) || ')' AS label,
+    { key: "hitzones", title: "Hitzones", sql: (db, t) => `SELECT NULL AS id, ${loc(db, "part")} || ' (' || ${locText(db, "state_fr", "state_en", "state")} || ')' AS label,
         ${HITZONE_COLUMNS.map((c, i) => `${lit(`${i ? " · " : ""}${t.common.entity.detail[c]} `)} || COALESCE(${c}, '—')`).join(" || ")} AS detail
         FROM monster_hitzones WHERE monster_id = ?1 ORDER BY id` },
   ],
   item: [
     { key: "monsters", title: "Monstres", sql: (db) => `SELECT d.monster_id AS id, ${loc(db, "m.name")} AS label,
-        d.rank || ' · ' || d.condition_fr || ' · ' || d.percentage || '${pct(db)}' AS detail
+        d.rank || ' · ' || ${locText(db, "d.condition_fr", "d.condition_en", "d.condition")} || ' · ' || d.percentage || '${pct(db)}' AS detail
         FROM monster_drops d JOIN monsters m ON m.id = d.monster_id WHERE d.item_id = ?1 ORDER BY d.percentage DESC` },
     { key: "questRewards", title: "Récompenses de quête", sql: (db, t) => `SELECT r.quest_id AS id, ${loc(db, "q.name")} AS label,
         ${lit(`${t.common.entity.detail.box} `)} || r.slot || ' · ' || r.percentage || '${pct(db)} ×' || r.quantity AS detail

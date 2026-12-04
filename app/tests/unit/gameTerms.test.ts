@@ -25,5 +25,8 @@ describe("termes du jeu", () => {
     expect(partName("Blesser tête")).toBe("Tête");
     expect(partName("Casser cornes")).toBe("Cornes");
     expect(partName("Dos")).toBe("Dos");
+    expect(partName("Break Tail")).toBe("Tail");
+    expect(partName("Break Head")).toBe("Head");
+    expect(partName("break wings", "en")).toBe("Wings");
   });
 });

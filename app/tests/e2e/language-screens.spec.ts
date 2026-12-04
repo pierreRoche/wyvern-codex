@@ -78,6 +78,28 @@ test("encyclopédie en anglais : fiche monstre, fiche objet, « Où l'obtenir »
   }
 });
 
+test("fiche monstre en anglais : états de hitzone et conditions de drop viennent de la base", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("Brute Tigrex");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText("Brute Tigrex");
+    const monster = page.getByTestId("monster-page");
+    await page.getByTestId("tab-hitzones").click();
+    await expect(page.getByTestId("hitzone-state-enraged")).toHaveText("Enraged");
+    await expect(monster).not.toContainText("Enragé");
+    await page.getByTestId("tab-drops").click();
+    await expect(monster).toContainText("Tail Carve");
+    await expect(monster).toContainText("Carve");
+    await expect(monster).not.toContainText("Dépecer");
+    await expect(monster).not.toContainText("Blesser");
+  } finally {
+    await app.close();
+  }
+});
+
 test("listes d'équipement et collection en anglais", async () => {
   const app = await launchEn();
   const { page } = app;
@@ -155,6 +177,9 @@ test("comparateur en anglais : titre, configuration, résultats, défense de qu�
     await page.getByTestId("config-duplicate").first().click();
     await expect(page.getByTestId("config-name").nth(1)).toHaveValue("Setup 1 (copy)");
     await expect(page.getByTestId("config-duplicate").first()).toHaveText("Duplicate");
+    // Mode d'un coup : le libellé anglais vient de la base de jeu.
+    await expect(page.getByTestId("config-move").first().locator('optgroup[label="Basic attacks"]')).toHaveCount(1);
+    await expect(page.getByTestId("config-move").first()).not.toContainText("Coups de base");
   } finally {
     await app.close();
   }
@@ -189,6 +214,14 @@ test("farm et progression en anglais : titres, onglets, raccourci, fiche de quê
     await page.getByTestId("progression-open").first().click();
     await expect(page.getByTestId("quest-unlock")).toContainText("How to unlock it");
     await expect(page.getByTestId("quest-unlock")).not.toContainText("Comment la débloquer");
+    // Condition d'ouverture venue de la base, en anglais.
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("Hammer It Out");
+    await page.getByTestId("search-result").filter({ hasText: /^Hammer It Out/ }).first().click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Hammer It Out");
+    const unlock = page.getByTestId("quest-unlock");
+    await expect(unlock).toContainText(/Hunter Rank \d+ or higher/);
+    await expect(unlock).not.toContainText("Rang de chasseur");
     await expect(page.getByTestId("quest-done").locator("..")).toContainText("Quest done");
     await expect(page.getByTestId("quest-unlocks-next")).toContainText("Unlocks");
   } finally {
@@ -250,6 +283,7 @@ test("cantine en anglais : onglets, recherche de talent, ingrédients sans badge
     await expect(canteen).toContainText("Canteen rules");
     await expect(canteen).not.toContainText("Possible via le talent du jour");
     await expect(canteen).not.toContainText("non vérifié");
+    await expect(page.getByTestId("canteen-rules")).toContainText("Ingredient level");
 
     await page.getByTestId("canteen-tab-ingredients").click();
     await expect(page.getByTestId("canteen-ingredients-count")).toHaveText(/^\d+ \/ 24 unlocked$/);
@@ -286,8 +320,7 @@ test("tour de l'appli en anglais : aucun mot repère français dans chaque écra
       await expect(page.locator("main").locator(MARKERS[entry]).first(), `${entry} : écran chargé`).toBeVisible();
       await expect(page.locator("main")).not.toContainText("Loading…");
       await expect(page.locator("main")).not.toContainText("Chargement");
-      // Les notes des règles de la cantine viennent de la base en français (étape 3) : « Aucun » y apparaît.
-      for (const word of entry === "canteen" ? frenchWords.filter((w) => w !== "Aucun") : frenchWords) {
+      for (const word of frenchWords) {
         await expect(page.locator("main"), `${entry} : « ${word} »`).not.toContainText(word);
       }
     }

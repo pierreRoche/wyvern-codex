@@ -44,7 +44,8 @@ def test_lecture_du_yaml(tmp_path):
 
 def test_import(conn):
     assert run(conn, [
-        {"quest": 1, "monster": 72, "defense": 0.7, "hp": 5000, "attack": 1.5, "source": "https://exemple/q1"},
+        {"quest": 1, "monster": 72, "defense": 0.7, "hp": 5000, "attack": 1.5, "source": "https://exemple/q1",
+         "source_en": "https://exemple/q1/en"},
         {"quest": 2, "monster": 72, "defense": 1, "source": "s", "estimate": True},
     ]) == []
     assert conn.execute("SELECT quest_id, monster_id, defense, hp, attack, estimate, source FROM quest_monster_mods "
@@ -88,3 +89,16 @@ def test_valeurs_invalides_source_et_doublon(conn):
     assert any("entrée n° 5 invalide" in e for e in errors)
     assert conn.execute("SELECT quest_id, monster_id, defense FROM quest_monster_mods").fetchall() == [
         ("mh4u:quest:1", "mh4u:monster:72", 0.7)]
+
+
+def test_source_en_ecrite_ou_avertissement(conn):
+    report = Report()
+    import_quest_mods(conn, QuestMods(entries=[
+        {"quest": 1, "monster": 72, "defense": 0.7, "source": "s", "source_en": " s EN "},
+        {"quest": 2, "monster": 72, "defense": 0.8, "source": "s"},
+    ]), "mh4u", report)
+    assert report.errors == []
+    assert conn.execute("SELECT quest_id, source_en FROM quest_monster_mods ORDER BY quest_id").fetchall() == [
+        ("mh4u:quest:1", "s EN"), ("mh4u:quest:2", "")]
+    assert report.warning_categories == ["Anglais manquant"]
+    assert "quête 2, monstre 72" in report.warnings[0]

@@ -1,7 +1,7 @@
 // app/src/data/queries/monster.ts
 import type { SourceKind } from "../../domain/dropChance";
 import { conditionOrder, partName, RANK_ORDER, sourceKindOf, type Rank } from "../../domain/gameTerms";
-import { loc, type QueryDb } from "../gameDb";
+import { loc, locText, type QueryDb } from "../gameDb";
 
 export type WeaknessKey =
   | "fire" | "water" | "thunder" | "ice" | "dragon" | "poison" | "paralysis" | "sleep"
@@ -51,20 +51,20 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
   if (!m) return null;
 
   const weaknesses = (await db.select<Raw>(
-    `SELECT * FROM monster_weakness WHERE monster_id = ?1 ORDER BY CASE state WHEN 'normal' THEN 0 ELSE 1 END, rowid`,
+    `SELECT *, ${locText(db, "state_fr", "state_en", "state")} AS state_loc FROM monster_weakness WHERE monster_id = ?1 ORDER BY CASE state WHEN 'normal' THEN 0 ELSE 1 END, rowid`,
     [id],
-  )).map((r) => ({ state: str(r.state), stateFr: str(r.state_fr, str(r.state)), values: pick(r, WEAKNESS_KEYS) }));
+  )).map((r) => ({ state: str(r.state), stateFr: str(r.state_loc, str(r.state)), values: pick(r, WEAKNESS_KEYS) }));
 
   const hitzones = (await db.select<Raw>(
-    `SELECT *, ${loc(db, "part")} AS part_loc FROM monster_hitzones WHERE monster_id = ?1 ORDER BY CASE state WHEN 'normal' THEN 0 ELSE 1 END, rowid`,
+    `SELECT *, ${loc(db, "part")} AS part_loc, ${locText(db, "state_fr", "state_en", "state")} AS state_loc FROM monster_hitzones WHERE monster_id = ?1 ORDER BY CASE state WHEN 'normal' THEN 0 ELSE 1 END, rowid`,
     [id],
   )).map((r) => ({
-    part: str(r.part_loc), state: str(r.state), stateFr: str(r.state_fr, str(r.state)),
+    part: str(r.part_loc), state: str(r.state), stateFr: str(r.state_loc, str(r.state)),
     values: pick(r, HITZONE_KEYS),
   }));
 
   const dropRows = await db.select<Raw>(
-    `SELECT d.rank, d.condition, d.condition_fr, d.condition_kind, d.item_id, ${loc(db, "i.name")} AS item_name,
+    `SELECT d.rank, d.condition, ${locText(db, "d.condition_fr", "d.condition_en")} AS condition_loc, d.condition_kind, d.item_id, ${loc(db, "i.name")} AS item_name,
             CASE WHEN COUNT(d.percentage) < COUNT(*) THEN NULL ELSE SUM(d.percentage) END AS pct,
             MAX(d.quantity) AS quantity, MIN(d.quantity) AS min_quantity
      FROM monster_drops d JOIN items i ON i.id = d.item_id
@@ -81,7 +81,7 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
       const condition = str(r.condition);
       let g = groups.get(condition);
       if (!g) {
-        g = { condition, conditionFr: str(r.condition_fr, condition), kind: sourceKindOf(condition, str(r.condition_kind)), lines: [] };
+        g = { condition, conditionFr: str(r.condition_loc, condition), kind: sourceKindOf(condition, str(r.condition_kind)), lines: [] };
         groups.set(condition, g);
       }
       g.lines.push({
@@ -90,24 +90,24 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
       });
     }
     const sorted = [...groups.values()].sort(
-      (a, b) => conditionOrder(a.kind) - conditionOrder(b.kind) || a.conditionFr.localeCompare(b.conditionFr, "fr"),
+      (a, b) => conditionOrder(a.kind) - conditionOrder(b.kind) || a.conditionFr.localeCompare(b.conditionFr, db.lang ?? "fr"),
     );
     for (const g of sorted) g.lines.sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || a.itemName.localeCompare(b.itemName, db.lang ?? "fr"));
     drops.push({ rank, groups: sorted });
   }
 
   const statuses = (await db.select<Raw>(
-    "SELECT status, status_fr, initial, increase, max, duration, damage FROM monster_status WHERE monster_id = ?1 ORDER BY rowid",
+    `SELECT status, ${locText(db, "status_fr", "status_en", "status")} AS status_loc, initial, increase, max, duration, damage FROM monster_status WHERE monster_id = ?1 ORDER BY rowid`,
     [id],
   )).map((r) => ({
-    status: str(r.status), statusFr: str(r.status_fr, str(r.status)),
+    status: str(r.status), statusFr: str(r.status_loc, str(r.status)),
     initial: num(r.initial), increase: num(r.increase), max: num(r.max), duration: num(r.duration), damage: num(r.damage),
   }));
 
   const breakableParts = [...new Set(dropRows
     .filter((r) => r.condition_kind === "break")
-    .map((r) => partName(str(r.condition_fr, str(r.condition)))))]
-    .sort((a, b) => a.localeCompare(b, "fr"));
+    .map((r) => partName(str(r.condition_loc, str(r.condition)), db.lang ?? "fr")))]
+    .sort((a, b) => a.localeCompare(b, db.lang ?? "fr"));
 
   return {
     id: str(m.id), nameFr: str(m.name_fr), nameEn: str(m.name_en), bodyCarves: num(m.body_carves), large: m.size === "large",

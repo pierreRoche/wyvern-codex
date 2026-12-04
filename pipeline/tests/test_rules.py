@@ -177,3 +177,55 @@ def test_combo_de_reference_toujours_exige_avec_des_coups(conn):
     report = Report()
     validate_rules(rules, conn, report)
     assert "Règles : pas de combo de référence pour « charge_blade »" in report.errors
+
+
+def test_mode_en_depuis_mode_names(conn):
+    rules = load_rules(MINI)
+    assert rules.mode_names["Mode épée"] == "Sword mode"
+    write_rules(conn, rules, "mh4u")
+    assert dict(conn.execute("SELECT mode_fr, mode_en FROM motion_values WHERE kind = 'move'").fetchall()) == {
+        "Mode épée": "Sword mode", "Mode hache": "Axe mode", "Mode normal": "Normal mode"}
+    assert conn.execute("SELECT mode_en FROM motion_values WHERE kind = 'combo'").fetchone()[0] is None
+
+
+def test_mode_sans_traduction_est_une_erreur(conn):
+    rules = load_rules(MINI)
+    del rules.mode_names["Mode hache"]
+    report = Report()
+    validate_rules(rules, conn, report)
+    assert any("Mode hache" in e and "mode_names" in e for e in report.errors)
+
+
+def test_name_en_du_modificateur_depuis_le_talent_ou_le_yaml(conn):
+    rules = load_rules(MINI)
+    assert "name_en" not in rules.modifiers[0]
+    write_rules(conn, rules, "mh4u")
+    names = dict(conn.execute("SELECT id, name_en FROM modifiers").fetchall())
+    assert names["mh4u:modifier:attack_up_s"] == "Attack Up (S)"
+    assert names["mh4u:modifier:demondrug"] == "Demondrug"
+
+
+def test_modificateur_sans_talent_ni_name_en_est_une_erreur(conn):
+    rules = load_rules(MINI)
+    del next(m for m in rules.modifiers if m["id"] == "demondrug")["name_en"]
+    report = Report()
+    validate_rules(rules, conn, report)
+    assert any("demondrug" in e and "name_en" in e for e in report.errors)
+
+
+def test_option_sans_name_en_est_une_erreur_et_ecrite_sinon(conn):
+    rules = load_rules(MINI)
+    write_rules(conn, rules, "mh4u")
+    assert conn.execute("SELECT name_en FROM weapon_options").fetchone()[0] == "Axe, Element Phial"
+    del rules.options[0]["name_en"]
+    report = Report()
+    validate_rules(rules, conn, report)
+    assert any("cb_element_phial" in e and "name_en" in e for e in report.errors)
+
+
+def test_modificateur_dont_le_talent_n_a_pas_de_nom_anglais_est_une_erreur(conn):
+    rules = load_rules(MINI)
+    conn.execute("UPDATE skills SET name_en = '' WHERE id = 'mh4u:skill:1'")
+    report = Report()
+    validate_rules(rules, conn, report)
+    assert any("attack_up_s" in e and "name_en" in e for e in report.errors)

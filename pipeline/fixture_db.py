@@ -20,22 +20,22 @@ PIPELINE_DIR = Path(__file__).resolve().parent
 
 # Cas utiles aux tests de l'appli (sous-projet 1), ajoutés après l'import pour ne pas modifier les
 # données partagées avec les tests du pipeline.
-_DROP = ("INSERT INTO monster_drops (id, monster_id, rank, condition, condition_fr, condition_kind, item_id, "
-         "percentage, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+_DROP = ("INSERT INTO monster_drops (id, monster_id, rank, condition, condition_fr, condition_en, condition_kind, "
+         "item_id, percentage, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 APP_DROPS = [
-    ("mh4u:drop:72:G:3:1:1:doublon", "mh4u:monster:72", "G", "body_carve", "Dépecer", "carve", "mh4u:item:1", 5, 1),
-    ("mh4u:drop:72:G:36:1:1", "mh4u:monster:72", "G", "capture", "Capturer", "capture", "mh4u:item:1", 10, 1),
-    ("mh4u:drop:72:HR:3:2:1", "mh4u:monster:72", "HR", "body_carve", "Dépecer", "carve", "mh4u:item:2", 30, 1),
-    ("mh4u:drop:900:G:3:1:1", "mh4u:monster:900", "G", "body_carve", "Dépecer", "carve", "mh4u:item:1", 4, 1),
-    ("mh4u:drop:1:LR:3:3:1", "mh4u:monster:1", "LR", "body_carve", "Dépecer", "carve", "mh4u:item:3", 30, 1),
-    ("mh4u:drop:72:HR:3:2:2", "mh4u:monster:72", "HR", "body_carve", "Dépecer", "carve", "mh4u:item:2", 10, 2),
+    ("mh4u:drop:72:G:3:1:1:doublon", "mh4u:monster:72", "G", "body_carve", "Dépecer", "Carve", "carve", "mh4u:item:1", 5, 1),
+    ("mh4u:drop:72:G:36:1:1", "mh4u:monster:72", "G", "capture", "Capturer", "Capture", "capture", "mh4u:item:1", 10, 1),
+    ("mh4u:drop:72:HR:3:2:1", "mh4u:monster:72", "HR", "body_carve", "Dépecer", "Carve", "carve", "mh4u:item:2", 30, 1),
+    ("mh4u:drop:900:G:3:1:1", "mh4u:monster:900", "G", "body_carve", "Dépecer", "Carve", "carve", "mh4u:item:1", 4, 1),
+    ("mh4u:drop:1:LR:3:3:1", "mh4u:monster:1", "LR", "body_carve", "Dépecer", "Carve", "carve", "mh4u:item:3", 30, 1),
+    ("mh4u:drop:72:HR:3:2:2", "mh4u:monster:72", "HR", "body_carve", "Dépecer", "Carve", "carve", "mh4u:item:2", 10, 2),
 ]
 APP_STATEMENTS = [
     "INSERT INTO monsters (id, name_fr, name_en, size, body_carves) VALUES "
     "('mh4u:monster:900', 'Fatalis', 'Fatalis', 'large', 4)",
-    "INSERT INTO monster_weakness (id, monster_id, state, state_fr, fire, water, thunder, ice, dragon, poison, "
+    "INSERT INTO monster_weakness (id, monster_id, state, state_fr, state_en, fire, water, thunder, ice, dragon, poison, "
     "paralysis, sleep, pitfall_trap, shock_trap, flash_bomb, sonic_bomb, dung_bomb, meat) VALUES "
-    "('mh4u:weakness:900', 'mh4u:monster:72', 'enraged', 'Enragé', 0, 3, 3, 1, 3, 2, 2, 2, 1, 1, 1, 0, 1, 1)",
+    "('mh4u:weakness:900', 'mh4u:monster:72', 'enraged', 'Enragé', 'Enraged', 0, 3, 3, 1, 3, 2, 2, 2, 1, 1, 1, 0, 1, 1)",
     "INSERT INTO quests (id, name_fr, name_en, hub, category, rank, stars, location_id, goal_fr, goal_en, "
     "sub_goal_en, time_limit, fee, reward_z, hrp, sub_reward_z, sub_hrp, extra, not_in_fr) VALUES "
     "('mh4u:quest:5', 'Le dragon noir', 'Black Dragon', 'caravan', 'normal', 'HR', 10, 'mh4u:location:1', "
@@ -45,8 +45,8 @@ APP_STATEMENTS = [
     "('mh4u:quest:1', 'mh4u:monster:1', 1, 0, 'LR')",
     "INSERT INTO quest_rewards (id, quest_id, slot, item_id, percentage, quantity) VALUES "
     "('mh4u:qreward:1:sub:1:1:100:appli', 'mh4u:quest:1', 'sub', 'mh4u:item:1', 100, 1)",
-    "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, "
-    "quantity) VALUES ('mh4u:gathering:900', 'mh4u:location:1', 'Zone 3', 'Area 3', 'mine', 'Minage', 'HR', "
+    "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, kind_en, rank, item_id, percentage, "
+    "quantity) VALUES ('mh4u:gathering:900', 'mh4u:location:1', 'Zone 3', 'Area 3', 'mine', 'Minage', 'Mine', 'HR', "
     "'mh4u:item:1', 10, 1)",
     "INSERT INTO weapons (id, name_fr, name_en, weapon_type, attack, affinity, elements, sharpness, extra) VALUES "
     "('mh4u:weapon:9000', 'Lames jumelles test', 'Twin test', 'dual_blades', 280, -10, "
@@ -55,11 +55,11 @@ APP_STATEMENTS = [
     "('mh4u:weapon:9001', 'Volto test', 'Blade test', 'charge_blade', 720, 10, "
     "'[{\"type\": \"ice\", \"value\": 300, \"awaken\": true}]', "
     "'{\"base\": [5, 5, 5, 5, 5, 0, 0], \"plus1\": [5, 5, 5, 5, 5, 5, 0]}', '{\"phial\": \"Element\"}')",
-    "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, rank, item_id, percentage, "
+    "INSERT INTO gathering_points (id, location_id, area_fr, area_en, kind, kind_fr, kind_en, rank, item_id, percentage, "
     "quantity) VALUES "
-    "('mh4u:gathering:902', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 60, 1), "
-    "('mh4u:gathering:903', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'LR', 'mh4u:item:3', 70, 1), "
-    "('mh4u:gathering:904', 'mh4u:location:2', 'Zone 1', 'Area 1', 'mine', 'Minage', 'G', 'mh4u:item:2', 0, 1)",
+    "('mh4u:gathering:902', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'Mine', 'LR', 'mh4u:item:3', 60, 1), "
+    "('mh4u:gathering:903', 'mh4u:location:1', 'Zone 5', 'Area 5', 'mine', 'Minage', 'Mine', 'LR', 'mh4u:item:3', 70, 1), "
+    "('mh4u:gathering:904', 'mh4u:location:2', 'Zone 1', 'Area 1', 'mine', 'Minage', 'Mine', 'G', 'mh4u:item:2', 0, 1)",
     "UPDATE weapons SET creation_cost = 1000 WHERE id = 'mh4u:weapon:6634'",
     "UPDATE weapons SET upgrade_cost = 2000 WHERE id = 'mh4u:weapon:6635'",
     "INSERT INTO weapons (id, name_fr, name_en, weapon_type, parent_id, rarity, attack, creation_cost, upgrade_cost) VALUES "

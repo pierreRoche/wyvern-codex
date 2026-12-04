@@ -26,6 +26,7 @@ MOVE_KEYS = {"id", "weapon_type", "mode_fr", "name_fr", "name_en", "name_to_conf
 
 @dataclass
 class Rules:
+    mode_names: dict = field(default_factory=dict)
     constants: dict = field(default_factory=dict)
     combos: list = field(default_factory=list)
     moves: list = field(default_factory=list)
@@ -41,7 +42,7 @@ def load_rules(path: Path) -> Rules | None:
     if not path.exists():
         return None
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return Rules(constants=dict(raw.get("constants") or {}), combos=list(raw.get("combos") or []),
+    return Rules(mode_names=dict(raw.get("mode_names") or {}), constants=dict(raw.get("constants") or {}), combos=list(raw.get("combos") or []),
                  moves=list(raw.get("moves") or []),
                  modifiers=list(raw.get("modifiers") or []), options=list(raw.get("options") or []),
                  shots=list(raw.get("ranged_shots") or []), coatings=list(raw.get("ranged_coatings") or []),
@@ -56,7 +57,7 @@ def _num(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def _validate_moves(moves: list, report: Report) -> None:
+def _validate_moves(moves: list, mode_names: dict, report: Report) -> None:
     """Coups exacts (section moves) : jamais de référence, type d'arme de corps à corps, impacts valides, source."""
     ids: set = set()
     for i, move in enumerate(moves, 1):
@@ -77,6 +78,9 @@ def _validate_moves(moves: list, report: Report) -> None:
         for key in ("mode_fr", "name_fr"):
             if not (isinstance(move.get(key), str) and move[key].strip()):
                 report.error(f"Règles : {where} : {key} manquant")
+        mode = move.get("mode_fr")
+        if isinstance(mode, str) and mode.strip() and not str(mode_names.get(mode) or "").strip():
+            report.error(f"Règles : {where} : mode « {mode} » sans traduction (mode_names)")
         hits = move.get("hits")
         if not isinstance(hits, list) or not hits or any(
                 not isinstance(h, dict) or set(h) != {"mv", "type"} or not _num(h.get("mv")) or h["mv"] < 0
@@ -142,7 +146,7 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             if wtype in references:
                 report.error(f"Règles : deux combos de référence pour « {wtype} »")
             references[wtype] = cid
-    _validate_moves(rules.moves, report)
+    _validate_moves(rules.moves, rules.mode_names, report)
 
     present = {r[0] for r in conn.execute("SELECT DISTINCT weapon_type FROM weapons")}
     multipliers = (rules.constants.get("display_multiplier") or {}).get("value") or {}
@@ -158,6 +162,7 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             report.error(f"Règles : pas de multiplicateur d'affichage pour « {wtype} »")
 
     skills = {r[0] for r in conn.execute("SELECT id FROM skills")}
+    skills_without_en = {r[0] for r in conn.execute("SELECT id FROM skills WHERE TRIM(COALESCE(name_en, '')) = ''")}
     modifier_ids: set = set()
     for mod in rules.modifiers:
         mid = mod.get("id")
@@ -174,6 +179,10 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             report.error(f"Règles : {where} : portée inconnue « {mod.get('scope')} » (melee, ranged ou both)")
         if mod.get("kind") == "skill" and mod.get("skill_id") not in skills:
             report.error(f"Règles : {where} : talent inconnu « {mod.get('skill_id')} »")
+        if not str(mod.get("name_en") or "").strip() and mod.get("skill_id") not in skills:
+            report.error(f"Règles : {where} : name_en manquant (obligatoire sans talent associé)")
+        elif not str(mod.get("name_en") or "").strip() and mod.get("skill_id") in skills_without_en:
+            report.error(f"Règles : {where} : name_en manquant (le talent « {mod.get('skill_id')} » n'a pas de nom anglais)")
         _check_effects(where, mod.get("effects"), combo_ids, report)
         if not _has_ref(mod):
             report.error(f"Règles : {where} sans source (ref)")
@@ -189,6 +198,8 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
         types = opt.get("weapon_types")
         if not isinstance(types, list) or not types or any(t not in MELEE_TYPES for t in types):
             report.error(f"Règles : {where} : weapon_types invalide {types}")
+        if not str(opt.get("name_en") or "").strip():
+            report.error(f"Règles : {where} : name_en manquant")
         condition = opt.get("condition") or {}
         if not isinstance(condition, dict) or any(k not in CONDITION_KEYS for k in condition):
             report.error(f"Règles : {where} : condition invalide {condition}")
@@ -201,6 +212,14 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
 
 def _flag(entry: dict) -> int:
     return 1 if entry.get("estimate") else 0
+
+
+def _modifier_name_en(conn: sqlite3.Connection, mod: dict) -> str:
+    """name_en du YAML, sinon le nom anglais du talent associé (skills.name_en)."""
+    if str(mod.get("name_en") or "").strip():
+        return mod["name_en"]
+    row = conn.execute("SELECT name_en FROM skills WHERE id = ?", (mod.get("skill_id"),)).fetchone()
+    return row[0] if row else ""
 
 
 def write_rules(conn: sqlite3.Connection, rules: Rules, game: str) -> None:
@@ -224,24 +243,25 @@ def write_rules(conn: sqlite3.Connection, rules: Rules, game: str) -> None:
         order[wtype] = order.get(wtype, 0) + 1
         conn.execute(
             'INSERT INTO motion_values (id, weapon_type, attack_fr, attack_en, "values", damage_type, element_mult, '
-            "is_reference, kind, mode_fr, sort_order, name_to_confirm, estimate, ref) "
-            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 'move', ?8, ?9, ?10, ?11, ?12)",
+            "is_reference, kind, mode_fr, mode_en, sort_order, name_to_confirm, estimate, ref) "
+            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 'move', ?8, ?13, ?9, ?10, ?11, ?12)",
             (f"{game}:move:{move['id']}", wtype, move.get("name_fr", ""), move.get("name_en", ""),
              json.dumps(hits, ensure_ascii=False), types.pop() if len(types) == 1 else "mixed",
              move.get("element_mult"), move.get("mode_fr", ""), order[wtype],
-             1 if move.get("name_to_confirm") else 0, _flag(move), move.get("ref", "")))
+             1 if move.get("name_to_confirm") else 0, _flag(move), move.get("ref", ""),
+             rules.mode_names.get(move.get("mode_fr"), "")))
     for mod in rules.modifiers:
         conn.execute(
-            "INSERT INTO modifiers (id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, scope, "
-            "estimate, ref) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            "INSERT INTO modifiers (id, source_kind, source_id, name_fr, name_en, effects, stack_group, stack_rank, "
+            "scope, estimate, ref) VALUES (?1, ?2, ?3, ?4, ?11, ?5, ?6, ?7, ?8, ?9, ?10)",
             (f"{game}:modifier:{mod['id']}", mod.get("kind"), mod.get("skill_id"), mod.get("name_fr", ""),
              json.dumps(mod.get("effects") or {}, ensure_ascii=False), mod.get("group", ""), mod.get("rank", 0),
-             mod.get("scope", "both"), _flag(mod), mod.get("ref", "")))
+             mod.get("scope", "both"), _flag(mod), mod.get("ref", ""), _modifier_name_en(conn, mod)))
     for opt in rules.options:
         conn.execute(
-            "INSERT INTO weapon_options (id, name_fr, weapon_types, condition, effects, estimate, ref) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (f"{game}:option:{opt['id']}", opt.get("name_fr", ""), json.dumps(opt.get("weapon_types") or []),
+            "INSERT INTO weapon_options (id, name_fr, name_en, weapon_types, condition, effects, estimate, ref) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (f"{game}:option:{opt['id']}", opt.get("name_fr", ""), opt.get("name_en", ""), json.dumps(opt.get("weapon_types") or []),
              json.dumps(opt.get("condition") or {}, ensure_ascii=False),
              json.dumps(opt.get("effects") or {}, ensure_ascii=False), _flag(opt), opt.get("ref", "")))
     write_ranged(conn, rules, game)

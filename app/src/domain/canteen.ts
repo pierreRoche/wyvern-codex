@@ -18,6 +18,7 @@ export interface ChanceRule extends RuleMeta { basis: LevelBasis; thresholds: { 
 export interface BonusSizeRule extends RuleMeta { basis: LevelBasis; thresholds: { min: number; sizeFr: string }[] }
 export interface SkillUpgrade { from: string; to: string; min: number }
 export interface UpgradeRule extends RuleMeta { basis: LevelBasis; upgrades: SkillUpgrade[] }
+/** Les champs `textFr` / `titleFr` contiennent le texte dans la langue active (repli sur le français). */
 export interface DailyRule extends RuleMeta { textFr: string; pool: "all" | string[] }
 export interface TextRule extends RuleMeta { key: string; titleFr: string; textFr: string }
 export interface CanteenRules {
@@ -49,7 +50,9 @@ const objects = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : [])
 const byMin = <T extends { min: number }>(a: T, b: T) => a.min - b.min;
 
 /** Règles de `food_rules` (JSON contrôlé par le pipeline) ; une forme inattendue est ignorée (règle inconnue). */
-export function parseRules(rules: readonly FoodRule[]): CanteenRules {
+export function parseRules(rules: readonly FoodRule[], lang: Lang = "fr"): CanteenRules {
+  /** Texte `<clé>_en` en anglais (s'il n'est pas vide), sinon `<clé>_fr`. */
+  const pickText = (v: Obj, key: "text" | "title"): string => (lang === "en" && asText(v[`${key}_en`]) !== "" ? asText(v[`${key}_en`]) : asText(v[`${key}_fr`]));
   const out: CanteenRules = { chance: null, bonusSize: null, upgrades: null, daily: null, tipsy: null, notes: [] };
   for (const r of rules) {
     if (!isObj(r.value)) continue;
@@ -72,11 +75,11 @@ export function parseRules(rules: readonly FoodRule[]): CanteenRules {
       const upgrades = objects(v.upgrades).map((u) => ({ from: asText(u.from), to: asText(u.to), min: Number(u.min) }));
       if (basis && upgrades.length > 0) out.upgrades = { ...meta, basis, upgrades };
     } else if (r.key === "daily_skill") {
-      out.daily = { ...meta, textFr: asText(v.text_fr), pool: v.pool === "all" ? "all" : Array.isArray(v.pool) ? v.pool.map(asText) : [] };
+      out.daily = { ...meta, textFr: pickText(v, "text"), pool: v.pool === "all" ? "all" : Array.isArray(v.pool) ? v.pool.map(asText) : [] };
     } else if (r.key === "tipsy") {
-      out.tipsy = { ...meta, key: r.key, titleFr: "", textFr: asText(v.text_fr) };
+      out.tipsy = { ...meta, key: r.key, titleFr: "", textFr: pickText(v, "text") };
     } else if (r.key.startsWith("note:")) {
-      out.notes.push({ ...meta, key: r.key, titleFr: asText(v.title_fr), textFr: asText(v.text_fr) });
+      out.notes.push({ ...meta, key: r.key, titleFr: pickText(v, "title"), textFr: pickText(v, "text") });
     }
   }
   return out;
@@ -91,7 +94,7 @@ export function createCanteen(data: CanteenData, progress: ProgressMap, lang: La
   return {
     lang,
     data,
-    rules: parseRules(data.rules),
+    rules: parseRules(data.rules, lang),
     skills: new Map(data.skills.map((s) => [s.id, s])),
     dailySkillId: data.skills.find((s) => s.nameEn === DAILY_SKILL_EN)?.id ?? null,
     unlocked: new Set(data.ingredients.filter((i) => isIngredientUnlocked(i, progress)).map((i) => i.id)),

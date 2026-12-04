@@ -2,7 +2,7 @@
 import type { Box, ChanceMonster, ChanceSource } from "../../domain/dropChance";
 import { extraRandom } from "../../domain/randomQuests";
 import { guildLevel, sourceKindOf, type Hub, type Rank } from "../../domain/gameTerms";
-import { loc, type QueryDb } from "../gameDb";
+import { loc, locText, type QueryDb } from "../gameDb";
 
 export interface MaterialMonster extends ChanceMonster { large: boolean; dropRank: Rank | null }
 export interface MaterialQuest {
@@ -114,7 +114,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   }
 
   const dropRows = await db.select<Raw>(
-    `${QS} SELECT qm.quest_id, d.monster_id, d.condition, d.condition_fr, d.condition_kind, ${PCT("d")}
+    `${QS} SELECT qm.quest_id, d.monster_id, d.condition, ${locText(db, "d.condition_fr", "d.condition_en")} AS condition_loc, d.condition_kind, ${PCT("d")}
      FROM quest_monsters qm JOIN qs ON qs.id = qm.quest_id
      JOIN monster_drops d ON d.monster_id = qm.monster_id AND d.rank = qm.drop_rank
      WHERE d.item_id = ?1
@@ -123,7 +123,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   );
   for (const r of dropRows) {
     quests.get(str(r.quest_id))?.sources.push({
-      kind: sourceKindOf(str(r.condition), str(r.condition_kind)), label: str(r.condition_fr, str(r.condition)),
+      kind: sourceKindOf(str(r.condition), str(r.condition_kind)), label: str(r.condition_loc, str(r.condition)),
       monsterId: str(r.monster_id), pct: num(r.pct), quantity: quantityOf(r), guaranteed: false, box: null,
     });
   }
@@ -145,7 +145,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   }
 
   const gatherRows = await db.select<Raw>(
-    `${QS} SELECT q.id AS quest_id, g.id, ${loc(db, "g.area")} AS area_fr, g.area_en, g.kind, g.kind_fr, g.percentage AS pct, g.quantity AS max_qty
+    `${QS} SELECT q.id AS quest_id, g.id, ${loc(db, "g.area")} AS area_fr, g.area_en, g.kind, ${locText(db, "g.kind_fr", "g.kind_en")} AS kind_loc, g.percentage AS pct, g.quantity AS max_qty
      FROM quests q JOIN qs ON qs.id = q.id
      JOIN gathering_points g ON g.location_id = q.location_id AND g.rank = q.rank
      WHERE g.item_id = ?1 AND (g.percentage IS NULL OR g.percentage > 0)
@@ -154,7 +154,7 @@ export async function loadMaterialSources(db: Db, itemId: string): Promise<Mater
   );
   // Une ligne = un point de récolte avec son propre tirage : jamais de % additionnés entre lignes.
   const labelCount = new Map<string, number>();
-  const labelOf = (r: Raw): string => `${str(r.area_fr, str(r.area_en))} · ${str(r.kind_fr, str(r.kind))}`;
+  const labelOf = (r: Raw): string => `${str(r.area_fr, str(r.area_en))} · ${str(r.kind_loc, str(r.kind))}`;
   for (const r of gatherRows) {
     const key = `${str(r.quest_id)}|${labelOf(r)}`;
     labelCount.set(key, (labelCount.get(key) ?? 0) + 1);

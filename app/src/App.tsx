@@ -264,7 +264,7 @@ function App() {
           onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
           onFarm={openFarm} farmActive={route.view === "farm"}
           onProgression={openProgression} progressionActive={route.view === "progression"} onBuilds={openBuilds} buildsActive={route.view === "builds"}
-          onCanteen={openCanteen} canteenActive={route.view === "canteen"} />
+          onCanteen={openCanteen} canteenActive={route.view === "canteen"} dbSchemaVersion={db?.schemaVersion} />
         <main>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />

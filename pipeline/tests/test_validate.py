@@ -113,3 +113,12 @@ def test_clean_fixture_respects_vocabularies(loaded, maps):
     report = Report()
     validate(conn, set(), report, maps.vocabularies)
     assert report.errors == []
+
+
+def test_missing_english_label_is_a_warning(loaded):
+    conn, _ = loaded
+    assert not any("Libellé EN" in w for w in run(conn).warnings)
+    conn.execute("UPDATE monster_hitzones SET state_en = NULL WHERE id = 'mh4u:hitzone:507'")
+    report = run(conn)
+    assert any("monster_hitzones.state_en" in w for w in report.warnings)
+    assert "Anglais manquant" in report.warning_categories

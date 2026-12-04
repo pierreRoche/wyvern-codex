@@ -27,6 +27,7 @@ class KiranicoMethod:
     code: str
     kind: str
     fr: str
+    en: str
 
 
 @dataclass
@@ -60,12 +61,12 @@ class Mh4uMappings:
             ghs_sha1=raw["ghs_sha1"],
         )
 
-    def method(self, method_id: int, label_fr: str) -> tuple[str, str, str] | None:
-        """(code, famille, libellé FR) ; le libellé Kiranico prime, sinon celui du YAML."""
+    def method(self, method_id: int, label_fr: str) -> tuple[str, str, str, str] | None:
+        """(code, famille, libellé FR, libellé EN) ; le libellé FR de Kiranico prime, sinon celui du YAML."""
         entry = self.kiranico_methods.get(method_id)
         if entry is None:
             return None
-        return entry.code, entry.kind, (label_fr or "").strip() or entry.fr
+        return entry.code, entry.kind, (label_fr or "").strip() or entry.fr, entry.en
 
     def quest_rank(self, hub: str, stars: int) -> str:
         for rank, (low, high) in self.quest_ranks[hub].items():
@@ -76,26 +77,26 @@ class Mh4uMappings:
     def condition(self, label_en: str) -> tuple[str, str | None]:
         return _code(label_en), self.conditions.get(label_en)
 
-    def state(self, label_en: str) -> tuple[str, str | None]:
+    def state(self, label_en: str) -> tuple[str, str | None, str | None]:
         entry = self.states.get(label_en)
         if entry is None:
-            return _code(label_en), None
-        return entry["code"], entry["fr"]
+            return _code(label_en), None, None
+        return entry["code"], entry["fr"], entry["en"]
 
-    def part(self, raw: str) -> tuple[str, str | None, str, str | None]:
-        """'Head (Enraged)' → ('Head', 'Tête', 'enraged', 'Enragé')."""
+    def part(self, raw: str) -> tuple[str, str | None, str, str | None, str | None]:
+        """'Head (Enraged)' → ('Head', 'Tête', 'enraged', 'Enragé', 'Enraged')."""
         match = _PART_STATE.match(raw.strip())
         part_en, state_en = match.group(1), match.group(2) or "Normal"
         atoms = [self.part_atoms.get(atom.strip()) for atom in part_en.split("/")]
         part_fr = None if None in atoms else " / ".join(atoms)
-        state, state_fr = self.state(state_en)
-        return part_en, part_fr, state, state_fr
+        state, state_fr, state_label_en = self.state(state_en)
+        return part_en, part_fr, state, state_fr, state_label_en
 
-    def status(self, label_en: str) -> tuple[str, str | None]:
+    def status(self, label_en: str) -> tuple[str, str | None, str | None]:
         entry = self.statuses.get(label_en)
         if entry is None:
-            return _code(label_en), None
-        return entry["code"], entry["fr"]
+            return _code(label_en), None, None
+        return entry["code"], entry["fr"], entry["en"]
 
     def gathering_area(self, area_en: str) -> str:
         match = re.fullmatch(r"Area (\d+)", area_en.strip())

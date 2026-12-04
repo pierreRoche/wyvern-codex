@@ -20,6 +20,11 @@ def _rows(conn):
                         "ORDER BY quest_id, kind, value").fetchall()
 
 
+def _rows_en(conn):
+    return conn.execute("SELECT quest_id, kind, label_en, source_en FROM quest_unlocks "
+                        "ORDER BY quest_id, kind, value").fetchall()
+
+
 def test_load_absent(tmp_path):
     assert load_unlocks(tmp_path / "absent.yaml") is None
 
@@ -31,20 +36,22 @@ def test_prerequis_ghs(loaded):
     assert report.errors == []
     assert _rows(conn) == [("mh4u:quest:2", "quest", "mh4u:quest:1", "Terminer « Quête du steak »", "GHS", 1)]
     assert conn.execute("SELECT COUNT(*) FROM star_unlocks").fetchone()[0] == 0
+    assert _rows_en(conn) == [("mh4u:quest:2", "quest", "Complete “Steak Your Ground”", "GHS")]
 
 
 def test_yaml_importe(loaded, tmp_path):
     conn, _ = loaded
     unlocks = _unlocks(tmp_path, {
-        "star_rules": [{"hub": "caravan", "stars": 1, "quests": [1], "source": "https://exemple/regles", "verified": True}],
+        "star_rules": [{"hub": "caravan", "stars": 1, "quests": [1], "source": "https://exemple/regles",
+                        "source_en": "https://exemple/regles/en", "verified": True}],
         "conditions": [
-            {"quest": 2, "kind": "hunter_rank", "value": 30, "label_fr": "Rang de chasseur 30",
-             "source": "https://exemple/hr", "verified": True},
-            {"quest": 2, "kind": "monster", "value": 72, "label_fr": "Avoir chassé un Rathalos",
-             "source": "https://exemple/m", "verified": True},
-            {"quest": 2, "kind": "star", "value": "guild:7", "label_fr": "Guilde ★7 ouverte",
-             "source": "https://exemple/s", "verified": True},
-            {"quest": 3, "kind": "other", "label_fr": "Télécharger la quête", "verified": False},
+            {"quest": 2, "kind": "hunter_rank", "value": 30, "label_fr": "Rang de chasseur 30", "label_en": "EN",
+             "source": "https://exemple/hr", "source_en": "https://exemple/hr/en", "verified": True},
+            {"quest": 2, "kind": "monster", "value": 72, "label_fr": "Avoir chassé un Rathalos", "label_en": "EN",
+             "source": "https://exemple/m", "source_en": "https://exemple/m/en", "verified": True},
+            {"quest": 2, "kind": "star", "value": "guild:7", "label_fr": "Guilde ★7 ouverte", "label_en": "EN",
+             "source": "https://exemple/s", "source_en": "https://exemple/s/en", "verified": True},
+            {"quest": 3, "kind": "other", "label_fr": "Télécharger la quête", "label_en": "EN", "verified": False},
         ],
     })
     report = Report()
@@ -59,6 +66,12 @@ def test_yaml_importe(loaded, tmp_path):
     ]
     assert conn.execute("SELECT hub, stars, quest_id, source, verified FROM star_unlocks").fetchall() == [
         ("caravan", 1, "mh4u:quest:1", "https://exemple/regles", 1)]
+    assert [row[2:] for row in _rows_en(conn)] == [
+        ("EN", "https://exemple/hr/en"), ("EN", "https://exemple/m/en"), ("Complete “Steak Your Ground”", "GHS"),
+        ("EN", "https://exemple/s/en"), ("EN", "")]
+    assert conn.execute("SELECT source_en FROM star_unlocks").fetchall() == [("https://exemple/regles/en",)]
+    assert [w for w in report.warnings if "Anglais manquant" in w] == []
+    assert report.warning_categories.count("Anglais manquant") == 0
 
 
 def test_references_inconnues(loaded, tmp_path):
@@ -67,11 +80,11 @@ def test_references_inconnues(loaded, tmp_path):
         "star_rules": [{"hub": "caravan", "stars": 1, "quests": [999], "source": "s", "verified": True},
                        {"hub": "village", "stars": 1, "quests": [1], "source": "s", "verified": True}],
         "conditions": [
-            {"quest": 999, "kind": "other", "label_fr": "x", "source": "s", "verified": True},
-            {"quest": 2, "kind": "quest", "value": 998, "label_fr": "x", "source": "s", "verified": True},
-            {"quest": 2, "kind": "monster", "value": 997, "label_fr": "x", "source": "s", "verified": True},
-            {"quest": 2, "kind": "star", "value": "guild:11", "label_fr": "x", "source": "s", "verified": True},
-            {"quest": 2, "kind": "rang", "value": 3, "label_fr": "x", "source": "s", "verified": True},
+            {"quest": 999, "kind": "other", "label_fr": "x", "label_en": "EN", "source": "s", "verified": True},
+            {"quest": 2, "kind": "quest", "value": 998, "label_fr": "x", "label_en": "EN", "source": "s", "verified": True},
+            {"quest": 2, "kind": "monster", "value": 997, "label_fr": "x", "label_en": "EN", "source": "s", "verified": True},
+            {"quest": 2, "kind": "star", "value": "guild:11", "label_fr": "x", "label_en": "EN", "source": "s", "verified": True},
+            {"quest": 2, "kind": "rang", "value": 3, "label_fr": "x", "label_en": "EN", "source": "s", "verified": True},
         ],
     })
     report = Report()
@@ -88,9 +101,9 @@ def test_source_obligatoire_sauf_non_verifiee(loaded, tmp_path):
     unlocks = _unlocks(tmp_path, {
         "star_rules": [{"hub": "guild", "stars": 1, "quests": [2], "verified": True}],
         "conditions": [
-            {"quest": 2, "kind": "hunter_rank", "value": 5, "label_fr": "RC 5", "verified": True},
-            {"quest": 2, "kind": "other", "label_fr": "Sans statut", "source": "s"},
-            {"quest": 2, "kind": "monster", "value": 72, "label_fr": "Rathalos", "verified": False},
+            {"quest": 2, "kind": "hunter_rank", "value": 5, "label_fr": "RC 5", "label_en": "EN", "verified": True},
+            {"quest": 2, "kind": "other", "label_fr": "Sans statut", "label_en": "EN", "source": "s"},
+            {"quest": 2, "kind": "monster", "value": 72, "label_fr": "Rathalos", "label_en": "EN", "verified": False},
         ],
     })
     report = Report()
@@ -104,7 +117,7 @@ def test_source_obligatoire_sauf_non_verifiee(loaded, tmp_path):
 def test_doublon_avec_ghs(loaded, tmp_path):
     conn, _ = loaded
     unlocks = _unlocks(tmp_path, {"conditions": [
-        {"quest": 2, "kind": "quest", "value": 1, "label_fr": "Steak", "source": "s", "verified": True}]})
+        {"quest": 2, "kind": "quest", "value": 1, "label_fr": "Steak", "label_en": "EN", "source": "s", "verified": True}]})
     report = Report()
     import_unlocks(conn, unlocks, "mh4u", report)
     assert any("double" in e for e in report.errors)
@@ -113,8 +126,8 @@ def test_doublon_avec_ghs(loaded, tmp_path):
 def test_cycle_refuse(loaded, tmp_path):
     conn, _ = loaded
     unlocks = _unlocks(tmp_path, {"conditions": [
-        {"quest": 1, "kind": "quest", "value": 2, "label_fr": "Seigneur du ciel", "source": "s", "verified": True},
-        {"quest": 3, "kind": "quest", "value": 3, "label_fr": "Elle-même", "source": "s", "verified": True}]})
+        {"quest": 1, "kind": "quest", "value": 2, "label_fr": "Seigneur du ciel", "label_en": "EN", "source": "s", "verified": True},
+        {"quest": 3, "kind": "quest", "value": 3, "label_fr": "Elle-même", "label_en": "EN", "source": "s", "verified": True}]})
     report = Report()
     import_unlocks(conn, unlocks, "mh4u", report)
     assert any("Cycle" in e and "mh4u:quest:1" in e and "mh4u:quest:2" in e for e in report.errors)
@@ -176,13 +189,13 @@ def test_pas_d_avertissement_avec_regle(loaded, tmp_path):
         {"hub": "caravan", "stars": 1, "quests": [1], "source": "s", "verified": True}]})
     import_unlocks(conn, unlocks, "mh4u", report)
     assert report.errors == []
-    assert not any("Caravane" in w for w in report.warnings)
+    assert not any("Niveau sans règle" in w and "Caravane" in w for w in report.warnings)
 
 
 def test_condition_other_verifiee_sans_valeur(loaded, tmp_path):
     conn, _ = loaded
     unlocks = _unlocks(tmp_path, {"conditions": [
-        {"quest": 2, "kind": "other", "label_fr": "Une seule des quêtes prérequises suffit",
+        {"quest": 2, "kind": "other", "label_fr": "Une seule des quêtes prérequises suffit", "label_en": "EN",
          "source": "https://exemple/wiki", "verified": True}]})
     report = Report()
     import_unlocks(conn, unlocks, "mh4u", report)
@@ -311,3 +324,38 @@ def test_regle_quete_d_un_autre_lieu_refusee(loaded, tmp_path):
     report = Report()
     import_unlocks(conn, unlocks, "mh4u", report)
     assert any("mh4u:quest:99" in e and "autre lieu" in e for e in report.errors)
+
+
+def test_label_en_obligatoire(loaded, tmp_path):
+    conn, _ = loaded
+    unlocks = _unlocks(tmp_path, {"conditions": [
+        {"quest": 2, "kind": "other", "label_fr": "Sans anglais", "source": "s", "source_en": "s", "verified": True}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert any("label_en obligatoire" in e for e in report.errors)
+    assert conn.execute("SELECT COUNT(*) FROM quest_unlocks WHERE source <> 'GHS'").fetchone()[0] == 0
+
+
+def test_source_sans_source_en_avertit(loaded, tmp_path):
+    conn, _ = loaded
+    unlocks = _unlocks(tmp_path, {
+        "star_rules": [{"hub": "caravan", "stars": 1, "quests": [1], "source": "s", "verified": True}],
+        "conditions": [
+            {"quest": 2, "kind": "other", "label_fr": "A", "label_en": "A", "source": "s", "verified": True},
+            {"quest": 3, "kind": "other", "label_fr": "B", "label_en": "B", "verified": False}]})
+    report = Report()
+    import_unlocks(conn, unlocks, "mh4u", report)
+    assert report.errors == []
+    # une règle et une condition avec source sans source_en ; la condition sans source n'avertit pas
+    assert report.warning_categories.count("Anglais manquant") == 2
+    assert conn.execute("SELECT source_en FROM star_unlocks").fetchall() == [("",)]
+
+
+def test_nom_anglais_de_quete_manquant_avertit(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE quests SET name_en = '' WHERE id = 'mh4u:quest:1'")
+    report = Report()
+    import_unlocks(conn, None, "mh4u", report)
+    assert _rows_en(conn)[0][2] == "Complete “Quête du steak”"
+    assert any("mh4u:quest:1" in w and "nom anglais" in w for w in report.warnings)
+    assert report.warning_categories.count("Anglais manquant") == 1

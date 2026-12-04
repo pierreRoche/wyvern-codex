@@ -107,6 +107,17 @@ def test_constantes_de_tir(conn):
     assert any("constante manquante « ranged_raw_correction »" in e for e in errors)
 
 
+def test_note_des_tirs_etoiles_sans_anglais(conn):
+    for missing in ("bow_en", "bowgun_en"):
+        rules = load_rules(MINI)
+        del rules.constants["ranged_star_note"]["value"][missing]
+        errors = errors_of(rules, conn)
+        assert any("ranged_star_note" in e and missing in e for e in errors)
+    rules = load_rules(MINI)
+    rules.constants["ranged_star_note"]["value"]["bowgun_en"] = "  "
+    assert any("bowgun_en" in e for e in errors_of(rules, conn))
+
+
 def test_correction_du_brut_invalide(conn):
     rules = load_rules(MINI)
     rules.constants["ranged_raw_correction"]["value"] = {"bow": 1.0, "light_bowgun": 0}
@@ -229,3 +240,19 @@ def test_ecriture_de_la_fusarbalete_corrigee(conn):
                         "ORDER BY position").fetchall() == [
         (1, "mh4u:shot:normal_2", 4, 0), (2, "mh4u:shot:pierce_3", 5, 1), (3, "mh4u:shot:flaming", 2, 0),
         (4, "mh4u:shot:tranq", 1, 0)]
+
+
+def test_tir_et_enrobage_ecrivent_name_en(conn):
+    write_rules(conn, load_rules(MINI), "mh4u")
+    assert conn.execute("SELECT name_en FROM ranged_shots WHERE id = 'mh4u:shot:normal_2'").fetchone()[0] == "Normal S Lv2"
+    assert conn.execute("SELECT name_en FROM ranged_shots WHERE id = 'mh4u:shot:bow_spread_3'").fetchone()[0] == "Spread Lv3"
+    assert conn.execute("SELECT name_en FROM ranged_coatings WHERE id = 'mh4u:coating:power'").fetchone()[0] == "Power Coating"
+
+
+def test_tir_ou_enrobage_sans_name_en_est_une_erreur(conn):
+    rules = load_rules(MINI)
+    del rules.shots[0]["name_en"]
+    del rules.coatings[0]["name_en"]
+    errors = errors_of(rules, conn)
+    assert any("name_en manquant" in e and "tir" in e for e in errors)
+    assert any("name_en manquant" in e and "enrobage" in e for e in errors)

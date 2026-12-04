@@ -15,6 +15,7 @@ BASES = ("none", "sum", "min", "max")
 RULE_KEYS = ("skill_chance", "bonus_size", "skill_upgrades", "daily_skill", "tipsy")
 NOTE_PREFIX = "note:"
 SLOTS = 3
+MISSING_EN = "Anglais manquant"
 
 
 @dataclass
@@ -181,6 +182,18 @@ def _size_item(threshold: dict) -> bool:
     return _text(threshold.get("size_fr")) is not None
 
 
+def _with_en(out: dict, value: dict, fields: tuple[str, ...], where: str, report: Report) -> dict:
+    """Ajoute à `out` le pendant anglais (text_en, title_en) de chaque champ français ; avertit s'il manque."""
+    for field_fr in fields:
+        field_en = field_fr[:-3] + "_en"
+        text_en = _text(value.get(field_en))
+        if text_en is None:
+            report.warn(f"Cantine : {where} : {field_en} manquant", MISSING_EN)
+        else:
+            out[field_en] = text_en
+    return out
+
+
 def _rule_value(key: str, value, skills: dict[str, str], where: str, report: Report) -> dict | None:
     """Valeur normalisée (noms de talents → identifiants), ou None après avoir signalé l'erreur."""
     if not isinstance(value, dict):
@@ -215,7 +228,7 @@ def _rule_value(key: str, value, skills: dict[str, str], where: str, report: Rep
     if key == "daily_skill":
         pool = value.get("pool")
         if pool == "all":
-            return {"text_fr": text, "pool": "all"}
+            return _with_en({"text_fr": text}, value, ("text_fr",), where, report) | {"pool": "all"}
         if not isinstance(pool, list) or not pool:
             report.error(f"Cantine : {where} : pool doit valoir « all » ou une liste de talents")
             return None
@@ -223,14 +236,16 @@ def _rule_value(key: str, value, skills: dict[str, str], where: str, report: Rep
         if unknown:
             report.error(f"Cantine : {where} : pool : talent inconnu « {unknown[0]} »")
             return None
-        return {"text_fr": text, "pool": [skills[p] for p in pool]}
+        return _with_en({"text_fr": text}, value, ("text_fr",), where, report) | {"pool": [skills[p] for p in pool]}
     if key == "tipsy":
-        return {"text_fr": text}
+        return _with_en({"text_fr": text}, value, ("text_fr",), where, report)
     title = _text(value.get("title_fr"))
     if title is None:
         report.error(f"Cantine : {where} : title_fr obligatoire")
         return None
-    return {"title_fr": title, "text_fr": text}
+    out = _with_en({"title_fr": title}, value, ("title_fr",), where, report)
+    out["text_fr"] = text
+    return _with_en(out, value, ("text_fr",), where, report)
 
 
 def _rules(conn: sqlite3.Connection, entries: list, report: Report) -> None:
@@ -254,9 +269,11 @@ def _rules(conn: sqlite3.Connection, entries: list, report: Report) -> None:
         value = _rule_value(key, entry.get("value"), skills, where, report)
         if value is None:
             continue
-        conn.execute("INSERT INTO food_rules (key, value, source, verified) VALUES (?1, ?2, ?3, ?4)",
-                     (key, json.dumps(value, ensure_ascii=False), _text(entry.get("source")) or "",
-                      int(entry["verified"])))
+        source, source_en = _text(entry.get("source")), _text(entry.get("source_en"))
+        if source and source_en is None:
+            report.warn(f"Cantine : {where} : source_en manquante", MISSING_EN)
+        conn.execute("INSERT INTO food_rules (key, value, source, source_en, verified) VALUES (?1, ?2, ?3, ?4, ?5)",
+                     (key, json.dumps(value, ensure_ascii=False), source or "", source_en, int(entry["verified"])))
 
 
 def import_canteen(conn: sqlite3.Connection, canteen: Canteen | None, game: str, report: Report) -> None:

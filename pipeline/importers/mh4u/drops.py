@@ -26,7 +26,7 @@ def load_kiranico_drops(out: sqlite3.Connection, monsters: list[dict], maps: Mh4
                 report.error(f"Méthode ou rang Kiranico inconnue : méthode {pivot['monsteritemmethod_id']}, "
                              f"rang {pivot['rank_id']} ({monster_id}, objet {entry['id']})")
                 continue
-            code, kind, label = method
+            code, kind, label, label_en = method
             item_id = f"{GAME}:item:{entry['id']}"
             known = item_names.get(item_id)
             if known is not None and norm_key(known) != norm_key(entry["local_name"]):
@@ -36,9 +36,9 @@ def load_kiranico_drops(out: sqlite3.Connection, monsters: list[dict], maps: Mh4
             seen[base] = seen.get(base, 0) + 1
             drop_id = base if seen[base] == 1 else f"{base}:{seen[base]}"
             out.execute(
-                "INSERT INTO monster_drops (id, monster_id, rank, condition, condition_fr, condition_kind, item_id, "
-                "percentage, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (drop_id, monster_id, rank, code, label, kind, item_id, pivot["percentage"], pivot["quantity"]))
+                "INSERT INTO monster_drops (id, monster_id, rank, condition, condition_fr, condition_en, condition_kind, "
+                "item_id, percentage, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (drop_id, monster_id, rank, code, label, label_en, kind, item_id, pivot["percentage"], pivot["quantity"]))
     out.commit()
 
 
