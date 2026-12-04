@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { GameDb } from "../../data/gameDb";
+import type { UserDb } from "../../data/userDb";
 import type { Assumptions } from "../../domain/assumptions";
 import { MARGINS, type MarginId } from "../../domain/inventory";
 import { useI18n } from "../../i18n";
@@ -7,12 +8,13 @@ import { GameSelector } from "../../shell/GameSelector";
 import { LangSwitch } from "../../shell/LangSwitch";
 import { AboutSection } from "./AboutSection";
 import { AssumptionsSection } from "./AssumptionsSection";
+import { DataSection } from "./DataSection";
 
 export const SETTINGS_SECTIONS = ["general", "display", "calculations", "data", "about"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export function SettingsPanel({ section, onClose, db, games, game, onSelectGame, showHidden, onShowHidden, alwaysOnTop, onAlwaysOnTop,
-  assumptions, onAssumptions, margin, onMargin }: {
+  assumptions, onAssumptions, margin, onMargin, userDb, notify }: {
   section: SettingsSection;
   onClose: () => void;
   db: GameDb | null;
@@ -27,6 +29,8 @@ export function SettingsPanel({ section, onClose, db, games, game, onSelectGame,
   onAssumptions: (a: Assumptions) => void;
   margin: MarginId;
   onMargin: (m: MarginId) => void;
+  userDb: UserDb | null;
+  notify: (text: string) => void;
 }) {
   const { t } = useI18n();
   const s = t.settings;
@@ -70,6 +74,7 @@ export function SettingsPanel({ section, onClose, db, games, game, onSelectGame,
         </section>
         <section id="settings-data" data-testid="settings-data">
           <h3>{s.sections.data}</h3>
+          <DataSection userDb={userDb} game={game} notify={notify} />
         </section>
         <section id="settings-about" data-testid="settings-about">
           <h3>{s.sections.about}</h3>

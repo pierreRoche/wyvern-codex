@@ -109,6 +109,28 @@ fn backup_file(path: String, suffix: String) -> Result<String, String> {
     backup_in(&user_dir(), &path, &suffix)
 }
 
+/// Taille maximale d'un fichier de sauvegarde importé (50 Mo).
+const MAX_IMPORT_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Écrit la sauvegarde choisie par l'utilisateur dans la fenêtre native « Enregistrer sous ».
+#[tauri::command]
+fn export_user_data(path: String, json: String) -> Result<(), String> {
+    std::fs::write(&path, json).map_err(|e| e.to_string())
+}
+
+/// Lit le fichier de sauvegarde choisi dans la fenêtre native « Ouvrir » (UTF-8, 50 Mo au plus).
+#[tauri::command]
+fn import_user_data(path: String) -> Result<String, String> {
+    use std::io::Read;
+    let file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(MAX_IMPORT_BYTES + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > MAX_IMPORT_BYTES {
+        return Err("fichier trop volumineux (50 Mo au plus)".to_string());
+    }
+    String::from_utf8(bytes).map_err(|_| "fichier non UTF-8".to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let logs = user_dir().join("logs");
@@ -130,7 +152,8 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_sql::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![app_paths, file_exists, list_game_dbs, quarantine_file, backup_file])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![app_paths, file_exists, list_game_dbs, quarantine_file, backup_file, export_user_data, import_user_data])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");
 }
@@ -187,5 +210,29 @@ mod tests {
         let foreign = other.join("f.db");
         std::fs::write(&foreign, "x").unwrap();
         assert!(backup_in(&user, foreign.to_str().unwrap(), "1").is_err());
+    }
+
+    #[test]
+    fn export_puis_import_redonnent_le_meme_texte() {
+        let dir = temp("export");
+        let file = dir.join("sauvegarde.json");
+        let text = "{
+  \"app\": \"wyvern-codex\",
+  \"note\": \"é à ü\"
+}";
+        export_user_data(file.to_str().unwrap().to_string(), text.to_string()).unwrap();
+        assert_eq!(import_user_data(file.to_str().unwrap().to_string()).unwrap(), text);
+    }
+
+    #[test]
+    fn import_refuse_un_fichier_trop_gros_ou_absent() {
+        let dir = temp("import-limit");
+        let file = dir.join("gros.json");
+        std::fs::write(&file, vec![b'a'; (MAX_IMPORT_BYTES + 1) as usize]).unwrap();
+        assert!(import_user_data(file.to_str().unwrap().to_string()).is_err());
+        assert!(import_user_data(dir.join("absent.json").to_str().unwrap().to_string()).is_err());
+        let bad = dir.join("binaire.json");
+        std::fs::write(&bad, [0xff, 0xfe, 0x00]).unwrap();
+        assert!(import_user_data(bad.to_str().unwrap().to_string()).is_err());
     }
 }

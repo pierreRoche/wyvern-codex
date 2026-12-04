@@ -291,7 +291,8 @@ function App() {
           games={data.games} game={data.game} onSelectGame={(g) => void data.selectGame(g)}
           showHidden={data.settings.showHidden} onShowHidden={(v) => void data.setSetting("showHidden", v)}
           alwaysOnTop={data.settings.alwaysOnTop} onAlwaysOnTop={(v) => void data.setSetting("alwaysOnTop", v)}
-          assumptions={assumptions} onAssumptions={setAssumptions} margin={margin} onMargin={setMargin} />
+          assumptions={assumptions} onAssumptions={setAssumptions} margin={margin} onMargin={setMargin}
+          userDb={data.userDb} notify={data.notify} />
       ) : null}
       {paletteOpen && ready ? (
         <SearchPalette

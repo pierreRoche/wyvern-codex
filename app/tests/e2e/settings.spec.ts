@@ -94,3 +94,17 @@ test("À propos affiche la version", async () => {
     await app.close();
   }
 });
+
+test("la section Données montre exporter, importer et réinitialiser", async () => {
+  const app = await launch();
+  try {
+    const { page } = app;
+    await openSettings(page);
+    const data = page.getByTestId("settings-data");
+    for (const id of ["data-export", "data-import", "data-reset"]) {
+      await expect(data.getByTestId(id)).toBeVisible();
+    }
+  } finally {
+    await app.close();
+  }
+});

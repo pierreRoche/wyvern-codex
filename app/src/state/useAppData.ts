@@ -34,6 +34,7 @@ export interface AppData {
   selectGame: (name: string) => Promise<void>;
   gameSettings: GameSettingsStore | null;
   progressStore: ProgressStore | null;
+  userDb: UserDb | null;
   notify: (text: string) => void;
   lang: Lang;
   setLang: (lang: Lang) => Promise<void>;
@@ -240,8 +241,10 @@ export function useAppData(): AppData {
     [status],
   );
 
+  const userDbHandle = useMemo<UserDb | null>(() => (status === "ready" ? userDb.current : null), [status]);
+
   return {
     status, error: err, gameDb, games, game, index, settings, setSetting,
-    notifications, dismiss, selectGame, gameSettings, progressStore, notify, lang, setLang,
+    notifications, dismiss, selectGame, gameSettings, progressStore, userDb: userDbHandle, notify, lang, setLang,
   };
 }

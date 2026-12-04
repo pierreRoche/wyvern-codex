@@ -25,7 +25,15 @@ export interface ProgressStore {
   setProgress(entityId: string, state: ProgressState | null): Promise<void>;
 }
 
+export interface UserDump {
+  settings: { key: string; value: string }[];
+  progress: { entity_id: string; state: string; updated_at: string }[];
+}
+
 export interface UserDb extends ProgressStore {
+  dumpAll(): Promise<UserDump>;
+  replaceAll(data: UserDump): Promise<void>;
+  resetGame(game: string): Promise<void>;
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
   close(): Promise<void>;
@@ -145,6 +153,32 @@ async function migrate(
             "ON CONFLICT(entity_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at",
           [entityId, state],
         );
+      },
+      async dumpAll() {
+        const settings = await db.select<{ key: string; value: string }>("SELECT key, value FROM settings ORDER BY key");
+        const progress = await db.select<{ entity_id: string; state: string; updated_at: string }>(
+          "SELECT entity_id, state, updated_at FROM progress ORDER BY entity_id",
+        );
+        return { settings, progress };
+      },
+      // Instructions idempotentes (cf. MIGRATIONS) : pas de transaction fiable sur plusieurs instructions.
+      async replaceAll(data) {
+        await db.execute("DELETE FROM settings");
+        await db.execute("DELETE FROM progress");
+        for (const s of data.settings) {
+          await db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)", [s.key, s.value]);
+        }
+        for (const p of data.progress) {
+          await db.execute(
+            "INSERT OR REPLACE INTO progress (entity_id, state, updated_at) VALUES (?1, ?2, ?3)",
+            [p.entity_id, p.state, p.updated_at],
+          );
+        }
+      },
+      async resetGame(game) {
+        const pattern = `${game.replace(/[\\%_]/g, "\\$&")}:%`;
+        await db.execute("DELETE FROM progress WHERE entity_id LIKE ?1 ESCAPE '\\'", [pattern]);
+        await db.execute("DELETE FROM settings WHERE key LIKE ?1 ESCAPE '\\'", [pattern]);
       },
       close: () => db.close(),
     },
