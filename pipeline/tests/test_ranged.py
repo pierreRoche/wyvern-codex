@@ -107,6 +107,17 @@ def test_constantes_de_tir(conn):
     assert any("constante manquante « ranged_raw_correction »" in e for e in errors)
 
 
+def test_note_des_tirs_etoiles_sans_anglais(conn):
+    for missing in ("bow_en", "bowgun_en"):
+        rules = load_rules(MINI)
+        del rules.constants["ranged_star_note"]["value"][missing]
+        errors = errors_of(rules, conn)
+        assert any("ranged_star_note" in e and missing in e for e in errors)
+    rules = load_rules(MINI)
+    rules.constants["ranged_star_note"]["value"]["bowgun_en"] = "  "
+    assert any("bowgun_en" in e for e in errors_of(rules, conn))
+
+
 def test_correction_du_brut_invalide(conn):
     rules = load_rules(MINI)
     rules.constants["ranged_raw_correction"]["value"] = {"bow": 1.0, "light_bowgun": 0}

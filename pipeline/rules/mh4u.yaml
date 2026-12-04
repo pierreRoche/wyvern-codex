@@ -130,6 +130,11 @@ constants:
         Munition chargeable seulement avec le talent qui l'autorise (Expert munition, Expert perçant, Perçant NV1, Expert
         grenaille, Grenaille NV1, Expert antiblind., Antiblindage NV1, Expert frag, Frag NV 1, Tranchant +, Explosion +) ;
         Feu de wyverne : fusarbalète lourde au limiteur retiré.
+      bow_en: "Charge level only available with the Load Up skill."
+      bowgun_en: >-
+        Shot that can only be loaded with the skill that allows it (Use Any Normal S, Use Any Pierce S, Use Lv1 Pierce S,
+        Use Any Pellet S, Use Lv1 Pellet S, Use Any Crag S, Use Lv1 Crag S, Use Any Clust S, Use Lv1 Clust S, Use Slicing S,
+        Use Blast S); WyvernFire: Heavy Bowgun with the limiter removed.
     estimate: true
     ref: >-
       Arc : Laxaria, MH4U « Armor Skills » (Load Up « Adds another Charge Level to Bows, up to a maximum of 4 ») —

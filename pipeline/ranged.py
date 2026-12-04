@@ -153,6 +153,10 @@ def _check_constants(rules, ranged_present: bool, report: Report) -> None:
         if key == "ranged_star_note" and not (
                 isinstance(value, dict) and all(isinstance(value.get(k), str) and value[k].strip() for k in WEAPON_CLASSES)):
             report.error("Règles : « ranged_star_note » doit donner un texte pour bow et bowgun")
+        if key == "ranged_star_note" and isinstance(value, dict):
+            for k in WEAPON_CLASSES:
+                if not (isinstance(value.get(f"{k}_en"), str) and value[f"{k}_en"].strip()):
+                    report.error(f"Règles : « ranged_star_note » : texte anglais manquant ({k}_en)")
 
 
 def _check_hit(where: str, hit, weapon_class, report: Report) -> None:

@@ -76,7 +76,10 @@ export async function loadRangedRules(db: Db): Promise<RangedRules | null> {
       criticalDistance: distance,
       bowCharge: { raw: charge.raw.map(Number), element: charge.element.map(Number) },
       rawCorrection: Object.fromEntries(Object.entries(correction as Raw).map(([t, v]) => [t, Number(v)])),
-      starNote: { bow: String(note.bow ?? ""), bowgun: String(note.bowgun ?? "") },
+      starNote: {
+        bow: String((db.lang === "en" && note.bow_en) || note.bow || ""),
+        bowgun: String((db.lang === "en" && note.bowgun_en) || note.bowgun || ""),
+      },
     },
     constantsEstimate: constRows.some((r) => (r.key === "critical_distance" || r.key === "bow_charge") && Number(r.estimate) === 1),
     rawCorrectionEstimate: constRows.some((r) => r.key === "ranged_raw_correction" && Number(r.estimate) === 1),

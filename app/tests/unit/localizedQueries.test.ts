@@ -196,7 +196,27 @@ describe("textes du schéma 10 (base de test)", () => {
     });
 
     it("schéma 9 en anglais : textes français (repli)", async () => {
-      const d = await open(copy("9"));
+      const path = copy("9");
+      // Une vraie base 9 n'a aucune colonne _en : une requête qui en lirait une sans garde échouerait ici.
+      const raw = new DatabaseSync(path);
+      const NEW_EN = new Set(["state_en", "status_en", "condition_en", "source_en", "label_en", "kind_en", "mode_en"]);
+      const NEW_NAME_EN = new Set(["modifiers", "weapon_options", "ranged_shots", "ranged_coatings"]);
+      let dropped = 0;
+      for (const t of raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]) {
+        for (const c of raw.prepare(`PRAGMA table_info("${t.name}")`).all() as { name: string }[]) {
+          // Seules les colonnes ajoutées au schéma 10 : name_en, part_en… existent depuis les tables d'origine.
+          if (c.name === "name_en" ? !NEW_NAME_EN.has(t.name) : !NEW_EN.has(c.name)) continue;
+          try {
+            raw.exec(`ALTER TABLE "${t.name}" DROP COLUMN "${c.name}"`);
+            dropped += 1;
+          } catch {
+            // clé primaire ou indexée : on la laisse (rare, ex. noms de tables de liaison)
+          }
+        }
+      }
+      raw.close();
+      expect(dropped).toBeGreaterThan(10);
+      const d = await open(path);
       expect(d.schemaVersion).toBe(9);
       const e = withLang(d, "en");
       expect(e.schemaVersion).toBe(9);

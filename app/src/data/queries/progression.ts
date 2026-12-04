@@ -37,7 +37,7 @@ export async function loadProgressionData(db: Db): Promise<ProgressionData | nul
     }))
     .sort((a, b) => a.hub.localeCompare(b.hub) || a.stars - b.stars || questNumber(a.id) - questNumber(b.id));
   const conditions = (await db.select<Raw>(
-    `SELECT quest_id, kind, value, ${locText(db, "label_fr", "label_en")} AS label_loc, ${locText(db, "source", "source_en")} AS source_loc, verified FROM quest_unlocks ORDER BY quest_id, kind, value, label_fr`,
+    `SELECT quest_id, kind, value, ${locText(db, "label_fr", "label_en")} AS label_loc, ${locText(db, "source", "source_en")} AS source_loc, verified FROM quest_unlocks ORDER BY quest_id, kind, value, label_loc`,
   )).map((r): UnlockCondition => ({
     questId: String(r.quest_id), kind: String(r.kind) as UnlockKind, value: String(r.value), labelFr: String(r.label_loc),
     source: String(r.source_loc), verified: Number(r.verified) === 1,

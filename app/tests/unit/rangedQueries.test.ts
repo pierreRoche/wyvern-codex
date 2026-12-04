@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { openGameDb, type GameDb } from "../../src/data/gameDb";
+import { openGameDb, withLang, type GameDb } from "../../src/data/gameDb";
 import { loadDamageRules } from "../../src/data/queries/damageRules";
 import { hasRangedTables, loadRangedLoadout, loadRangedRules } from "../../src/data/queries/rangedRules";
 import { listComparatorWeapons, RANGED_TYPES, weaponLabel } from "../../src/data/queries/weapon";
@@ -51,6 +51,21 @@ describe("requêtes des tirs", () => {
     expect(r.coatings.map((c) => c.id)).toEqual(
       ["mh4u:coating:power", "mh4u:coating:poison", "mh4u:coating:close_range", "mh4u:coating:paint"]);
     expect(r.coatings[0]).toEqual({ id: "mh4u:coating:power", ghs: "Power", nameFr: "Fiole de force", effects: { raw_mult: 1.5 }, estimate: false });
+  });
+
+  it("note des tirs étoilés : texte anglais en anglais, français sinon ou si l'anglais est vide", async () => {
+    const en = (await loadRangedRules(withLang(db, "en")))!.constants.starNote;
+    expect(en).toEqual({ bow: "Charge level unlocked by a skill (test).", bowgun: "Shot loadable with a skill (test)." });
+    const path = join(mkdtempSync(join(tmpdir(), "mh-")), "g.game.db");
+    copyFileSync(FIXTURE, path);
+    const raw = new DatabaseSync(path);
+    const row = raw.prepare("SELECT value FROM rules_constants WHERE key = 'ranged_star_note'").get() as { value: string };
+    raw.prepare("UPDATE rules_constants SET value = ?1 WHERE key = 'ranged_star_note'").run(JSON.stringify({ ...JSON.parse(row.value), bow_en: "" }));
+    raw.close();
+    const d = await open(path);
+    const mixed = (await loadRangedRules(withLang(d, "en")))!.constants.starNote;
+    expect(mixed).toEqual({ bow: "Niveau de charge débloqué par un talent (test).", bowgun: "Shot loadable with a skill (test)." });
+    await d.close();
   });
 
   it("munitions d'une fusarbalète (Dragon libellée « Blast » par GHS) ; niveaux et enrobages d'un arc", async () => {
