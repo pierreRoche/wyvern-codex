@@ -101,3 +101,20 @@ test("comparateur : morpho-hache sans option de fiole, indication affichée", as
     await app.close();
   }
 });
+
+test("comparateur : sections talents, objets et repas repliées, cases en colonnes", async () => {
+  const app = await launch();
+  try {
+    await setup(app.page);
+    const sections = app.page.getByTestId("config-column").first().locator("details");
+    const n = await sections.count();
+    expect(n).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < n; i++) await expect(sections.nth(i)).not.toHaveAttribute("open", /.*/);
+    await sections.first().locator("summary").click();
+    const boxes = sections.first().locator(".multi-col");
+    await expect(boxes).toHaveCount(1);
+    expect(await boxes.evaluate((el) => getComputedStyle(el).columnWidth)).not.toBe("auto");
+  } finally {
+    await app.close();
+  }
+});

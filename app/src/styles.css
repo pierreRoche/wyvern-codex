@@ -98,6 +98,10 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .config-column input, .config-column select, .filters-row input, .filters-row select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font: inherit; }
 .config-name { font-weight: 600; }
 .config-column details summary { cursor: pointer; color: var(--accent); }
+.multi-col { columns: 14rem auto; column-gap: 16px; }
+.multi-col > * { break-inside: avoid; }
+.multi-col-names { columns: 16rem auto; column-gap: 24px; }
+.multi-col-names > * { break-inside: avoid; }
 .config-column .check { display: block; font-size: 12px; }
 .config-column .meta { color: var(--muted); font-size: 12px; margin: 0; }
 .config-column .warn { color: #ffb4a8; font-size: 12px; margin: 0; }

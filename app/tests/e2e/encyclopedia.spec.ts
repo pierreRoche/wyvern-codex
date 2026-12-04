@@ -161,3 +161,16 @@ test("apparition aléatoire : quête de dragon ancien marquée, badge, filtre, c
     await app.close();
   }
 });
+
+test("liste des objets : noms répartis en plusieurs colonnes", async () => {
+  const app = await launch();
+  try {
+    await app.page.getByTestId("sidebar-item").click();
+    await expect(app.page.getByTestId("list-item").first()).toBeVisible();
+    const xs = await app.page.getByTestId("list-item").evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().x)));
+    expect(new Set(xs).size).toBeGreaterThan(1);
+  } finally {
+    await app.close();
+  }
+});
