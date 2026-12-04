@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  back, canBack, canForward, current, currentEntry, forward, isTypingTarget, push, setTab, type History, type Route,
+  back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, setTab, type History, type Route,
 } from "../../src/shell/history";
 
 const home: Route = { view: "home" };
@@ -9,7 +9,7 @@ const b: Route = { view: "entity", id: "mh4u:item:2" };
 const c: Route = { view: "list", kind: "quest" };
 
 function start(): History {
-  return { entries: [{ route: home, scrollTop: 0 }], index: 0 };
+  return initialHistory(home);
 }
 
 describe("history", () => {
@@ -54,6 +54,17 @@ describe("history", () => {
     expect(currentEntry(h).scrollTop).toBe(250);
     h = forward(h, 250);
     expect(currentEntry(h).scrollTop).toBe(30);
+  });
+
+  it("le compteur ne bouge que pour une navigation réelle", () => {
+    const h = push(start(), a, 0);
+    const s0 = start();
+    expect(back(s0, 0)).toBe(s0);
+    expect(forward(h, 0).nav).toBe(h.nav);
+    const b1 = back(h, 0);
+    expect(b1.nav).toBe(h.nav + 1);
+    expect(b1.restoring).toBe(true);
+    expect(push(b1, c, 0).restoring).toBe(false);
   });
 
   it("setTab fixe l'onglet de l'entrée courante seulement", () => {

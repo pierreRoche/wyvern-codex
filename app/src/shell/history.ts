@@ -22,6 +22,14 @@ export interface Entry {
 export interface History {
   entries: Entry[];
   index: number;
+  /** Compteur de navigations réelles (ouverture, retour, suivant) : il ne change jamais pour une navigation sans effet. */
+  nav: number;
+  /** Vrai quand la dernière navigation réelle est un retour / suivant : la position rangée est alors rendue. */
+  restoring: boolean;
+}
+
+export function initialHistory(route: Route): History {
+  return { entries: [{ route, scrollTop: 0 }], index: 0, nav: 0, restoring: false };
 }
 
 function keepScroll(h: History, scrollTop: number): Entry[] {
@@ -30,15 +38,15 @@ function keepScroll(h: History, scrollTop: number): Entry[] {
 
 /** Range la position de l'entrée quittée, coupe l'avenir et ouvre `r` en haut de page. */
 export function push(h: History, r: Route, scrollTop: number): History {
-  return { entries: [...keepScroll(h, scrollTop).slice(0, h.index + 1), { route: r, scrollTop: 0 }], index: h.index + 1 };
+  return { entries: [...keepScroll(h, scrollTop).slice(0, h.index + 1), { route: r, scrollTop: 0 }], index: h.index + 1, nav: h.nav + 1, restoring: false };
 }
 
 export function back(h: History, scrollTop: number): History {
-  return h.index > 0 ? { entries: keepScroll(h, scrollTop), index: h.index - 1 } : h;
+  return h.index > 0 ? { entries: keepScroll(h, scrollTop), index: h.index - 1, nav: h.nav + 1, restoring: true } : h;
 }
 
 export function forward(h: History, scrollTop: number): History {
-  return h.index < h.entries.length - 1 ? { entries: keepScroll(h, scrollTop), index: h.index + 1 } : h;
+  return h.index < h.entries.length - 1 ? { entries: keepScroll(h, scrollTop), index: h.index + 1, nav: h.nav + 1, restoring: true } : h;
 }
 
 export function setTab(h: History, tab: string): History {

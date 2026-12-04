@@ -156,6 +156,7 @@ test("Alt+← depuis la quête du farm retrouve la position de défilement", asy
     const link = page.getByTestId("farm-step").last().getByTestId("entity-link");
     await link.scrollIntoViewIfNeeded();
     await page.locator("main").evaluate((m) => { m.scrollTop = m.scrollHeight; });
+    await link.scrollIntoViewIfNeeded();
     const before = await page.locator("main").evaluate((m) => m.scrollTop);
     expect(before).toBeGreaterThan(100);
     await link.click();
@@ -191,6 +192,119 @@ test("nav-back retrouve l'onglet de la fiche monstre", async () => {
     await page.getByTestId("nav-back").click();
     await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
     await expect(page.getByTestId("tab-drops")).toHaveAttribute("aria-selected", "true");
+  } finally {
+    await app.close();
+  }
+});
+
+/** Ouvre la quête du farm de Galvanisecte, défilée en bas, puis la fiche d'un lien : renvoie la position de départ. */
+async function farmScrolledThenOpenLink(page: Page): Promise<number> {
+  await page.keyboard.press("Control+K");
+  await page.getByTestId("search-input").fill("galvanisecte");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("entity-name")).toHaveText("Galvanisecte");
+  await page.getByTestId("weapon-progress-goal").click();
+  await expect(page.getByTestId("weapon-progress-goal")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("sidebar-farm").click();
+  await expect(page.getByTestId("farm-step").first()).toBeVisible();
+  const link = page.getByTestId("farm-step").last().getByTestId("entity-link");
+  await link.scrollIntoViewIfNeeded();
+  await page.locator("main").evaluate((m) => { m.scrollTop = m.scrollHeight; });
+  await link.scrollIntoViewIfNeeded();
+  const before = await page.locator("main").evaluate((m) => m.scrollTop);
+  expect(before).toBeGreaterThan(100);
+  await link.click();
+  await expect(page.getByTestId("farm-page")).toHaveCount(0);
+  return before;
+}
+
+const scrollTop = (page: Page) => page.locator("main").evaluate((m) => m.scrollTop);
+
+test("une nouvelle navigation s'ouvre en haut de page", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await farmScrolledThenOpenLink(page);
+    await expect.poll(() => scrollTop(page)).toBeLessThan(5);
+  } finally {
+    await app.close();
+  }
+});
+
+test("suivant (Alt+→) retrouve la position de défilement", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await farmScrolledThenOpenLink(page);
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("farm-page")).toBeVisible();
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
+    // On quitte le farm sans rien changer, puis on y revient : la position rangée à la sortie est rendue.
+    await page.locator("main").evaluate((m) => { m.scrollTop = Math.floor(m.scrollTop / 2); });
+    const mid = await scrollTop(page);
+    await page.keyboard.press("Alt+ArrowRight");
+    await expect(page.getByTestId("farm-page")).toHaveCount(0);
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("farm-page")).toBeVisible();
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(mid - 40);
+    expect(await scrollTop(page)).toBeLessThan(mid + 40);
+  } finally {
+    await app.close();
+  }
+});
+
+test("Alt+← est ignoré quand le focus est dans un champ de saisie", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openRathalos(page);
+    await page.getByTestId("sidebar-weapon").click();
+    await expect(page.getByTestId("list-item").first()).toBeVisible();
+    await page.getByTestId("list-filter").focus();
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("list-filter")).toBeVisible();
+    await expect(page.getByTestId("entity-name")).toHaveCount(0);
+    await page.getByTestId("list-filter").blur();
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
+  } finally {
+    await app.close();
+  }
+});
+
+test("le bouton latéral de la souris revient en arrière, l'autre avance", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openRathalos(page);
+    await page.evaluate(() => window.dispatchEvent(new MouseEvent("mouseup", { button: 3, bubbles: true, cancelable: true })));
+    await expect(page.locator(".home")).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new MouseEvent("mouseup", { button: 4, bubbles: true, cancelable: true })));
+    await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
+  } finally {
+    await app.close();
+  }
+});
+
+test("la restauration du défilement s'arrête quand l'utilisateur défile à la molette", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await farmScrolledThenOpenLink(page);
+    // Le retour déclenche la restauration ; on la coupe tout de suite par un événement molette, puis on
+    // revient en haut : plus aucun redimensionnement ne doit ramener `main` à la position rangée.
+    await page.evaluate(() => {
+      const main = document.querySelector("main")!;
+      new MutationObserver((_, o) => {
+        main.dispatchEvent(new WheelEvent("wheel", { deltaY: -1, bubbles: true }));
+        o.disconnect();
+      }).observe(main, { childList: true });
+    });
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("farm-page")).toBeVisible();
+    await page.locator("main").evaluate((m) => { m.scrollTop = 0; });
+    await page.waitForTimeout(600);
+    expect(await scrollTop(page)).toBeLessThan(5);
   } finally {
     await app.close();
   }

@@ -8,7 +8,7 @@ import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
 import { ErrorScreen } from "./shell/ErrorScreen";
 import { GameSelector } from "./shell/GameSelector";
-import { back, canBack, canForward, current, currentEntry, forward, isTypingTarget, push, setTab, type History, type Route } from "./shell/history";
+import { back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, setTab, type History, type Route } from "./shell/history";
 import { NavButtons } from "./shell/NavButtons";
 import { useScrollRestore } from "./shell/useScrollRestore";
 import { Notifications } from "./shell/Notifications";
@@ -60,7 +60,7 @@ function App() {
   const dataSetLang = data.setLang;
   const setLang = useCallback((l: Lang) => void dataSetLang(l), [dataSetLang]);
   useEffect(() => { document.documentElement.lang = data.lang; }, [data.lang]);
-  const [history, setHistory] = useState<History>({ entries: [{ route: { view: "home" }, scrollTop: 0 }], index: 0 });
+  const [history, setHistory] = useState<History>(() => initialHistory({ view: "home" }));
   const [paletteOpen, setPaletteOpen] = useState(false);
   const route = current(history);
   const [assumptions, setAssumptions] = useGameJson(
@@ -95,21 +95,16 @@ function App() {
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
-  // Vrai quand l'entrée affichée vient d'un retour / suivant : sa position de défilement est alors rendue.
-  const restoringRef = useRef(false);
   const navigate = useCallback((r: Route, skipIfSameView = false) => {
     const scroll = mainRef.current?.scrollTop ?? 0;
-    restoringRef.current = false;
     setHistory((h) => (skipIfSameView && current(h).view === r.view ? h : push(h, r, scroll)));
   }, []);
   const goBack = useCallback(() => {
     const scroll = mainRef.current?.scrollTop ?? 0;
-    restoringRef.current = true;
     setHistory((h) => back(h, scroll));
   }, []);
   const goForward = useCallback(() => {
     const scroll = mainRef.current?.scrollTop ?? 0;
-    restoringRef.current = true;
     setHistory((h) => forward(h, scroll));
   }, []);
   const onTab = useCallback((tab: string) => setHistory((h) => setTab(h, tab)), []);
@@ -223,7 +218,7 @@ function App() {
   }, [ready, paletteOpen, assumptionsOpen, goBack, goForward]);
 
   const entry = currentEntry(history);
-  useScrollRestore(mainRef, entry, restoringRef.current);
+  useScrollRestore(mainRef, entry, history.nav, history.restoring);
 
   const activeKind: EntityKind | null =
     route.view === "list" ? route.kind : route.view === "entity" ? kindOfId(route.id) : null;

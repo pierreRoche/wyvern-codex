@@ -58,6 +58,9 @@ export function BuildsPage(p: BuildsPageProps) {
     p.onTab?.(next);
   };
 
+  const { onTab } = p;
+  useEffect(() => { onTab?.(tab); }, [onTab, tab]);
+
   useEffect(() => {
     let cancelled = false;
     setData(undefined);

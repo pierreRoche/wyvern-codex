@@ -8,7 +8,7 @@ const RESTORE_TIMEOUT_MS = 2000;
  * (le contenu se charge de façon asynchrone : on réessaie à chaque changement de taille, jusqu'à
  * l'atteindre ou 2 s) ; sinon remet `main` en haut.
  */
-export function useScrollRestore(mainRef: RefObject<HTMLElement | null>, entry: Entry, restoring: boolean): void {
+export function useScrollRestore(mainRef: RefObject<HTMLElement | null>, entry: Entry, nav: number, restoring: boolean): void {
   useLayoutEffect(() => {
     const main = mainRef.current;
     if (!main) return;
@@ -23,6 +23,15 @@ export function useScrollRestore(mainRef: RefObject<HTMLElement | null>, entry: 
       observer.disconnect();
       mutations.disconnect();
       window.clearTimeout(timer);
+      main.removeEventListener("wheel", interrupt);
+      main.removeEventListener("touchstart", interrupt);
+      main.removeEventListener("pointerdown", interrupt);
+      window.removeEventListener("keydown", interruptKey);
+    };
+    // L'utilisateur reprend la main : on cesse de lutter contre son défilement.
+    const interrupt = () => stop();
+    const interruptKey = (e: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) stop();
     };
     const apply = () => {
       if (done) return;
@@ -42,8 +51,12 @@ export function useScrollRestore(mainRef: RefObject<HTMLElement | null>, entry: 
     observer.observe(main);
     watchChildren();
     mutations.observe(main, { childList: true });
+    main.addEventListener("wheel", interrupt, { passive: true });
+    main.addEventListener("touchstart", interrupt, { passive: true });
+    main.addEventListener("pointerdown", interrupt);
+    window.addEventListener("keydown", interruptKey);
     apply();
     return stop;
-    // L'entrée se distingue par sa route : un `setTab` ne doit pas relancer la restauration.
-  }, [mainRef, entry.route, restoring]);
+    // Une seule exécution par navigation réelle (`nav`) : ni un `setTab` ni un autre rendu ne la relancent.
+  }, [mainRef, nav]);
 }

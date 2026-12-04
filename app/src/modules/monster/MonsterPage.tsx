@@ -36,6 +36,8 @@ export function MonsterPage({ db, id, onOpen, onCompare, tab: initialTab, onTab 
   const [data, setData] = useState<MonsterPageData | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>(isTab(initialTab) ? initialTab : lastTab);
   const [phase, setPhase] = useState(0);
+  // L'entrée d'historique retient l'onglet réellement affiché, y compris celui choisi par défaut.
+  useEffect(() => { onTab?.(tab); }, [onTab, tab, id]);
 
   useEffect(() => {
     let cancelled = false;
