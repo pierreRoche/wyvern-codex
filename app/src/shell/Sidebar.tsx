@@ -93,7 +93,13 @@ export function Sidebar({ active, onSelect, onSettings, onAbout, onComparator, c
       </button>
       <div className="sidebar-bottom">
         <button data-testid="open-settings" title={t.settings.open} onClick={onSettings}>⚙ {t.settings.open}</button>
-        <button data-testid="open-about" aria-label={t.settings.openAbout} title={t.settings.openAbout} onClick={onAbout}>i</button>
+        <button data-testid="open-about" aria-label={t.settings.openAbout} title={t.settings.openAbout} onClick={onAbout}>
+          <svg className="info-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="8" cy="4.75" r="1" fill="currentColor" />
+            <path d="M8 7.25v4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
       {lang === "en" && dbSchemaVersion !== undefined && dbSchemaVersion < 10 ? (
         <p className="db-outdated" data-testid="db-outdated" role="note">{t.common.dbOutdated}</p>
