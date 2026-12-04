@@ -22,7 +22,7 @@ Aucun compte, aucune connexion, aucune publicité : tout reste sur ton ordinateu
 
 ## Installation
 
-1. Télécharge `Wyvern Codex_<version>_x64-setup.exe` dans la dernière version de la page **Releases**.
+1. Télécharge `Wyvern.Codex_<version>_x64-setup.exe` dans la dernière version de la page **Releases**.
 2. Lance-le. L'installeur n'est pas signé : Windows SmartScreen affiche « Windows a protégé votre ordinateur ». Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 3. Suis l'installeur. Aucun droit administrateur n'est demandé.
 
@@ -72,7 +72,7 @@ No account, no connection, no ads: everything stays on your computer.
 
 ### Installation
 
-1. Download `Wyvern Codex_<version>_x64-setup.exe` from the latest version on the **Releases** page.
+1. Download `Wyvern.Codex_<version>_x64-setup.exe` from the latest version on the **Releases** page.
 2. Run it. The installer is not signed, so Windows SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**.
 3. Follow the installer. No administrator rights are needed.
 
