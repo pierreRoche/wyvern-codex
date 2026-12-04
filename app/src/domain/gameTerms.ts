@@ -1,4 +1,5 @@
 // app/src/domain/gameTerms.ts
+import type { Lang } from "../i18n/lang";
 import type { SourceKind } from "./dropChance";
 
 export type Rank = "LR" | "HR" | "G";
@@ -63,7 +64,7 @@ export function conditionOrder(kind: SourceKind): number {
 }
 
 /** « Blesser tête » → « Tête », « Break Tail » → « Tail ». */
-export function partName(conditionFr: string): string {
+export function partName(conditionFr: string, lang: Lang = "fr"): string {
   const part = conditionFr.replace(/^(Blesser|Casser|Break)\s+/i, "");
-  return part.charAt(0).toLocaleUpperCase("fr") + part.slice(1);
+  return part.charAt(0).toLocaleUpperCase(lang) + part.slice(1);
 }

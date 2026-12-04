@@ -289,7 +289,11 @@ def import_unlocks(conn: sqlite3.Connection, unlocks: Unlocks | None, game: str,
     for quest_id, prereq_id in conn.execute(
             "SELECT quest_id, prereq_quest_id FROM quest_prereqs ORDER BY quest_id, prereq_quest_id").fetchall():
         name = quests[prereq_id][3] if prereq_id in quests else prereq_id
-        name_en = names_en.get(prereq_id) or name
+        name_en = names_en.get(prereq_id)
+        if not name_en:
+            report.warn(f"Déblocage : {quest_id} : nom anglais de la quête « {name} » ({prereq_id}) manquant, "
+                        "nom français utilisé", MISSING_EN)
+            name_en = name
         rows.append((quest_id, "quest", prereq_id, f"Terminer « {name} »", "GHS", 1, f"Complete “{name_en}”", "GHS"))
         seen.add((quest_id, "quest", prereq_id))
 

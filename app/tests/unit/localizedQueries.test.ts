@@ -109,11 +109,14 @@ describe("textes du schéma 10 (base de test)", () => {
     const e = (await loadMaterialSources(withLang(db, "en"), "mh4u:item:1"))!;
     const f = (await loadMaterialSources(db, "mh4u:item:1"))!;
     const labels = (r: typeof e) => r.quests.flatMap((q) => q.sources.map((s) => s.label));
-    const kinds = await db.select<{ kind_fr: string; kind_en: string }>("SELECT DISTINCT kind_fr, kind_en FROM gathering_points");
-    expect(labels(e).some((l) => kinds.some((k) => l.endsWith(` · ${k.kind_en}`)))).toBe(true);
-    expect(labels(f).some((l) => kinds.some((k) => l.endsWith(` · ${k.kind_fr}`)))).toBe(true);
-    const all = [...labels(e), ...labels(f)];
-    expect(all.length).toBeGreaterThan(0);
+    const [kind] = await db.select<{ kind_fr: string; kind_en: string }>(
+      "SELECT DISTINCT kind_fr, kind_en FROM gathering_points WHERE item_id = 'mh4u:item:1'");
+    expect(kind).toEqual({ kind_fr: "Minage", kind_en: "Mine" });
+    const gathering = (r: typeof e, k: string) => labels(r).filter((l) => l.endsWith(` · ${k}`));
+    expect(gathering(e, kind.kind_en).length).toBeGreaterThan(0);
+    expect(gathering(e, kind.kind_fr)).toEqual([]);
+    expect(gathering(f, kind.kind_fr).length).toBe(gathering(e, kind.kind_en).length);
+    expect(gathering(f, kind.kind_en)).toEqual([]);
   });
 
   it("mode d'un coup", async () => {

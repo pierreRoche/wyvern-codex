@@ -106,7 +106,7 @@ export async function loadMonsterPage(db: Db, id: string): Promise<MonsterPageDa
 
   const breakableParts = [...new Set(dropRows
     .filter((r) => r.condition_kind === "break")
-    .map((r) => partName(str(r.condition_loc, str(r.condition)))))]
+    .map((r) => partName(str(r.condition_loc, str(r.condition)), db.lang ?? "fr")))]
     .sort((a, b) => a.localeCompare(b, db.lang ?? "fr"));
 
   return {

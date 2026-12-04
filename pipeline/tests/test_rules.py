@@ -221,3 +221,11 @@ def test_option_sans_name_en_est_une_erreur_et_ecrite_sinon(conn):
     report = Report()
     validate_rules(rules, conn, report)
     assert any("cb_element_phial" in e and "name_en" in e for e in report.errors)
+
+
+def test_modificateur_dont_le_talent_n_a_pas_de_nom_anglais_est_une_erreur(conn):
+    rules = load_rules(MINI)
+    conn.execute("UPDATE skills SET name_en = '' WHERE id = 'mh4u:skill:1'")
+    report = Report()
+    validate_rules(rules, conn, report)
+    assert any("attack_up_s" in e and "name_en" in e for e in report.errors)

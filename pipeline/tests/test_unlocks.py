@@ -349,3 +349,13 @@ def test_source_sans_source_en_avertit(loaded, tmp_path):
     # une règle et une condition avec source sans source_en ; la condition sans source n'avertit pas
     assert report.warning_categories.count("Anglais manquant") == 2
     assert conn.execute("SELECT source_en FROM star_unlocks").fetchall() == [("",)]
+
+
+def test_nom_anglais_de_quete_manquant_avertit(loaded):
+    conn, _ = loaded
+    conn.execute("UPDATE quests SET name_en = '' WHERE id = 'mh4u:quest:1'")
+    report = Report()
+    import_unlocks(conn, None, "mh4u", report)
+    assert _rows_en(conn)[0][2] == "Complete “Quête du steak”"
+    assert any("mh4u:quest:1" in w and "nom anglais" in w for w in report.warnings)
+    assert report.warning_categories.count("Anglais manquant") == 1

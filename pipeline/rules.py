@@ -162,6 +162,7 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             report.error(f"Règles : pas de multiplicateur d'affichage pour « {wtype} »")
 
     skills = {r[0] for r in conn.execute("SELECT id FROM skills")}
+    skills_without_en = {r[0] for r in conn.execute("SELECT id FROM skills WHERE TRIM(COALESCE(name_en, '')) = ''")}
     modifier_ids: set = set()
     for mod in rules.modifiers:
         mid = mod.get("id")
@@ -180,6 +181,8 @@ def validate_rules(rules: Rules, conn: sqlite3.Connection, report: Report) -> No
             report.error(f"Règles : {where} : talent inconnu « {mod.get('skill_id')} »")
         if not str(mod.get("name_en") or "").strip() and mod.get("skill_id") not in skills:
             report.error(f"Règles : {where} : name_en manquant (obligatoire sans talent associé)")
+        elif not str(mod.get("name_en") or "").strip() and mod.get("skill_id") in skills_without_en:
+            report.error(f"Règles : {where} : name_en manquant (le talent « {mod.get('skill_id')} » n'a pas de nom anglais)")
         _check_effects(where, mod.get("effects"), combo_ids, report)
         if not _has_ref(mod):
             report.error(f"Règles : {where} sans source (ref)")
