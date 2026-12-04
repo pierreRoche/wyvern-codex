@@ -149,22 +149,7 @@ test("Alt+← depuis la quête du farm retrouve la position de défilement", asy
   const app = await launch();
   try {
     const page = app.page;
-    await page.keyboard.press("Control+K");
-    await page.getByTestId("search-input").fill("galvanisecte");
-    await page.keyboard.press("Enter");
-    await expect(page.getByTestId("entity-name")).toHaveText("Galvanisecte");
-    await page.getByTestId("weapon-progress-goal").click();
-    await expect(page.getByTestId("weapon-progress-goal")).toHaveAttribute("aria-pressed", "true");
-    await page.getByTestId("sidebar-farm").click();
-    await expect(page.getByTestId("farm-step").first()).toBeVisible();
-    const link = page.getByTestId("farm-step").last().getByTestId("entity-link");
-    await link.scrollIntoViewIfNeeded();
-    await page.locator("main").evaluate((m) => { m.scrollTop = m.scrollHeight; });
-    await link.scrollIntoViewIfNeeded();
-    const before = await page.locator("main").evaluate((m) => m.scrollTop);
-    expect(before).toBeGreaterThan(100);
-    await link.click();
-    await expect(page.getByTestId("farm-page")).toHaveCount(0);
+    const before = await farmScrolledThenOpenLink(page);
     await page.keyboard.press("Alt+ArrowLeft");
     await expect(page.getByTestId("farm-page")).toBeVisible();
     await expect.poll(() => page.locator("main").evaluate((m) => m.scrollTop)).toBeGreaterThan(before - 40);
@@ -201,6 +186,17 @@ test("nav-back retrouve l'onglet de la fiche monstre", async () => {
   }
 });
 
+/** Attend que le contenu du farm ait fini de se charger : la hauteur de `main` ne change plus pendant 400 ms. */
+async function farmContentSettled(page: Page): Promise<void> {
+  let last = -1;
+  let since = Date.now();
+  await expect.poll(async () => {
+    const h = await page.locator("main").evaluate((m) => m.scrollHeight);
+    if (h !== last) { last = h; since = Date.now(); }
+    return Date.now() - since >= 400;
+  }, { timeout: 15_000 }).toBe(true);
+}
+
 /** Ouvre la quête du farm de Galvanisecte, défilée en bas, puis la fiche d'un lien : renvoie la position de départ. */
 async function farmScrolledThenOpenLink(page: Page): Promise<number> {
   await page.keyboard.press("Control+K");
@@ -211,6 +207,7 @@ async function farmScrolledThenOpenLink(page: Page): Promise<number> {
   await expect(page.getByTestId("weapon-progress-goal")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("sidebar-farm").click();
   await expect(page.getByTestId("farm-step").first()).toBeVisible();
+  await farmContentSettled(page);
   const link = page.getByTestId("farm-step").last().getByTestId("entity-link");
   await link.scrollIntoViewIfNeeded();
   await page.locator("main").evaluate((m) => { m.scrollTop = m.scrollHeight; });

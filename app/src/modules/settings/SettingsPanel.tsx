@@ -39,11 +39,18 @@ export function SettingsPanel({ section, onClose, db, games, game, onSelectGame,
     panelRef.current?.querySelector(`#settings-${section}`)?.scrollIntoView?.({ block: "start" });
   }, [section]);
 
+  // Le focus entre dans le panneau à l'ouverture et revient à l'élément précédent à la fermeture.
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus();
+    return () => previous?.focus?.();
+  }, []);
+
   return (
     <div className="panel-backdrop" onClick={onClose}>
-      <aside className="side-panel settings-panel" data-testid="settings-panel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
+      <aside className="side-panel settings-panel" data-testid="settings-panel" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="settings-title" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="settings-head">
-          <h2>{s.title}</h2>
+          <h2 id="settings-title">{s.title}</h2>
           <button data-testid="settings-close" aria-label={s.close} title={s.close} onClick={onClose}>✕</button>
         </div>
         <section id="settings-general" data-testid="settings-general">

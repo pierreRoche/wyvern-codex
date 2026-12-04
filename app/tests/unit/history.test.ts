@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, setTab, type History, type Route,
+  back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, resetOnGameChange, setTab, type History, type Route,
 } from "../../src/shell/history";
 
 const home: Route = { view: "home" };
@@ -104,5 +104,18 @@ describe("isTypingTarget", () => {
     expect(isTypingTarget(make("BUTTON"))).toBe(false);
     expect(isTypingTarget(make("BODY"))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+
+  it("repart de l'accueil au changement de jeu, mais pas au premier chargement", () => {
+    const h = push(push(start(), a, 0), b, 0);
+    expect(resetOnGameChange(h, null, "mh4u")).toBe(h);
+    expect(resetOnGameChange(h, "mh4u", "mh4u")).toBe(h);
+    expect(resetOnGameChange(h, "mh4u", null)).toBe(h);
+    const r = resetOnGameChange(h, "mh4u", "mhgen");
+    expect(r.entries).toEqual([{ route: home, scrollTop: 0 }]);
+    expect(r.index).toBe(0);
+    expect(canBack(r)).toBe(false);
+    expect(canForward(r)).toBe(false);
+    expect(r.nav).toBe(h.nav + 1);
   });
 });

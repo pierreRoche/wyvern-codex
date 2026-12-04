@@ -245,3 +245,4 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .settings-panel dd { margin: 0; }
 .sidebar-bottom { margin-top: auto; display: flex; gap: 4px; padding-top: 8px; }
 .sidebar-bottom button { flex: 1; }
+.settings-panel:focus { outline: none; }

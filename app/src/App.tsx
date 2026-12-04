@@ -7,7 +7,7 @@ import { EntityList } from "./modules/EntityList";
 import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
 import { ErrorScreen } from "./shell/ErrorScreen";
-import { back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, setTab, type History, type Route } from "./shell/history";
+import { back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, resetOnGameChange, setTab, type History, type Route } from "./shell/history";
 import { NavButtons } from "./shell/NavButtons";
 import { useScrollRestore } from "./shell/useScrollRestore";
 import { Notifications } from "./shell/Notifications";
@@ -61,6 +61,12 @@ function App() {
   useEffect(() => { document.documentElement.lang = data.lang; }, [data.lang]);
   const [history, setHistory] = useState<History>(() => initialHistory({ view: "home" }));
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Changement de jeu : l'historique repart de l'accueil.
+  const lastGame = useRef<string | null>(null);
+  useEffect(() => {
+    setHistory((h) => resetOnGameChange(h, lastGame.current, data.game));
+    if (data.game !== null) lastGame.current = data.game;
+  }, [data.game]);
   const route = current(history);
   const [assumptions, setAssumptions] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.assumptions, parseAssumptions, DEFAULT_ASSUMPTIONS, data.notify, t);
@@ -288,7 +294,7 @@ function App() {
         <main ref={mainRef}>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />
-      {settingsSection !== null && ready ? (
+      {settingsSection !== null && data.status !== "loading" ? (
         <SettingsPanel section={settingsSection} onClose={() => setSettingsSection(null)} db={db}
           games={data.games} game={data.game} onSelectGame={(g) => void data.selectGame(g)}
           showHidden={data.settings.showHidden} onShowHidden={(v) => void data.setSetting("showHidden", v)}

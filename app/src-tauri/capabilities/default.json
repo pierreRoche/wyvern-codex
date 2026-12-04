@@ -8,8 +8,6 @@
     "core:window:allow-set-always-on-top",
     "sql:default",
     "sql:allow-execute",
-    "log:default",
-    "dialog:allow-open",
-    "dialog:allow-save"
+    "log:default"
   ]
 }

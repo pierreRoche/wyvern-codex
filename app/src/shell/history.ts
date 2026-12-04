@@ -77,3 +77,9 @@ export function isTypingTarget(el: Element | null): boolean {
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   return (el as HTMLElement).isContentEditable === true;
 }
+
+/** Au changement de jeu, l'historique repart de l'accueil (une fiche d'un autre jeu n'existerait plus). Le premier chargement n'est pas un changement. */
+export function resetOnGameChange(h: History, previous: string | null, game: string | null): History {
+  if (previous === null || game === null || previous === game) return h;
+  return { ...initialHistory({ view: "home" }), nav: h.nav + 1 };
+}
