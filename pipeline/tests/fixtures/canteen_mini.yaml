@@ -28,13 +28,15 @@ rules:
     source: "test"
     verified: true
   - key: daily_skill
-    value: {text_fr: "Un talent tiré au hasard chaque jour (test).", pool: all}
+    value: {text_fr: "Un talent tiré au hasard chaque jour (test).", text_en: "A random skill each day (test).", pool: all}
     source: "test"
+    source_en: "test (en)"
     verified: true
   - key: tipsy
     value: {text_fr: "Effet à vérifier (test)."}
     verified: false
   - key: "note:nombre"
-    value: {title_fr: "Nombre d'ingrédients", text_fr: "Sans effet sur les talents (test)."}
+    value: {title_fr: "Nombre d'ingrédients", title_en: "Number of ingredients", text_fr: "Sans effet sur les talents (test).", text_en: "No effect on skills (test)."}
     source: "test"
+    source_en: "test (en)"
     verified: true

@@ -396,28 +396,40 @@ rules:               # règles de la cantine
       thresholds:
         - {min: 0, by_slot: [null, null, null]}
     source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (« Ils augmentent également les chances d'activation des talents », « En payant avec un coupon gourmet, tous les talents nourriture seront activés ») ; manuel EN https://game.capcom.com/manual/MH4U/en/page-133.html ; https://primagames.com/tips/monster-hunter-4-cooking-guide (« You won't always activate food skills ») ; https://www.millenium.org/guide/184579.html (« rien ne garantit que vous ne repartiez avec les talents annoncés ») ; activation non garantie, aucune probabilité chiffrée trouvée"
+    source_en: "Official FR manual https://game.capcom.com/manual/MH4U/fr/page-133.html (“They also increase the chances of skill activation”, “When paying with a Gourmet Ticket, all food skills will be activated”); EN manual https://game.capcom.com/manual/MH4U/en/page-133.html ; https://primagames.com/tips/monster-hunter-4-cooking-guide (“You won't always activate food skills”) ; https://www.millenium.org/guide/184579.html (“nothing guarantees that you will leave with the announced skills”); activation not guaranteed, no numeric probability found"
     verified: true
   - key: daily_skill
     value:
       text_fr: "Les talents du jour changent après chaque quête et diffèrent selon le repas et la cuisson : le jeu les affiche au moment de choisir la cuisson. Ils donnent accès à des talents absents des recettes fixes (Chanceux, Ultra chanceux, Crésus, Dépeceur, Dépeceur +1…). Comme les autres talents, leur activation n'est pas garantie."
+      text_en: "Daily skills change after every quest and differ depending on the meal and the cooking: the game shows them when you choose the cooking. They give access to skills that are absent from the fixed recipes (Lucky Cat, Ultra Lucky Cat, Crazy Lucky Cat, Felyne Carver (Lo), Felyne Carver (Hi)...). Like other skills, their activation is not guaranteed."
       pool: all
     source: "https://www.millenium.org/guide/184579.html (talents prédéterminés et talents du jour, « varient après chaque quête », « La cuisson variera selon les talents qu'elle a à offrir », « pour certains introuvables dans des recettes normales ») ; liste de tous les talents sous le titre « Talents journaliers », https://www.millenium.org/guide/184579.html?page=3 ; https://primagames.com/tips/monster-hunter-4-cooking-guide (« Daily skills change after every quest and can be somewhat random ») ; pool « all » = lecture de la liste MGG, aucune source ne détaille le tirage"
+    source_en: "https://www.millenium.org/guide/184579.html (predetermined skills and daily skills, “vary after every quest”, “The cooking will vary depending on the skills it has to offer”, “for some not found in normal recipes”); list of all skills under the heading “Talents journaliers”, https://www.millenium.org/guide/184579.html?page=3 ; https://primagames.com/tips/monster-hunter-4-cooking-guide (“Daily skills change after every quest and can be somewhat random”); pool “all” = reading of the MGG list, no source details the draw"
     verified: true
   - key: "note:activation"
     value:
       title_fr: "Activation des talents"
+      title_en: "Skill activation"
       text_fr: "Les talents d'un repas ne s'activent pas toujours. Les ingrédients frais (« Frais » ou « Extra ») augmentent la stamina et les chances d'activation ; payer avec un coupon rend tous les ingrédients frais ; payer avec un coupon gourmet active tous les talents du repas. En multijoueur, le coupon ou le coupon gourmet profite à tous les joueurs. Aucune source ne chiffre les chances."
+      text_en: "A meal's skills do not always activate. Fresh ingredients (“Fresh” or “Extra”) increase stamina and the chances of activation; paying with a Ticket makes all ingredients fresh; paying with a Gourmet Ticket activates all of the meal's skills. In multiplayer, the Ticket or Gourmet Ticket benefits all players. No source gives the chances."
     source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (sections « Ingrédients frais » et « Coupons ») ; https://www.millenium.org/guide/184579.html ; https://primagames.com/tips/monster-hunter-4-cooking-guide"
+    source_en: "Official FR manual https://game.capcom.com/manual/MH4U/fr/page-133.html (sections “Ingrédients frais” and “Coupons”); https://www.millenium.org/guide/184579.html ; https://primagames.com/tips/monster-hunter-4-cooking-guide"
     verified: true
   - key: "note:niveau-ingredients"
     value:
       title_fr: "Niveau des ingrédients"
+      title_en: "Ingredient level"
       text_fr: "Le niveau (★) d'un ingrédient augmente avec certaines quêtes. Des ingrédients de plus haut niveau augmentent la vie maximum et donnent « de meilleurs effets » (manuel), sans détail : aucune source trouvée ne dit que le niveau change la taille du bonus ni qu'il remplace un talent (Lo) par (Hi)."
+      text_en: "An ingredient's level (★) increases with certain quests. Higher-level ingredients increase max health and give “better effects” (manual), with no further detail: no source found says that the level changes the bonus size or that it replaces a (Lo) skill with a (Hi) one."
     source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (section « Niveau des ingrédients ») ; https://kiranico.com/en/mh4u/wiki/kitchen (« Higher ingredients levels increase your max Health ») ; https://primagames.com/tips/monster-hunter-4-cooking-guide"
+    source_en: "Official FR manual https://game.capcom.com/manual/MH4U/fr/page-133.html (section “Niveau des ingrédients”); https://kiranico.com/en/mh4u/wiki/kitchen (“Higher ingredients levels increase your max Health”); https://primagames.com/tips/monster-hunter-4-cooking-guide"
     verified: true
   - key: "note:nombre-ingredients"
     value:
       title_fr: "Nombre d'ingrédients"
+      title_en: "Number of ingredients"
       text_fr: "Un repas se compose toujours de deux ingrédients et d'une méthode de cuisson ; les deux catégories et la cuisson déterminent le bonus et les talents."
+      text_en: "A meal always consists of two ingredients and a cooking method; the two categories and the cooking determine the bonus and the skills."
     source: "Manuel officiel FR https://game.capcom.com/manual/MH4U/fr/page-133.html (« vous devez choisir deux ingrédients et une méthode de cuisson »)"
+    source_en: "Official FR manual https://game.capcom.com/manual/MH4U/fr/page-133.html (“you must choose two ingredients and a cooking method”)"
     verified: true

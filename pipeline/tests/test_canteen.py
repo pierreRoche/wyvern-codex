@@ -87,7 +87,17 @@ def test_import_complet(loaded, tmp_path):
     assert rules["skill_chance"][0] == {"basis": "none", "thresholds": [{"min": 0, "by_slot": [1, 0.5, None]}]}
     assert rules["daily_skill"][0]["pool"] == "all"
     assert rules["tipsy"] == ({"text_fr": "Effet à vérifier (test)."}, "", 0)
-    assert rules["note:nombre"][0] == {"title_fr": "Nombre d'ingrédients", "text_fr": "Sans effet sur les talents (test)."}
+    assert rules["note:nombre"][0] == {
+        "title_fr": "Nombre d'ingrédients", "title_en": "Number of ingredients",
+        "text_fr": "Sans effet sur les talents (test).", "text_en": "No effect on skills (test)."}
+    assert rules["daily_skill"][0]["text_en"] == "A random skill each day (test)."
+    assert dict(conn.execute("SELECT key, source_en FROM food_rules")) == {
+        "skill_chance": None, "bonus_size": None, "skill_upgrades": None, "daily_skill": "test (en)",
+        "tipsy": None, "note:nombre": "test (en)"}
+    # manquants : text_en de tipsy, source_en de skill_chance, bonus_size et skill_upgrades (tipsy n'a pas de source)
+    assert report.warning_categories.count("Anglais manquant") == 4
+    assert any("tipsy" in w and "text_en" in w for w in report.warnings)
+    assert any("skill_chance" in w and "source_en" in w for w in report.warnings)
 
 
 def test_pool_en_liste(loaded, tmp_path):
@@ -264,3 +274,30 @@ def test_ingredient_ghs_sans_categorie():
     load_canteen_ghs(ghs, out, report)
     assert len(report.errors) == 1 and "sans catégorie" in report.errors[0] and "Mystery" in report.errors[0]
     assert out.execute("SELECT COUNT(*) FROM food_ingredients").fetchone()[0] == 1
+
+
+def test_anglais_complet_sans_avertissement(loaded, tmp_path):
+    conn, _ = loaded
+    content = copy.deepcopy(BASE)
+    for rule in content["rules"]:
+        rule["source"] = "s"
+        rule["source_en"] = "s (en)"
+        value = rule["value"]
+        if "text_fr" in value:
+            value["text_en"] = "Text"
+        if "title_fr" in value:
+            value["title_en"] = "Title"
+    report = Report()
+    import_canteen(conn, _canteen(tmp_path, content), "mh4u", report)
+    assert report.errors == []
+    assert report.warning_categories.count("Anglais manquant") == 0
+    assert conn.execute("SELECT source_en FROM food_rules WHERE key = 'tipsy'").fetchone()[0] == "s (en)"
+
+
+def test_note_sans_title_en_avertit(loaded, tmp_path):
+    conn, _ = loaded
+    content = copy.deepcopy(BASE)
+    del _rule(content, "note:nombre")["value"]["title_en"]
+    report = Report()
+    import_canteen(conn, _canteen(tmp_path, content), "mh4u", report)
+    assert any("note:nombre" in w and "title_en" in w for w in report.warnings)
