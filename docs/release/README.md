@@ -20,6 +20,8 @@ Compagnon de bureau gratuit et hors ligne pour **Monster Hunter 4 Ultimate**, en
 
 Aucun compte, aucune connexion, aucune publicité : tout reste sur ton ordinateur.
 
+Le code source est public, sous licence MIT : https://github.com/pierreRoche/wyvern-codex
+
 ## Installation
 
 1. Télécharge `Wyvern.Codex_<version>_x64-setup.exe` dans la dernière version de la page **Releases**.
@@ -69,6 +71,8 @@ Free, offline desktop companion for **Monster Hunter 4 Ultimate**, in English an
 - Backup and restore of your data (Settings → Data).
 
 No account, no connection, no ads: everything stays on your computer.
+
+The source code is public, under the MIT license: https://github.com/pierreRoche/wyvern-codex
 
 ### Installation
 

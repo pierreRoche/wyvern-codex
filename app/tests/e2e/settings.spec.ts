@@ -93,6 +93,7 @@ test("À propos affiche la version", async () => {
     await expect(page.getByTestId("settings-about")).toBeVisible();
     await expect(page.getByTestId("about-version")).toHaveText(/\d+\.\d+/);
     await expect(page.getByTestId("about-contact")).toContainText("studio.roche.officiel@gmail.com");
+    await expect(page.getByTestId("about-source")).toContainText("github.com/pierreRoche/wyvern-codex");
   } finally {
     await app.close();
   }
