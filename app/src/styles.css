@@ -245,4 +245,6 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .settings-panel dd { margin: 0; }
 .sidebar-bottom { margin-top: auto; display: flex; gap: 4px; padding-top: 8px; }
 .sidebar-bottom button { flex: 1; }
+.sidebar-bottom [data-testid="open-about"] { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+.info-icon { display: block; }
 .settings-panel:focus { outline: none; }
