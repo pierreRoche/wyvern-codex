@@ -28,13 +28,15 @@ export interface EntityPageContext {
   hunterRank: number | null;
   randomOverrides: RandomOverrides;
   onRandomOverrides: (o: RandomOverrides) => void;
+  tab?: string;
+  onTab?: (tab: string) => void;
 }
 
 /** Page riche selon le type d'entité ; page générique pour les autres types. */
 export function renderEntityPage(ctx: EntityPageContext): ReactNode {
   switch (kindOfId(ctx.id)) {
     case "monster":
-      return <MonsterPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} onCompare={ctx.onCompareMonster} />;
+      return <MonsterPage key={ctx.id} db={ctx.db} id={ctx.id} onOpen={ctx.onOpen} onCompare={ctx.onCompareMonster} tab={ctx.tab} onTab={ctx.onTab} />;
     case "item":
       return <ItemPage key={ctx.id} {...ctx} />;
     case "quest":

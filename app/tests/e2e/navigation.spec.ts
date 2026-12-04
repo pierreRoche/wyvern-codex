@@ -130,3 +130,68 @@ test("armures : catégorie de la barre latérale, fiche, objectif visible dans l
     await app.close();
   }
 });
+
+test("boutons de navigation : retour désactivé au lancement", async () => {
+  const app = await launch();
+  try {
+    await expect(app.page.getByTestId("nav-back")).toBeDisabled();
+    await expect(app.page.getByTestId("nav-forward")).toBeDisabled();
+  } finally {
+    await app.close();
+  }
+});
+
+test("Alt+← depuis la quête du farm retrouve la position de défilement", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("galvanisecte");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText("Galvanisecte");
+    await page.getByTestId("weapon-progress-goal").click();
+    await expect(page.getByTestId("weapon-progress-goal")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("sidebar-farm").click();
+    await expect(page.getByTestId("farm-step").first()).toBeVisible();
+    const link = page.getByTestId("farm-step").last().getByTestId("entity-link");
+    await link.scrollIntoViewIfNeeded();
+    await page.locator("main").evaluate((m) => { m.scrollTop = m.scrollHeight; });
+    const before = await page.locator("main").evaluate((m) => m.scrollTop);
+    expect(before).toBeGreaterThan(100);
+    await link.click();
+    await expect(page.getByTestId("farm-page")).toHaveCount(0);
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("farm-page")).toBeVisible();
+    await expect.poll(() => page.locator("main").evaluate((m) => m.scrollTop)).toBeGreaterThan(before - 40);
+    expect(await page.locator("main").evaluate((m) => m.scrollTop)).toBeLessThan(before + 40);
+  } finally {
+    await app.close();
+  }
+});
+
+test("nav-back retrouve l'onglet de la fiche monstre", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openRathalos(page);
+    await page.getByTestId("tab-drops").click();
+    await page.getByTestId("drop-group").first().getByTestId("entity-link").first().click();
+    await expect(page.getByTestId("entity-name")).not.toHaveText("Rathalos");
+    await page.getByTestId("nav-back").click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
+    await expect(page.getByTestId("tab-drops")).toHaveAttribute("aria-selected", "true");
+    // Le « dernier onglet utilisé » ne doit pas l'emporter sur l'onglet de l'entrée d'historique.
+    await page.getByTestId("nav-forward").click();
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("fatalis");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText(/Fatalis/);
+    await page.getByTestId("tab-hitzones").click();
+    await page.getByTestId("nav-back").click();
+    await page.getByTestId("nav-back").click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Rathalos");
+    await expect(page.getByTestId("tab-drops")).toHaveAttribute("aria-selected", "true");
+  } finally {
+    await app.close();
+  }
+});

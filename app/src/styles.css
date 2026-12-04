@@ -232,3 +232,6 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .quest-access.locked { color: #ff8a80; }
 .quest-access .link { font-size: 12px; }
 .quest-random { font-size: 12px; color: #c9a0ff; }
+
+.nav-buttons { display: flex; gap: 4px; }
+.nav-buttons button { min-width: 32px; }

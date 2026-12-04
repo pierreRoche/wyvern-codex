@@ -40,6 +40,9 @@ export interface BuildsPageProps {
   /** Vrai quand `search` est chargée depuis la base du jeu courant. */
   searchLoaded: boolean;
   onSearch: (r: SearchRequest) => void;
+  /** Onglet initial (celui de l'entrée d'historique). */
+  tab?: string;
+  onTab?: (tab: string) => void;
 }
 
 export function BuildsPage(p: BuildsPageProps) {
@@ -49,7 +52,11 @@ export function BuildsPage(p: BuildsPageProps) {
   const [notices, setNotices] = useState<string[]>([]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [tab, setTab] = useState<"assembler" | "search">("assembler");
+  const [tab, setTabState] = useState<"assembler" | "search">(p.tab === "search" ? "search" : "assembler");
+  const setTab = (next: "assembler" | "search") => {
+    setTabState(next);
+    p.onTab?.(next);
+  };
 
   useEffect(() => {
     let cancelled = false;

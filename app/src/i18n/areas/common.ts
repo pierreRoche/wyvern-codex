@@ -29,6 +29,7 @@ export const commonFr = {
   noResults: "Aucun résultat",
   none: "Aucun",
   dbOutdated: "Base de jeu à mettre à jour",
+  nav: { back: "Précédent (Alt+←)", forward: "Suivant (Alt+→)" },
   game: "Jeu",
   notify: {
     comparatorFull: (n: number) => `Le comparateur a déjà ${n} configurations : en retirer une avant d'envoyer le build.`,
@@ -87,6 +88,7 @@ export const commonEn: typeof commonFr = {
   noResults: "No results",
   none: "None",
   dbOutdated: "Game database out of date",
+  nav: { back: "Back (Alt+←)", forward: "Forward (Alt+→)" },
   game: "Game",
   notify: {
     comparatorFull: (n: number) => `The comparator already has ${n} setups: remove one before sending the build.`,

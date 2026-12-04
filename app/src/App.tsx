@@ -8,7 +8,9 @@ import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
 import { ErrorScreen } from "./shell/ErrorScreen";
 import { GameSelector } from "./shell/GameSelector";
-import { back, current, forward, push, type History } from "./shell/history";
+import { back, canBack, canForward, current, currentEntry, forward, isTypingTarget, push, setTab, type History, type Route } from "./shell/history";
+import { NavButtons } from "./shell/NavButtons";
+import { useScrollRestore } from "./shell/useScrollRestore";
 import { Notifications } from "./shell/Notifications";
 import { SearchPalette } from "./shell/SearchPalette";
 import { Sidebar } from "./shell/Sidebar";
@@ -58,7 +60,7 @@ function App() {
   const dataSetLang = data.setLang;
   const setLang = useCallback((l: Lang) => void dataSetLang(l), [dataSetLang]);
   useEffect(() => { document.documentElement.lang = data.lang; }, [data.lang]);
-  const [history, setHistory] = useState<History>({ entries: [{ view: "home" }], index: 0 });
+  const [history, setHistory] = useState<History>({ entries: [{ route: { view: "home" }, scrollTop: 0 }], index: 0 });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const route = current(history);
   const [assumptions, setAssumptions] = useGameJson(
@@ -92,22 +94,41 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify, t);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
+  const mainRef = useRef<HTMLElement>(null);
+  // Vrai quand l'entrée affichée vient d'un retour / suivant : sa position de défilement est alors rendue.
+  const restoringRef = useRef(false);
+  const navigate = useCallback((r: Route, skipIfSameView = false) => {
+    const scroll = mainRef.current?.scrollTop ?? 0;
+    restoringRef.current = false;
+    setHistory((h) => (skipIfSameView && current(h).view === r.view ? h : push(h, r, scroll)));
+  }, []);
+  const goBack = useCallback(() => {
+    const scroll = mainRef.current?.scrollTop ?? 0;
+    restoringRef.current = true;
+    setHistory((h) => back(h, scroll));
+  }, []);
+  const goForward = useCallback(() => {
+    const scroll = mainRef.current?.scrollTop ?? 0;
+    restoringRef.current = true;
+    setHistory((h) => forward(h, scroll));
+  }, []);
+  const onTab = useCallback((tab: string) => setHistory((h) => setTab(h, tab)), []);
+
   const openEntity = useCallback((id: string) => {
     setPaletteOpen(false);
-    setHistory((h) => push(h, { view: "entity", id }));
-  }, []);
-  const openList = useCallback((kind: EntityKind) => setHistory((h) => push(h, { view: "list", kind })), []);
+    navigate({ view: "entity", id });
+  }, [navigate]);
+  const openList = useCallback((kind: EntityKind) => navigate({ view: "list", kind }), [navigate]);
 
-  const openComparator = useCallback(() => setHistory((h) => push(h, { view: "comparator" })), []);
+  const openComparator = useCallback(() => navigate({ view: "comparator" }), [navigate]);
 
   const openCollection = useCallback((tab: "weapons" | "armor", focus: string | null) =>
-    setHistory((h) => push(h, { view: "collection", tab, focus })), []);
+    navigate({ view: "collection", tab, focus }), [navigate]);
 
-  const openFarm = useCallback(() => setHistory((h) => (current(h).view === "farm" ? h : push(h, { view: "farm" }))), []);
-  const openProgression = useCallback(
-    () => setHistory((h) => (current(h).view === "progression" ? h : push(h, { view: "progression" }))), []);
-  const openCanteen = useCallback(() => setHistory((h) => (current(h).view === "canteen" ? h : push(h, { view: "canteen" }))), []);
-  const openBuilds = useCallback(() => setHistory((h) => (current(h).view === "builds" ? h : push(h, { view: "builds" }))), []);
+  const openFarm = useCallback(() => navigate({ view: "farm" }, true), [navigate]);
+  const openProgression = useCallback(() => navigate({ view: "progression" }, true), [navigate]);
+  const openCanteen = useCallback(() => navigate({ view: "canteen" }, true), [navigate]);
+  const openBuilds = useCallback(() => navigate({ view: "builds" }, true), [navigate]);
   const sendToComparator = useCallback((config: DamageConfig) => {
     const next = appendToComparator(comparator, config);
     if (!next) {
@@ -171,18 +192,38 @@ function App() {
         e.preventDefault();
         if (ready) setPaletteOpen(true);
       } else if (e.altKey && e.key === "ArrowLeft") {
-        if (paletteOpen) return;
+        if (paletteOpen || isTypingTarget(document.activeElement)) return;
         e.preventDefault();
-        setHistory(back);
+        goBack();
       } else if (e.altKey && e.key === "ArrowRight") {
-        if (paletteOpen) return;
+        if (paletteOpen || isTypingTarget(document.activeElement)) return;
         e.preventDefault();
-        setHistory(forward);
+        goForward();
       }
     }
+    // Boutons « précédent » / « suivant » de la souris.
+    function onMouseUp(e: MouseEvent) {
+      if (e.button !== 3 && e.button !== 4) return;
+      e.preventDefault();
+      if (paletteOpen) return;
+      if (e.button === 3) goBack();
+      else goForward();
+    }
+    function onMouseDown(e: MouseEvent) {
+      if (e.button === 3 || e.button === 4) e.preventDefault();
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [ready, paletteOpen, assumptionsOpen]);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [ready, paletteOpen, assumptionsOpen, goBack, goForward]);
+
+  const entry = currentEntry(history);
+  useScrollRestore(mainRef, entry, restoringRef.current);
 
   const activeKind: EntityKind | null =
     route.view === "list" ? route.kind : route.view === "entity" ? kindOfId(route.id) : null;
@@ -198,7 +239,7 @@ function App() {
         openComparator();
       },
       progress, onProgress: setProgress, hunterRank, onShowInTree: (id) => openCollection("weapons", id), onShowArmor: () => openCollection("armor", null),
-      randomOverrides, onRandomOverrides: setRandomOverrides,
+      randomOverrides, onRandomOverrides: setRandomOverrides, tab: entry.tab, onTab,
     });
   else if (route.view === "comparator")
     content = <ComparatorPage key={data.lang} db={db} showHidden={data.settings.showHidden} state={comparator}
@@ -217,12 +258,12 @@ function App() {
     content = <ProgressionPage db={db} progress={progress} onProgress={setProgress} hunterRank={hunterRank}
       onHunterRank={setHunterRank} hub={progressionHub} onHub={setProgressionHub} onOpen={openEntity} />;
   else if (route.view === "canteen")
-    content = <CanteenPage db={db} progress={progress} onOpen={openEntity} />;
+    content = <CanteenPage db={db} progress={progress} onOpen={openEntity} tab={entry.tab} onTab={onTab} />;
   else if (route.view === "builds")
     content = <BuildsPage key={data.game ?? ""} db={db} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
       onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans}
-      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} />;
+      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} tab={entry.tab} onTab={onTab} />;
   else if (route.view === "list" && route.kind === "weapon")
     content = <WeaponTablePage db={db} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
       state={weaponTable} onState={setWeaponTable} />;
@@ -237,6 +278,7 @@ function App() {
     <LangProvider lang={data.lang} setLang={setLang}>
     <div className="app">
       <header>
+        <NavButtons canBack={canBack(history)} canForward={canForward(history)} onBack={goBack} onForward={goForward} />
         <h1 data-testid="app-title">Wyvern Codex</h1>
         <GameSelector games={data.games} game={data.game} onSelect={(g) => void data.selectGame(g)} />
         <label>
@@ -265,7 +307,7 @@ function App() {
           onFarm={openFarm} farmActive={route.view === "farm"}
           onProgression={openProgression} progressionActive={route.view === "progression"} onBuilds={openBuilds} buildsActive={route.view === "builds"}
           onCanteen={openCanteen} canteenActive={route.view === "canteen"} dbSchemaVersion={db?.schemaVersion} />
-        <main>{content}</main>
+        <main ref={mainRef}>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />
       {assumptionsOpen && ready ? (

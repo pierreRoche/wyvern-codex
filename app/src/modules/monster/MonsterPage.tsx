@@ -16,11 +16,25 @@ const WEAKNESSES = ["fire", "water", "thunder", "ice", "dragon", "poison", "para
 // Onglet gardé pendant la session, d'une fiche à l'autre.
 let lastTab: Tab = "drops";
 
-export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: string; onOpen: (id: string) => void; onCompare?: (monsterId: string) => void }) {
+function isTab(v: string | undefined): v is Tab {
+  return TABS.some((id) => id === v);
+}
+
+interface MonsterPageProps {
+  db: GameDb;
+  id: string;
+  onOpen: (id: string) => void;
+  onCompare?: (monsterId: string) => void;
+  /** Onglet initial (celui de l'entrée d'historique) ; à défaut, le dernier onglet utilisé. */
+  tab?: string;
+  onTab?: (tab: string) => void;
+}
+
+export function MonsterPage({ db, id, onOpen, onCompare, tab: initialTab, onTab }: MonsterPageProps) {
   const { t, lang } = useI18n();
   const m = t.encyclopedia.monster;
   const [data, setData] = useState<MonsterPageData | null | undefined>(undefined);
-  const [tab, setTab] = useState<Tab>(lastTab);
+  const [tab, setTab] = useState<Tab>(isTab(initialTab) ? initialTab : lastTab);
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
@@ -48,6 +62,7 @@ export function MonsterPage({ db, id, onOpen, onCompare }: { db: GameDb; id: str
   const choose = (next: Tab) => {
     lastTab = next;
     setTab(next);
+    onTab?.(next);
   };
 
   return (
