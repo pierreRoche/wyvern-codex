@@ -92,6 +92,7 @@ test("À propos affiche la version", async () => {
     await page.getByTestId("open-about").click();
     await expect(page.getByTestId("settings-about")).toBeVisible();
     await expect(page.getByTestId("about-version")).toHaveText(/\d+\.\d+/);
+    await expect(page.getByTestId("about-contact")).toContainText("studio.roche.officiel@gmail.com");
   } finally {
     await app.close();
   }
