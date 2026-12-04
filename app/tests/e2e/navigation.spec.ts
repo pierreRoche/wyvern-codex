@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+import { closeSettings, launchApp, makeTempDir, openSettings, removeTempDirs } from "./harness";
 
 test.afterEach(removeTempDirs);
 
@@ -93,14 +93,18 @@ test("contenu masqué : la liste des armes change et le choix persiste", async (
     await app.page.getByTestId("sidebar-weapon").click();
     await expect(app.page.getByTestId("list-item").first()).toBeVisible();
     before = await app.page.getByTestId("list-item").count();
+    await openSettings(app.page);
     await app.page.getByTestId("toggle-hidden").check();
+    await closeSettings(app.page);
     await expect.poll(() => app.page.getByTestId("list-item").count()).toBeGreaterThan(before);
   } finally {
     await app.close();
   }
   app = await launch(userDir);
   try {
+    await openSettings(app.page);
     await expect(app.page.getByTestId("toggle-hidden")).toBeChecked();
+    await closeSettings(app.page);
     await app.page.getByTestId("sidebar-weapon").click();
     await expect.poll(() => app.page.getByTestId("list-item").count()).toBeGreaterThan(before);
   } finally {

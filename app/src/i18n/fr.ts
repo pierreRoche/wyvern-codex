@@ -6,6 +6,7 @@ import { farmFr } from "./areas/farm";
 import { encyclopediaFr } from "./areas/encyclopedia";
 import { gearFr } from "./areas/gear";
 import { progressionFr } from "./areas/progression";
+import { settingsFr } from "./areas/settings";
 import { termsFr } from "./areas/terms";
 
 /** Dictionnaire de référence : toute clé ajoutée ici doit l'être aussi dans en.ts (vérifié par TypeScript et par i18n.test.ts). */
@@ -34,13 +35,13 @@ export const fr = {
     progression: { full: "Progression", short: "Prog.", title: "Progression" },
     builds: { full: "Builds", short: "Build", title: "Builds" },
     canteen: { full: "Cantine", short: "Cant.", title: "Cantine" },
-    assumptions: { full: "Hypothèses de calcul", short: "Hyp.", title: "Hypothèses de calcul" },
   },
   search: {
     dialog: "Recherche",
     placeholder: "Rechercher un monstre, un objet, une quête…",
     empty: "Aucun résultat",
   },
+  settings: settingsFr,
   terms: termsFr,
   common: commonFr,
   encyclopedia: encyclopediaFr,

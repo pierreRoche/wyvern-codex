@@ -1,7 +1,7 @@
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+import { closeSettings, launchApp, makeTempDir, openSettings, removeTempDirs } from "./harness";
 
 test.afterEach(removeTempDirs);
 
@@ -18,13 +18,14 @@ test("coquille et fiches génériques en anglais", async () => {
   const app = await launchEn();
   const { page } = app;
   try {
-    await page.getByTestId("sidebar-assumptions").click();
-    const panel = page.getByTestId("assumptions-panel");
-    await expect(panel.getByRole("heading", { level: 2 })).toHaveText("Calculation assumptions");
+    await openSettings(page, "calculations");
+    const panel = page.getByTestId("settings-panel");
+    await expect(panel.getByRole("heading", { level: 2 })).toHaveText("Settings");
+    await expect(panel.getByRole("heading", { level: 4 }).first()).toHaveText("Calculation assumptions");
     await expect(panel).toContainText("Body carves");
     await expect(panel).not.toContainText("Découpes");
-    await expect(page.getByTestId("assumptions-close")).toHaveText("Close");
-    await page.getByTestId("assumptions-close").click();
+    await expect(page.getByTestId("settings-close")).toHaveAttribute("aria-label", "Close settings");
+    await closeSettings(page);
     await page.getByTestId("sidebar-quest").click();
     await expect(page.getByTestId("list-filter")).toHaveAttribute("placeholder", "Filter…");
     await page.getByTestId("list-item").first().click();
@@ -325,8 +326,8 @@ test("tour de l'appli en anglais : aucun mot repère français dans chaque écra
       }
     }
     // Les hypothèses de calcul s'ouvrent dans un panneau, hors de `main`.
-    await page.getByTestId("sidebar-assumptions").click();
-    const panel = page.getByTestId("assumptions-panel");
+    await openSettings(page, "calculations");
+    const panel = page.getByTestId("settings-panel");
     await expect(panel).toContainText("Calculation assumptions");
     for (const word of frenchWords) await expect(panel, `assumptions : « ${word} »`).not.toContainText(word);
   } finally {
@@ -349,7 +350,9 @@ test("changement de langue en direct : les coups du comparateur passent en angla
     await expect(move.locator("option", { hasText: "Double taille chargée" })).toHaveCount(1);
     await move.selectOption("mh4u:move:cb_sword_double");
     await expect(page.getByTestId("result-move")).toHaveText("Double taille chargée");
+    await openSettings(page);
     await page.getByTestId("lang-en").click();
+    await closeSettings(page);
     await expect(page.getByTestId("comparator-page")).toBeVisible();
     await expect(move.locator("option", { hasText: "Sword: Charged Double Slash" })).toHaveCount(1);
     await expect(page.getByTestId("result-move")).toHaveText("Sword: Charged Double Slash");

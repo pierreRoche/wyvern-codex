@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+import { closeSettings, launchApp, makeTempDir, removeTempDirs } from "./harness";
 
 test.afterEach(removeTempDirs);
 
@@ -73,7 +73,7 @@ test("une hypothèse modifiée change le % affiché ; une saisie invalide est re
     const chances = async () => (await app.page.getByTestId("quest-chance").allTextContents()).join("|");
     const before = await chances();
     await app.page.getByTestId("open-assumptions").click();
-    await expect(app.page.getByTestId("assumptions-panel")).toBeVisible();
+    await expect(app.page.getByTestId("settings-calculations")).toBeVisible();
     await app.page.getByTestId("assumption-captures").fill("10");
     await app.page.getByTestId("assumption-boxLines").fill("10");
     await expect.poll(chances).not.toBe(before);
@@ -81,8 +81,7 @@ test("une hypothèse modifiée change le % affiché ; une saisie invalide est re
     await app.page.getByTestId("assumption-captures").fill("50");
     await expect(app.page.getByTestId("assumption-captures")).toHaveAttribute("aria-invalid", "true");
     expect(await chances()).toBe(after);
-    await app.page.getByTestId("assumptions-close").click();
-    await expect(app.page.getByTestId("assumptions-panel")).toHaveCount(0);
+    await closeSettings(app.page);
   } finally {
     await app.close();
   }

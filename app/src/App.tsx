@@ -7,7 +7,6 @@ import { EntityList } from "./modules/EntityList";
 import { renderEntityPage } from "./modules/routes";
 import { kindOfId } from "./data/entities";
 import { ErrorScreen } from "./shell/ErrorScreen";
-import { GameSelector } from "./shell/GameSelector";
 import { back, canBack, canForward, current, currentEntry, forward, initialHistory, isTypingTarget, push, setTab, type History, type Route } from "./shell/history";
 import { NavButtons } from "./shell/NavButtons";
 import { useScrollRestore } from "./shell/useScrollRestore";
@@ -24,7 +23,7 @@ import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
 import { DEFAULT_FILTERS, parseFilters } from "./domain/materialFilters";
 import { ComparatorPage } from "./modules/comparator/ComparatorPage";
 import { changeMonster, defaultComparator, MAX_CONFIGS, parseComparator, parseNamedConfigs, type DamageConfig, type NamedConfig } from "./domain/comparatorState";
-import { AssumptionsPanel } from "./modules/settings/AssumptionsPanel";
+import { SettingsPanel, type SettingsSection } from "./modules/settings/SettingsPanel";
 import { parsePathChoices, type PathChoices } from "./domain/forgePath";
 import { parseExcludedGoals } from "./domain/goalShopping";
 import { NO_RANDOM_OVERRIDES, parseRandomOverrides } from "./domain/randomQuests";
@@ -92,7 +91,8 @@ function App() {
   const [talismans, setTalismans, talismansLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.talismans, parseTalismans, NO_TALISMANS, data.notify, t);
   const [searchRequest, setSearchRequest, searchLoaded] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.search, parseSearchRequest, DEFAULT_SEARCH, data.notify, t);
-  const [assumptionsOpen, setAssumptionsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
+  const openSettings = useCallback((section: SettingsSection = "general") => setSettingsSection(section), []);
 
   const mainRef = useRef<HTMLElement>(null);
   const navigate = useCallback((r: Route, skipIfSameView = false) => {
@@ -179,8 +179,8 @@ function App() {
   const ready = data.status === "ready";
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && assumptionsOpen) {
-        setAssumptionsOpen(false);
+      if (e.key === "Escape" && settingsSection !== null) {
+        setSettingsSection(null);
         return;
       }
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "k") {
@@ -215,7 +215,7 @@ function App() {
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("mousedown", onMouseDown);
     };
-  }, [ready, paletteOpen, assumptionsOpen, goBack, goForward]);
+  }, [ready, paletteOpen, settingsSection, goBack, goForward]);
 
   const entry = currentEntry(history);
   useScrollRestore(mainRef, entry, history.nav, history.restoring);
@@ -228,7 +228,7 @@ function App() {
   else if (data.status === "loading" || !db) content = <p>{t.app.loading}</p>;
   else if (route.view === "entity") content = renderEntityPage({
       db, id: route.id, onOpen: openEntity, assumptions, filters,
-      onFilters: setFilters, onOpenAssumptions: () => setAssumptionsOpen(true),
+      onFilters: setFilters, onOpenAssumptions: () => openSettings("calculations"),
       onCompareMonster: (monsterId) => {
         setComparator(changeMonster(comparator, monsterId));
         openComparator();
@@ -246,7 +246,7 @@ function App() {
       pathChoices={pathChoices} onPathChoices={setPathChoices} />;
   else if (route.view === "farm")
     content = <FarmPage db={db} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}
-      onOpenAssumptions={() => setAssumptionsOpen(true)} inventory={inventory} onInventory={setInventory} margin={margin}
+      onOpenAssumptions={() => openSettings("calculations")} inventory={inventory} onInventory={setInventory} margin={margin}
       onMargin={setMargin} onOpen={openEntity} onOpenCollection={() => openCollection("weapons", null)} pathChoices={pathChoices}
       excludedGoals={excludedGoals} onExcludedGoals={setExcludedGoals} onProgress={setProgress} hunterRank={hunterRank} randomOverrides={randomOverrides} />;
   else if (route.view === "progression")
@@ -275,28 +275,9 @@ function App() {
       <header>
         <NavButtons canBack={canBack(history)} canForward={canForward(history)} onBack={goBack} onForward={goForward} />
         <h1 data-testid="app-title">Wyvern Codex</h1>
-        <GameSelector games={data.games} game={data.game} onSelect={(g) => void data.selectGame(g)} />
-        <label>
-          <input
-            type="checkbox"
-            data-testid="toggle-hidden"
-            checked={data.settings.showHidden}
-            onChange={(e) => void data.setSetting("showHidden", e.target.checked)}
-          />{" "}
-          {t.app.showHidden}
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            data-testid="toggle-on-top"
-            checked={data.settings.alwaysOnTop}
-            onChange={(e) => void data.setSetting("alwaysOnTop", e.target.checked)}
-          />{" "}
-          {t.app.alwaysOnTop}
-        </label>
       </header>
       <div className="body">
-        <Sidebar active={activeKind} onSelect={openList} onAssumptions={() => setAssumptionsOpen(true)}
+        <Sidebar active={activeKind} onSelect={openList} onSettings={() => openSettings()} onAbout={() => openSettings("about")}
           onComparator={openComparator} comparatorActive={route.view === "comparator"}
           onCollection={() => { if (route.view !== "collection") openCollection("weapons", null); }} collectionActive={route.view === "collection"}
           onFarm={openFarm} farmActive={route.view === "farm"}
@@ -305,8 +286,12 @@ function App() {
         <main ref={mainRef}>{content}</main>
       </div>
       <Notifications items={data.notifications} onDismiss={data.dismiss} />
-      {assumptionsOpen && ready ? (
-        <AssumptionsPanel value={assumptions} onChange={setAssumptions} onClose={() => setAssumptionsOpen(false)} />
+      {settingsSection !== null && ready ? (
+        <SettingsPanel section={settingsSection} onClose={() => setSettingsSection(null)} db={db}
+          games={data.games} game={data.game} onSelectGame={(g) => void data.selectGame(g)}
+          showHidden={data.settings.showHidden} onShowHidden={(v) => void data.setSetting("showHidden", v)}
+          alwaysOnTop={data.settings.alwaysOnTop} onAlwaysOnTop={(v) => void data.setSetting("alwaysOnTop", v)}
+          assumptions={assumptions} onAssumptions={setAssumptions} margin={margin} onMargin={setMargin} />
       ) : null}
       {paletteOpen && ready ? (
         <SearchPalette

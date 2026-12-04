@@ -8,7 +8,7 @@ const noop = () => {};
 
 function render(lang: Lang, dbSchemaVersion?: number): string {
   const sidebar = createElement(Sidebar, {
-    active: null, onSelect: noop, onAssumptions: noop, onComparator: noop, comparatorActive: false,
+    active: null, onSelect: noop, onSettings: noop, onAbout: noop, onComparator: noop, comparatorActive: false,
     onCollection: noop, collectionActive: false, onFarm: noop, farmActive: false,
     onProgression: noop, progressionActive: false, onBuilds: noop, buildsActive: false,
     onCanteen: noop, canteenActive: false, dbSchemaVersion,

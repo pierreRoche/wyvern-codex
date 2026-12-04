@@ -235,3 +235,14 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 
 .nav-buttons { display: flex; gap: 4px; }
 .nav-buttons button { min-width: 32px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; }
+.settings-head h2 { margin: 0; }
+.settings-panel section { margin: 18px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.settings-panel h3 { margin: 0 0 8px; color: var(--accent); }
+.settings-panel h4 { margin: 12px 0 4px; }
+.settings-panel .lang-switch { margin-top: 0; }
+.selectable, .about { user-select: text; }
+.settings-panel dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.settings-panel dd { margin: 0; }
+.sidebar-bottom { margin-top: auto; display: flex; gap: 4px; padding-top: 8px; }
+.sidebar-bottom button { flex: 1; }

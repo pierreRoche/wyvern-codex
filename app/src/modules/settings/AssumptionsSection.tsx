@@ -10,10 +10,9 @@ function toRaw(a: Assumptions): Record<NumericKey, string> {
   return Object.fromEntries(KEYS.map((k) => [k, String(a[k])])) as Record<NumericKey, string>;
 }
 
-export function AssumptionsPanel({ value, onChange, onClose }: {
+export function AssumptionsSection({ value, onChange }: {
   value: Assumptions;
   onChange: (a: Assumptions) => void;
-  onClose: () => void;
 }) {
   const { t } = useI18n();
   const a = t.common.assumptions;
@@ -39,9 +38,8 @@ export function AssumptionsPanel({ value, onChange, onClose }: {
   }
 
   return (
-    <div className="panel-backdrop" onClick={onClose}>
-      <aside className="side-panel" data-testid="assumptions-panel" onClick={(e) => e.stopPropagation()}>
-        <h2>{a.title}</h2>
+    <div data-testid="assumptions-section">
+        <h4>{a.title}</h4>
         <p className="subtitle">{a.intro}</p>
         {KEYS.map((k) => (
           <label key={k} className={invalid.has(k) ? "field invalid" : "field"}>
@@ -70,9 +68,7 @@ export function AssumptionsPanel({ value, onChange, onClose }: {
         </label>
         <div className="panel-actions">
           <button data-testid="assumptions-reset" onClick={() => onChange({ ...DEFAULT_ASSUMPTIONS })}>{a.reset}</button>
-          <button data-testid="assumptions-close" onClick={onClose}>{t.common.close}</button>
         </div>
-      </aside>
     </div>
   );
 }

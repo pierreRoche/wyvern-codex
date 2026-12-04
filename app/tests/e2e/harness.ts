@@ -65,3 +65,16 @@ export function removeTempDirs(): void {
     }
   }
 }
+
+/** Ouvre le panneau Paramètres (bouton ⚙ de la barre latérale) ; `section` : amène cette section en vue. */
+export async function openSettings(page: Page, section?: "general" | "display" | "calculations" | "data" | "about"): Promise<void> {
+  await page.getByTestId("open-settings").click();
+  await page.getByTestId("settings-panel").waitFor();
+  if (section) await page.getByTestId(`settings-${section}`).scrollIntoViewIfNeeded();
+}
+
+/** Ferme le panneau Paramètres par son bouton ✕ et attend sa disparition. */
+export async function closeSettings(page: Page): Promise<void> {
+  await page.getByTestId("settings-close").click();
+  await page.getByTestId("settings-panel").waitFor({ state: "detached" });
+}
