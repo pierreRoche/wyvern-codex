@@ -12,6 +12,7 @@ STAR_HUBS = ("caravan", "guild")
 HUB_FR = {"caravan": "Caravane", "guild": "Guilde"}
 CATEGORY = "Déblocage des quêtes"
 CATEGORIES = ("key", "urgent", "normal")
+MISSING_EN = "Anglais manquant"
 
 
 @dataclass
@@ -44,6 +45,15 @@ def _sourced(entry: dict, where: str, report: Report) -> bool:
         report.error(f"Déblocage : {where} : sans source (renseigner source, ou verified: false)")
         return False
     return True
+
+
+def _source_en(entry: dict, where: str, report: Report) -> str:
+    """source_en d'une entrée ; avertit si une source non vide n'a pas de version anglaise."""
+    source_en = entry.get("source_en")
+    source_en = source_en.strip() if isinstance(source_en, str) else ""
+    if not source_en and isinstance(entry.get("source"), str) and entry["source"].strip():
+        report.warn(f"Déblocage : {where} : source_en manquante", MISSING_EN)
+    return source_en
 
 
 def _apply_category_overrides(conn: sqlite3.Connection, entries: list, game: str, report: Report) -> None:
@@ -96,6 +106,7 @@ def _star_rules(entries: list, game: str, quests: dict, report: Report) -> list[
             continue
         if not _sourced(rule, where, report):
             continue
+        source_en = _source_en(rule, where, report)
         listed: set[str] = set()
         for n in numbers:
             qid = f"{game}:quest:{n}"
@@ -115,7 +126,7 @@ def _star_rules(entries: list, game: str, quests: dict, report: Report) -> list[
             # Quête d'ouverture : rangée au niveau N+1, jouable dès que N est ouvert (spec §2).
             if quests[qid][:2] != (hub, stars) and not is_opening_quest(quests[qid], hub, stars):
                 report.warn(f"{where} : {qid} n'est pas une quête de ce niveau", CATEGORY)
-            rules.append((hub, stars, qid, rule.get("source") or "", int(rule["verified"])))
+            rules.append((hub, stars, qid, rule.get("source") or "", int(rule["verified"]), source_en))
     return rules
 
 
@@ -173,6 +184,10 @@ def _conditions(entries: list, game: str, quests: dict, monsters: set, max_stars
         if not isinstance(label, str) or not label.strip():
             report.error(f"Déblocage : {where} : label_fr obligatoire")
             continue
+        label_en = cond.get("label_en")
+        if not isinstance(label_en, str) or not label_en.strip():
+            report.error(f"Déblocage : {where} : label_en obligatoire")
+            continue
         if not _sourced(cond, where, report):
             continue
         key = (qid, kind, label.strip() if kind == "other" else value)
@@ -180,7 +195,8 @@ def _conditions(entries: list, game: str, quests: dict, monsters: set, max_stars
             report.error(f"Déblocage : {where} : condition en double (déjà présente, GHS compris)")
             continue
         seen.add(key)
-        rows.append((qid, kind, value, label.strip(), cond.get("source") or "", int(cond["verified"])))
+        rows.append((qid, kind, value, label.strip(), cond.get("source") or "", int(cond["verified"]),
+                     label_en.strip(), _source_en(cond, where, report)))
     return rows
 
 
@@ -214,7 +230,7 @@ def find_cycles(deps: dict[str, set[str]]) -> list[list[str]]:
 def _dependencies(rows: list[tuple], rules: list[tuple], quests: dict) -> dict[str, set[str]]:
     """Quête → quêtes à faire avant : conditions `quest`, règles des niveaux inférieurs du lieu, conditions `star`."""
     by_level: dict[tuple[str, int], list[str]] = {}
-    for hub, stars, qid, _, _ in rules:
+    for hub, stars, qid, *_ in rules:
         by_level.setdefault((hub, stars), []).append(qid)
 
     def below(hub: str, stars: int) -> set[str]:
@@ -262,6 +278,7 @@ def import_unlocks(conn: sqlite3.Connection, unlocks: Unlocks | None, game: str,
         _apply_category_overrides(conn, unlocks.category_overrides, game, report)
     quests = {qid: (hub, stars, category, name) for qid, hub, stars, category, name
               in conn.execute("SELECT id, hub, stars, category, name_fr FROM quests")}
+    names_en = dict(conn.execute("SELECT id, name_en FROM quests"))
     monsters = {row[0] for row in conn.execute("SELECT id FROM monsters")}
     max_stars: dict[str, int] = {}
     for hub, stars, _, _ in quests.values():
@@ -272,7 +289,8 @@ def import_unlocks(conn: sqlite3.Connection, unlocks: Unlocks | None, game: str,
     for quest_id, prereq_id in conn.execute(
             "SELECT quest_id, prereq_quest_id FROM quest_prereqs ORDER BY quest_id, prereq_quest_id").fetchall():
         name = quests[prereq_id][3] if prereq_id in quests else prereq_id
-        rows.append((quest_id, "quest", prereq_id, f"Terminer « {name} »", "GHS", 1))
+        name_en = names_en.get(prereq_id) or name
+        rows.append((quest_id, "quest", prereq_id, f"Terminer « {name} »", "GHS", 1, f"Complete “{name_en}”", "GHS"))
         seen.add((quest_id, "quest", prereq_id))
 
     rules: list[tuple] = []
@@ -280,10 +298,10 @@ def import_unlocks(conn: sqlite3.Connection, unlocks: Unlocks | None, game: str,
         rules = _star_rules(unlocks.star_rules, game, quests, report)
         rows += _conditions(unlocks.conditions, game, quests, monsters, max_stars, seen, report)
 
-    conn.executemany("INSERT INTO quest_unlocks (quest_id, kind, value, label_fr, source, verified) "
-                     "VALUES (?1, ?2, ?3, ?4, ?5, ?6)", rows)
-    conn.executemany("INSERT INTO star_unlocks (hub, stars, quest_id, source, verified) "
-                     "VALUES (?1, ?2, ?3, ?4, ?5)", rules)
+    conn.executemany("INSERT INTO quest_unlocks (quest_id, kind, value, label_fr, source, verified, label_en, source_en) "
+                     "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)", rows)
+    conn.executemany("INSERT INTO star_unlocks (hub, stars, quest_id, source, verified, source_en) "
+                     "VALUES (?1, ?2, ?3, ?4, ?5, ?6)", rules)
     for cycle in find_cycles(_dependencies(rows, rules, quests)):
         report.error(f"Cycle de déblocage : {' → '.join(cycle)}")
     _warn_gaps(rows, rules, quests, max_stars, report)
