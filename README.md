@@ -2,7 +2,7 @@
 
 <img src="app/src-tauri/icons/128x128@2x.png" alt="Logo Wyvern Codex" width="128" align="right">
 
-Compagnon de bureau hors ligne, en français, pour Monster Hunter 4 Ultimate. Il rassemble les informations que le jeu ne montre pas : faiblesses des monstres, chances de récompense par quête, arbres de forge, talents d'armure. Il sert aussi à suivre ta partie, quêtes faites et objectifs de forge compris. L'architecture prévoit les autres épisodes (de Monster Hunter à Generations Ultimate), mais seul MH4U est disponible aujourd'hui.
+Compagnon de bureau hors ligne, en français et en anglais, pour Monster Hunter 4 Ultimate. Il rassemble les informations que le jeu ne montre pas : faiblesses des monstres, chances de récompense par quête, arbres de forge, talents d'armure. Il sert aussi à suivre ta partie, quêtes faites et objectifs de forge compris. L'architecture prévoit les autres épisodes (de Monster Hunter à Generations Ultimate), mais seul MH4U est disponible aujourd'hui.
 
 Application Windows (Tauri 2, React, TypeScript), sans compte ni connexion : tout est stocké sur ton ordinateur.
 
@@ -28,7 +28,9 @@ Le dépôt ne contient **pas** la base de jeu. Tu la construis toi-même avec le
 - la base de l'application [MonsterHunter4UDatabase](https://github.com/gatheringhallstudios/MonsterHunter4UDatabase) de Gathering Hall Studios ;
 - les pages de [Kiranico](https://kiranico.com) (noms français, récompenses, zones de dégâts…). Le pipeline les télécharge une par une, au plus une par seconde, et les garde en cache pour ne les demander qu'une fois.
 
-Des règles et corrections documentées s'y ajoutent (`pipeline/rules/`, `pipeline/corrections/`, recherches dans `docs/research/`). Merci à ces projets : sans eux, cette appli n'existerait pas. Les données restent la propriété de leurs auteurs ; garde la base produite pour ton usage personnel.
+Des règles et corrections documentées s'y ajoutent (`pipeline/rules/`, `pipeline/corrections/`, recherches dans `docs/research/`). Merci à ces projets : sans eux, cette appli n'existerait pas. Les données restent la propriété de leurs auteurs.
+
+L'installeur public, qui embarque la base de jeu, est distribué gratuitement sur un dépôt séparé ; le texte de sa page est dans [`docs/release/README.md`](docs/release/README.md). Contact, y compris pour toute demande d'ayant droit : studio.roche.officiel@gmail.com. L'appli ou une donnée est retirée sur simple demande.
 
 Wyvern Codex est un projet de fan, non officiel, sans lien avec Capcom. Monster Hunter est une marque de Capcom Co., Ltd.
 

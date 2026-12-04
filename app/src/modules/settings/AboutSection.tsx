@@ -30,7 +30,10 @@ export function AboutSection({ db }: { db: GameDb | null }) {
     <div className="about">
       <p><strong>Wyvern Codex</strong> — {a.version} <span data-testid="about-version">{version}</span></p>
       <p>{a.unofficial}</p>
+      <p>{a.trademark}</p>
       <p>{a.license}</p>
+      <h4>{a.contact}</h4>
+      <p className="selectable" data-testid="about-contact">{a.contactText}</p>
       <h4>{a.sources}</h4>
       <ul className="selectable">
         <li>{a.sourceGhs}</li>
