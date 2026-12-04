@@ -254,6 +254,8 @@ def validate_ranged(rules, conn: sqlite3.Connection, report: Report) -> None:
         labels.add((cls, ghs))
         if not str(shot.get("name_fr") or "").strip():
             report.error(f"Règles : {where} : name_fr manquant")
+        if not str(shot.get("name_en") or "").strip():
+            report.error(f"Règles : {where} : name_en manquant")
         if shot.get("group") not in SHOT_GROUPS:
             report.error(f"Règles : {where} : groupe inconnu « {shot.get('group')} »")
         hits = shot.get("hits")
@@ -283,6 +285,8 @@ def validate_ranged(rules, conn: sqlite3.Connection, report: Report) -> None:
         coat_labels.add(ghs)
         if not str(coat.get("name_fr") or "").strip():
             report.error(f"Règles : {where} : name_fr manquant")
+        if not str(coat.get("name_en") or "").strip():
+            report.error(f"Règles : {where} : name_en manquant")
         effects = coat.get("effects", {})
         if not isinstance(effects, dict) or any(k not in COATING_EFFECT_KEYS or not _num(v) for k, v in effects.items()):
             report.error(f"Règles : {where} : effects invalide {effects}")
@@ -318,18 +322,21 @@ def write_ranged(conn: sqlite3.Connection, rules, game: str) -> None:
         sid = f"{game}:shot:{shot['id']}"
         shot_ids[(shot.get("weapon_class"), shot.get("ghs"))] = sid
         conn.execute(
-            "INSERT INTO ranged_shots (id, weapon_class, ghs, name_fr, shot_group, hits, critical_distance, estimate, ref) "
-            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            "INSERT INTO ranged_shots (id, weapon_class, ghs, name_fr, name_en, shot_group, hits, critical_distance, "
+            "estimate, ref) VALUES (?1, ?2, ?3, ?4, ?10, ?5, ?6, ?7, ?8, ?9)",
             (sid, shot.get("weapon_class"), shot.get("ghs"), shot.get("name_fr", ""), shot.get("group"),
              json.dumps([_hit_row(h) for h in shot.get("hits") or []], ensure_ascii=False),
-             json.dumps(shot.get("critical_distance", True)), 1 if shot.get("estimate") else 0, shot.get("ref", "")))
+             json.dumps(shot.get("critical_distance", True)), 1 if shot.get("estimate") else 0, shot.get("ref", ""),
+             shot.get("name_en", "")))
     coat_ids: dict = {}
     for coat in rules.coatings:
         cid = f"{game}:coating:{coat['id']}"
         coat_ids[coat.get("ghs")] = cid
         conn.execute(
-            "INSERT INTO ranged_coatings (id, ghs, name_fr, effects, estimate, ref) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            (cid, coat.get("ghs"), coat.get("name_fr", ""), json.dumps(coat.get("effects") or {}, ensure_ascii=False),
+            "INSERT INTO ranged_coatings (id, ghs, name_fr, name_en, effects, estimate, ref) "
+            "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            (cid, coat.get("ghs"), coat.get("name_fr", ""), coat.get("name_en", ""),
+             json.dumps(coat.get("effects") or {}, ensure_ascii=False),
              1 if coat.get("estimate") else 0, coat.get("ref", "")))
     corrections = {c["weapon"]: c["ammo"] for c in rules.ammo_corrections if isinstance(c, dict)}
     order = bowgun_order(rules)

@@ -1,4 +1,8 @@
 # pipeline/tests/fixtures/rules_mini.yaml — règles minimales pour la base de test (valeurs de test)
+mode_names:
+  "Mode épée": "Sword mode"
+  "Mode hache": "Axe mode"
+  "Mode normal": "Normal mode"
 constants:
   display_multiplier: {value: {charge_blade: 3.6, dual_blades: 1.4, light_bowgun: 1.3, heavy_bowgun: 1.5, bow: 1.2}, ref: "test"}
   sharpness_raw: {value: [0.5, 0.75, 1.0, 1.05, 1.2, 1.32, 1.45], ref: "test"}
@@ -32,49 +36,49 @@ moves:
 modifiers:
   - {id: attack_up_s, kind: skill, skill_id: "mh4u:skill:1", name_fr: "Attaque +1", group: attack_skill, rank: 1,
      effects: {attack_add: 10}, ref: "test"}
-  - {id: demondrug, kind: item, name_fr: "Démoniaque", group: demondrug, rank: 1, effects: {attack_add: 3}, ref: "test"}
-  - {id: mega_demondrug, kind: item, name_fr: "Méga démoniaque", group: demondrug, rank: 2, effects: {attack_add: 5},
+  - {id: demondrug, kind: item, name_fr: "Démoniaque", name_en: "Demondrug", group: demondrug, rank: 1, effects: {attack_add: 3}, ref: "test"}
+  - {id: mega_demondrug, kind: item, name_fr: "Méga démoniaque", name_en: "Mega Demondrug", group: demondrug, rank: 2, effects: {attack_add: 5},
      ref: "test"}
-  - {id: awaken, kind: other, name_fr: "Réveil", group: awaken, rank: 1, effects: {awaken: true}, ref: "test"}
-  - {id: weakness_exploit, kind: other, name_fr: "Point faible", group: weakness_exploit, rank: 1,
+  - {id: awaken, kind: other, name_fr: "Réveil", name_en: "Awaken", group: awaken, rank: 1, effects: {awaken: true}, ref: "test"}
+  - {id: weakness_exploit, kind: other, name_fr: "Point faible", name_en: "Weakness Exploit", group: weakness_exploit, rank: 1,
      effects: {weakness_exploit: true}, ref: "test"}
-  - {id: normal_up, kind: other, name_fr: "Normale/Rapide +", group: normal_up, rank: 1, scope: ranged,
+  - {id: normal_up, kind: other, name_fr: "Normale/Rapide +", name_en: "Normal/Rapid Up", group: normal_up, rank: 1, scope: ranged,
      effects: {shot_mult: 1.1, shot_groups: [normal], shot_mult_by_class: {bow: 1.3}}, ref: "test"}
 options:
-  - {id: cb_element_phial, name_fr: "Hache, fiole Élément", weapon_types: [charge_blade], condition: {phial: Element},
+  - {id: cb_element_phial, name_fr: "Hache, fiole Élément", name_en: "Axe, Element Phial", weapon_types: [charge_blade], condition: {phial: Element},
      effects: {combo: charge_blade_axe, element_mult: 1.3}, ref: "test", estimate: true}
 ranged_shots:
-  - {id: normal_2, weapon_class: bowgun, ghs: Normal2, name_fr: "Munit. normale NV2", group: normal,
+  - {id: normal_2, weapon_class: bowgun, ghs: Normal2, name_fr: "Munit. normale NV2", name_en: "Normal S Lv2", group: normal,
      hits: [{count: 1, mv: 12}], ref: "test"}
-  - {id: pierce_3, weapon_class: bowgun, ghs: Pierce3, name_fr: "Balle perçante NV3", group: pierce,
+  - {id: pierce_3, weapon_class: bowgun, ghs: Pierce3, name_fr: "Balle perçante NV3", name_en: "Pierce S Lv3", group: pierce,
      hits: [{count: 6, mv: 7}], ref: "test"}
-  - {id: pellet_1, weapon_class: bowgun, ghs: Pellet1, name_fr: "Grenaille NV1", group: pellet,
+  - {id: pellet_1, weapon_class: bowgun, ghs: Pellet1, name_fr: "Grenaille NV1", name_en: "Pellet S Lv1", group: pellet,
      hits: [{count: 3, mv: 5}], critical_distance: {inside: 1.0, outside: 0.5}, ref: "test"}
-  - {id: flaming, weapon_class: bowgun, ghs: Flaming, name_fr: "Munition de feu", group: element,
+  - {id: flaming, weapon_class: bowgun, ghs: Flaming, name_fr: "Munition de feu", name_en: "Flaming S", group: element,
      hits: [{count: 1, mv: 5, element: {type: fire, mode: fixed, value: 45}}], ref: "test", estimate: true}
-  - {id: dragon, weapon_class: bowgun, ghs: Dragon, name_fr: "Munition anti-dragon", group: element,
+  - {id: dragon, weapon_class: bowgun, ghs: Dragon, name_fr: "Munition anti-dragon", name_en: "Dragon S", group: element,
      hits: [{count: 1, mv: 1, element: {type: dragon, mode: attack, value: 0.3}}], ref: "test"}
-  - {id: tranq, weapon_class: bowgun, ghs: Tranq, name_fr: "Tranquillisant", group: support, hits: [], ref: "test"}
-  - {id: slicing, weapon_class: bowgun, ghs: Slicing, name_fr: "Munition tranchante", group: slicing,
+  - {id: tranq, weapon_class: bowgun, ghs: Tranq, name_fr: "Tranquillisant", name_en: "Tranq S", group: support, hits: [], ref: "test"}
+  - {id: slicing, weapon_class: bowgun, ghs: Slicing, name_fr: "Munition tranchante", name_en: "Slicing S", group: slicing,
      hits: [{count: 1, mv: 10}, {count: 3, fixed: 10}], critical_distance: false, ref: "test"}
-  - {id: blast, weapon_class: bowgun, ghs: Blast, name_fr: "Munition explosive", group: status,
+  - {id: blast, weapon_class: bowgun, ghs: Blast, name_fr: "Munition explosive", name_en: "Blast S", group: status,
      hits: [{count: 1, mv: 2}], ref: "test"}
-  - {id: bow_rapid_2, weapon_class: bow, ghs: "Rapid L2", name_fr: "Rapide NV2", group: normal,
+  - {id: bow_rapid_2, weapon_class: bow, ghs: "Rapid L2", name_fr: "Rapide NV2", name_en: "Rapid Lv2", group: normal,
      hits: [{count: 1, mv: 12, element: {mode: weapon, value: 1.0}}, {count: 1, mv: 4, element: {mode: weapon, value: 0.5}}],
      ref: "test"}
-  - {id: bow_rapid_3, weapon_class: bow, ghs: "Rapid L3", name_fr: "Rapide NV3", group: normal,
+  - {id: bow_rapid_3, weapon_class: bow, ghs: "Rapid L3", name_fr: "Rapide NV3", name_en: "Rapid Lv3", group: normal,
      hits: [{count: 1, mv: 12, element: {mode: weapon, value: 1.0}}, {count: 1, mv: 4, element: {mode: weapon, value: 0.5}},
             {count: 1, mv: 3, element: {mode: weapon, value: 0.5}}], ref: "test"}
-  - {id: bow_spread_3, weapon_class: bow, ghs: "Spread L3", name_fr: "Dispersion NV3", group: pellet,
+  - {id: bow_spread_3, weapon_class: bow, ghs: "Spread L3", name_fr: "Dispersion NV3", name_en: "Spread Lv3", group: pellet,
      hits: [{count: 1, mv: 7, element: {mode: weapon, value: 1.0}}, {count: 2, mv: 5, element: {mode: weapon, value: 0.7}}],
      ref: "test"}
-  - {id: bow_pierce_4, weapon_class: bow, ghs: "Pierce L4", name_fr: "Perçant NV4", group: pierce,
+  - {id: bow_pierce_4, weapon_class: bow, ghs: "Pierce L4", name_fr: "Perçant NV4", name_en: "Pierce Lv4", group: pierce,
      hits: [{count: 4, mv: 6, element: {mode: weapon, value: 0.6}}], ref: "test"}
 ranged_coatings:
-  - {id: power, ghs: Power, name_fr: "Fiole de force", effects: {raw_mult: 1.5}, ref: "test"}
-  - {id: poison, ghs: Poison, name_fr: "Fiole de poison", effects: {}, ref: "test"}
-  - {id: close_range, ghs: "C. Range", name_fr: "Fiole de combat", effects: {raw_mult: 1.2}, ref: "test", estimate: true}
-  - {id: paint, ghs: Paint, name_fr: "Fiole de peinture", effects: {}, ref: "test"}
+  - {id: power, ghs: Power, name_fr: "Fiole de force", name_en: "Power Coating", effects: {raw_mult: 1.5}, ref: "test"}
+  - {id: poison, ghs: Poison, name_fr: "Fiole de poison", name_en: "Poison Coating", effects: {}, ref: "test"}
+  - {id: close_range, ghs: "C. Range", name_fr: "Fiole de combat", name_en: "C.Range Coating", effects: {raw_mult: 1.2}, ref: "test", estimate: true}
+  - {id: paint, ghs: Paint, name_fr: "Fiole de peinture", name_en: "Paint Coating", effects: {}, ref: "test"}
 # Fusarbalète lourde de test : GHS a interverti des colonnes (Pellet1 en trop, Pierce3 sans étoile, Flaming absente).
 ammo_corrections:
   - weapon: "mh4u:weapon:9006"
