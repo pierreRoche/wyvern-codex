@@ -21,6 +21,21 @@ test("sans base de jeu → écran « base absente »", async () => {
   }
 });
 
+test("écran d'erreur : les paramètres (langue, jeu) restent accessibles", async () => {
+  const dataDir = makeTempDir("mhapp-data-");
+  const userDir = makeTempDir("mhapp-user-");
+  const app = await launchApp({ dataDir, userDir });
+  try {
+    await expect(app.page.getByTestId("error-screen")).toBeVisible();
+    await app.page.getByTestId("open-settings").click();
+    await expect(app.page.getByTestId("settings-panel")).toBeVisible();
+    await app.page.getByTestId("lang-en").click();
+    await expect(app.page.getByTestId("error-screen")).toContainText("Game database missing");
+  } finally {
+    await app.close();
+  }
+});
+
 test("base d'une autre version → écran d'incompatibilité", async () => {
   const dataDir = makeTempDir("mhapp-data-");
   const userDir = makeTempDir("mhapp-user-");

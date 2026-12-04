@@ -1,12 +1,12 @@
 import type { EntityKind } from "../data/search";
 import { useI18n } from "../i18n";
 import { KIND_ORDER } from "./labels";
-import { LangSwitch } from "./LangSwitch";
 
-export function Sidebar({ active, onSelect, onAssumptions, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive, onProgression, progressionActive, onBuilds, buildsActive, onCanteen, canteenActive, dbSchemaVersion }: {
+export function Sidebar({ active, onSelect, onSettings, onAbout, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive, onProgression, progressionActive, onBuilds, buildsActive, onCanteen, canteenActive, dbSchemaVersion }: {
   active: EntityKind | null;
   onSelect: (k: EntityKind) => void;
-  onAssumptions: () => void;
+  onSettings: () => void;
+  onAbout: () => void;
   onComparator: () => void;
   comparatorActive: boolean;
   onCollection: () => void;
@@ -91,16 +91,10 @@ export function Sidebar({ active, onSelect, onAssumptions, onComparator, compara
         <span className="full">{t.sidebar.canteen.full}</span>
         <span className="short">{t.sidebar.canteen.short}</span>
       </button>
-      <button
-        data-testid="sidebar-assumptions"
-        className="sidebar-extra"
-        title={t.sidebar.assumptions.title}
-        onClick={onAssumptions}
-      >
-        <span className="full">{t.sidebar.assumptions.full}</span>
-        <span className="short">{t.sidebar.assumptions.short}</span>
-      </button>
-      <LangSwitch />
+      <div className="sidebar-bottom">
+        <button data-testid="open-settings" title={t.settings.open} onClick={onSettings}>⚙ {t.settings.open}</button>
+        <button data-testid="open-about" aria-label={t.settings.openAbout} title={t.settings.openAbout} onClick={onAbout}>i</button>
+      </div>
       {lang === "en" && dbSchemaVersion !== undefined && dbSchemaVersion < 10 ? (
         <p className="db-outdated" data-testid="db-outdated" role="note">{t.common.dbOutdated}</p>
       ) : null}

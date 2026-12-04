@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+import { closeSettings, launchApp, makeTempDir, removeTempDirs } from "./harness";
 
 test.afterEach(removeTempDirs);
 
@@ -73,7 +73,7 @@ test("une hypothèse modifiée change le % affiché ; une saisie invalide est re
     const chances = async () => (await app.page.getByTestId("quest-chance").allTextContents()).join("|");
     const before = await chances();
     await app.page.getByTestId("open-assumptions").click();
-    await expect(app.page.getByTestId("assumptions-panel")).toBeVisible();
+    await expect(app.page.getByTestId("settings-calculations")).toBeVisible();
     await app.page.getByTestId("assumption-captures").fill("10");
     await app.page.getByTestId("assumption-boxLines").fill("10");
     await expect.poll(chances).not.toBe(before);
@@ -81,8 +81,7 @@ test("une hypothèse modifiée change le % affiché ; une saisie invalide est re
     await app.page.getByTestId("assumption-captures").fill("50");
     await expect(app.page.getByTestId("assumption-captures")).toHaveAttribute("aria-invalid", "true");
     expect(await chances()).toBe(after);
-    await app.page.getByTestId("assumptions-close").click();
-    await expect(app.page.getByTestId("assumptions-panel")).toHaveCount(0);
+    await closeSettings(app.page);
   } finally {
     await app.close();
   }
@@ -157,6 +156,19 @@ test("apparition aléatoire : quête de dragon ancien marquée, badge, filtre, c
   try {
     await open(app.page, "tempête glacée", "Avancé : Tempête glacée");
     await expect(app.page.getByTestId("quest-random-toggle")).not.toBeChecked();
+  } finally {
+    await app.close();
+  }
+});
+
+test("liste des objets : noms répartis en plusieurs colonnes", async () => {
+  const app = await launch();
+  try {
+    await app.page.getByTestId("sidebar-item").click();
+    await expect(app.page.getByTestId("list-item").first()).toBeVisible();
+    const xs = await app.page.getByTestId("list-item").evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().x)));
+    expect(new Set(xs).size).toBeGreaterThan(1);
   } finally {
     await app.close();
   }

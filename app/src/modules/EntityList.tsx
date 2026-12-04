@@ -54,7 +54,7 @@ export function EntityList({
         onChange={(e) => setFilter(e.target.value)}
       />
       {failed && <p role="alert">{t.common.listUnavailable}</p>}
-      <ul>
+      <ul className="multi-col-names">
         {shown.map((r) => (
           <li key={r.id}>
             <button data-testid="list-item" onClick={() => onOpen(r.id)}>

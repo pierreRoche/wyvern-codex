@@ -1,6 +1,7 @@
 import type { Lang } from "../i18n/lang";
 import type { OpenDb, Row } from "./executor";
 import type { FileOps } from "./fileOps";
+import { loadMeta } from "./queries/meta";
 
 /** Versions lisibles : la 5 n'a pas les tables de déblocage, la 6 pas celles de la cantine, la 7 pas celles des tirs
  * (écrans ou armes concernés : « base à mettre à jour »), la 8 ni les coups exacts ni la défense de quête
@@ -70,14 +71,13 @@ export function locText(db: { readonly lang?: Lang; readonly schemaVersion?: num
 export async function openGameDb(path: string, ops: FileOps, open: OpenDb): Promise<GameDb> {
   if (!(await ops.exists(path))) throw new MissingGameDb(path);
   const db = await open(path);
-  let rows: { key: string; value: string }[];
+  let meta: Map<string, string>;
   try {
-    rows = await db.select<{ key: string; value: string }>("SELECT key, value FROM meta");
+    meta = await loadMeta(db);
   } catch (e) {
     await db.close().catch(() => {});
     throw e;
   }
-  const meta = new Map(rows.map((r) => [r.key, r.value]));
   const found = meta.get("schema_version") ?? null;
   if (found === null || !SUPPORTED_SCHEMA_VERSIONS.includes(found)) {
     await db.close();

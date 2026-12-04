@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { launchApp, makeTempDir, removeTempDirs } from "./harness";
+import { closeSettings, launchApp, makeTempDir, openSettings, removeTempDirs } from "./harness";
 
 test.afterEach(removeTempDirs);
 
@@ -17,7 +17,9 @@ test("Windows en anglais : appli en anglais, recherche d'un nom français", asyn
   const { page } = app;
   try {
     await expect(page.getByTestId("sidebar-monster")).toContainText("Monsters");
+    await openSettings(page);
     await expect(page.getByTestId("lang-en")).toHaveAttribute("aria-pressed", "true");
+    await closeSettings(page);
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("en");
     await page.keyboard.press("Control+K");
     await page.getByTestId("search-input").fill("grand jaggi");
@@ -39,7 +41,9 @@ test("le choix FR / EN change l'appli tout de suite et est retenu", async () => 
     await page.getByTestId("search-input").fill("great jaggi");
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("entity-name")).toHaveText("Great Jaggi");
+    await openSettings(page);
     await page.getByTestId("lang-fr").click();
+    await closeSettings(page);
     await expect(page.getByTestId("sidebar-monster")).toContainText("Monstres");
     await expect(page.getByTestId("entity-name")).toHaveText("Grand Jaggi");
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("fr");

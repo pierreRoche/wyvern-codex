@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { GameDb } from "../../data/gameDb";
 import type { FelyneSkill, FoodIngredient } from "../../data/queries/canteen";
 import type { ProgressMap } from "../../domain/forgeTypes";
@@ -21,6 +21,9 @@ export interface CanteenPageProps {
   db: GameDb;
   progress: ProgressMap;
   onOpen: (id: string) => void;
+  /** Onglet initial (celui de l'entrée d'historique). */
+  tab?: string;
+  onTab?: (tab: string) => void;
 }
 
 /** Ingrédients d'une catégorie : ✓ débloqué, ✗ à débloquer avec lien vers la quête. */
@@ -303,11 +306,16 @@ function RulesSection({ canteen }: { canteen: Canteen }) {
   );
 }
 
-export function CanteenPage({ db, progress, onOpen }: CanteenPageProps) {
+export function CanteenPage({ db, progress, onOpen, tab: initialTab, onTab }: CanteenPageProps) {
   const { lang, t } = useI18n();
   const load = useCanteenData(db);
   const canteen = useMemo(() => (load.status === "ready" ? createCanteen(load.data, progress, lang) : null), [load, progress, lang]);
-  const [tab, setTab] = useState<CanteenTab>("search");
+  const [tab, setTab] = useState<CanteenTab>(TAB_IDS.find((id) => id === initialTab) ?? "search");
+  useEffect(() => { onTab?.(tab); }, [onTab, tab]);
+  const chooseTab = (id: CanteenTab) => {
+    setTab(id);
+    onTab?.(id);
+  };
 
   if (load.status === "loading") return <p>{t.common.loading}</p>;
   if (load.status === "outdated") {
@@ -325,7 +333,7 @@ export function CanteenPage({ db, progress, onOpen }: CanteenPageProps) {
       <h2>{t.canteen.title}</h2>
       <div className="tabs" role="tablist">
         {TAB_IDS.map((id) => (
-          <button key={id} role="tab" aria-selected={tab === id} data-testid={`canteen-tab-${id}`} onClick={() => setTab(id)}>
+          <button key={id} role="tab" aria-selected={tab === id} data-testid={`canteen-tab-${id}`} onClick={() => chooseTab(id)}>
             {t.canteen.tabs[id]}
           </button>
         ))}

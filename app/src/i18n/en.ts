@@ -6,6 +6,7 @@ import { farmEn } from "./areas/farm";
 import { encyclopediaEn } from "./areas/encyclopedia";
 import { gearEn } from "./areas/gear";
 import { progressionEn } from "./areas/progression";
+import { settingsEn } from "./areas/settings";
 import { termsEn } from "./areas/terms";
 import type { Messages } from "./fr";
 
@@ -34,13 +35,13 @@ export const en: Messages = {
     progression: { full: "Progress", short: "Prog.", title: "Progress" },
     builds: { full: "Builds", short: "Build", title: "Builds" },
     canteen: { full: "Canteen", short: "Cant.", title: "Canteen" },
-    assumptions: { full: "Calculation assumptions", short: "Asm.", title: "Calculation assumptions" },
   },
   search: {
     dialog: "Search",
     placeholder: "Search for a monster, an item, a quest…",
     empty: "No results",
   },
+  settings: settingsEn,
   terms: termsEn,
   common: commonEn,
   encyclopedia: encyclopediaEn,

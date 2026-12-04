@@ -72,7 +72,6 @@ li { padding: 2px 0; }
 .lang-switch button { flex: 1; padding: 2px 0; text-align: center; }
 .lang-switch button.active { font-weight: bold; }
 .db-outdated { margin: 6px 0 0; font-size: 11px; color: var(--muted, #888); text-align: center; }
-.sidebar-extra { margin-top: auto; color: var(--muted) !important; }
 .filters { background: var(--panel); border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; }
 .filters-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12px; color: var(--muted); }
 button.link { background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
@@ -98,6 +97,10 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .config-column input, .config-column select, .filters-row input, .filters-row select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font: inherit; }
 .config-name { font-weight: 600; }
 .config-column details summary { cursor: pointer; color: var(--accent); }
+.multi-col { columns: 14rem auto; column-gap: 16px; }
+.multi-col > * { break-inside: avoid; }
+.multi-col-names { columns: 16rem auto; column-gap: 24px; }
+.multi-col-names > * { break-inside: avoid; }
 .config-column .check { display: block; font-size: 12px; }
 .config-column .meta { color: var(--muted); font-size: 12px; margin: 0; }
 .config-column .warn { color: #ffb4a8; font-size: 12px; margin: 0; }
@@ -228,3 +231,18 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .quest-access.locked { color: #ff8a80; }
 .quest-access .link { font-size: 12px; }
 .quest-random { font-size: 12px; color: #c9a0ff; }
+
+.nav-buttons { display: flex; gap: 4px; }
+.nav-buttons button { min-width: 32px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; }
+.settings-head h2 { margin: 0; }
+.settings-panel section { margin: 18px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.settings-panel h3 { margin: 0 0 8px; color: var(--accent); }
+.settings-panel h4 { margin: 12px 0 4px; }
+.settings-panel .lang-switch { margin-top: 0; }
+.selectable, .about { user-select: text; }
+.settings-panel dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.settings-panel dd { margin: 0; }
+.sidebar-bottom { margin-top: auto; display: flex; gap: 4px; padding-top: 8px; }
+.sidebar-bottom button { flex: 1; }
+.settings-panel:focus { outline: none; }

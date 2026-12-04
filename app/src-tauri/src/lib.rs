@@ -109,6 +109,77 @@ fn backup_file(path: String, suffix: String) -> Result<String, String> {
     backup_in(&user_dir(), &path, &suffix)
 }
 
+/// Taille maximale d'un fichier de sauvegarde importé (50 Mo).
+const MAX_IMPORT_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Écriture atomique : fichier temporaire dans le même dossier, puis renommage. Un échec en cours
+/// d'écriture laisse l'ancien fichier intact.
+fn write_atomic(path: &Path, content: &str) -> Result<(), String> {
+    let name = path.file_name().ok_or("nom de fichier invalide")?.to_string_lossy().to_string();
+    let tmp = path.with_file_name(format!("{name}.tmp-{}", std::process::id()));
+    if let Err(e) = std::fs::write(&tmp, content).and_then(|_| std::fs::rename(&tmp, path)) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
+/// Lit un fichier texte UTF-8 de `max` octets au plus.
+fn read_limited(path: &Path, max: u64) -> Result<String, String> {
+    use std::io::Read;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(max + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > max {
+        return Err("fichier trop volumineux (50 Mo au plus)".to_string());
+    }
+    String::from_utf8(bytes).map_err(|_| "fichier non UTF-8".to_string())
+}
+
+/// Copie `user.db` de `dir` vers `user.db.avant-import-<stamp>` (suffixe -2, -3… si le nom existe) ; renvoie le nom.
+fn backup_before_import_in(dir: &Path, stamp: &str) -> Result<String, String> {
+    let source = dir.join("user.db");
+    let base = format!("user.db.avant-import-{stamp}");
+    let mut name = base.clone();
+    let mut n = 2;
+    while dir.join(&name).exists() {
+        name = format!("{base}-{n}");
+        n += 1;
+    }
+    std::fs::copy(&source, dir.join(&name)).map_err(|e| e.to_string())?;
+    Ok(name)
+}
+
+/// Fenêtre native « Enregistrer sous » ouverte côté Rust : le chemin ne vient jamais du front.
+/// Renvoie false si l'utilisateur annule.
+#[tauri::command]
+async fn export_user_data(app: tauri::AppHandle, json: String, default_name: String) -> Result<bool, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().add_filter("JSON", &["json"]).set_file_name(default_name).blocking_save_file();
+    let Some(picked) = picked else { return Ok(false) };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    write_atomic(&path, &json)?;
+    Ok(true)
+}
+
+/// Fenêtre native « Ouvrir » ouverte côté Rust ; lit le fichier choisi (UTF-8, 50 Mo au plus).
+/// Renvoie None si l'utilisateur annule.
+#[tauri::command]
+async fn import_user_data(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().add_filter("JSON", &["json"]).blocking_pick_file();
+    let Some(picked) = picked else { return Ok(None) };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    read_limited(&path, MAX_IMPORT_BYTES).map(Some)
+}
+
+/// Sauvegarde `user.db` avant un import ; renvoie le nom du fichier créé (jamais écrasé).
+#[tauri::command]
+fn backup_user_db_before_import() -> Result<String, String> {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    backup_before_import_in(&user_dir(), &stamp)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let logs = user_dir().join("logs");
@@ -130,7 +201,8 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_sql::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![app_paths, file_exists, list_game_dbs, quarantine_file, backup_file])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![app_paths, file_exists, list_game_dbs, quarantine_file, backup_file, export_user_data, import_user_data, backup_user_db_before_import])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");
 }
@@ -187,5 +259,50 @@ mod tests {
         let foreign = other.join("f.db");
         std::fs::write(&foreign, "x").unwrap();
         assert!(backup_in(&user, foreign.to_str().unwrap(), "1").is_err());
+    }
+
+    #[test]
+    fn ecriture_atomique_remplace_sans_laisser_de_temporaire() {
+        let dir = temp("atomic");
+        let file = dir.join("sauvegarde.json");
+        write_atomic(&file, "ancien").unwrap();
+        let text = "{ \"note\": \"é à ü\" }";
+        write_atomic(&file, text).unwrap();
+        assert_eq!(read_limited(&file, MAX_IMPORT_BYTES).unwrap(), text);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        // Dossier inexistant : erreur, aucun fichier créé.
+        assert!(write_atomic(&dir.join("absent").join("x.json"), "x").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sauvegarde_avant_import_ne_remplace_jamais() {
+        let dir = temp("avant-import");
+        assert!(backup_before_import_in(&dir, "20261204-101500").is_err());
+        std::fs::write(dir.join("user.db"), "v1").unwrap();
+        let first = backup_before_import_in(&dir, "20261204-101500").unwrap();
+        assert_eq!(first, "user.db.avant-import-20261204-101500");
+        std::fs::write(dir.join("user.db"), "v2").unwrap();
+        let second = backup_before_import_in(&dir, "20261204-101500").unwrap();
+        let third = backup_before_import_in(&dir, "20261204-101500").unwrap();
+        assert_eq!(second, "user.db.avant-import-20261204-101500-2");
+        assert_eq!(third, "user.db.avant-import-20261204-101500-3");
+        assert_eq!(std::fs::read_to_string(dir.join(&first)).unwrap(), "v1");
+        assert_eq!(std::fs::read_to_string(dir.join(&second)).unwrap(), "v2");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lecture_refuse_un_fichier_trop_gros_absent_ou_non_utf8() {
+        let dir = temp("import-limit");
+        let file = dir.join("gros.json");
+        std::fs::write(&file, vec![b'a'; 11]).unwrap();
+        assert!(read_limited(&file, 10).is_err());
+        assert_eq!(read_limited(&file, 11).unwrap().len(), 11);
+        assert!(read_limited(&dir.join("absent.json"), 10).is_err());
+        let bad = dir.join("binaire.json");
+        std::fs::write(&bad, [0xff, 0xfe, 0x00]).unwrap();
+        assert!(read_limited(&bad, 10).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

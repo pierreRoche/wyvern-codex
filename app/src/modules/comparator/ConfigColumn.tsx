@@ -182,8 +182,9 @@ export function ConfigColumn(p: ConfigColumnProps) {
         const mods = p.rules.modifiers.filter((m) => m.kind === kind && (!p.weapon || modifierOffered(m, cls, ranged?.shots ?? [])));
         if (mods.length === 0) return null;
         return (
-          <details key={kind} open={kind === "skill"}>
+          <details key={kind}>
             <summary>{tcc.kinds[kind]}</summary>
+            <div className="multi-col">
             {mods.map((m) => (
               <label key={m.id} className="check">
                 <input type="checkbox" data-testid={`config-modifier-${m.id}`} checked={c.modifierIds.includes(m.id)}
@@ -191,6 +192,7 @@ export function ConfigColumn(p: ConfigColumnProps) {
                 {" "}{m.nameFr}{m.estimate ? <span className="badge">{tcc.estimate}</span> : null}
               </label>
             ))}
+            </div>
           </details>
         );
       })}

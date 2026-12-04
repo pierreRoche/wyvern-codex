@@ -16,6 +16,8 @@ Application Windows (Tauri 2, React, TypeScript), sans compte ni connexion : tou
 - **Progression** : quêtes faites, règles d'ouverture des quêtes, prochaine étape. Les quêtes à apparition aléatoire sont signalées et filtrables.
 - **Builds** : assembleur manuel (talents, joyaux, talismans) et recherche automatique des meilleurs builds.
 - **Cantine** : quels repas donnent quel talent de félyne, ingrédients débloqués.
+- **Retour arrière** (boutons ← →, Alt+←/→, boutons latéraux de la souris) : retrouve la page, l'onglet et la position de défilement.
+- **Panneau Paramètres** (⚙) : langue, affichage, hypothèses de calcul, sauvegarde / restauration des données du joueur, À propos.
 
 Le détail de chaque écran est décrit plus bas.
 
@@ -36,7 +38,7 @@ Le code est distribué sous licence [MIT](LICENSE). Cette licence ne couvre pas 
 
 ## Langue
 
-L'appli s'affiche en français ou en anglais. Au premier lancement, elle prend la langue de Windows (français si Windows est en français, anglais sinon) ; le sélecteur FR / EN en bas de la barre latérale change la langue tout de suite, et le choix est retenu (réglage `app.language` de `user.db`). En anglais, les noms du jeu sont ceux de la version US. La recherche (Ctrl+K) trouve un nom dans les deux langues. Tous les écrans sont traduits. Les textes de la base de jeu (états des monstres, conditions de récompense, munitions, conditions d'ouverture des quêtes, règles) sont aussi traduits ; une base construite avec une version plus ancienne du pipeline les affiche en français (« Game database out of date » dans la barre latérale) : reconstruis-la.
+L'appli s'affiche en français ou en anglais. Au premier lancement, elle prend la langue de Windows (français si Windows est en français, anglais sinon) ; le sélecteur FR / EN des Paramètres (⚙) change la langue tout de suite, et le choix est retenu (réglage `app.language` de `user.db`). En anglais, les noms du jeu sont ceux de la version US. La recherche (Ctrl+K) trouve un nom dans les deux langues. Tous les écrans sont traduits. Les textes de la base de jeu (états des monstres, conditions de récompense, munitions, conditions d'ouverture des quêtes, règles) sont aussi traduits ; une base construite avec une version plus ancienne du pipeline les affiche en français (« Game database out of date » dans la barre latérale) : reconstruis-la.
 
 Pour les tests, la variable d'environnement `MHAPP_LANG` (ex. `en-US`) remplace la langue de Windows.
 

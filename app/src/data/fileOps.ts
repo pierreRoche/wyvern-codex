@@ -24,3 +24,8 @@ export const tauriFileOps: FileOps = {
 export function getAppPaths(): Promise<AppPaths> {
   return invoke<AppPaths>("app_paths");
 }
+
+/** Joint un dossier et un nom de fichier, quel que soit le séparateur (Windows : « \ ») du dossier. */
+export function joinPath(dir: string, name: string): string {
+  return `${dir.replace(/[\\/]+$/, "")}/${name}`;
+}
