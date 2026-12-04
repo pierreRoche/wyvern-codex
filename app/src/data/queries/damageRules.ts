@@ -1,5 +1,5 @@
 import type { Combo, ComboHit, DamageConstants, DamageRules, Effects, ModifierDef, ModifierKind, ModifierScope, WeaponOption } from "../../domain/damageTypes";
-import { loc, type QueryDb } from "../gameDb";
+import { loc, locText, type QueryDb } from "../gameDb";
 import { hasMoveColumns } from "./moves";
 import { hasModifierScope, loadRangedRules, RANGED_CONSTANT_KEYS } from "./rangedRules";
 
@@ -43,19 +43,19 @@ export async function loadDamageRules(db: Db): Promise<DamageRules | null> {
   // Base de schéma 7 ou plus ancienne : pas de colonne scope, tous les modificateurs valent pour les deux.
   const scope = (await hasModifierScope(db)) ? "scope" : "'both' AS scope";
   const modifiers: ModifierDef[] = (await db.select<Raw>(
-    `SELECT id, source_kind, source_id, name_fr, effects, stack_group, stack_rank, estimate, ${scope} FROM modifiers ORDER BY rowid`,
+    `SELECT id, source_kind, source_id, ${locText(db, "name_fr", "name_en")} AS name_loc, effects, stack_group, stack_rank, estimate, ${scope} FROM modifiers ORDER BY rowid`,
   )).map((r) => ({
     id: String(r.id), kind: String(r.source_kind) as ModifierKind, skillId: r.source_id ? String(r.source_id) : null,
-    nameFr: String(r.name_fr), group: String(r.stack_group), rank: Number(r.stack_rank), effects: json<Effects>(r.effects, {}),
+    nameFr: String(r.name_loc), group: String(r.stack_group), rank: Number(r.stack_rank), effects: json<Effects>(r.effects, {}),
     estimate: Number(r.estimate) === 1, scope: String(r.scope) as ModifierScope,
   }));
   const options: WeaponOption[] = (await db.select<Raw>(
-    "SELECT id, name_fr, weapon_types, condition, effects, estimate FROM weapon_options ORDER BY rowid",
+    `SELECT id, ${locText(db, "name_fr", "name_en")} AS name_loc, weapon_types, condition, effects, estimate FROM weapon_options ORDER BY rowid`,
   )).map((r) => {
     const effects = json<Effects>(r.effects, {});
     if (effects.combo) effects.combo = `${gameOf(String(r.id))}:combo:${effects.combo}`;
     return {
-      id: String(r.id), nameFr: String(r.name_fr), weaponTypes: json<string[]>(r.weapon_types, []),
+      id: String(r.id), nameFr: String(r.name_loc), weaponTypes: json<string[]>(r.weapon_types, []),
       condition: json<WeaponOption["condition"]>(r.condition, {}), effects, estimate: Number(r.estimate) === 1,
     };
   });

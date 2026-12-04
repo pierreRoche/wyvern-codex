@@ -2,9 +2,9 @@ import type {
   CoatingEffects, DamageElement, Distance, RangedCoating, RangedLoadout, RangedRules, RangedShot, ShotElementMode, ShotHit,
   WeaponClass, WeaponShot,
 } from "../../domain/damageTypes";
-import type { GameDb } from "../gameDb";
+import { locText, type QueryDb } from "../gameDb";
 
-type Db = Pick<GameDb, "select">;
+type Db = QueryDb;
 type Raw = Record<string, unknown>;
 
 /** Tables de tir (schéma 8). */
@@ -56,20 +56,20 @@ export async function loadRangedRules(db: Db): Promise<RangedRules | null> {
   if (typeof correction !== "object" || correction === null || Array.isArray(correction)) return null;
   if (!isDistance(distance) || !charge || !Array.isArray(charge.raw) || !Array.isArray(charge.element) || !note) return null;
   const shots: RangedShot[] = (await db.select<Raw>(
-    "SELECT id, weapon_class, ghs, name_fr, shot_group, hits, critical_distance, estimate FROM ranged_shots ORDER BY rowid",
+    `SELECT id, weapon_class, ghs, ${locText(db, "name_fr", "name_en")} AS name_loc, shot_group, hits, critical_distance, estimate FROM ranged_shots ORDER BY rowid`,
   )).map((r) => {
     const cd = json<unknown>(r.critical_distance, true);
     return {
-      id: String(r.id), weaponClass: String(r.weapon_class) as WeaponClass, ghs: String(r.ghs), nameFr: String(r.name_fr),
+      id: String(r.id), weaponClass: String(r.weapon_class) as WeaponClass, ghs: String(r.ghs), nameFr: String(r.name_loc),
       group: String(r.shot_group), hits: json<Raw[]>(r.hits, []).map(toHit),
       criticalDistance: cd === false ? false : isDistance(cd) ? cd : true, estimate: Number(r.estimate) === 1,
     };
   });
   if (shots.length === 0) return null;
   const coatings: RangedCoating[] = (await db.select<Raw>(
-    "SELECT id, ghs, name_fr, effects, estimate FROM ranged_coatings ORDER BY rowid",
+    `SELECT id, ghs, ${locText(db, "name_fr", "name_en")} AS name_loc, effects, estimate FROM ranged_coatings ORDER BY rowid`,
   )).map((r) => ({
-    id: String(r.id), ghs: String(r.ghs), nameFr: String(r.name_fr), effects: json<CoatingEffects>(r.effects, {}), estimate: Number(r.estimate) === 1,
+    id: String(r.id), ghs: String(r.ghs), nameFr: String(r.name_loc), effects: json<CoatingEffects>(r.effects, {}), estimate: Number(r.estimate) === 1,
   }));
   return {
     constants: {

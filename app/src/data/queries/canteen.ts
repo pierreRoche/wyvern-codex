@@ -1,4 +1,4 @@
-import { loc, type QueryDb } from "../gameDb";
+import { loc, locText, type QueryDb } from "../gameDb";
 
 type Db = QueryDb;
 type Raw = Record<string, unknown>;
@@ -74,7 +74,7 @@ export async function loadCanteenData(db: Db): Promise<CanteenData | null> {
       cooking: String(r.cooking), bonus: String(r.bonus), skills: [text(r.skill1_id), text(r.skill2_id), text(r.skill3_id)],
     }))
     .sort((a, b) => a.number - b.number);
-  const rules = (await db.select<Raw>("SELECT key, value, source, verified FROM food_rules ORDER BY key"))
+  const rules = (await db.select<Raw>(`SELECT key, value, ${locText(db, "source", "source_en")} AS source, verified FROM food_rules ORDER BY key`))
     .map((r): FoodRule => ({ key: String(r.key), value: parseJson(r.value), source: String(r.source), verified: Number(r.verified) === 1 }));
   const labels = (await db.select<Raw>("SELECT kind, name_en, name_fr, " + fallbackFlag("food_labels", "(food_labels.kind || ':' || food_labels.name_en)") + " FROM food_labels ORDER BY kind, name_en"))
     .map((r): FoodLabel => ({ kind: String(r.kind) as LabelKind, nameEn: String(r.name_en), nameFr: String(r.name_fr), nameFrUnverified: Number(r.fr_fallback) === 1 }));

@@ -1,4 +1,4 @@
-import { loc, type QueryDb } from "../gameDb";
+import { loc, locText, type QueryDb } from "../gameDb";
 import type { Hub, Rank } from "../../domain/gameTerms";
 
 type Db = QueryDb;
@@ -37,15 +37,15 @@ export async function loadProgressionData(db: Db): Promise<ProgressionData | nul
     }))
     .sort((a, b) => a.hub.localeCompare(b.hub) || a.stars - b.stars || questNumber(a.id) - questNumber(b.id));
   const conditions = (await db.select<Raw>(
-    "SELECT quest_id, kind, value, label_fr, source, verified FROM quest_unlocks ORDER BY quest_id, kind, value, label_fr",
+    `SELECT quest_id, kind, value, ${locText(db, "label_fr", "label_en")} AS label_loc, ${locText(db, "source", "source_en")} AS source_loc, verified FROM quest_unlocks ORDER BY quest_id, kind, value, label_fr`,
   )).map((r): UnlockCondition => ({
-    questId: String(r.quest_id), kind: String(r.kind) as UnlockKind, value: String(r.value), labelFr: String(r.label_fr),
-    source: String(r.source), verified: Number(r.verified) === 1,
+    questId: String(r.quest_id), kind: String(r.kind) as UnlockKind, value: String(r.value), labelFr: String(r.label_loc),
+    source: String(r.source_loc), verified: Number(r.verified) === 1,
   }));
   const starRules = (await db.select<Raw>(
-    "SELECT hub, stars, quest_id, source, verified FROM star_unlocks ORDER BY hub, stars, quest_id",
+    `SELECT hub, stars, quest_id, ${locText(db, "source", "source_en")} AS source_loc, verified FROM star_unlocks ORDER BY hub, stars, quest_id`,
   )).map((r): StarRule => ({
-    hub: String(r.hub) as Hub, stars: Number(r.stars), questId: String(r.quest_id), source: String(r.source),
+    hub: String(r.hub) as Hub, stars: Number(r.stars), questId: String(r.quest_id), source: String(r.source_loc),
     verified: Number(r.verified) === 1,
   }));
   const targets = (await db.select<Raw>("SELECT quest_id, monster_id, unstable FROM quest_monsters"))

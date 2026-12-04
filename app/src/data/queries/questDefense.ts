@@ -1,6 +1,6 @@
 // app/src/data/queries/questDefense.ts — quêtes d'un monstre et leur défense (schéma 9 : quest_monster_mods).
 import type { QuestDefense } from "../../domain/damageTypes";
-import { loc, type QueryDb } from "../gameDb";
+import { loc, locText, type QueryDb } from "../gameDb";
 
 type Db = QueryDb;
 type Raw = Record<string, unknown>;
@@ -19,7 +19,7 @@ const nullableNumber = (v: unknown): number | null => (v === null || v === undef
  */
 export async function loadQuestDefenses(db: Db, monsterId: string, showHidden: boolean): Promise<QuestDefense[]> {
   const mods = await hasQuestMods(db);
-  const columns = mods ? "m.defense, m.hp, m.attack, m.estimate, m.source" : "NULL AS defense, NULL AS hp, NULL AS attack, 0 AS estimate, NULL AS source";
+  const columns = mods ? `m.defense, m.hp, m.attack, m.estimate, ${locText(db, "m.source", "m.source_en")} AS source` : "NULL AS defense, NULL AS hp, NULL AS attack, 0 AS estimate, NULL AS source";
   const join = mods ? "LEFT JOIN quest_monster_mods m ON m.quest_id = qm.quest_id AND m.monster_id = qm.monster_id " : "";
   const rows = await db.select<Raw>(
     `SELECT q.id, ${loc(db, "q.name")} AS name_fr, q.hub, q.stars, q.rank, qm.unstable, ${columns} `

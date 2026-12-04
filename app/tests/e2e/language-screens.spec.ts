@@ -78,6 +78,27 @@ test("encyclopédie en anglais : fiche monstre, fiche objet, « Où l'obtenir »
   }
 });
 
+test("fiche monstre en anglais : états de hitzone et conditions de drop viennent de la base", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("Brute Tigrex");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText("Brute Tigrex");
+    const monster = page.getByTestId("monster-page");
+    await page.getByTestId("tab-hitzones").click();
+    await expect(page.getByTestId("hitzone-state-enraged")).toHaveText("Enraged");
+    await expect(monster).not.toContainText("Enragé");
+    await page.getByTestId("tab-drops").click();
+    await expect(monster).toContainText("Carve");
+    await expect(monster).not.toContainText("Dépecer");
+    await expect(monster).not.toContainText("Blesser");
+  } finally {
+    await app.close();
+  }
+});
+
 test("listes d'équipement et collection en anglais", async () => {
   const app = await launchEn();
   const { page } = app;

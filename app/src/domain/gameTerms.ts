@@ -62,8 +62,8 @@ export function conditionOrder(kind: SourceKind): number {
   return ORDER.indexOf(kind);
 }
 
-/** « Blesser tête » → « Tête ». */
+/** « Blesser tête » → « Tête », « Break Tail » → « Tail ». */
 export function partName(conditionFr: string): string {
-  const part = conditionFr.replace(/^(Blesser|Casser)\s+/i, "");
+  const part = conditionFr.replace(/^(Blesser|Casser|Break)\s+/i, "");
   return part.charAt(0).toLocaleUpperCase("fr") + part.slice(1);
 }

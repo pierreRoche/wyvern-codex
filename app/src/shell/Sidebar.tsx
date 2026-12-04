@@ -3,7 +3,7 @@ import { useI18n } from "../i18n";
 import { KIND_ORDER } from "./labels";
 import { LangSwitch } from "./LangSwitch";
 
-export function Sidebar({ active, onSelect, onAssumptions, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive, onProgression, progressionActive, onBuilds, buildsActive, onCanteen, canteenActive }: {
+export function Sidebar({ active, onSelect, onAssumptions, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive, onProgression, progressionActive, onBuilds, buildsActive, onCanteen, canteenActive, dbSchemaVersion }: {
   active: EntityKind | null;
   onSelect: (k: EntityKind) => void;
   onAssumptions: () => void;
@@ -19,8 +19,10 @@ export function Sidebar({ active, onSelect, onAssumptions, onComparator, compara
   buildsActive: boolean;
   onCanteen: () => void;
   canteenActive: boolean;
+  /** Version du schéma de la base de jeu chargée (absente tant qu'elle n'est pas ouverte). */
+  dbSchemaVersion?: number;
 }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   return (
     <nav className="sidebar" aria-label={t.sidebar.categories}>
       {KIND_ORDER.map((k) => (
@@ -99,6 +101,9 @@ export function Sidebar({ active, onSelect, onAssumptions, onComparator, compara
         <span className="short">{t.sidebar.assumptions.short}</span>
       </button>
       <LangSwitch />
+      {lang === "en" && dbSchemaVersion !== undefined && dbSchemaVersion < 10 ? (
+        <p className="db-outdated" data-testid="db-outdated" role="note">{t.common.dbOutdated}</p>
+      ) : null}
     </nav>
   );
 }
