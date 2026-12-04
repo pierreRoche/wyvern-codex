@@ -50,6 +50,27 @@ type Checked = { ex: SqlExecutor; cause: null } | { ex: null; cause: string };
 
 class IntegrityError extends Error {}
 
+/** Le remplacement des données a échoué et la restauration de l'instantané aussi. */
+export class RestoreFailedError extends Error {
+  constructor(public readonly cause: unknown, public readonly restoreCause: unknown) {
+    super(`Restauration impossible : ${String(restoreCause)} (cause initiale : ${String(cause)})`);
+  }
+}
+
+async function writeAll(db: SqlExecutor, data: UserDump): Promise<void> {
+  await db.execute("DELETE FROM settings");
+  await db.execute("DELETE FROM progress");
+  for (const s of data.settings) {
+    await db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)", [s.key, s.value]);
+  }
+  for (const p of data.progress) {
+    await db.execute(
+      "INSERT OR REPLACE INTO progress (entity_id, state, updated_at) VALUES (?1, ?2, ?3)",
+      [p.entity_id, p.state, p.updated_at],
+    );
+  }
+}
+
 // Seule une corruption avérée justifie la mise en quarantaine : une base verrouillée, un refus
 // d'accès ou une erreur d'E/S ne doivent jamais écarter les données de progression.
 const CORRUPTION = /not a database|malformed|SQLITE_CORRUPT|SQLITE_NOTADB|file is encrypted/i;
@@ -161,18 +182,19 @@ async function migrate(
         );
         return { settings, progress };
       },
-      // Instructions idempotentes (cf. MIGRATIONS) : pas de transaction fiable sur plusieurs instructions.
+      // Pas de transaction fiable sur plusieurs instructions (cf. MIGRATIONS) : on prend un instantané
+      // et, si une instruction échoue, on vide puis on réinsère l'instantané avant de relancer l'erreur.
       async replaceAll(data) {
-        await db.execute("DELETE FROM settings");
-        await db.execute("DELETE FROM progress");
-        for (const s of data.settings) {
-          await db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)", [s.key, s.value]);
-        }
-        for (const p of data.progress) {
-          await db.execute(
-            "INSERT OR REPLACE INTO progress (entity_id, state, updated_at) VALUES (?1, ?2, ?3)",
-            [p.entity_id, p.state, p.updated_at],
-          );
+        const snapshot = await this.dumpAll();
+        try {
+          await writeAll(db, data);
+        } catch (e) {
+          try {
+            await writeAll(db, snapshot);
+          } catch (restoreError) {
+            throw new RestoreFailedError(e, restoreError);
+          }
+          throw e;
         }
       },
       async resetGame(game) {

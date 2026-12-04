@@ -2,7 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { error } from "@tauri-apps/plugin-log";
 import { backupFileName, parseUserData, serializeUserData } from "../../data/userData";
-import type { UserDb } from "../../data/userDb";
+import { getAppPaths, tauriFileOps } from "../../data/fileOps";
+import { RestoreFailedError, type UserDb } from "../../data/userDb";
 import { useI18n } from "../../i18n";
 
 const JSON_FILTERS = [{ name: "JSON", extensions: ["json"] }];
@@ -37,7 +38,15 @@ export function DataSection({ userDb, game, notify }: { userDb: UserDb | null; g
       const parsed = parseUserData(await invoke<string>("import_user_data", { path }));
       if (!parsed) return notify(d.invalidFile);
       if (!window.confirm(d.confirmImport)) return;
-      await userDb.replaceAll(parsed);
+      const { userDir } = await getAppPaths();
+      const backup = await tauriFileOps.backup(`${userDir.replace(/[\/]+$/, "")}/user.db`, "avant-import");
+      try {
+        await userDb.replaceAll(parsed);
+      } catch (e) {
+        if (e instanceof RestoreFailedError) await fail(d.importRestoreFailed(backup), e);
+        else await fail(d.importFailedRestored, e);
+        return;
+      }
       window.location.reload();
     } catch (e) {
       await fail(d.importFailed, e);
@@ -46,7 +55,7 @@ export function DataSection({ userDb, game, notify }: { userDb: UserDb | null; g
 
   async function resetGame() {
     if (!userDb || !game) return notify(d.unavailable);
-    if (!window.confirm(d.confirmReset(game))) return;
+    if (!window.confirm(d.confirmReset(game.toUpperCase()))) return;
     try {
       await userDb.resetGame(game);
       window.location.reload();

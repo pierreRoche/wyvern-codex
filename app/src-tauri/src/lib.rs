@@ -234,5 +234,6 @@ mod tests {
         let bad = dir.join("binaire.json");
         std::fs::write(&bad, [0xff, 0xfe, 0x00]).unwrap();
         assert!(import_user_data(bad.to_str().unwrap().to_string()).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
