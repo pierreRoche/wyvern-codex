@@ -87,4 +87,4 @@ def test_english_labels_present_everywhere(maps):
 def test_english_labels_fix_faulty_ghs_names(maps):
     assert maps.state("Fatiqued")[2] == "Exhausted"
     assert maps.state("Break Part")[2] == "Broken part"
-    assert maps.method(124, "")[3] == "Tail carve"
+    assert maps.method(124, "")[3] == "Tail Carve"
