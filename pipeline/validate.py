@@ -13,6 +13,13 @@ REQUIRED_LABELS = (  # (table, colonne obligatoire, colonne affichée dans le me
     ("monster_weakness", "state_fr", "state"),
     ("gathering_points", "kind_fr", "kind"),
 )
+ENGLISH_LABELS = (  # (table, colonne FR, colonne EN, colonne affichée dans le message)
+    ("monster_hitzones", "state_fr", "state_en", "state"),
+    ("monster_weakness", "state_fr", "state_en", "state"),
+    ("monster_status", "status_fr", "status_en", "status"),
+    ("monster_drops", "condition_fr", "condition_en", "condition"),
+    ("gathering_points", "kind_fr", "kind_en", "kind"),
+)
 VOCABULARY_COLUMNS = (  # (table, colonne, vocabulaire)
     ("quests", "hub", "hub"), ("quests", "category", "category"), ("quests", "rank", "rank"),
     ("monster_drops", "rank", "rank"), ("monster_drops", "condition_kind", "condition_kind"),
@@ -44,6 +51,15 @@ def _labels(conn: sqlite3.Connection, report: Report) -> None:
             f"SELECT DISTINCT {shown} FROM {table} WHERE COALESCE(TRIM({column}), '') = ''"
         ):
             report.error(f"Libellé FR manquant : {table}.{column} pour « {value} » (à ajouter dans mappings)")
+
+
+def _english_labels(conn: sqlite3.Connection, report: Report) -> None:
+    for table, column_fr, column_en, shown in ENGLISH_LABELS:
+        for (value,) in conn.execute(
+            f"SELECT DISTINCT {shown} FROM {table} WHERE COALESCE(TRIM({column_fr}), '') != '' "
+            f"AND COALESCE(TRIM({column_en}), '') = ''"
+        ):
+            report.warn(f"Libellé EN manquant : {table}.{column_en} pour « {value} »", "Anglais manquant")
 
 
 def _vocabularies(conn: sqlite3.Connection, vocabularies: dict[str, list[str]], report: Report) -> None:
@@ -138,6 +154,7 @@ def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Rep
     _foreign_keys(conn, report)
     _names(conn, allowed_missing_fr, report)
     _labels(conn, report)
+    _english_labels(conn, report)
     _vocabularies(conn, vocabularies or {}, report)
     _missing_drop_percentages(conn, report)
     _percentages(conn, report)

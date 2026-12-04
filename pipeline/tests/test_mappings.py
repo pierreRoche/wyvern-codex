@@ -23,24 +23,24 @@ def test_condition_code_and_label(maps):
 
 
 def test_part_without_state_is_normal(maps):
-    assert maps.part("Head") == ("Head", "Tête", "normal", "Normal")
+    assert maps.part("Head") == ("Head", "Tête", "normal", "Normal", "Normal")
 
 
 def test_part_with_state(maps):
-    assert maps.part("Back Legs (Enraged)") == ("Back Legs", "Pattes arrière", "enraged", "Enragé")
+    assert maps.part("Back Legs (Enraged)") == ("Back Legs", "Pattes arrière", "enraged", "Enragé", "Enraged")
 
 
 def test_composite_part_is_translated_atom_by_atom(maps):
     assert maps.part("Claw/Tail Pincer (Break Part)") == (
-        "Claw/Tail Pincer", "Pince / Pince caudale", "broken", "Partie brisée")
+        "Claw/Tail Pincer", "Pince / Pince caudale", "broken", "Partie brisée", "Broken part")
 
 
 def test_unknown_part_atom_gives_none(maps):
-    assert maps.part("Antenna") == ("Antenna", None, "normal", "Normal")
+    assert maps.part("Antenna") == ("Antenna", None, "normal", "Normal", "Normal")
 
 
 def test_status(maps):
-    assert maps.status("Para") == ("paralysis", "Paralysie")
+    assert maps.status("Para") == ("paralysis", "Paralysie", "Paralysis")
 
 
 def test_weapon_types_cover_14_types(maps):
@@ -53,11 +53,11 @@ def test_vocabularies_loaded(maps):
 
 
 def test_kiranico_method_uses_kiranico_label_when_present(maps):
-    assert maps.method(48, "Blesser tête") == ("break_head", "break", "Blesser tête")
+    assert maps.method(48, "Blesser tête") == ("break_head", "break", "Blesser tête", "Break Head")
 
 
 def test_kiranico_method_falls_back_to_yaml_label(maps):
-    assert maps.method(591, "") == ("break_eye", "break", "Blesser œil")
+    assert maps.method(591, "") == ("break_eye", "break", "Blesser œil", "Break Eye")
 
 
 def test_unknown_kiranico_method_is_none(maps):
@@ -76,3 +76,15 @@ def test_gathering_area(maps):
 
 def test_ghs_sha1_is_pinned(maps):
     assert len(maps.ghs_sha1) == 40
+
+
+def test_english_labels_present_everywhere(maps):
+    for table in (maps.states, maps.statuses, maps.gathering_kinds):
+        assert all(entry["en"].strip() for entry in table.values())
+    assert all(m.en.strip() for m in maps.kiranico_methods.values())
+
+
+def test_english_labels_fix_faulty_ghs_names(maps):
+    assert maps.state("Fatiqued")[2] == "Exhausted"
+    assert maps.state("Break Part")[2] == "Broken part"
+    assert maps.method(124, "")[3] == "Tail carve"

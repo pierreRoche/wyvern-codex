@@ -16,8 +16,8 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_9():
-    assert SCHEMA_VERSION == 9
+def test_schema_version_is_10():
+    assert SCHEMA_VERSION == 10
 
 
 def test_motion_values_genre_controle():
@@ -107,3 +107,22 @@ def test_game_specific_values_are_not_sql_checks():
         "INSERT INTO quests (id, name_fr, name_en, hub, category, rank, stars, location_id, goal_en) "
         "VALUES ('mh4u:quest:1', 'Q', 'Q', 'village', 'normal', 'LR', 1, 'mh4u:location:1', 'Goal')"
     )
+
+
+ENGLISH_COLUMNS = (
+    ("monster_hitzones", "state_en"), ("monster_weakness", "state_en"), ("monster_status", "status_en"),
+    ("monster_drops", "condition_en"), ("gathering_points", "kind_en"),
+    ("motion_values", "mode_en"), ("modifiers", "name_en"), ("weapon_options", "name_en"),
+    ("ranged_shots", "name_en"), ("ranged_coatings", "name_en"),
+    ("quest_unlocks", "label_en"), ("quest_unlocks", "source_en"), ("star_unlocks", "source_en"),
+    ("quest_monster_mods", "source_en"), ("food_rules", "source_en"),
+)
+
+
+def test_schema_has_english_columns():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    for table, column in ENGLISH_COLUMNS:
+        columns = {row[1]: row for row in conn.execute(f"PRAGMA table_info({table})")}
+        assert column in columns, (table, column)
+        assert columns[column][2] == "TEXT" and columns[column][3] == 0, (table, column)

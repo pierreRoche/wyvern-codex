@@ -39,6 +39,7 @@ CREATE TABLE monster_hitzones (
   part_fr TEXT,
   state TEXT NOT NULL,
   state_fr TEXT,
+  state_en TEXT,
   cut INTEGER, impact INTEGER, shot INTEGER,
   fire INTEGER, water INTEGER, thunder INTEGER, ice INTEGER, dragon INTEGER,
   ko INTEGER
@@ -49,6 +50,7 @@ CREATE TABLE monster_status (
   monster_id TEXT NOT NULL REFERENCES monsters(id),
   status TEXT NOT NULL,
   status_fr TEXT,
+  status_en TEXT,
   initial INTEGER, increase INTEGER, max INTEGER, duration INTEGER, damage INTEGER
 );
 
@@ -57,6 +59,7 @@ CREATE TABLE monster_weakness (
   monster_id TEXT NOT NULL REFERENCES monsters(id),
   state TEXT NOT NULL,
   state_fr TEXT,
+  state_en TEXT,
   fire INTEGER, water INTEGER, thunder INTEGER, ice INTEGER, dragon INTEGER,
   poison INTEGER, paralysis INTEGER, sleep INTEGER,
   pitfall_trap INTEGER, shock_trap INTEGER, flash_bomb INTEGER,
@@ -69,6 +72,7 @@ CREATE TABLE monster_drops (
   rank TEXT NOT NULL,
   condition TEXT NOT NULL,
   condition_fr TEXT,
+  condition_en TEXT,
   condition_kind TEXT,
   item_id TEXT NOT NULL REFERENCES items(id),
   percentage INTEGER,
@@ -112,6 +116,7 @@ CREATE TABLE quest_monster_mods (
   attack REAL,
   estimate INTEGER NOT NULL DEFAULT 0,
   source TEXT NOT NULL,
+  source_en TEXT,
   PRIMARY KEY (quest_id, monster_id),
   FOREIGN KEY (quest_id, monster_id) REFERENCES quest_monsters(quest_id, monster_id)
 );
@@ -137,7 +142,9 @@ CREATE TABLE quest_unlocks (
   kind TEXT NOT NULL CHECK (kind IN ('quest', 'star', 'hunter_rank', 'monster', 'other')),
   value TEXT NOT NULL DEFAULT '',
   label_fr TEXT NOT NULL,
+  label_en TEXT,
   source TEXT NOT NULL DEFAULT '',
+  source_en TEXT,
   verified INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (quest_id, kind, value, label_fr)
 );
@@ -148,6 +155,7 @@ CREATE TABLE star_unlocks (
   stars INTEGER NOT NULL,
   quest_id TEXT NOT NULL REFERENCES quests(id),
   source TEXT NOT NULL DEFAULT '',
+  source_en TEXT,
   verified INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (hub, stars, quest_id)
 );
@@ -185,6 +193,7 @@ CREATE TABLE food_rules (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,              -- JSON
   source TEXT NOT NULL DEFAULT '',
+  source_en TEXT,
   verified INTEGER NOT NULL DEFAULT 0
 );
 
@@ -303,6 +312,7 @@ CREATE TABLE gathering_points (
   area_en TEXT NOT NULL,
   kind TEXT NOT NULL,
   kind_fr TEXT,
+  kind_en TEXT,
   rank TEXT NOT NULL,
   item_id TEXT NOT NULL REFERENCES items(id),
   percentage INTEGER,
@@ -323,6 +333,7 @@ CREATE TABLE motion_values (
   is_reference INTEGER NOT NULL DEFAULT 0,
   kind TEXT NOT NULL DEFAULT 'combo' CHECK (kind IN ('combo', 'move')),
   mode_fr TEXT,
+  mode_en TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0,
   name_to_confirm INTEGER NOT NULL DEFAULT 0,
   estimate INTEGER NOT NULL DEFAULT 0,
@@ -341,6 +352,7 @@ CREATE TABLE modifiers (
   source_kind TEXT NOT NULL CHECK (source_kind IN ('skill', 'item', 'food', 'felyne', 'other')),
   source_id TEXT,
   name_fr TEXT NOT NULL,
+  name_en TEXT,
   effects TEXT NOT NULL,
   stack_group TEXT NOT NULL,
   stack_rank INTEGER NOT NULL DEFAULT 0,
@@ -353,6 +365,7 @@ CREATE TABLE modifiers (
 CREATE TABLE weapon_options (
   id TEXT PRIMARY KEY,
   name_fr TEXT NOT NULL,
+  name_en TEXT,
   weapon_types TEXT NOT NULL,
   condition TEXT NOT NULL DEFAULT '{}',
   effects TEXT NOT NULL,
@@ -366,6 +379,7 @@ CREATE TABLE ranged_shots (
   weapon_class TEXT NOT NULL CHECK (weapon_class IN ('bow', 'bowgun')),
   ghs TEXT NOT NULL,
   name_fr TEXT NOT NULL,
+  name_en TEXT,
   shot_group TEXT NOT NULL,
   hits TEXT NOT NULL,
   critical_distance TEXT NOT NULL DEFAULT 'true',
@@ -378,6 +392,7 @@ CREATE TABLE ranged_coatings (
   id TEXT PRIMARY KEY,
   ghs TEXT NOT NULL UNIQUE,
   name_fr TEXT NOT NULL,
+  name_en TEXT,
   effects TEXT NOT NULL DEFAULT '{}',
   estimate INTEGER NOT NULL DEFAULT 0,
   ref TEXT NOT NULL DEFAULT ''

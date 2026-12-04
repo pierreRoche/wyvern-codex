@@ -133,13 +133,14 @@ class _Loader:
         rows = self.ghs.execute(f"SELECT _id, monster_id, body_part, {', '.join(cols)} FROM monster_damage")
         unknown = 0
         for _id, monster_id, body_part, *values in rows:
-            part_en, part_fr, state, state_fr = self.maps.part(body_part)
+            part_en, part_fr, state, state_fr, state_label_en = self.maps.part(body_part)
             row_id = sid("hitzone", _id)
             zone = self.ints("monster_hitzones", row_id, **dict(zip(cols, values)))
             unknown += sum(1 for v in zone.values() if v is not None and v < 0)
             self.insert("monster_hitzones", {
                 "id": row_id, "monster_id": sid("monster", monster_id),
                 "part_en": part_en, "part_fr": part_fr, "state": state, "state_fr": state_fr,
+                "state_en": state_label_en,
                 # -1 = valeur inconnue dans GHS : stockée vide plutôt que comme une valeur
                 **{c: v if v is None or v >= 0 else None for c, v in zone.items()},
             })
@@ -150,10 +151,11 @@ class _Loader:
         rows = self.ghs.execute("SELECT _id, monster_id, status, initial, increase, max, duration, damage "
                                 "FROM monster_status")
         for _id, monster_id, status, initial, increase, max_, duration, damage in rows:
-            code, label = self.maps.status(status)
+            code, label, label_en = self.maps.status(status)
             row_id = sid("status", _id)
             self.insert("monster_status", {
                 "id": row_id, "monster_id": sid("monster", monster_id), "status": code, "status_fr": label,
+                "status_en": label_en,
                 **self.ints("monster_status", row_id, initial=initial, increase=increase, max=max_,
                             duration=duration, damage=damage),
             })
@@ -164,10 +166,10 @@ class _Loader:
         rows = self.ghs.execute(f"SELECT _id, monster_id, state, {', '.join(cols)} FROM monster_weakness")
         for _id, monster_id, state, *values in rows:
             row_id = sid("weakness", _id)
-            state, state_fr = self.maps.state(state)
+            state, state_fr, state_label_en = self.maps.state(state)
             self.insert("monster_weakness", {
                 "id": row_id, "monster_id": sid("monster", monster_id),
-                "state": state, "state_fr": state_fr,
+                "state": state, "state_fr": state_fr, "state_en": state_label_en,
                 **self.ints("monster_weakness", row_id, **dict(zip(cols, values))),
             })
 
@@ -419,6 +421,7 @@ class _Loader:
                 "area_en": area,
                 "kind": kind["code"],
                 "kind_fr": kind["fr"],
+                "kind_en": kind["en"],
                 "rank": rank,
                 "item_id": sid("item", item_id),
                 **self.ints("gathering_points", row_id, percentage=percentage, quantity=quantity),
