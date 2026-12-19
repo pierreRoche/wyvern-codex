@@ -56,9 +56,10 @@ export const commonFr = {
       drops: "Drops", quests: "Quêtes", hitzones: "Hitzones", monsters: "Monstres", questRewards: "Récompenses de quête",
       usedIn: "Utilisé dans", usedInArmor: "Utilisé dans (armures)", rewards: "Récompenses", parentWeapon: "Arme parente",
       upgrades: "Améliorations", materials: "Matériaux", set: "Set", skills: "Talents", skillTree: "Arbre de talent",
+      treeSkills: "Talents activés", armorPieces: "Pièces d'armure", decorations: "Joyaux",
     },
     detail: {
-      dropRank: "rang de drop", intruder: "intrus", box: "boîte", points: "points",
+      dropRank: "rang de drop", intruder: "intrus", box: "boîte", points: "points", jpOnly: "version japonaise",
       cut: "tranchant", impact: "contondant", shot: "tir", fire: "feu", water: "eau", thunder: "foudre", ice: "glace", dragon: "dragon",
     },
   },
@@ -115,9 +116,10 @@ export const commonEn: typeof commonFr = {
       drops: "Drops", quests: "Quests", hitzones: "Hitzones", monsters: "Monsters", questRewards: "Quest rewards",
       usedIn: "Used in", usedInArmor: "Used in (armor)", rewards: "Rewards", parentWeapon: "Parent weapon",
       upgrades: "Upgrades", materials: "Materials", set: "Set", skills: "Skills", skillTree: "Skill tree",
+      treeSkills: "Activated skills", armorPieces: "Armor pieces", decorations: "Decorations",
     },
     detail: {
-      dropRank: "drop rank", intruder: "intruder", box: "box", points: "points",
+      dropRank: "drop rank", intruder: "intruder", box: "box", points: "points", jpOnly: "Japan only",
       cut: "cut", impact: "impact", shot: "shot", fire: "fire", water: "water", thunder: "thunder", ice: "ice", dragon: "dragon",
     },
   },

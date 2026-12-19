@@ -1,6 +1,6 @@
 import type { EntityKind } from "../data/search";
 import { useI18n } from "../i18n";
-import { KIND_ORDER } from "./labels";
+import { SIDEBAR_KINDS } from "./labels";
 
 export function Sidebar({ active, onSelect, onSettings, onAbout, onComparator, comparatorActive, onCollection, collectionActive, onFarm, farmActive, onProgression, progressionActive, onBuilds, buildsActive, onCanteen, canteenActive, dbSchemaVersion }: {
   active: EntityKind | null;
@@ -25,7 +25,7 @@ export function Sidebar({ active, onSelect, onSettings, onAbout, onComparator, c
   const { lang, t } = useI18n();
   return (
     <nav className="sidebar" aria-label={t.sidebar.categories}>
-      {KIND_ORDER.map((k) => (
+      {SIDEBAR_KINDS.map((k) => (
         <button
           key={k}
           data-testid={`sidebar-${k}`}

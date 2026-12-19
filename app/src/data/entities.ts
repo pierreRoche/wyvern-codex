@@ -17,6 +17,7 @@ export const ENTITY_TABLES: Record<EntityKind, string> = {
   weapon: "weapons",
   armor: "armor",
   skill: "skills",
+  skilltree: "skill_trees",
 };
 
 /** "mh4u:monster:72" → "monster" ; type non navigable (armor, location…) → null. */
@@ -80,14 +81,30 @@ const SECTIONS: Record<EntityKind, { key: SectionKey; title: string; sql: (db: Q
   ],
   armor: [
     { key: "set", title: "Set", sql: (db) => `SELECT NULL AS id, ${loc(db, "s.name")} AS label, s.rank AS detail FROM armor a JOIN armor_sets s ON s.id = a.set_id WHERE a.id = ?1` },
-    { key: "skills", title: "Talents", sql: (db) => `SELECT NULL AS id, ${loc(db, "t.name")} AS label, CASE WHEN k.points > 0 THEN '+' ELSE '' END || k.points AS detail
+    { key: "skills", title: "Talents", sql: (db) => `SELECT t.id AS id, ${loc(db, "t.name")} AS label, CASE WHEN k.points > 0 THEN '+' ELSE '' END || k.points AS detail
         FROM armor_skills k JOIN skill_trees t ON t.id = k.skill_tree_id WHERE k.armor_id = ?1 ORDER BY k.points DESC, ${loc(db, "t.name")}` },
     { key: "materials", title: "Matériaux", sql: (db) => `SELECT r.item_id AS id, ${loc(db, "i.name")} AS label, '×' || r.quantity AS detail
         FROM recipes r JOIN items i ON i.id = r.item_id WHERE r.entity_id = ?1 ORDER BY ${loc(db, "i.name")}` },
   ],
   skill: [
-    { key: "skillTree", title: "Arbre de talent", sql: (db, t) => `SELECT NULL AS id, ${loc(db, "t.name")} AS label, s.points || ${lit(` ${t.common.entity.detail.points}`)} AS detail
+    { key: "skillTree", title: "Arbre de talent", sql: (db, t) => `SELECT t.id AS id, ${loc(db, "t.name")} AS label, s.points || ${lit(` ${t.common.entity.detail.points}`)} AS detail
         FROM skills s JOIN skill_trees t ON t.id = s.skill_tree_id WHERE s.id = ?1` },
+  ],
+  skilltree: [
+    { key: "treeSkills", title: "Talents activés", sql: (db, t) => `SELECT id, ${loc(db, "name")} AS label,
+        CASE WHEN points > 0 THEN '+' ELSE '' END || points || ${lit(` ${t.common.entity.detail.points}`)} AS detail
+        FROM skills WHERE skill_tree_id = ?1 ORDER BY points DESC` },
+    { key: "armorPieces", title: "Pièces d'armure", sql: (db, t) => `SELECT a.id AS id, ${loc(db, "a.name")} AS label,
+        CASE WHEN k.points > 0 THEN '+' ELSE '' END || k.points
+        || CASE WHEN a.jp_only = 1 THEN ${lit(` · ${t.common.entity.detail.jpOnly}`)} ELSE '' END AS detail
+        FROM armor_skills k JOIN armor a ON a.id = k.armor_id WHERE k.skill_tree_id = ?1
+        ORDER BY k.points DESC, a.jp_only, ${loc(db, "a.name")}` },
+    { key: "decorations", title: "Joyaux", sql: (db, t) => `SELECT 'mh4u:item:' || substr(d.id, length('mh4u:decoration:') + 1) AS id,
+        ${loc(db, "d.name")} AS label,
+        CASE WHEN k.points > 0 THEN '+' ELSE '' END || k.points
+        || CASE WHEN d.jp_only = 1 THEN ${lit(` · ${t.common.entity.detail.jpOnly}`)} ELSE '' END AS detail
+        FROM decoration_skills k JOIN decorations d ON d.id = k.decoration_id WHERE k.skill_tree_id = ?1
+        ORDER BY k.points DESC, d.jp_only, ${loc(db, "d.name")}` },
   ],
 };
 
@@ -129,8 +146,11 @@ export async function listEntities(
   }
   const clause = where.length ? ` WHERE ${where.join(" AND ")}` : "";
   const name = loc(db, "name");
-  const rows = await db.select<{ id: string; name_fr: string }>(
-    `SELECT id, ${name} AS name_fr FROM ${ENTITY_TABLES[kind]}${clause} ORDER BY ${name}`,
+  // Talents : « Maîtrise (Châtiment) », pour retrouver un talent par le nom de son arbre (celui des armures).
+  const rows = await db.select<{ id: string; name_fr: string }>(kind === "skill"
+    ? `SELECT s.id AS id, ${loc(db, "s.name")} || ' (' || ${loc(db, "t.name")} || ')' AS name_fr
+        FROM skills s JOIN skill_trees t ON t.id = s.skill_tree_id`
+    : `SELECT id, ${name} AS name_fr FROM ${ENTITY_TABLES[kind]}${clause} ORDER BY ${name}`,
   );
   const lang = db.lang ?? "fr";
   return rows

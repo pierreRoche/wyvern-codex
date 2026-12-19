@@ -27,12 +27,16 @@ export function SearchPalette({
     return () => previous?.focus?.();
   }, []);
 
-  // Résultats regroupés par type, dans l'ordre d'affichage ; la sélection suit cet ordre.
+  // Résultats regroupés par type ; le groupe qui contient le meilleur résultat passe en tête (nom exact avant
+  // nom qui contient la saisie), puis l'ordre habituel des types. La sélection suit cet ordre.
   const groups = useMemo(() => {
     const hits = search(index, query, { showHidden, lang });
-    return KIND_ORDER.map((kind) => ({ kind, entries: hits.filter((h) => h.entry.kind === kind).map((h) => h.entry) })).filter(
-      (g) => g.entries.length > 0,
-    );
+    return KIND_ORDER.map((kind, order) => {
+      const own = hits.filter((h) => h.entry.kind === kind);
+      return { kind, order, best: own.length ? Math.min(...own.map((h) => h.score)) : Infinity, entries: own.map((h) => h.entry) };
+    })
+      .filter((g) => g.entries.length > 0)
+      .sort((a, b) => a.best - b.best || a.order - b.order);
   }, [index, query, showHidden, lang]);
   const flat = groups.flatMap((g) => g.entries);
 
