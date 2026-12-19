@@ -115,8 +115,12 @@ describe("pièce forgée", () => {
   });
 });
 
-describe("joyaux sans recette", () => {
-  const d = data({ noRecipe: ["d:shogun"] });
+describe("pièces et joyaux sans recette", () => {
+  const d = data({ noRecipe: ["d:shogun", "a:gx"] });
+  it("pièce sans recette : recette inconnue, sauf si elle est forgée", () => {
+    expect(craftStates(d, available).get("a:gx")).toBe("unknown");
+    expect(craftStates(d, available, (id) => id === "a:gx").get("a:gx")).toBe("ok");
+  });
   it("recette inconnue", () => expect(craftStates(d, available).get("d:shogun")).toBe("unknown"));
   it("craftableOnly l'écarte, pas noEvent", () => {
     expect(isExcluded("unknown", { craftableOnly: true, noEvent: false })).toBe(true);

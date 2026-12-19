@@ -1,5 +1,5 @@
 // Pièces et joyaux fabricables selon la Progression (règles : docs/superpowers/specs/2026-12-19-builds-fabricables-design.md).
-// « ok » fabricable ; « locked » pas encore accessible ; « event » seulement par événement ; « unknown » joyau sans recette connue.
+// « ok » fabricable ; « locked » pas encore accessible ; « event » seulement par événement ; « unknown » pièce ou joyau sans recette connue.
 import type { ProgressMap } from "./forgeTypes";
 export type CraftState = "ok" | "locked" | "event" | "unknown";
 
@@ -16,7 +16,7 @@ export interface CraftData {
   rankQuests: Map<string, string[]>;
   /** Objets créés par une combinaison (`items.combinable`). */
   combinable: ReadonlySet<string>;
-  /** Joyaux sans recette (vide pour une base de schéma ≤ 10). */
+  /** Pièces d'armure et joyaux sans recette (joyaux : seulement à partir du schéma 11). */
   noRecipe: readonly string[];
 }
 
@@ -55,7 +55,7 @@ export function craftStates(data: CraftData, available: (questId: string) => boo
     }
     if (best !== null) out.set(id, forged?.(id) ? "ok" : best);
   }
-  for (const id of data.noRecipe) out.set(id, "unknown");
+  for (const id of data.noRecipe) out.set(id, forged?.(id) ? "ok" : "unknown");
   return out;
 }
 

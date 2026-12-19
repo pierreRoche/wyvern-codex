@@ -59,14 +59,15 @@ export async function loadCraftData(db: QueryDb): Promise<CraftData> {
     else rankQuests.set(rank, [String(r.id)]);
   }
 
+  const withoutRecipe = async (table: "armor" | "decorations") => (await db.select<Raw>(
+    `SELECT x.id FROM ${table} x WHERE NOT EXISTS (SELECT 1 FROM recipes r WHERE r.entity_id = x.id AND r.kind = 'create')`,
+  )).map((r) => String(r.id));
+  const noRecipe = await withoutRecipe("armor");
   // Schéma ≤ 10 : ni `items.combinable` ni recettes de joyaux.
   const combinable = new Set<string>();
-  const noRecipe: string[] = [];
   if (jewelRecipes) {
     for (const r of await db.select<Raw>("SELECT id FROM items WHERE combinable = 1")) combinable.add(String(r.id));
-    const undocumented = await db.select<Raw>(
-      `SELECT d.id FROM decorations d WHERE NOT EXISTS (SELECT 1 FROM recipes r WHERE r.entity_id = d.id AND r.kind = 'create')`);
-    for (const r of undocumented) noRecipe.push(String(r.id));
+    noRecipe.push(...await withoutRecipe("decorations"));
   }
   return { recipes, sources, eventQuests, jewelRecipes, dropRanks, rankQuests, combinable, noRecipe };
 }

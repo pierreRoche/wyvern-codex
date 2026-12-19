@@ -39,8 +39,8 @@ Les cas sont examinés dans cet ordre :
   - sinon **pas encore accessible** si un de ses matériaux est « pas encore accessible » ;
   - sinon **fabricable**.
 - Un **joyau** a une ou plusieurs recettes (variantes). Chaque recette reçoit un état par la même règle que les pièces. Le joyau prend le meilleur état de ses recettes, dans l'ordre fabricable, puis pas encore accessible, puis événement.
-- Une pièce d'armure sans recette dans la base est **fabricable**.
-- Un joyau sans recette (87 joyaux composites : Shogun, Furie, Trésor…, sans recette ni chez Kiranico ni dans GHS) est en **recette inconnue**. Avec une base de schéma 10 ou plus ancienne, cet état n'existe pas.
+- Une pièce d'armure sans recette dans la base (55 pièces : ensembles GX, Haut-métal S, cinq pièces de tête) est en **recette inconnue**, quelle que soit la version de la base.
+- Un joyau sans recette (87 joyaux composites : Shogun, Furie, Trésor…, sans recette ni chez Kiranico ni dans GHS) est en **recette inconnue**. Avec une base de schéma 10 ou plus ancienne, les joyaux n'ont jamais cet état.
 
 ### Filtres
 

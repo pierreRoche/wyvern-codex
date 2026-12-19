@@ -43,7 +43,8 @@ describe("loadCraftData", () => {
       expect(ranks.length).toBeGreaterThan(0);
       for (const rank of ranks) expect(d.rankQuests.has(rank)).toBe(true);
     }
-    expect(d.noRecipe).toEqual(["mh4u:decoration:9200"]);
+    // Les pièces d'armure sans recette comptent aussi (9101 à 9109) ; 9100 a une recette.
+    expect([...d.noRecipe].sort()).toEqual([...Array.from({ length: 9 }, (_, i) => `mh4u:armor:910${i + 1}`), "mh4u:decoration:9200"]);
     expect([...(d.dropRanks.get("mh4u:item:2") ?? [])].sort()).toEqual(["G", "HR"]);
     for (const [rank, quests] of d.rankQuests) {
       expect(["LR", "HR", "G"]).toContain(rank);
