@@ -19,6 +19,10 @@ class Report:
     def note(self, msg: str) -> None:
         self.notes.append(msg)
 
+    def warnings_in(self, category: str) -> list[str]:
+        """Avertissements d'une catégorie, dans l'ordre d'arrivée."""
+        return [m for m, c in zip(self.warnings, self.warning_categories) if c == category]
+
     @property
     def ok(self) -> bool:
         return not self.errors

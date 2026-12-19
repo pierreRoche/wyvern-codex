@@ -51,3 +51,8 @@ def make_kiranico_quests() -> dict[int, dict | None]:
         ]},
         3: {"id": 3, "monsters": [], "items": []},
     }
+
+
+def make_kiranico_jewels() -> dict[int, list[list[tuple[int, int]]]]:
+    """Joyau attaque 1 (1572) avec deux recettes : objet 2 ×1, ou objet 3 ×2."""
+    return {1572: [[(2, 1)], [(3, 2)]]}

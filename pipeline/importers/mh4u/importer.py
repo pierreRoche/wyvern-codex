@@ -18,6 +18,7 @@ from .armor_sets import load_armor_sets
 from .drops import (apply_quest_monster_additions, apply_quest_page_drop_ranks, compute_drop_ranks, load_kiranico_drops,
                     quest_page_monster_items)
 from .ghs import load_ghs
+from .jewel_recipes import load_jewel_recipes, parse_jewel_recipes
 from .mappings import Mh4uMappings
 from .names import FrNames, collect_fr_names
 from .pages import PAGES, monster_page_fr
@@ -70,6 +71,7 @@ class Mh4uImporter:
         for slug in names.monster_pages.values():
             self.client.get(monster_page_fr(slug))
         self.client.get(PAGES["armor_sets_fr"])
+        self.client.get(PAGES["jewels_fr"])
         paths = [path for _, _, path in parse_quest_paths(self.client.get(PAGES["quests_fr"]))]
         for path in dict.fromkeys(paths):
             self.client.get(path)
@@ -87,6 +89,13 @@ class Mh4uImporter:
             load_ghs(ghs, conn, self._fr, self.maps, report)
             load_quest_rewards(conn, self._quest_pages(ghs), ghs, self.maps, report)
             quest_items = self._quest_page_items(ghs)
+            try:
+                jewel_recipes = parse_jewel_recipes(parse_js_vars(self.client.get(PAGES["jewels_fr"])))
+            except (KiranicoCacheMiss, ValueError):
+                jewel_recipes = None
+                report.warn("Liste Kiranico des joyaux absente : recettes de joyaux reprises de GHS",
+                            "Recettes de joyaux : repli GHS")
+            load_jewel_recipes(conn, ghs, jewel_recipes, report)
         finally:
             ghs.close()
         load_armor_sets(conn, self.client.get(PAGES["armor_sets_fr"]), report)
