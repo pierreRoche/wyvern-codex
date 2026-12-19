@@ -1,0 +1,48 @@
+import { useEffect, useMemo, useState } from "react";
+import { error } from "@tauri-apps/plugin-log";
+import type { GameDb } from "../../data/gameDb";
+import { loadCraftData } from "../../data/queries/craftability";
+import { countDoneQuests, craftStates, type CraftData, type CraftState } from "../../domain/craftability";
+import type { ProgressMap } from "../../domain/forgeTypes";
+import { createProgression, isQuestAvailable } from "../../domain/progression";
+import { useI18n } from "../../i18n";
+import { useProgressionData } from "../progression/useProgressionData";
+
+export interface CraftStates {
+  states: Map<string, CraftState>;
+  jewelRecipes: boolean;
+  doneQuests: number;
+}
+
+/** Recettes illisibles : aucun état connu, donc les filtres n'écartent rien. */
+const NO_DATA: CraftData = {
+  recipes: new Map(), sources: new Map(), eventQuests: new Set(), jewelRecipes: true,
+  dropRanks: new Map(), rankQuests: new Map(), combinable: new Set(), noRecipe: [],
+};
+
+/**
+ * États de fabrication des pièces et joyaux d'après la Progression.
+ * Null tant que les recettes ou la Progression se chargent : sans elle, `isQuestAvailable` rendrait tout disponible.
+ * Une base trop ancienne pour la Progression (« outdated ») ou illisible (« error ») ne bloque pas : tout y compte comme disponible.
+ */
+export function useCraftStates(db: GameDb, progress: ProgressMap, hunterRank: number | null): CraftStates | null {
+  const { t } = useI18n();
+  const [data, setData] = useState<CraftData | null>(null);
+  useEffect(() => {
+    let live = true;
+    setData(null);
+    loadCraftData(db).then((d) => { if (live) setData(d); })
+      .catch((e) => {
+        void error(`Builds : fabrication illisible : ${String(e)}`).catch(() => {});
+        if (live) setData(NO_DATA);
+      });
+    return () => { live = false; };
+  }, [db]);
+  const load = useProgressionData(db);
+  return useMemo(() => {
+    if (!data || load.status === "loading") return null;
+    const progression = load.status === "ready" ? createProgression(load.data, progress, hunterRank) : null;
+    const states = craftStates(data, (q) => isQuestAvailable(progression, q, t));
+    return { states, jewelRecipes: data.jewelRecipes, doneQuests: countDoneQuests(progress) };
+  }, [data, load, progress, hunterRank, t]);
+}

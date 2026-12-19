@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { craftStates, excludedIds, isExcluded, type CraftData } from "../../src/domain/craftability";
+import { countDoneQuests, craftStates, excludedIds, isExcluded, type CraftData } from "../../src/domain/craftability";
 
 const data = (over: Partial<CraftData> = {}): CraftData => ({
   recipes: new Map([
@@ -120,5 +120,12 @@ describe("filtres", () => {
   it("excludedIds ne garde que les identifiants demandés", () => {
     const s = craftStates(data(), available);
     expect(excludedIds(s, ["a:open", "a:locked", "a:event"], { craftableOnly: false, noEvent: true })).toEqual(new Set(["a:event"]));
+  });
+});
+
+describe("countDoneQuests", () => {
+  it("compte les quêtes faites de la Progression", () => {
+    const progress = new Map([["mh4u:quest:1", "done"], ["mh4u:quest:2", "done"], ["mh4u:armor:1", "forged"]]) as never;
+    expect(countDoneQuests(progress)).toBe(2);
   });
 });

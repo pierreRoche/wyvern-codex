@@ -34,6 +34,8 @@ test("recherche : demande → résultats → « Ouvrir dans l'assembleur » (mê
     await expect(page.getByTestId("search-run")).toBeDisabled();
     await expect(page.getByTestId("search-need-skill")).toBeVisible();
     await page.getByTestId("search-rank").selectOption("G");
+    // La Progression est vide : le filtre « fabricable » (actif par défaut) écarterait tout ce qui demande une quête.
+    await page.getByTestId("search-craftable-only").uncheck();
     await addSkill(page, "Attaque +3 (Attaque 20)");
     await expect(page.getByTestId("search-need-skill")).toHaveCount(0);
     await page.getByTestId("search-run").click();
@@ -74,6 +76,7 @@ test("recherche : annulation d'une recherche longue ; diagnostic d'une demande i
     for (const label of ["Attaque +2 (Attaque 15)", "Œil critique +1 (Expert 10)", "Tranchant + (Tranchant 10)", "Garde +1 (Garde 10)", "Esquive + (Esquive 10)"]) {
       await addSkill(page, label);
     }
+    await page.getByTestId("search-craftable-only").uncheck();
     await page.getByTestId("search-no-negative").check();
     await page.getByTestId("search-sort").selectOption("jewels");
     await page.getByTestId("search-run").click();
@@ -92,6 +95,33 @@ test("recherche : annulation d'une recherche longue ; diagnostic d'une demande i
     await page.getByTestId("search-run").click();
     await expect(page.getByTestId("search-status")).toHaveText("Aucun build ne répond à la demande.");
     await expect(page.getByTestId("search-diagnosis-line")).toHaveText(["Vision critique (Expert 30) impossible avec ces filtres : au mieux 28 points."]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("recherche : cases de fabrication, nombre d'écartés, rappel Progression, diagnostic des filtres lancés", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    await expect(page.getByTestId("search-craftable-only")).toBeChecked();
+    await expect(page.getByTestId("search-no-event")).toBeChecked();
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    await expect(page.getByTestId("search-tick-progression")).toBeVisible();
+    await page.getByTestId("search-craftable-only").uncheck();
+    await expect(page.getByTestId("search-tick-progression")).toHaveCount(0);
+    await page.getByTestId("search-no-event").uncheck();
+    await expect(page.getByTestId("search-excluded")).toHaveCount(0);
+    await page.getByTestId("search-craftable-only").check();
+    // Demande impossible : le diagnostic cite les filtres de la recherche lancée, pas les cases changées ensuite.
+    await page.getByTestId("search-rank").selectOption("LR");
+    await addSkill(page, "Vision critique (Expert 30)");
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveText("Aucun build ne répond à la demande.");
+    await expect(page.getByTestId("search-diag-craft")).toContainText("Filtres de fabrication actifs");
+    await page.getByTestId("search-craftable-only").uncheck();
+    await expect(page.getByTestId("search-diag-craft")).toContainText("Filtres de fabrication actifs");
   } finally {
     await app.close();
   }

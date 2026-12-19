@@ -1,5 +1,6 @@
 // Pièces et joyaux fabricables selon la Progression (règles : docs/superpowers/specs/2026-12-19-builds-fabricables-design.md).
 // « ok » fabricable ; « locked » pas encore accessible ; « event » seulement par événement ; « unknown » joyau sans recette connue.
+import type { ProgressMap } from "./forgeTypes";
 export type CraftState = "ok" | "locked" | "event" | "unknown";
 
 /** Recettes : élément → variantes → matériaux. Sources : matériau → quêtes qui le donnent. */
@@ -65,4 +66,11 @@ export function excludedIds(states: ReadonlyMap<string, CraftState>, ids: Iterab
   const out = new Set<string>();
   for (const id of ids) if (isExcluded(states.get(id), f)) out.add(id);
   return out;
+}
+
+/** Nombre de quêtes cochées « faites » (rappel : le filtre suit la Progression). */
+export function countDoneQuests(progress: ProgressMap): number {
+  let n = 0;
+  for (const [id, state] of progress) if (id.includes(":quest:") && state === "done") n++;
+  return n;
 }

@@ -15,12 +15,16 @@ import {
 } from "../../domain/buildSearchRequest";
 import { useI18n, type Messages } from "../../i18n";
 import type { ProgressMap } from "../../domain/forgeTypes";
+import { excludedIds } from "../../domain/craftability";
+import type { CraftStates } from "./useCraftStates";
 import { startSearch, type SearchHandle } from "../../workers/buildSearchClient";
 
 export interface SearchTabProps {
   data: BuildData;
   talismans: Talisman[];
   progress: ProgressMap;
+  /** États de fabrication ; null tant que la Progression et les recettes se chargent (la recherche attend). */
+  craft: CraftStates | null;
   showHidden: boolean;
   request: SearchRequest;
   /** Vrai quand `request` et `talismans` sont chargés depuis la base du jeu courant. */
@@ -29,10 +33,13 @@ export interface SearchTabProps {
   onOpenResult: (r: SearchResult, request: SearchRequest) => void;
 }
 
+/** Nombre de pièces et de joyaux écartés, tels que passés à une recherche. */
+type ExcludedCounts = { armor: number; decorations: number };
+
 type Run =
   | { state: "idle" }
   | { state: "running"; progress: SearchProgress; results: SearchResult[]; request: SearchRequest }
-  | { state: "done"; outcome: SearchOutcome; request: SearchRequest }
+  | { state: "done"; outcome: SearchOutcome; request: SearchRequest; excludedCounts: ExcludedCounts | null }
   | { state: "error" };
 
 /** Champ de recherche d'un talent (liste de suggestions) : un libellé exact choisit le palier, puis le champ se vide. */
@@ -127,20 +134,29 @@ export function SearchTab(p: SearchTabProps) {
   const set = (change: Partial<SearchRequest>) => p.onRequest({ ...req, ...change });
   const setFilters = (change: Parameters<typeof withFilters>[1]) => p.onRequest(withFilters(req, change, data, p.progress, p.showHidden));
   const running = run.state === "running";
+  const excluded = useMemo(() => {
+    if (!p.craft) return undefined;
+    const f = { craftableOnly: req.craftableOnly, noEvent: req.noEvent };
+    return {
+      armor: excludedIds(p.craft.states, data.armor.keys(), f),
+      decorations: excludedIds(p.craft.states, data.decorations.keys(), f),
+    };
+  }, [p.craft, data, req.craftableOnly, req.noEvent]);
   const label = (id: string, list: SkillOption[]) => list.find((o) => o.skillId === id)?.label ?? id;
 
   const launch = () => {
+    if (!excluded) return;
     handle.current?.cancel();
     const request = req;
     setRun({ state: "running", progress: { ratio: 0, found: 0, elapsedMs: 0 }, results: [], request });
-    handle.current = startSearch({ data, talismans: p.talismans, progress: p.progress, showHidden: p.showHidden, request, lang }, {
+    handle.current = startSearch({ data, talismans: p.talismans, progress: p.progress, showHidden: p.showHidden, request, lang, excluded }, {
       progress: (progress, results) => {
         if (mounted.current) setRun({ state: "running", progress, results, request });
       },
       done: (outcome) => {
         handle.current = null;
         if (outcome.rejected > 0) void error(`Recherche de builds : ${outcome.rejected} résultat(s) écarté(s) par le contrôle de l'assembleur.`).catch(() => {});
-        if (mounted.current) setRun({ state: "done", outcome, request });
+        if (mounted.current) setRun({ state: "done", outcome, request, excludedCounts: { armor: excluded.armor.size, decorations: excluded.decorations.size } });
       },
       error: (message) => {
         handle.current = null;
@@ -156,6 +172,9 @@ export function SearchTab(p: SearchTabProps) {
   const sorted = useMemo(() => [...results].sort((a, b) => compareResults(a, b, req.sort, req.sortElement)), [results, req.sort, req.sortElement]);
   const diagnosis: DiagnosisLine[] = run.state === "done" ? (run.outcome.diagnosis ?? []) : [];
   const status = statusText(run, tr);
+  // Filtres et nombres de la recherche terminée, pas des cases cochées depuis.
+  const craftDiag = run.state === "done" && run.outcome.results.length === 0 && run.excludedCounts && (run.request.craftableOnly || run.request.noEvent)
+    ? tr.builds.search.diagCraft(run.excludedCounts.armor, run.excludedCounts.decorations) : null;
 
   return (
     <section className="build-search" data-testid="search-tab">
@@ -183,7 +202,21 @@ export function SearchTab(p: SearchTabProps) {
           <input type="checkbox" data-testid="search-forged-only" checked={req.forgedOnly} onChange={(e) => setFilters({ forgedOnly: e.target.checked })} />{" "}
           {tr.builds.forgedOnly}
         </label>
+        <label>
+          <input type="checkbox" data-testid="search-craftable-only" checked={req.craftableOnly} onChange={(e) => set({ craftableOnly: e.target.checked })} />{" "}
+          {tr.builds.search.craftableOnly}
+        </label>
+        <label>
+          <input type="checkbox" data-testid="search-no-event" checked={req.noEvent} onChange={(e) => set({ noEvent: e.target.checked })} />{" "}
+          {tr.builds.search.noEvent}
+        </label>
       </div>
+      {excluded && (req.craftableOnly || req.noEvent) ? (
+        <p className="note" data-testid="search-excluded">
+          {tr.builds.search.excluded(excluded.armor.size, excluded.decorations.size)}{p.craft && !p.craft.jewelRecipes ? tr.builds.search.jewelsNotFiltered : ""}
+        </p>
+      ) : null}
+      {req.craftableOnly && p.craft && p.craft.doneQuests < 5 ? <p className="note" data-testid="search-tick-progression">{tr.builds.search.tickProgression}</p> : null}
       <div className="filters-row">
         <label>
           {tr.builds.search.weapon}{" "}
@@ -253,7 +286,7 @@ export function SearchTab(p: SearchTabProps) {
             {ELEMENTS.map((e) => <option key={e} value={e}>{tr.terms.elements[e]}</option>)}
           </select>
         ) : null}
-        <button data-testid="search-run" disabled={req.wanted.length === 0 || running} onClick={launch}>{tr.builds.search.run}</button>
+        <button data-testid="search-run" disabled={req.wanted.length === 0 || running || !p.craft} onClick={launch}>{tr.builds.search.run}</button>
         {running ? <button data-testid="search-cancel" onClick={() => handle.current?.cancel()}>{tr.builds.search.cancel}</button> : null}
       </div>
       {req.wanted.length === 0 ? <p className="meta" data-testid="search-need-skill">{tr.builds.search.needSkill}</p> : null}
@@ -265,8 +298,9 @@ export function SearchTab(p: SearchTabProps) {
       {running ? <progress data-testid="search-progress" max={1} value={run.progress.ratio} /> : null}
       {status ? <p data-testid="search-status" data-state={run.state === "done" ? run.outcome.status : run.state}>{status}</p> : null}
       {run.state === "done" && sortChanged(run.request, req) ? <p className="meta">{tr.builds.search.rerun}</p> : null}
-      {diagnosis.length ? (
+      {diagnosis.length || craftDiag ? (
         <ul data-testid="search-diagnosis">
+          {craftDiag ? <li className="warn" data-testid="search-diag-craft">{craftDiag}</li> : null}
           {diagnosis.map((d) => <li key={d.id} className="warn" data-testid="search-diagnosis-line">{d.text}</li>)}
         </ul>
       ) : null}

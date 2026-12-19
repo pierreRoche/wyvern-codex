@@ -266,7 +266,7 @@ function App() {
     content = <BuildsPage key={data.game ?? ""} db={db} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
       onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans}
-      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} tab={entry.tab} onTab={onTab} />;
+      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} hunterRank={hunterRank} tab={entry.tab} onTab={onTab} />;
   else if (route.view === "list" && route.kind === "weapon")
     content = <WeaponTablePage db={db} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
       state={weaponTable} onState={setWeaponTable} />;
