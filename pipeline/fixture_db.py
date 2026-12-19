@@ -6,6 +6,7 @@ from pipeline.build import write_atomic, write_meta
 from pipeline.canteen import import_canteen, load_canteen
 from pipeline.importers.mh4u.drops import compute_drop_ranks, load_kiranico_drops
 from pipeline.importers.mh4u.ghs import load_ghs
+from pipeline.importers.mh4u.jewel_recipes import load_jewel_recipes
 from pipeline.importers.mh4u.mappings import Mh4uMappings
 from pipeline.importers.mh4u.rewards import load_quest_rewards
 from pipeline.quest_mods import import_quest_mods, load_quest_mods
@@ -13,7 +14,8 @@ from pipeline.report import Report
 from pipeline.rules import load_rules, validate_rules, write_rules
 from pipeline.schema import create_schema
 from pipeline.unlocks import import_unlocks, load_unlocks
-from pipeline.tests.fixture_data import make_fr_names, make_kiranico_monsters, make_kiranico_quests
+from pipeline.tests.fixture_data import (make_fr_names, make_kiranico_jewels, make_kiranico_monsters,
+                                         make_kiranico_quests)
 
 PIPELINE_DIR = Path(__file__).resolve().parent
 
@@ -82,6 +84,10 @@ APP_STATEMENTS = [
     "INSERT INTO armor_sets (id, name_fr, name_en, rank, hunter_type, rarity) VALUES "
     "('mh4u:armor_set:1', 'Test', 'Test', 'HR', 'Blade', 5), ('mh4u:armor_set:2', 'Test', 'Test', 'HR', 'Gunner', 5)",
 ]
+# Joyau composite sans recette connue (cas « recette inconnue » des filtres de fabrication).
+APP_STATEMENTS.append(
+    "INSERT INTO decorations (id, name_fr, name_en, rarity, slots, jp_only) VALUES "
+    "('mh4u:decoration:9200', 'Joyau test sans recette', 'Test jewel without recipe', 5, 1, 0)")
 SLOTS = ("Head", "Body", "Arms", "Waist", "Legs")
 APP_STATEMENTS.append(
     "INSERT INTO armor (id, name_fr, name_en, slot, rarity, gender, hunter_type, slots, jp_only, set_id, creation_cost) VALUES "
@@ -107,6 +113,7 @@ def build_fixture_db(out: Path) -> None:
     create_schema(conn)
     report = Report()
     load_ghs(ghs, conn, make_fr_names(), maps, report)
+    load_jewel_recipes(conn, ghs, make_kiranico_jewels(), report)
     load_quest_rewards(conn, make_kiranico_quests(), ghs, maps, report)
     load_kiranico_drops(conn, make_kiranico_monsters(), maps, report)
     compute_drop_ranks(conn, report)

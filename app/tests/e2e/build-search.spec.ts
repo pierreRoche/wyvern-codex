@@ -34,6 +34,8 @@ test("recherche : demande → résultats → « Ouvrir dans l'assembleur » (mê
     await expect(page.getByTestId("search-run")).toBeDisabled();
     await expect(page.getByTestId("search-need-skill")).toBeVisible();
     await page.getByTestId("search-rank").selectOption("G");
+    // La Progression est vide : le filtre « fabricable » (actif par défaut) écarterait tout ce qui demande une quête.
+    await page.getByTestId("search-craftable-only").uncheck();
     await addSkill(page, "Attaque +3 (Attaque 20)");
     await expect(page.getByTestId("search-need-skill")).toHaveCount(0);
     await page.getByTestId("search-run").click();
@@ -74,6 +76,7 @@ test("recherche : annulation d'une recherche longue ; diagnostic d'une demande i
     for (const label of ["Attaque +2 (Attaque 15)", "Œil critique +1 (Expert 10)", "Tranchant + (Tranchant 10)", "Garde +1 (Garde 10)", "Esquive + (Esquive 10)"]) {
       await addSkill(page, label);
     }
+    await page.getByTestId("search-craftable-only").uncheck();
     await page.getByTestId("search-no-negative").check();
     await page.getByTestId("search-sort").selectOption("jewels");
     await page.getByTestId("search-run").click();
@@ -92,6 +95,91 @@ test("recherche : annulation d'une recherche longue ; diagnostic d'une demande i
     await page.getByTestId("search-run").click();
     await expect(page.getByTestId("search-status")).toHaveText("Aucun build ne répond à la demande.");
     await expect(page.getByTestId("search-diagnosis-line")).toHaveText(["Vision critique (Expert 30) impossible avec ces filtres : au mieux 28 points."]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("recherche : cases de fabrication, nombre d'écartés, rappel Progression, diagnostic des filtres lancés", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    await expect(page.getByTestId("search-craftable-only")).toBeChecked();
+    await expect(page.getByTestId("search-no-event")).toBeChecked();
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    await expect(page.getByTestId("search-tick-progression")).toBeVisible();
+    await page.getByTestId("search-craftable-only").uncheck();
+    await expect(page.getByTestId("search-tick-progression")).toHaveCount(0);
+    await page.getByTestId("search-no-event").uncheck();
+    await expect(page.getByTestId("search-excluded")).toHaveCount(0);
+    await page.getByTestId("search-craftable-only").check();
+    // Demande impossible : le diagnostic cite les filtres de la recherche lancée, pas les cases changées ensuite.
+    await page.getByTestId("search-rank").selectOption("LR");
+    await addSkill(page, "Vision critique (Expert 30)");
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveText("Aucun build ne répond à la demande.");
+    await expect(page.getByTestId("search-diag-craft")).toContainText("Filtres de fabrication actifs");
+    await page.getByTestId("search-craftable-only").uncheck();
+    await expect(page.getByTestId("search-diag-craft")).toContainText("Filtres de fabrication actifs");
+  } finally {
+    await app.close();
+  }
+});
+
+test("recherche : Progression vide, aucune pièce de fin de jeu ; décocher « fabricable » la fait revenir", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    // « Affliction +1 (Affliction 10) », tous rangs : sur la vraie base, 50 résultats avec le filtre dont aucune pièce de fin de jeu,
+    // 50 sans le filtre dont 31 en portent (Nerscylla X et Z, armures impériales, Mizuha et fantasque X : matériaux de quêtes pas encore débloquées).
+    const lateGame = /(Nerscylla|impériale|Mizuha|fantasque) [XZ]/;
+    await expect(page.getByTestId("search-craftable-only")).toBeChecked();
+    await expect(page.getByTestId("search-no-event")).toBeChecked();
+    // La Progression est chargée quand la ligne des écartés est calculée.
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    await addSkill(page, "Affliction +1 (Affliction 10)");
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "complete");
+    const filtered = await page.getByTestId("search-result").allTextContents();
+    // Sans résultat, l'assertion négative serait vide.
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.some((t) => lateGame.test(t))).toBe(false);
+
+    await page.getByTestId("search-craftable-only").uncheck();
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "complete");
+    await expect(page.getByTestId("search-result").first()).toBeVisible();
+    const all = await page.getByTestId("search-result").allTextContents();
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.some((t) => lateGame.test(t))).toBe(true);
+  } finally {
+    await app.close();
+  }
+});
+
+test("recherche : une pièce forgée n'est jamais écartée, même sans quête cochée dans Progression", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    const excludedPieces = async () => {
+      const text = (await page.getByTestId("search-excluded").textContent()) ?? "";
+      return Number(/^(\d+) pi/.exec(text)?.[1]);
+    };
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    const before = await excludedPieces();
+    expect(before).toBeGreaterThan(0);
+    // « Heaume Rathalos » demande une quête pas encore faite : écarté tant qu'il n'est pas forgé.
+    await page.getByTestId("sidebar-collection").click();
+    await expect(page.getByTestId("collection-total")).toBeVisible();
+    await page.getByTestId("collection-tab-armor").click();
+    await page.getByTestId("armor-forged-mh4u:armor:2240").click();
+    await expect(page.getByTestId("armor-forged-mh4u:armor:2240")).toHaveAttribute("aria-pressed", "true");
+    await openSearch(page);
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    await expect.poll(excludedPieces).toBe(before - 1);
   } finally {
     await app.close();
   }

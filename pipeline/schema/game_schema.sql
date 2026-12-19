@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 9.
+-- Schéma commun des bases <jeu>.game.db — version 11.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -20,6 +20,7 @@ CREATE TABLE items (
   description_fr TEXT,
   description_en TEXT,
   jp_only INTEGER NOT NULL DEFAULT 0,
+  combinable INTEGER NOT NULL DEFAULT 0,
   extra TEXT NOT NULL DEFAULT '{}'
 );
 
@@ -232,14 +233,16 @@ CREATE TABLE weapon_recipes (
   quantity INTEGER NOT NULL
 );
 
--- Recettes de forge communes aux armes et aux armures (les armes restent aussi dans weapon_recipes).
+-- Recettes de forge communes aux armes, aux armures et aux joyaux (les armes restent aussi dans weapon_recipes).
 -- Les recettes d'amélioration n'incluent pas l'arme parente.
+-- variant : numéro de recette quand un élément en a plusieurs (joyaux : 1, 2…) ; 1 pour les armes et armures.
 CREATE TABLE recipes (
   entity_id TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('create', 'upgrade')),
+  variant INTEGER NOT NULL DEFAULT 1,
   item_id TEXT NOT NULL REFERENCES items(id),
   quantity INTEGER NOT NULL,
-  PRIMARY KEY (entity_id, kind, item_id)
+  PRIMARY KEY (entity_id, kind, variant, item_id)
 );
 
 CREATE TABLE skill_trees (

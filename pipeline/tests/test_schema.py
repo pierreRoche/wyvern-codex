@@ -16,8 +16,16 @@ EXPECTED_TABLES = {
 }
 
 
-def test_schema_version_is_10():
-    assert SCHEMA_VERSION == 10
+def test_schema_version_is_11():
+    assert SCHEMA_VERSION == 11
+
+
+def test_recipes_ont_une_variante():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    cols = {r[1]: r for r in conn.execute("PRAGMA table_info(recipes)")}
+    assert "variant" in cols
+    assert cols["variant"][4] == "1"  # valeur par défaut
 
 
 def test_motion_values_genre_controle():

@@ -287,3 +287,10 @@ def test_amelioration_stockee_comme_creation_par_ghs(ghs_conn, fr_names, maps):
     assert out.execute("SELECT kind FROM weapon_recipes WHERE weapon_id = 'mh4u:weapon:6635'").fetchall() == [("create",)] * 2
     assert any("1 arme(s)" in w and "amélioration" in w for w in report.warnings)
     assert "Recettes" in report.warning_categories
+
+
+def test_items_combinable_flag(loaded):
+    conn, _ = loaded
+    # l'objet 2 est créé par une combinaison GHS (deux lignes, un seul objet) ; les autres non
+    assert one(conn, "SELECT combinable FROM items WHERE id='mh4u:item:2'")[0] == 1
+    assert one(conn, "SELECT COUNT(*) FROM items WHERE combinable = 1")[0] == 1

@@ -171,6 +171,7 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .build-row-detail, .build-jewels { margin-top: 4px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .build-row .unforged { color: #ffb4a8; }
 .build-jewels .chip button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 0 0 4px; }
+.build-jewels .chip .craft-mark { margin-left: 4px; color: var(--muted); }
 .build-recipe { margin: 4px 0; padding-left: 20px; font-size: 12px; }
 .build-result { background: var(--panel); border-radius: 6px; padding: 8px 12px; align-self: start; }
 .build-result h3 { margin: 8px 0 4px; font-size: 14px; }

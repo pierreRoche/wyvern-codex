@@ -7,21 +7,25 @@ import { createProgressController, type ProgressController } from "./progressCon
 const EMPTY: ProgressMap = new Map();
 
 /** Progression (forgé / objectif) : chargée une fois par base, modifiée de façon optimiste, rétablie si l'écriture échoue. */
-export function useProgress(store: ProgressStore | null, notify: (t: string) => void): [ProgressMap, (entityId: string, state: ProgressState | null) => void] {
-  const [map, setMap] = useState<ProgressMap>(EMPTY);
+export function useProgress(
+  store: ProgressStore | null,
+  notify: (t: string) => void,
+): [ProgressMap, (entityId: string, state: ProgressState | null) => void, boolean] {
+  // La carte porte la base dont elle vient : après un changement de base, jamais « chargée » pour l'ancienne, même un rendu.
+  const [state, setState] = useState<{ store: ProgressStore; map: ProgressMap } | null>(null);
   const controllerRef = useRef<ProgressController | null>(null);
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
 
   useEffect(() => {
-    setMap(EMPTY);
+    setState(null);
     if (!store) {
       controllerRef.current = null;
       return;
     }
     const controller = createProgressController(
       store,
-      setMap,
+      (map) => setState({ store, map }),
       (t) => notifyRef.current(t),
       (msg) => { void error(msg).catch(() => {}); },
     );
@@ -37,5 +41,8 @@ export function useProgress(store: ProgressStore | null, notify: (t: string) => 
     controllerRef.current?.set(entityId, state);
   }, []);
 
-  return [map, set];
+  const current = state !== null && state.store === store ? state.map : EMPTY;
+  // Sans base (null) il n'y a rien à charger ; une lecture échouée donne aussi une carte vide (le contrôleur prévient).
+  const loaded = store === null || (state !== null && state.store === store);
+  return [current, set, loaded];
 }

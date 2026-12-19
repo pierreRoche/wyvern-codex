@@ -83,6 +83,10 @@ INSERT INTO components VALUES
   (3, 6635, 1, 2, 'Improve'),
   (4, 1914, 1, 3, 'Create');
 
+CREATE TABLE combining (_id INTEGER PRIMARY KEY, created_item_id INTEGER, item_1_id INTEGER, item_2_id INTEGER,
+  amount_made_min INTEGER, amount_made_max INTEGER, percentage INTEGER);
+INSERT INTO combining VALUES (1, 2, 1, 3, 1, 1, 95), (2, 2, 3, 1, 1, 2, 80);
+
 CREATE TABLE skill_trees (_id INTEGER PRIMARY KEY, name TEXT, name_fr TEXT);
 INSERT INTO skill_trees VALUES (1, 'Attack', 'Attaque');
 

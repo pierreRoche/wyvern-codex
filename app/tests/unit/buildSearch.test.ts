@@ -77,7 +77,7 @@ const DATA: BuildData = {
 const TAL: Talisman = { id: "tal", name: "", skill1: sp("t:atk", 3), skill2: null, slots: 1 };
 
 const REQ: SearchRequest = {
-  hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, weaponId: "wp1", talismanId: null,
+  hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, craftableOnly: false, noEvent: false, weaponId: "wp1", talismanId: null,
   wanted: ["s:atk3"], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
 };
 const input = (r: Partial<SearchRequest> = {}, o: { progress?: ProgressMap; talismans?: Talisman[] } = {}): SearchInput => ({
@@ -376,6 +376,33 @@ describe("recherche", () => {
     const timeout = searchBuilds(input(), { checkEvery: 1, timeLimitMs: 60_000, now: () => (clock += 1000) });
     expect(timeout.status).toBe("timeout");
     expect(timeout.diagnosis).toBeNull();
+  });
+});
+
+describe("pièces et joyaux écartés", () => {
+  it("les pièces et joyaux écartés ne sont jamais proposés", () => {
+    const base = searchBuilds(input({ talismanId: "tal" }));
+    const armorId = base.results[0].armor.Head;
+    const jewelId = Object.values(base.results[0].jewels).flat()[0];
+    expect(base.results.some((r) => r.armor.Head === armorId)).toBe(true);
+    const inp = input({ talismanId: "tal" });
+    const out = searchBuilds({ ...inp, excluded: { armor: new Set([armorId]), decorations: new Set(jewelId ? [jewelId] : []) } });
+    expect(out.results.length).toBeGreaterThan(0);
+    for (const r of out.results) {
+      expect(r.armor.Head).not.toBe(armorId);
+      if (jewelId) expect(Object.values(r.jewels).flat()).not.toContain(jewelId);
+    }
+  });
+  it("prepare ignore les joyaux écartés, y compris pour le contrôle du diagnostic", () => {
+    const decoId = [...DATA.decorations.keys()][0];
+    expect(prepare(DATA, REQ).decos.map((d) => d.deco.id)).toContain(decoId);
+    expect(prepare(DATA, REQ, undefined, new Set([decoId])).decos.map((d) => d.deco.id)).not.toContain(decoId);
+  });
+  it("filteredPool écarte les pièces exclues", () => {
+    const inp = input();
+    const id = ids(filteredPool(inp, prepare(DATA, inp.request), "Head"))[0];
+    const ex = { ...inp, excluded: { armor: new Set([id]), decorations: new Set<string>() } };
+    expect(ids(filteredPool(ex, prepare(DATA, ex.request), "Head"))).not.toContain(id);
   });
 });
 

@@ -17,6 +17,7 @@ import { GearRow } from "./GearRow";
 import { ResultPanel } from "./ResultPanel";
 import { TalismanSection } from "./TalismanSection";
 import { SearchTab } from "./SearchTab";
+import { useCraftStates } from "./useCraftStates";
 import type { SearchRequest, SearchResult } from "../../domain/buildSearch";
 import { nextSearchName, resultToBuild } from "../../domain/buildSearchRequest";
 
@@ -40,6 +41,10 @@ export interface BuildsPageProps {
   /** Vrai quand `search` est chargée depuis la base du jeu courant. */
   searchLoaded: boolean;
   onSearch: (r: SearchRequest) => void;
+  /** Rang de chasseur de la Progression (null tant qu'il n'est pas choisi). */
+  hunterRank: number | null;
+  /** Vrai quand `progress` et `hunterRank` sont chargés depuis la base du jeu courant. */
+  progressionReady: boolean;
   /** Onglet initial (celui de l'entrée d'historique). */
   tab?: string;
   onTab?: (tab: string) => void;
@@ -90,6 +95,7 @@ export function BuildsPage(p: BuildsPageProps) {
     setNotices((n) => [...n, ...r.warnings]);
   }, [data, p.loaded, p.saved, p.talismans, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const craft = useCraftStates(p.db, p.progress, p.hunterRank, p.progressionReady);
   const build = currentBuild(p.saved);
   const result = useMemo(() => (data && build ? computeBuild(build, data, p.talismans, t, lang) : null), [data, build, p.talismans, t, lang]);
   const exported = useMemo(() => {
@@ -139,7 +145,7 @@ export function BuildsPage(p: BuildsPageProps) {
       {/* L'onglet Recherche reste monté (caché) : une recherche en cours et ses résultats survivent au passage par l'assembleur. */}
       <div hidden={tab !== "search"}>
         <SearchTab data={data} talismans={p.talismans} progress={p.progress} showHidden={p.showHidden} request={p.search}
-          loaded={p.searchLoaded && p.loaded} onRequest={p.onSearch} onOpenResult={openResult} />
+          craft={craft} loaded={p.searchLoaded && p.loaded} onRequest={p.onSearch} onOpenResult={openResult} />
       </div>
       <div hidden={tab !== "assembler"}>
       <div className="filters-row">
@@ -202,7 +208,7 @@ export function BuildsPage(p: BuildsPageProps) {
           <section className="build-gear">
             {GEAR_SLOTS.map((slot) => (
               <GearRow key={`${build.id}-${slot}`} slot={slot} build={build} data={data} talismans={p.talismans} progress={p.progress}
-                showHidden={p.showHidden} forgedOnly={p.saved.forgedOnly} db={p.db} onGear={onGear} onAddJewel={onAddJewel}
+                showHidden={p.showHidden} forgedOnly={p.saved.forgedOnly} craft={craft} db={p.db} onGear={onGear} onAddJewel={onAddJewel}
                 onRemoveJewel={(s, i) => update(removeJewel(build, s, i))} onProgress={p.onProgress} onOpen={p.onOpen} />
             ))}
           </section>

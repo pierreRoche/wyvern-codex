@@ -7,7 +7,9 @@ import {
   talismanLabel, toPoints, usedSlots, weaponCandidates, weaponLabels,
   type Build, type BuildData, type BuildRank, type GearSlot, type RankFilter, type Talisman,
 } from "../../domain/build";
+import type { CraftState } from "../../domain/craftability";
 import { useI18n } from "../../i18n";
+import type { CraftStates } from "./useCraftStates";
 import type { ProgressMap, ProgressState, Recipes } from "../../domain/forgeTypes";
 
 export interface GearRowProps {
@@ -18,6 +20,8 @@ export interface GearRowProps {
   progress: ProgressMap;
   showHidden: boolean;
   forgedOnly: boolean;
+  /** États de fabrication ; null tant qu'ils se chargent (aucune mention). */
+  craft: CraftStates | null;
   db: GameDb;
   onGear: (slot: GearSlot, id: string | null) => void;
   onAddJewel: (slot: GearSlot, decorationId: string) => void;
@@ -28,7 +32,7 @@ export interface GearRowProps {
 
 /** Champ de recherche par nom : un libellé exact de la liste choisit l'élément. */
 function Picker({ slot, options, selected, onPick, placeholder }: {
-  placeholder: string; slot: GearSlot; options: { id: string; label: string }[]; selected: string; onPick: (id: string) => void;
+  placeholder: string; slot: GearSlot; options: { id: string; label: string; name?: string }[]; selected: string; onPick: (id: string) => void;
 }) {
   const [text, setText] = useState(selected);
   useEffect(() => setText(selected), [selected]);
@@ -42,8 +46,14 @@ function Picker({ slot, options, selected, onPick, placeholder }: {
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          const o = options.find((x) => x.label === e.target.value);
-          if (o) onPick(o.id);
+          // Le nom seul reste accepté quand le libellé porte une mention (pas encore accessible…).
+          const o = options.find((x) => x.label === e.target.value) ?? options.find((x) => x.name === e.target.value);
+          if (o) {
+            // Le champ garde le nom seul, même si la liste proposait le libellé avec mention
+            // (et même si la même pièce est choisie à nouveau : `selected` ne change pas alors).
+            if (o.name !== undefined) setText(o.name);
+            onPick(o.id);
+          }
         }}
       />
       <datalist id={listId}>
@@ -88,13 +98,25 @@ export function GearRow(p: GearRowProps) {
     setRecipe(undefined);
   }, [id]);
 
+  const craftMark = (itemId: string): string | null => {
+    const s: CraftState | undefined = p.craft?.states.get(itemId);
+    return s === "locked" ? tr.builds.gear.craftLocked
+      : s === "event" ? tr.builds.gear.craftEvent
+      : s === "unknown" ? tr.builds.gear.craftUnknown : null;
+  };
+  // Libellé d'une pièce d'armure dans la liste (avec mention) ; le champ, lui, garde le nom seul.
+  const armorLabel = (a: { id: string; nameFr: string }) => {
+    const m = craftMark(a.id);
+    return m ? `${a.nameFr} — ${m}` : a.nameFr;
+  };
+
   const labels = useMemo(() => weaponLabels(data.weapons.values(), tr), [data.weapons, tr]);
   const options = useMemo(() => {
     const f = { hunter: build.hunter, gender: build.gender, rank, forgedOnly: p.forgedOnly, showHidden: p.showHidden };
     if (slot === "weapon") return weaponCandidates(data, f, p.progress, lang).map((w) => ({ id: w.id, label: labels.get(w.id) ?? w.nameFr }));
     if (slot === "talisman") return [];
-    return armorCandidates(data, slot, f, p.progress, lang).map((a) => ({ id: a.id, label: a.nameFr }));
-  }, [data, labels, lang, slot, build.hunter, build.gender, rank, p.forgedOnly, p.showHidden, p.progress]);
+    return armorCandidates(data, slot, f, p.progress, lang).map((a) => ({ id: a.id, label: armorLabel(a), name: a.nameFr }));
+  }, [data, labels, lang, slot, build.hunter, build.gender, rank, p.forgedOnly, p.showHidden, p.progress, p.craft, tr]);
 
   const weapon = slot === "weapon" && id !== null ? data.weapons.get(id) : undefined;
   const selected = id === null || slot === "talisman" ? "" : slot === "weapon" ? (weapon ? (labels.get(weapon.id) ?? weapon.nameFr) : id) : (data.armor.get(id)?.nameFr ?? id);
@@ -148,6 +170,7 @@ export function GearRow(p: GearRowProps) {
         <div className="build-row-detail">
           {torso ? <span data-testid={`build-torso-${slot}`}>{tr.builds.gear.torsoUp}</span> : null}
           <span data-testid={`build-points-${slot}`}>{points || (torso ? "" : tr.builds.gear.noPoints)}</span>
+          {craftMark(id) ? <span className="unforged" data-testid={`build-craft-${slot}`}>{craftMark(id)}</span> : null}
           {slot !== "talisman" && state !== "forged" ? (
             <>
               <span className="unforged" data-testid={`build-unforged-${slot}`}>{tr.builds.gear.unforged}</span>
@@ -167,8 +190,9 @@ export function GearRow(p: GearRowProps) {
             {"●".repeat(Math.min(used, total))}{"○".repeat(Math.max(0, total - used))}
           </span>
           {build.jewels[slot].map((j, i) => (
-            <span key={`${j}-${i}`} className="chip static" data-testid={`build-jewel-${slot}`}>
+            <span key={`${j}-${i}`} className="chip static" data-testid={`build-jewel-${slot}`} title={craftMark(j) ?? undefined}>
               {data.decorations.get(j)?.nameFr ?? j}
+              {craftMark(j) ? <small className="craft-mark" data-testid={`build-jewel-craft-${slot}`}>{craftMark(j)}</small> : null}
               <button data-testid={`build-jewel-remove-${slot}`} aria-label={tr.builds.gear.removeJewel} onClick={() => p.onRemoveJewel(slot, i)}>×</button>
             </span>
           ))}
@@ -178,7 +202,7 @@ export function GearRow(p: GearRowProps) {
             }}>
               <option value="">{tr.builds.gear.addJewel(free)}</option>
               {jewelCandidates(data, free, lang).map((d) => (
-                <option key={d.id} value={d.id}>{`${d.nameFr} (${d.slots}) : ${pointsText(d.skills, data.trees)}`}</option>
+                <option key={d.id} value={d.id}>{`${d.nameFr}${craftMark(d.id) ? ` — ${craftMark(d.id)}` : ""} (${d.slots}) : ${pointsText(d.skills, data.trees)}`}</option>
               ))}
             </select>
           ) : null}

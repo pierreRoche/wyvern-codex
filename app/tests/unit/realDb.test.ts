@@ -356,7 +356,7 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
   it("recherche de builds : Attaque +3 (Attaque 20), Rang G, Lame, sans talisman ; demande impossible ; durée", async () => {
     const data = await loadBuildData(db);
     const request: SearchRequest = {
-      hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, weaponId: null, talismanId: null,
+      hunter: "Blade", gender: "Male", rank: "G", forgedOnly: false, craftableOnly: false, noEvent: false, weaponId: null, talismanId: null,
       wanted: ["mh4u:skill:48"], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
     };
     const input: SearchInput = { data, talismans: [], progress: new Map(), showHidden: false, request, lang: "fr" };

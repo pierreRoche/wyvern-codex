@@ -7,6 +7,7 @@ PAGES = {
     "items_en": "/en/mh4u/item",
     "items_fr": "/fr/mh4u/article",
     "armor_sets_fr": "/fr/mh4u/armure/ensemble/tout",
+    "jewels_fr": "/fr/mh4u/armure/bijou",
     "quests_fr": "/fr/mh4u/qu%C3%AAte",
 }
 

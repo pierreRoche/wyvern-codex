@@ -8,7 +8,7 @@ import type { ProgressMap } from "./forgeTypes";
 import { MAX_WANTED, type SearchRequest, type SearchResult, type SearchSort } from "./buildSearch";
 
 export const DEFAULT_SEARCH: SearchRequest = {
-  hunter: "Blade", gender: "Male", rank: "all", forgedOnly: false, weaponId: null, talismanId: null,
+  hunter: "Blade", gender: "Male", rank: "all", forgedOnly: false, craftableOnly: true, noEvent: true, weaponId: null, talismanId: null,
   wanted: [], minRes: {}, noNegative: false, forbidden: [], sort: "defense", sortElement: "fire",
 };
 /** Bornes d'une résistance minimale saisie. */
@@ -36,6 +36,9 @@ export function parseSearchRequest(raw: string | null): { value: SearchRequest; 
   const bad = { value: defaultSearch(), error: true };
   if (!isObject(o)) return bad;
   const { hunter, gender, rank, forgedOnly, weaponId, talismanId, wanted, minRes, noNegative, forbidden, sort, sortElement } = o;
+  const craftableOnly = o.craftableOnly ?? true;
+  const noEvent = o.noEvent ?? true;
+  if (typeof craftableOnly !== "boolean" || typeof noEvent !== "boolean") return bad;
   if (hunter !== "Blade" && hunter !== "Gunner") return bad;
   if (gender !== "Male" && gender !== "Female") return bad;
   if (!RANKS.includes(rank as RankFilter) || typeof forgedOnly !== "boolean" || typeof noNegative !== "boolean") return bad;
@@ -49,7 +52,7 @@ export function parseSearchRequest(raw: string | null): { value: SearchRequest; 
   }
   return {
     value: {
-      hunter, gender, rank: rank as RankFilter, forgedOnly, weaponId, talismanId, wanted: [...wanted], minRes: res, noNegative,
+      hunter, gender, rank: rank as RankFilter, forgedOnly, craftableOnly, noEvent, weaponId, talismanId, wanted: [...wanted], minRes: res, noNegative,
       forbidden: [...forbidden], sort: sort as SearchSort, sortElement: sortElement as ResElement,
     },
     error: false,

@@ -24,6 +24,22 @@ const DATA: BuildData = {
 const TAL: Talisman = { id: "tal", name: "", skill1: { treeId: "t:atk", points: 3 }, skill2: null, slots: 1 };
 
 describe("demande de recherche enregistrée", () => {
+  it("une demande enregistrée sans les filtres de fabrication les reçoit à vrai", () => {
+    const raw = JSON.stringify({ ...DEFAULT_SEARCH, craftableOnly: undefined, noEvent: undefined });
+    const { value, error } = parseSearchRequest(raw);
+    expect(error).toBe(false);
+    expect([value.craftableOnly, value.noEvent]).toEqual([true, true]);
+  });
+  it("les filtres de fabrication enregistrés sont relus", () => {
+    const { value } = parseSearchRequest(JSON.stringify({ ...DEFAULT_SEARCH, craftableOnly: false, noEvent: true }));
+    expect([value.craftableOnly, value.noEvent]).toEqual([false, true]);
+  });
+  it("un filtre de fabrication d'un mauvais type est une erreur", () => {
+    expect(parseSearchRequest(JSON.stringify({ ...DEFAULT_SEARCH, noEvent: "oui" })).error).toBe(true);
+  });
+  it("« seulement ce que je peux fabriquer » d'un mauvais type est une erreur", () => {
+    expect(parseSearchRequest(JSON.stringify({ ...DEFAULT_SEARCH, craftableOnly: 1 })).error).toBe(true);
+  });
   it("clé de réglage", () => {
     expect(GAME_SETTING_KEYS.search).toBe("build.search");
   });

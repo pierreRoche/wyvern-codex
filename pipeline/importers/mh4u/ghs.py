@@ -101,6 +101,8 @@ class _Loader:
 
     def items(self) -> None:
         rows = self.ghs.execute("SELECT _id, name, name_fr, type, rarity, buy, sell, description FROM items")
+        # Objets que la table de combinaisons de GHS permet de créer (Poudre de vie, potions…).
+        combinable = {r[0] for r in self.ghs.execute("SELECT DISTINCT created_item_id FROM combining")}
         for _id, name, name_fr, type_, rarity, buy, sell, description in rows:
             row_id = sid("item", _id)
             # GHS met « 42 » à la place du nom traduit des objets de collaborations japonaises
@@ -114,6 +116,7 @@ class _Loader:
             self.insert("items", {
                 "id": row_id,
                 "name_fr": name_fr_final, "jp_only": int(jp_only),
+                "combinable": int(_id in combinable),
                 "name_en": name, "type": type_ or "Other",
                 **self.ints("items", row_id, rarity=rarity, buy=buy, sell=sell),
                 "description_fr": None, "description_en": description or None,
