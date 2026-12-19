@@ -38,6 +38,9 @@ describe("loadCraftData", () => {
     expect(d.recipes.get("mh4u:decoration:1572")).toEqual([["mh4u:item:2"], ["mh4u:item:3"]]);
     expect(d.jewelRecipes).toBe(true);
   });
+  it("charge les échanges de la base de test", async () => {
+    expect((await loadCraftData(db)).trades.get("mh4u:item:9300")).toEqual([{ offerId: "mh4u:item:1", questId: "mh4u:quest:2" }]);
+  });
   it("charge rangs de drop, quêtes par rang, combinables et joyaux sans recette", async () => {
     const d = await loadCraftData(db);
     for (const ranks of d.dropRanks.values()) {
@@ -106,6 +109,20 @@ describe("loadCraftData sur la vraie base", () => {
       const d = await loadCraftData(real);
       expect(d.dropRanks.size).toBeGreaterThan(0);
       for (const ranks of d.dropRanks.values()) for (const rank of ranks) expect(d.rankQuests.has(rank)).toBe(true);
+    } finally {
+      await real.close();
+    }
+  });
+  it.skipIf(!existsSync(REAL))("une pièce Miralis suit l'échange et ses matériaux", async () => {
+    const real = await openGameDb(REAL, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    try {
+      const d = await loadCraftData(real);
+      const miralis = "mh4u:armor:4833"; // Diadème Miralis
+      expect(d.trades.get("mh4u:item:1219")).toEqual([{ offerId: "mh4u:item:1074", questId: "mh4u:quest:442" }]);
+      expect(d.sources.get("mh4u:item:1074")?.length).toBeGreaterThan(0);
+      expect(craftStates(d, () => true, undefined, () => false).get(miralis)).toBe("locked");
+      expect(craftStates(d, () => true, undefined, () => true).get(miralis)).toBe("ok");
+      expect(craftStates(d, () => false, undefined, () => true).get(miralis)).toBe("locked");
     } finally {
       await real.close();
     }
