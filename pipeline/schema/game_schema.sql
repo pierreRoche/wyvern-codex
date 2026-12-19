@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 11.
+-- Schéma commun des bases <jeu>.game.db — version 12.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -245,6 +245,16 @@ CREATE TABLE recipes (
   PRIMARY KEY (entity_id, kind, variant, item_id)
 );
 
+-- Échanges du Camelot wyvérien (Wyporium), à 1 contre 1 : on donne offer_item_id, on reçoit item_id,
+-- une fois la quête unlock_quest_id terminée.
+CREATE TABLE trades (
+  id TEXT PRIMARY KEY,
+  item_id TEXT NOT NULL REFERENCES items(id),
+  offer_item_id TEXT NOT NULL REFERENCES items(id),
+  unlock_quest_id TEXT NOT NULL REFERENCES quests(id),
+  UNIQUE (item_id, offer_item_id)
+);
+
 CREATE TABLE skill_trees (
   id TEXT PRIMARY KEY,
   name_fr TEXT NOT NULL,
@@ -436,6 +446,7 @@ CREATE INDEX idx_weapons_parent ON weapons(parent_id);
 CREATE INDEX idx_weapons_type ON weapons(weapon_type);
 CREATE INDEX idx_hitzones_monster ON monster_hitzones(monster_id);
 CREATE INDEX idx_recipes_weapon ON weapon_recipes(weapon_id);
+CREATE INDEX idx_trades_offer ON trades(offer_item_id);
 CREATE INDEX idx_gathering_item ON gathering_points(item_id);
 CREATE INDEX idx_quest_unlocks_value ON quest_unlocks(value);
 CREATE INDEX idx_weapon_shots_shot ON weapon_shots(shot_id);

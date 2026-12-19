@@ -195,3 +195,36 @@ test("arbre de talent : depuis une armure, jusqu'au talent activé ; trouvable p
     await app.close();
   }
 });
+
+test("Camelot wyvérien : matériau reçu, déblocage, meilleures quêtes ; matériau donné", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await open(page, "Écaille Dire Miralis", "Écaille Dire Miralis");
+    const trade = page.getByTestId("trade-received");
+    await expect(trade).toContainText("Rempart Gogmazios");
+    await expect(page.getByTestId("no-source")).toHaveCount(0);
+    await expect(trade.getByTestId("trade-unlock")).toHaveAttribute("data-open", "false");
+    await expect(trade.getByTestId("trade-unlock")).toContainText("Avancé : Dieu destructeur");
+    await expect(trade.getByTestId("quest-card").first()).toBeVisible();
+    expect(await trade.getByTestId("quest-card").count()).toBeLessThanOrEqual(3);
+    // Chaîne de quêtes repliée, puis dépliée.
+    await expect(trade.getByTestId("quest-unlock-chain")).toBeHidden();
+    await trade.getByTestId("trade-chain").locator("summary").click();
+    await expect(trade.getByTestId("quest-unlock-chain")).toBeVisible();
+    // Quête cochée « faite » : l'échange est débloqué.
+    await trade.getByTestId("trade-quest").click();
+    await page.getByTestId("quest-done").check();
+    await expect(page.getByTestId("quest-done")).toBeChecked();
+    // La case cochée garde le focus et Alt+← est ignoré dans un champ : on le rend d'abord.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByTestId("trade-unlock")).toHaveAttribute("data-open", "true");
+    // Dans l'autre sens.
+    await page.getByTestId("trade-offer").click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Rempart Gogmazios");
+    await expect(page.getByTestId("trade-given")).toContainText("Écaille Dire Miralis");
+  } finally {
+    await app.close();
+  }
+});

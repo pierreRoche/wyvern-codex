@@ -47,8 +47,8 @@ describe("openGameDb", () => {
 
   it("schemaVersion est lu dans meta et gardé par withLang", async () => {
     const db = await openGameDb(FIXTURE, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
-    expect(db.schemaVersion).toBe(11);
-    expect(withLang(db, "en").schemaVersion).toBe(11);
+    expect(db.schemaVersion).toBe(12);
+    expect(withLang(db, "en").schemaVersion).toBe(12);
     await db.close();
   });
 
@@ -86,7 +86,7 @@ describe("openGameDb", () => {
     const error = await openGameDb(path, nodeFileOps, async (p) => openNodeDb(p)).catch((e) => e);
     expect(error).toBeInstanceOf(IncompatibleGameDb);
     expect(error.found).toBe("1");
-    expect(error.expected).toBe("11");
+    expect(error.expected).toBe("12");
   });
 
   it("accepte encore une base de schéma 5 (sans tables de déblocage)", async () => {

@@ -20,6 +20,7 @@ const data = (over: Partial<CraftData> = {}): CraftData => ({
   dropRanks: new Map(),
   rankQuests: new Map(),
   eventDrops: new Set(),
+  trades: new Map(),
   combinable: new Set(),
   noRecipe: [],
   ...over,
@@ -157,5 +158,39 @@ describe("countDoneQuests", () => {
   it("compte les quêtes faites de la Progression", () => {
     const progress = new Map([["mh4u:quest:1", "done"], ["mh4u:quest:2", "done"], ["mh4u:armor:1", "forged"]]) as never;
     expect(countDoneQuests(progress)).toBe(2);
+  });
+});
+
+describe("matériaux d'échange (Camelot wyvérien)", () => {
+  const tradeData = (over: Partial<CraftData> = {}) => data({
+    recipes: new Map([["a:trade", [["m:traded"]]]]),
+    trades: new Map([["m:traded", [{ offerId: "m:open", questId: "q:unlock" }]]]),
+    ...over,
+  });
+  const state = (d: CraftData, open: boolean) => craftStates(d, available, undefined, () => open).get("a:trade");
+  const offering = (offerId: string) => tradeData({ trades: new Map([["m:traded", [{ offerId, questId: "q:unlock" }]]]) });
+
+  it("fabricable si l'échange est débloqué et le matériau à donner obtenable", () => {
+    expect(state(tradeData(), true)).toBe("ok");
+    expect(state(tradeData(), false)).toBe("locked");
+  });
+  it("suit le matériau à donner : pas encore accessible, événement", () => {
+    expect(state(offering("m:locked"), true)).toBe("locked");
+    expect(state(offering("m:event"), true)).toBe("event");
+    expect(state(offering("m:event"), false)).toBe("event");
+  });
+  it("la meilleure voie compte : source directe ou échange", () => {
+    const direct = (quest: string) => tradeData({ sources: new Map([["m:traded", [quest]], ["m:open", ["q:open"]]]) });
+    expect(state(direct("q:open"), false)).toBe("ok");
+    expect(state(direct("q:locked"), true)).toBe("ok");
+    expect(state(direct("q:locked"), false)).toBe("locked");
+  });
+  it("matériau à donner sans aucune source : ok si l'échange est ouvert, locked sinon", () => {
+    expect(state(offering("m:shop"), true)).toBe("ok");
+    expect(state(offering("m:shop"), false)).toBe("locked");
+  });
+  it("deux échanges : le meilleur compte", () => {
+    const d = tradeData({ trades: new Map([["m:traded", [{ offerId: "m:locked", questId: "q:a" }, { offerId: "m:open", questId: "q:b" }]]]) });
+    expect(craftStates(d, available, undefined, (q) => q === "q:b").get("a:trade")).toBe("ok");
   });
 });

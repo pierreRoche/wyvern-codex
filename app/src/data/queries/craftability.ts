@@ -1,5 +1,6 @@
 import type { CraftData } from "../../domain/craftability";
 import type { QueryDb } from "../gameDb";
+import { loadTrades } from "./trades";
 
 type Raw = Record<string, unknown>;
 
@@ -13,11 +14,16 @@ function eventOnlyRanks(extra: unknown): string[] {
   }
 }
 
-const MATERIALS = `SELECT DISTINCT item_id FROM recipes
+/** Matériaux des recettes, et matériaux à donner pour ceux qui s'échangent (schéma 12). */
+const materials = (withTrades: boolean) => {
+  const own = `SELECT DISTINCT item_id FROM recipes
   WHERE kind = 'create' AND (entity_id LIKE '%:armor:%' OR entity_id LIKE '%:decoration:%')`;
+  return withTrades ? `${own} UNION SELECT offer_item_id FROM trades` : own;
+};
 
 /** Recettes des pièces d'armure et des joyaux, quêtes qui donnent chacun de leurs matériaux, quêtes d'événement. */
 export async function loadCraftData(db: QueryDb): Promise<CraftData> {
+  const MATERIALS = materials((db.schemaVersion ?? 0) >= 12);
   const jewelRecipes = (db.schemaVersion ?? 0) >= 11;
   const recipes = new Map<string, string[][]>();
   const rows = await db.select<Raw>(
@@ -87,5 +93,12 @@ export async function loadCraftData(db: QueryDb): Promise<CraftData> {
     for (const r of await db.select<Raw>("SELECT id FROM items WHERE combinable = 1")) combinable.add(String(r.id));
     noRecipe.push(...await withoutRecipe("decorations"));
   }
-  return { recipes, sources, eventQuests, jewelRecipes, dropRanks, eventDrops, rankQuests, combinable, noRecipe };
+  const trades: CraftData["trades"] = new Map();
+  for (const t of await loadTrades(db)) {
+    const entry = { offerId: t.offerId, questId: t.questId };
+    const list = trades.get(t.itemId);
+    if (list) list.push(entry);
+    else trades.set(t.itemId, [entry]);
+  }
+  return { recipes, sources, eventQuests, jewelRecipes, dropRanks, eventDrops, trades, rankQuests, combinable, noRecipe };
 }

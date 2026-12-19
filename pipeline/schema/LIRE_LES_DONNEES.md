@@ -1,6 +1,6 @@
 # Lire les données `<jeu>.game.db`
 
-Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 9). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
+Ce document explique comment interpréter correctement les bases générées par le pipeline (schéma : `pipeline/schema/game_schema.sql`, version 12). Les exemples SQL utilisent les tables et colonnes réelles du schéma.
 
 ## 1. Drops des monstres
 
@@ -141,3 +141,11 @@ Sans fichier de règles pour un jeu, ces tables restent vides.
 - Un couple quête × monstre absent de la table = défense **inconnue** (l'appli demande une saisie), jamais 1 implicitement affiché comme donnée.
 - Contenu : `pipeline/rules/<jeu>-quest-mods.yaml`, section `quest_mods` : `{quest, monster, defense, hp?, attack?, estimate?, source}` (numéros GHS). Le build échoue sur une quête ou un monstre inconnu, un couple absent de `quest_monsters`, un couple en double, une défense hors de 0,1–2, une vie (entier ≥ 1) ou une attaque (> 0) invalide, une clé inconnue ou une entrée sans source.
 - Une base de schéma 5 à 8 (sans cette table ni les colonnes `kind`, `mode_fr`, `sort_order`, `name_to_confirm` de `motion_values`) reste lisible : le comparateur ne propose que la combinaison de référence et la défense de quête se saisit à la main.
+
+## 13. Camelot wyvérien (échanges)
+
+- `trades(id, item_id, offer_item_id, unlock_quest_id)` : on **donne** `offer_item_id` et on **reçoit** `item_id`, à 1 contre 1, une fois la quête `unlock_quest_id` terminée. Source : table `wyporium` de GHS (`item_in_id` = reçu, `item_out_id` = donné).
+- Le taux de 1 contre 1 vient du joueur (2026-12-19) ; GHS ne donne aucune quantité.
+- Un matériau donné n'est jamais lui-même un matériau reçu : le build échoue sinon.
+- `mh4u:trade:17` est corrigé dans `pipeline/corrections/mh4u.yaml` (Alfange Nargacuga, à confirmer en jeu).
+- Une base de schéma 11 ou plus ancienne (sans cette table) reste lisible : les échanges n'apparaissent pas.

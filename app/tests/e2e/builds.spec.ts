@@ -236,3 +236,25 @@ test("builds : saisie au clavier à travers le nom d'une autre pièce marquée ;
     await app.close();
   }
 });
+
+test("builds : une pièce du Camelot wyvérien devient accessible quand la quête de l'échange est faite", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    const option = (value: string) => page.locator(`#build-list-Head option[value="${value}"]`);
+    await openBuilds(page);
+    await page.getByTestId("build-new").click();
+    await expect(option("Heaume Arzuros — pas encore accessible")).toBeAttached();
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("Primate primaire");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText("Primate primaire");
+    await page.getByTestId("quest-done").check();
+    await expect(page.getByTestId("quest-done")).toBeChecked();
+    await page.getByTestId("sidebar-builds").click();
+    await expect(option("Heaume Arzuros — pas encore accessible")).toHaveCount(0);
+    await expect(page.locator('#build-list-Head option[value^="Heaume Arzuros"]')).toBeAttached();
+  } finally {
+    await app.close();
+  }
+});

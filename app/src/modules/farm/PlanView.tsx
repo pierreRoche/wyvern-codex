@@ -6,19 +6,36 @@ import type { Progression } from "../../domain/progression";
 import { QuestAccess } from "../progression/QuestAccess";
 import { RandomBadge } from "../item/QuestCard";
 import { useI18n } from "../../i18n";
+import type { TradeUnlockNeed } from "../../domain/tradeNeeds";
+import { TradeUnlock } from "../trade/TradeUnlock";
 
 /** Gains moyens plus petits que ce seuil : non affichés dans la ligne d'étape. */
 const MIN_SHOWN_GAIN = 0.1;
 
-export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset, progression = null }: {
+export function PlanView({ plan, unreachable, names, perItem, onOpen, onReset, progression = null, unlocks = [], readyToTrade = false }: {
   plan: FarmPlan; unreachable: UnreachableGroups; names: Map<string, string>; perItem: Map<string, RankedQuest[]>;
   onOpen: (id: string) => void; onReset: () => void; progression?: Progression | null;
+  unlocks?: TradeUnlockNeed[]; readyToTrade?: boolean;
 }) {
   const { t, lang } = useI18n();
   const nameOf = (id: string) => names.get(id) ?? id;
   return (
     <section data-testid="farm-plan">
       <h3>{t.farm.plan.title}</h3>
+      {unlocks.length ? (
+        <div data-testid="farm-unlocks">
+          <h4>{t.farm.trade.unlockTitle}</h4>
+          <ul>
+            {unlocks.map((u) => (
+              <li key={u.questId} data-testid="farm-unlock" data-id={u.questId}>
+                <TradeUnlock questId={u.questId} questName={u.questName} progression={progression} onOpen={onOpen} />
+                <span className="meta">{t.farm.trade.opens(u.uses.map((x) => ({ offer: x.trade.offerName, item: x.trade.itemName })))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {readyToTrade ? <p className="tips" data-testid="farm-trade-ready">{t.farm.trade.ready}</p> : null}
       {plan.steps.length ? (
         <>
           <ol className="farm-steps">

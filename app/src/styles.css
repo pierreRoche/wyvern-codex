@@ -81,6 +81,10 @@ button.link { background: none; border: 0; color: var(--accent); text-decoration
 .quest-card .meta, .quest-card .sources { color: var(--muted); font-size: 12px; }
 .quest-card .tips { color: #8fd18f; font-size: 12px; }
 .quest-card .warn, .banner { color: #ffb4a8; font-size: 12px; }
+.trade { border-left: 3px solid var(--muted); padding-left: 12px; margin: 12px 0; }
+.trade h4 { margin: 0 0 4px; }
+.trade-item + .trade-item { margin-top: 12px; }
+.trade .meta { color: var(--muted); font-size: 12px; }
 .description { color: var(--muted); }
 .panel-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; justify-content: flex-end; }
 .side-panel { width: min(420px, 100vw); height: 100%; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 16px; }

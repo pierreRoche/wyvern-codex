@@ -14,6 +14,8 @@ export interface CraftData {
   dropRanks: Map<string, string[]>;
   /** Matériaux qui tombent d'un monstre affronté seulement par événement (`monsters.extra.event_only_ranks`). */
   eventDrops: ReadonlySet<string>;
+  /** Matériau reçu au Camelot wyvérien → échanges possibles (matériau à donner, quête qui débloque). */
+  trades: Map<string, { offerId: string; questId: string }[]>;
   /** Rang → quêtes hors événement de ce rang. */
   rankQuests: Map<string, string[]>;
   /** Objets créés par une combinaison (`items.combinable`). */
@@ -26,26 +28,42 @@ export interface CraftFilter { craftableOnly: boolean; noEvent: boolean }
 
 const RANK: Record<CraftState, number> = { ok: 0, locked: 1, event: 2, unknown: 3 };
 
-/** Les cinq cas, dans l'ordre : quête normale, drop de monstre (rang), combinaison, événement seul, sans source. */
-function materialState(data: CraftData, itemId: string, available: (questId: string) => boolean): CraftState {
+/** Sources directes, dans l'ordre : quête normale, drop de monstre (rang), combinaison, événement seul ; null sans source. */
+function directState(data: CraftData, itemId: string, available: (questId: string) => boolean): CraftState | null {
   const quests = data.sources.get(itemId) ?? [];
   const normal = quests.filter((q) => !data.eventQuests.has(q));
   if (normal.length > 0) return normal.some(available) ? "ok" : "locked";
   const ranks = data.dropRanks.get(itemId) ?? [];
   if (ranks.length > 0) return ranks.some((r) => (data.rankQuests.get(r) ?? []).some(available)) ? "ok" : "locked";
   if (data.combinable.has(itemId)) return "ok";
-  return quests.length > 0 || data.eventDrops.has(itemId) ? "event" : "ok";
+  return quests.length > 0 || data.eventDrops.has(itemId) ? "event" : null;
+}
+
+/** Meilleure voie entre les sources directes et les échanges ; sans source ni échange (objet acheté…) : obtenable. */
+function materialState(
+  data: CraftData, itemId: string, available: (questId: string) => boolean, tradeOpen: (questId: string) => boolean,
+): CraftState {
+  let best = directState(data, itemId, available);
+  for (const trade of data.trades.get(itemId) ?? []) {
+    const offer = directState(data, trade.offerId, available) ?? "ok";
+    const state = offer === "ok" && !tradeOpen(trade.questId) ? "locked" : offer;
+    if (best === null || RANK[state] < RANK[best]) best = state;
+  }
+  return best ?? "ok";
 }
 
 /**
  * État de chaque élément qui a une recette : pire matériau d'une variante, meilleure variante de l'élément.
  * Une pièce marquée « forgée » (`forged`) est toujours « ok » : le joueur l'a déjà, elle n'est jamais écartée ni signalée.
  */
-export function craftStates(data: CraftData, available: (questId: string) => boolean, forged?: (id: string) => boolean): Map<string, CraftState> {
+export function craftStates(
+  data: CraftData, available: (questId: string) => boolean, forged?: (id: string) => boolean,
+  tradeOpen: (questId: string) => boolean = () => true,
+): Map<string, CraftState> {
   const memo = new Map<string, CraftState>();
   const material = (id: string) => {
     let s = memo.get(id);
-    if (s === undefined) memo.set(id, (s = materialState(data, id, available)));
+    if (s === undefined) memo.set(id, (s = materialState(data, id, available, tradeOpen)));
     return s;
   };
   const out = new Map<string, CraftState>();

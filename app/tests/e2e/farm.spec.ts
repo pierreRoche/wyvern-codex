@@ -146,3 +146,65 @@ test("farm : section Objectifs, écarter un objectif du farm (mémorisé) puis l
     await app.close();
   }
 });
+
+test("farm : matériau d'échange → matériau à donner, échange à débloquer, puis débloqué", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    const line = (id: string) => page.locator(`[data-testid="farm-line"][data-id="mh4u:item:${id}"]`);
+    // Diadème Miralis : 4 Écailles (contre 4 Remparts Gogmazios) et 2 Fonderies Dire Miralis (contre 2 Lacéreurs).
+    await page.keyboard.press("Control+K");
+    await page.getByTestId("search-input").fill("Diadème Miralis");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("entity-name")).toHaveText("Diadème Miralis");
+    await page.getByTestId("armor-progress-goal").click();
+    await page.getByTestId("sidebar-farm").click();
+    await expect(line("1074")).toHaveAttribute("data-need", "4");
+    await expect(line("1077")).toHaveAttribute("data-need", "2");
+    await expect(line("1074").getByTestId("farm-line-note")).toContainText("4 à échanger contre Écaille Dire Miralis");
+    await expect(line("1219").getByTestId("farm-line-note")).toHaveText("par échange");
+    const unlocks = page.getByTestId("farm-unlock");
+    await expect(unlocks).toHaveCount(1); // les deux échanges s'ouvrent par la même quête
+    await expect(unlocks).toContainText("Avancé : Dieu destructeur");
+    await expect(page.getByTestId("farm-step").first()).toBeVisible();
+    await expect(page.getByTestId("farm-unreachable-quest").filter({ hasText: "Dire Miralis" })).toHaveCount(0);
+    // Échange fait en jeu, matériau reçu saisi en premier : le matériau donné reste affiché, à baisser.
+    const set = async (id: string, qty: string) => {
+      await line(id).getByTestId("farm-qty").fill(qty);
+      await line(id).getByTestId("farm-qty").press("Enter");
+    };
+    await set("1074", "4");
+    await set("1219", "4");
+    await expect(line("1074")).toHaveAttribute("data-need", "0");
+    await expect(line("1074").getByTestId("farm-qty")).toHaveValue("4");
+    await expect(line("1074").getByTestId("farm-line-status")).toContainText("4 en trop");
+    await set("1074", "1");
+    await expect(line("1074").getByTestId("farm-line-status")).toContainText("1 en trop");
+    await set("1074", "0");
+    await expect(line("1074")).toHaveCount(0);
+    await set("1219", "0");
+    await expect(line("1074")).toHaveAttribute("data-need", "4");
+    // Deux matériaux reçus déjà en stock : deux de moins à donner.
+    await line("1219").getByTestId("farm-qty").fill("2");
+    await line("1219").getByTestId("farm-qty").press("Enter");
+    await expect(line("1074")).toHaveAttribute("data-need", "2");
+    // Quête cochée « faite » : plus rien à débloquer.
+    await unlocks.getByTestId("trade-quest").click();
+    await page.getByTestId("quest-done").check();
+    await expect(page.getByTestId("quest-done")).toBeChecked();
+    await page.getByTestId("sidebar-farm").click();
+    await expect(line("1074")).toHaveAttribute("data-need", "2");
+    await expect(page.getByTestId("farm-plan")).toBeVisible();
+    await expect(page.getByTestId("farm-unlock")).toHaveCount(0);
+    // Tout est en stock sauf les matériaux reçus : il ne reste qu'à échanger.
+    await expect(page.getByTestId("farm-trade-ready")).toHaveCount(0);
+    const ids = await page.getByTestId("farm-line").evaluateAll((els) => els.map((e) => e.getAttribute("data-id") ?? ""));
+    for (const id of ids.map((x) => x.replace("mh4u:item:", "")).filter((x) => x !== "1219" && x !== "1220")) {
+      await line(id).getByTestId("farm-all").check();
+    }
+    await expect(page.getByTestId("farm-trade-ready")).toBeVisible();
+    await expect(page.getByTestId("farm-step")).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});

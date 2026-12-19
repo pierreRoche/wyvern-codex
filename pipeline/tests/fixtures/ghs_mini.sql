@@ -134,3 +134,6 @@ INSERT INTO food_combos VALUES
   (5, 'Meat', 'Fish', 'Saute', 'Attack Up', 45, 1, 0),
   (8, 'Meat', 'Fish', 'Fry', 'Attack Up', 10, 11, 0),
   (25, 'Fish', 'Fish', 'Saute', 'Fire Res Up', 11, 0, 0);
+
+CREATE TABLE wyporium (_id INTEGER PRIMARY KEY, item_in_id INTEGER, item_out_id INTEGER, unlock_quest_id INTEGER);
+INSERT INTO wyporium VALUES (1, 5, 2, 1);

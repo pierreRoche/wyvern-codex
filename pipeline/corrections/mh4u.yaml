@@ -52,6 +52,11 @@ fixes:
   - {table: armor_sets, id: "mh4u:armor_set:3083", field: name_fr, value: "Fatalis rouge GX", comment: "nom déduit réduit au suffixe de variante"}
   - {table: armor_sets, id: "mh4u:armor_set:731", field: name_fr, value: "Maille S", comment: "nom déduit réduit au suffixe de variante"}
   - {table: armor_sets, id: "mh4u:armor_set:736", field: name_fr, value: "Maille S", comment: "nom déduit réduit au suffixe de variante"}
+  # Camelot wyvérien, ligne GHS 17 : « Rasoir Nargacuga + » (rareté 8) contre « Griffe Zinogre » (rareté 4).
+  # L'objet 1110 suit 1109 dans la série des reçus, sert dans 10 recettes et n'a aucune autre source ;
+  # 1184 a déjà son échange de rang G (ligne 99).
+  - {table: trades, id: "mh4u:trade:17", field: item_id, value: "mh4u:item:1110",
+     comment: "Alfange Nargacuga et non Rasoir Nargacuga + : déduit de la série GHS, à confirmer en jeu"}
 
 quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiranico, déduits de l'objectif
   - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}

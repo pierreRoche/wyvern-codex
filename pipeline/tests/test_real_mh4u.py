@@ -100,7 +100,7 @@ def test_no_quest_without_english_name(db):
 
 def test_meta(db):
     meta = dict(db.execute("SELECT key, value FROM meta"))
-    assert meta["game"] == "mh4u" and meta["schema_version"] == "11"
+    assert meta["game"] == "mh4u" and meta["schema_version"] == "12"
 
 
 def test_no_non_numeric_cells_in_numeric_columns(db):
@@ -553,3 +553,12 @@ def test_defense_de_quete_conforme_au_yaml(db):
     (orphans,) = one(db, "SELECT COUNT(*) FROM quest_monster_mods m LEFT JOIN quest_monsters qm "
                          "ON qm.quest_id = m.quest_id AND qm.monster_id = m.monster_id WHERE qm.quest_id IS NULL")
     assert orphans == 0
+
+
+def test_trades(db):
+    assert db.execute("SELECT COUNT(*), COUNT(DISTINCT item_id) FROM trades").fetchone() == (128, 128)
+    rows = {r[0]: r[1:] for r in db.execute("SELECT item_id, offer_item_id, unlock_quest_id FROM trades")}
+    assert rows["mh4u:item:1219"] == ("mh4u:item:1074", "mh4u:quest:442")  # Écaille Dire Miralis ← Rempart Gogmazios
+    # Ligne 17 corrigée : Alfange Nargacuga contre Griffe Zinogre ; Rasoir Nargacuga + garde son échange de rang G.
+    assert rows["mh4u:item:1110"] == ("mh4u:item:744", "mh4u:quest:71")
+    assert rows["mh4u:item:1184"] == ("mh4u:item:746", "mh4u:quest:411")

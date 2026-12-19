@@ -50,6 +50,14 @@ export const farmFr = {
     perItem: "Par matériau",
     noQuest: "aucune quête avec ces filtres",
   },
+  trade: {
+    byTrade: "par échange",
+    toTrade: (uses: { quantity: number; name: string }[]) => `dont ${uses.map((u) => `${u.quantity} à échanger contre ${u.name}`).join(", ")}`,
+    unlockTitle: "À débloquer d'abord (Camelot wyvérien)",
+    opens: (trades: { offer: string; item: string }[]) => `pour échanger : ${trades.map((x) => `${x.offer} → ${x.item}`).join(", ")}`,
+    surplus: (n: number) => `${n} en trop (déjà échangés ?)`,
+    ready: "Tu as de quoi faire tes échanges au Camelot wyvérien.",
+  },
 };
 
 export const farmEn: typeof farmFr = {
@@ -102,5 +110,13 @@ export const farmEn: typeof farmFr = {
     note: "Plan computed on averages and secured by the margin: bad luck is still possible. Update your stock between two series of quests.",
     perItem: "By material",
     noQuest: "no quest with these filters",
+  },
+  trade: {
+    byTrade: "by trade",
+    toTrade: (uses: { quantity: number; name: string }[]) => `including ${uses.map((u) => `${u.quantity} to trade for ${u.name}`).join(", ")}`,
+    unlockTitle: "Unlock first (Wyporium)",
+    opens: (trades: { offer: string; item: string }[]) => `to trade: ${trades.map((x) => `${x.offer} → ${x.item}`).join(", ")}`,
+    surplus: (n: number) => `${n} to spare (already traded?)`,
+    ready: "You have what you need for your Wyporium trades.",
   },
 };
