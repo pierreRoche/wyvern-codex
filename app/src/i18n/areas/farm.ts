@@ -55,7 +55,7 @@ export const farmFr = {
     toTrade: (uses: { quantity: number; name: string }[]) => `dont ${uses.map((u) => `${u.quantity} à échanger contre ${u.name}`).join(", ")}`,
     unlockTitle: "À débloquer d'abord (Camelot wyvérien)",
     opens: (trades: { offer: string; item: string }[]) => `pour échanger : ${trades.map((x) => `${x.offer} → ${x.item}`).join(", ")}`,
-    surplus: (n: number) => `${n} en trop : baisse ce nombre si tu les as échangés`,
+    surplus: (n: number) => `${n} en trop (déjà échangés ?)`,
     ready: "Tu as de quoi faire tes échanges au Camelot wyvérien.",
   },
 };
@@ -116,7 +116,7 @@ export const farmEn: typeof farmFr = {
     toTrade: (uses: { quantity: number; name: string }[]) => `including ${uses.map((u) => `${u.quantity} to trade for ${u.name}`).join(", ")}`,
     unlockTitle: "Unlock first (Wyporium)",
     opens: (trades: { offer: string; item: string }[]) => `to trade: ${trades.map((x) => `${x.offer} → ${x.item}`).join(", ")}`,
-    surplus: (n: number) => `${n} to spare: lower this number if you traded them`,
+    surplus: (n: number) => `${n} to spare (already traded?)`,
     ready: "You have what you need for your Wyporium trades.",
   },
 };
