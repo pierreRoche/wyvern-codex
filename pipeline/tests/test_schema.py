@@ -12,12 +12,12 @@ EXPECTED_TABLES = {
     "monster_weakness", "monster_drops", "quests", "quest_monsters", "quest_rewards",
     "quest_prereqs", "weapons", "weapon_recipes", "skill_trees", "skills", "armor",
     "armor_skills", "decorations", "decoration_skills", "motion_values",
-    "rules_constants", "modifiers", "weapon_options", "sources", "gathering_points", "recipes", "armor_sets",
+    "rules_constants", "modifiers", "weapon_options", "sources", "gathering_points", "recipes", "armor_sets", "trades",
 }
 
 
-def test_schema_version_is_11():
-    assert SCHEMA_VERSION == 11
+def test_schema_version_is_12():
+    assert SCHEMA_VERSION == 12
 
 
 def test_recipes_ont_une_variante():

@@ -88,6 +88,11 @@ APP_STATEMENTS = [
 APP_STATEMENTS.append(
     "INSERT INTO decorations (id, name_fr, name_en, rarity, slots, jp_only) VALUES "
     "('mh4u:decoration:9200', 'Joyau test sans recette', 'Test jewel without recipe', 5, 1, 0)")
+# Camelot wyvérien : matériau qui ne s'obtient que par échange (mh4u:trade:1, lui, reçoit un objet aussi récolté).
+APP_STATEMENTS.append(
+    "INSERT INTO items (id, name_fr, name_en, type, rarity) VALUES "
+    "('mh4u:item:9300', 'Carapace test échange', 'Test trade shell', 'Flesh', 5)")
+APP_STATEMENTS.append("INSERT INTO trades VALUES ('mh4u:trade:900', 'mh4u:item:9300', 'mh4u:item:1', 'mh4u:quest:2')")
 SLOTS = ("Head", "Body", "Arms", "Waist", "Legs")
 APP_STATEMENTS.append(
     "INSERT INTO armor (id, name_fr, name_en, slot, rarity, gender, hunter_type, slots, jp_only, set_id, creation_cost) VALUES "

@@ -122,3 +122,22 @@ def test_missing_english_label_is_a_warning(loaded):
     report = run(conn)
     assert any("monster_hitzones.state_en" in w for w in report.warnings)
     assert "Anglais manquant" in report.warning_categories
+
+
+def test_chained_trade_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("INSERT INTO trades VALUES ('mh4u:trade:2', 'mh4u:item:2', 'mh4u:item:1', 'mh4u:quest:1')")
+    assert any("mh4u:trade:1" in e and "mh4u:item:2" in e for e in run(conn).errors)
+
+
+def test_self_trade_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("INSERT INTO trades VALUES ('mh4u:trade:3', 'mh4u:item:3', 'mh4u:item:3', 'mh4u:quest:1')")
+    assert any("mh4u:trade:3" in e for e in run(conn).errors)
+
+
+def test_trade_with_unknown_item_or_quest_is_an_error(loaded):
+    conn, _ = loaded
+    conn.execute("INSERT INTO trades VALUES ('mh4u:trade:4', 'mh4u:item:3', 'mh4u:item:999', 'mh4u:quest:999')")
+    errors = [e for e in run(conn).errors if "orpheline" in e and "mh4u:trade:4" in e]
+    assert len(errors) == 2

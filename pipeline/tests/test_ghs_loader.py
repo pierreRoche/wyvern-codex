@@ -294,3 +294,9 @@ def test_items_combinable_flag(loaded):
     # l'objet 2 est créé par une combinaison GHS (deux lignes, un seul objet) ; les autres non
     assert one(conn, "SELECT combinable FROM items WHERE id='mh4u:item:2'")[0] == 1
     assert one(conn, "SELECT COUNT(*) FROM items WHERE combinable = 1")[0] == 1
+
+
+def test_trades_item_in_is_received(loaded):
+    conn, _ = loaded
+    assert conn.execute("SELECT id, item_id, offer_item_id, unlock_quest_id FROM trades").fetchall() == [
+        ("mh4u:trade:1", "mh4u:item:5", "mh4u:item:2", "mh4u:quest:1")]

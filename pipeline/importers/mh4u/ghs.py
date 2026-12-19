@@ -226,6 +226,13 @@ class _Loader:
             })
         self.report.note(f"{len(self.excluded_quests)} quête(s) vide(s) exclue(s)")
 
+    def trades(self) -> None:
+        """Camelot wyvérien : dans GHS, item_in est le matériau reçu et item_out celui que l'on donne."""
+        for _id, received, offered, quest_id in self.ghs.execute(
+                "SELECT _id, item_in_id, item_out_id, unlock_quest_id FROM wyporium ORDER BY _id"):
+            self.insert("trades", {"id": sid("trade", _id), "item_id": sid("item", received),
+                                   "offer_item_id": sid("item", offered), "unlock_quest_id": sid("quest", quest_id)})
+
     def quest_links(self) -> None:
         rows = self.ghs.execute("SELECT quest_id, monster_id, COUNT(*), MAX(unstable = 'yes') FROM monster_to_quest "
                                 "GROUP BY quest_id, monster_id")
@@ -440,6 +447,7 @@ class _Loader:
         self.weaknesses()
         self.quests()
         self.quest_links()
+        self.trades()
         self.weapons()
         self.recipes()
         self.skills()

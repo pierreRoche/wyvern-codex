@@ -142,6 +142,13 @@ def _hunting_goals_without_monster(conn: sqlite3.Connection, report: Report) -> 
         report.warn(f"Objectif de chasse sans monstre : {quest_id} « {goal_en} »", "Quêtes sans monstre")
 
 
+def _trades(conn: sqlite3.Connection, report: Report) -> None:
+    """L'appli ne suit qu'un niveau d'échange : un matériau donné ne doit pas être lui-même un matériau reçu."""
+    for trade_id, offer in conn.execute(
+            "SELECT id, offer_item_id FROM trades WHERE offer_item_id IN (SELECT item_id FROM trades) ORDER BY id"):
+        report.error(f"Échange en chaîne : {trade_id} demande {offer}, lui-même reçu par échange")
+
+
 def _untranslated(conn: sqlite3.Connection, report: Report) -> None:
     for table in DISPLAYED_TABLES:
         count, total = conn.execute(f"SELECT SUM(name_fr = name_en), COUNT(*) FROM {table}").fetchone()
@@ -160,6 +167,7 @@ def validate(conn: sqlite3.Connection, allowed_missing_fr: set[str], report: Rep
     _percentages(conn, report)
     _column_types(conn, report)
     _weapon_tree(conn, report)
+    _trades(conn, report)
     _drop_sums(conn, report)
     _quests_without_reward(conn, report)
     _hunting_goals_without_monster(conn, report)
