@@ -20,7 +20,7 @@ Certains matériaux ne s'obtiennent qu'au Camelot wyvérien (Wyporium), en écha
 
 - Source : table `wyporium` de GHS, 128 lignes. `item_in_id` est le matériau **reçu**, `item_out_id` le matériau **donné**, `unlock_quest_id` la quête qui débloque l'échange.
 - Nouvelle table :
-  - `trades(item_id, offer_item_id, unlock_quest_id)`, clé primaire `(item_id, offer_item_id)`, trois clés étrangères vers `items`, `items` et `quests`, aucune colonne nulle ;
+  - `trades(id, item_id, offer_item_id, unlock_quest_id)`, `id` = `mh4u:trade:<n° GHS>` (les corrections du YAML visent un `id`), couple `(item_id, offer_item_id)` unique, trois clés étrangères vers `items`, `items` et `quests`, aucune colonne nulle ;
   - index sur `offer_item_id`.
 - **Correction** : la ligne GHS 17 donne « Rasoir Nargacuga + » (1184, rareté 8) contre « Griffe Zinogre » (744, rareté 4). Elle devient « Alfange Nargacuga » (1110, rareté 4). Indices : 1110 suit 1109 dans la série des reçus et n'apparaît dans aucun échange, alors que 10 recettes l'utilisent et qu'aucune quête, aucun monstre ni aucun lieu ne le donne ; 1184 a déjà son échange (ligne 99, contre « Serre Zinogre »). La correction est écrite dans `pipeline/corrections/mh4u.yaml`, avec ces indices et la mention « à confirmer en jeu ».
 - Le build échoue si un échange cite un objet ou une quête inconnus, si un objet s'échange contre lui-même, ou si un matériau donné est lui-même un matériau reçu : l'appli ne suit qu'un seul niveau d'échange, ce qui suffit aux données actuelles.
@@ -67,6 +67,7 @@ Pour un matériau qui manque, le plan garde les quêtes si au moins une le donne
 - **Liste des besoins** : le matériau donné y apparaît avec son besoin total, une quantité à saisir, et la mention « dont N à échanger contre [matériau reçu] ». La ligne du matériau reçu porte la mention « par échange ».
 - **« À débloquer d'abord »** : cette section précède les étapes du plan quand un échange utilisé n'est pas débloqué. Une entrée par quête de déblocage, sans doublon : la quête (lien), les échanges qu'elle ouvre pour ce plan, et les étapes restantes pour y accéder. Elle ne compte pas dans le total des passages.
 - **Étapes** : les quêtes à farmer rapportent le matériau donné. Le filtre « Seulement les quêtes disponibles » s'y applique ; la section « À débloquer d'abord » reste affichée avec ce filtre.
+- **Tout est prêt** : si le stock couvre déjà tous les matériaux à donner et qu'il ne reste rien à farmer, le plan dit « Tu as de quoi faire tes échanges au Camelot wyvérien. »
 - **Introuvables** : un matériau à échanger n'est plus annoncé comme absent des quêtes. Si c'est le matériau donné que les filtres écartent, c'est lui que le message cite.
 
 ## Recherche de builds et assembleur
