@@ -3,6 +3,16 @@ import type { QueryDb } from "../gameDb";
 
 type Raw = Record<string, unknown>;
 
+/** Rangs où le monstre ne s'affronte que par événement (absent d'une base plus ancienne : aucun). */
+function eventOnlyRanks(extra: unknown): string[] {
+  try {
+    const ranks = (JSON.parse(String(extra)) as Raw | null)?.event_only_ranks;
+    return Array.isArray(ranks) ? ranks.map(String) : [];
+  } catch {
+    return []; // extra illisible : monstre ordinaire
+  }
+}
+
 const MATERIALS = `SELECT DISTINCT item_id FROM recipes
   WHERE kind = 'create' AND (entity_id LIKE '%:armor:%' OR entity_id LIKE '%:decoration:%')`;
 
@@ -44,12 +54,20 @@ export async function loadCraftData(db: QueryDb): Promise<CraftData> {
 
   // Monstres : rangs où le matériau tombe, et quêtes normales de chaque rang (expéditions et quêtes aléatoires inconnues de l'appli).
   const dropRanks = new Map<string, string[]>();
-  const dropRows = await db.select<Raw>(`SELECT DISTINCT item_id, rank FROM monster_drops WHERE item_id IN (${MATERIALS})`);
+  const eventDrops = new Set<string>();
+  const dropRows = await db.select<Raw>(
+    `SELECT DISTINCT d.item_id, d.rank, m.extra FROM monster_drops d JOIN monsters m ON m.id = d.monster_id
+     WHERE d.item_id IN (${MATERIALS})`);
   for (const r of dropRows) {
     const item = String(r.item_id);
+    const rank = String(r.rank);
+    if (eventOnlyRanks(r.extra).includes(rank)) {
+      eventDrops.add(item);
+      continue;
+    }
     const ranks = dropRanks.get(item);
-    if (ranks) ranks.push(String(r.rank));
-    else dropRanks.set(item, [String(r.rank)]);
+    if (!ranks) dropRanks.set(item, [rank]);
+    else if (!ranks.includes(rank)) ranks.push(rank);
   }
   const rankQuests = new Map<string, string[]>();
   for (const r of await db.select<Raw>("SELECT rank, id FROM quests WHERE hub <> 'event'")) {
@@ -69,5 +87,5 @@ export async function loadCraftData(db: QueryDb): Promise<CraftData> {
     for (const r of await db.select<Raw>("SELECT id FROM items WHERE combinable = 1")) combinable.add(String(r.id));
     noRecipe.push(...await withoutRecipe("decorations"));
   }
-  return { recipes, sources, eventQuests, jewelRecipes, dropRanks, rankQuests, combinable, noRecipe };
+  return { recipes, sources, eventQuests, jewelRecipes, dropRanks, eventDrops, rankQuests, combinable, noRecipe };
 }

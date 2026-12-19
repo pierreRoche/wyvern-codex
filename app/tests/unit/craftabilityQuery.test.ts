@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
 import { loadCraftData } from "../../src/data/queries/craftability";
+import { craftStates } from "../../src/domain/craftability";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
@@ -60,9 +61,45 @@ describe("loadCraftData", () => {
   });
 });
 
+describe("monstres affrontés seulement par événement", () => {
+  it("sépare leurs drops des rangs ouverts par les quêtes normales", async () => {
+    const db = {
+      schemaVersion: 11,
+      select: async (sql: string) => {
+        if (!/FROM monster_drops d JOIN monsters/.test(sql)) return [];
+        const extra = '{"event_only_ranks": ["G"]}';
+        return [
+          { item_id: "i:blanc", rank: "G", extra },
+          { item_id: "i:deux", rank: "G", extra },
+          { item_id: "i:deux", rank: "G", extra: "{}" },
+          { item_id: "i:haut", rank: "HR", extra },
+        ];
+      },
+    };
+    const d = await loadCraftData(db as never);
+    expect([...d.eventDrops].sort()).toEqual(["i:blanc", "i:deux"]);
+    expect([...d.dropRanks]).toEqual([["i:deux", ["G"]], ["i:haut", ["HR"]]]);
+  });
+});
+
 describe("loadCraftData sur la vraie base", () => {
   const REAL = join(import.meta.dirname, "..", "..", "..", "data", "mh4u.game.db");
   // La vraie base n'est pas versionnée : sans elle, ce contrôle est sauté.
+  it.skipIf(!existsSync(REAL))("pièces Fatalis blanc : événement, même avec toutes les quêtes ouvertes ; Kirin de rang G : fabricable", async () => {
+    const real = await openGameDb(REAL, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    try {
+      const states = craftStates(await loadCraftData(real), () => true);
+      const byDrop = async (monster: string) => (await real.select<{ id: string }>(
+        `SELECT DISTINCT r.entity_id AS id FROM recipes r JOIN monster_drops d ON d.item_id = r.item_id
+         WHERE r.kind = 'create' AND r.entity_id LIKE '%:armor:%' AND d.monster_id = ?1 AND d.rank = 'G'`, [monster])).map((r) => states.get(r.id));
+      const white = await byDrop("mh4u:monster:106");
+      expect(white).toHaveLength(10);
+      expect(new Set(white)).toEqual(new Set(["event"]));
+      expect(await byDrop("mh4u:monster:93")).toContain("ok");
+    } finally {
+      await real.close();
+    }
+  });
   it.skipIf(!existsSync(REAL))("chaque rang de drop d'un matériau a des quêtes normales", async () => {
     const real = await openGameDb(REAL, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
     try {

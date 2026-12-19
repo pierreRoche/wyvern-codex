@@ -21,7 +21,7 @@ export interface CraftStates {
 /** Recettes illisibles : aucun état connu, donc les filtres n'écartent rien. */
 const NO_DATA: CraftData = {
   recipes: new Map(), sources: new Map(), eventQuests: new Set(), jewelRecipes: true,
-  dropRanks: new Map(), rankQuests: new Map(), combinable: new Set(), noRecipe: [],
+  dropRanks: new Map(), eventDrops: new Set(), rankQuests: new Map(), combinable: new Set(), noRecipe: [],
 };
 
 /**

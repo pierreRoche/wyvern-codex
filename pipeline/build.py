@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pipeline.canteen import import_canteen, load_canteen
 from pipeline.corrections import apply_corrections, load_corrections
+from pipeline.event_monsters import import_event_monsters, load_event_monsters
 from pipeline.random_quests import import_random_quests, load_random_quests
 from pipeline.quest_mods import import_quest_mods, load_quest_mods
 from pipeline.report import Report
@@ -81,6 +82,8 @@ def build_game(importer, pipeline_dir: Path, data_dir: Path, report: Report) -> 
             import_quest_mods(conn, quest_mods, importer.game, report)
             random_quests = load_random_quests(Path(pipeline_dir) / "rules" / f"{importer.game}-random-quests.yaml")
             import_random_quests(conn, random_quests, importer.game, report)
+            event_monsters = load_event_monsters(Path(pipeline_dir) / "rules" / f"{importer.game}-event-monsters.yaml")
+            import_event_monsters(conn, event_monsters, importer.game, report)
             validate(conn, corrections.missing_fr_allowed, report,
                      vocabularies=getattr(importer, "vocabularies", dict)())
             if report.ok:
