@@ -110,9 +110,11 @@ test("builds : « Essayer dans un build » depuis la collection, « seulement me
     await expect.poll(() => heads.count()).toBeGreaterThan(1);
     await page.getByTestId("build-forged-only").check();
     await expect(heads).toHaveCount(1);
-    await expect(heads.first()).toHaveAttribute("value", "Heaume Rathalos — pas encore accessible");
+    // Pièce forgée : jamais signalée, même si ses matériaux ne sont pas encore accessibles (Progression vide).
+    await expect(heads.first()).toHaveAttribute("value", "Heaume Rathalos");
     await pick(page, "Head", "Heaume Rathalos", "mh4u:armor:2240");
     await expect(page.getByTestId("build-unforged-Head")).toHaveCount(0);
+    await expect(page.getByTestId("build-craft-Head")).toHaveCount(0);
     await expect(page.getByTestId("build-unforged-Body")).toBeVisible();
     await page.getByTestId("build-recipe-Body").click();
     await expect(page.getByTestId("build-recipe-list-Body").getByRole("button").first()).toBeVisible();

@@ -39,7 +39,7 @@ type ExcludedCounts = { armor: number; decorations: number };
 type Run =
   | { state: "idle" }
   | { state: "running"; progress: SearchProgress; results: SearchResult[]; request: SearchRequest }
-  | { state: "done"; outcome: SearchOutcome; request: SearchRequest; excludedCounts: ExcludedCounts }
+  | { state: "done"; outcome: SearchOutcome; request: SearchRequest; excludedCounts: ExcludedCounts; craftUnreadable: boolean }
   | { state: "error" };
 
 /** Champ de recherche d'un talent (liste de suggestions) : un libellé exact choisit le palier, puis le champ se vide. */
@@ -142,6 +142,15 @@ export function SearchTab(p: SearchTabProps) {
       decorations: excludedIds(p.craft.states, data.decorations.keys(), f),
     };
   }, [p.craft, data, req.craftableOnly, req.noEvent]);
+  // Nombres affichés : les éléments réservés au Japon ne comptent que s'ils sont affichés (les ensembles passés à la recherche restent complets).
+  const excludedShown = useMemo(() => {
+    if (!excluded) return undefined;
+    const shown = (ids: Set<string>, jp: (id: string) => boolean | undefined) => p.showHidden ? ids.size : [...ids].filter((id) => !jp(id)).length;
+    return {
+      armor: shown(excluded.armor, (id) => data.armor.get(id)?.jpOnly),
+      decorations: shown(excluded.decorations, (id) => data.decorations.get(id)?.jpOnly),
+    };
+  }, [excluded, data, p.showHidden]);
   const label = (id: string, list: SkillOption[]) => list.find((o) => o.skillId === id)?.label ?? id;
 
   const launch = () => {
@@ -156,7 +165,7 @@ export function SearchTab(p: SearchTabProps) {
       done: (outcome) => {
         handle.current = null;
         if (outcome.rejected > 0) void error(`Recherche de builds : ${outcome.rejected} résultat(s) écarté(s) par le contrôle de l'assembleur.`).catch(() => {});
-        if (mounted.current) setRun({ state: "done", outcome, request, excludedCounts: { armor: excluded.armor.size, decorations: excluded.decorations.size } });
+        if (mounted.current) setRun({ state: "done", outcome, request, excludedCounts: { armor: excludedShown?.armor ?? 0, decorations: excludedShown?.decorations ?? 0 }, craftUnreadable: p.craft?.unreadable ?? false });
       },
       error: (message) => {
         handle.current = null;
@@ -174,7 +183,7 @@ export function SearchTab(p: SearchTabProps) {
   const status = statusText(run, tr);
   // Filtres et nombres de la recherche terminée, pas des cases cochées depuis.
   const craftDiag = run.state === "done" && run.outcome.results.length === 0 && (run.request.craftableOnly || run.request.noEvent)
-    ? tr.builds.search.diagCraft(run.excludedCounts.armor, run.excludedCounts.decorations) : null;
+    ? (run.craftUnreadable ? tr.builds.search.craftUnreadable : tr.builds.search.diagCraft(run.excludedCounts.armor, run.excludedCounts.decorations)) : null;
 
   return (
     <section className="build-search" data-testid="search-tab">
@@ -213,10 +222,11 @@ export function SearchTab(p: SearchTabProps) {
       </div>
       {excluded && (req.craftableOnly || req.noEvent) ? (
         <p className="meta" data-testid="search-excluded">
-          {tr.builds.search.excluded(excluded.armor.size, excluded.decorations.size)}{p.craft && !p.craft.jewelRecipes ? tr.builds.search.jewelsNotFiltered : ""}
+          {p.craft?.unreadable ? tr.builds.search.craftUnreadable
+            : <>{tr.builds.search.excluded(excludedShown?.armor ?? 0, excludedShown?.decorations ?? 0)}{p.craft && !p.craft.jewelRecipes ? tr.builds.search.jewelsNotFiltered : ""}</>}
         </p>
       ) : null}
-      {req.craftableOnly && p.craft && p.craft.doneQuests < 5 ? <p className="meta" data-testid="search-tick-progression">{tr.builds.search.tickProgression}</p> : null}
+      {req.craftableOnly && p.craft && p.craft.progressionAvailable && !p.craft.unreadable && p.craft.doneQuests < 5 ? <p className="meta" data-testid="search-tick-progression">{tr.builds.search.tickProgression}</p> : null}
       <div className="filters-row">
         <label>
           {tr.builds.search.weapon}{" "}

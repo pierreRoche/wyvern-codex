@@ -22,6 +22,8 @@ export async function loadForgeData(db: Db): Promise<ForgeData> {
   const armorRecipes = new Map<string, Recipes>();
   for (const r of rows) {
     const id = String(r.entity_id);
+    // Les recettes de joyaux (`:decoration:`) n'ont rien à faire dans les recettes d'armes.
+    if (!id.includes(":armor:") && !id.includes(":weapon:")) continue;
     const target = id.includes(":armor:") ? armorRecipes : weaponRecipes;
     const rec = target.get(id) ?? { create: [], upgrade: [] };
     const line: RecipeLine = { itemId: String(r.item_id), itemName: String(r.item_name), quantity: Number(r.quantity) };

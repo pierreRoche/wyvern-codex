@@ -1,4 +1,4 @@
--- Schéma commun des bases <jeu>.game.db — version 9.
+-- Schéma commun des bases <jeu>.game.db — version 11.
 -- Tous les identifiants sont des textes stables « <jeu>:<type>:<id source> ».
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

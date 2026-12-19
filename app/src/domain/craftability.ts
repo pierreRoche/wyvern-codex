@@ -35,8 +35,11 @@ function materialState(data: CraftData, itemId: string, available: (questId: str
   return quests.length > 0 ? "event" : "ok";
 }
 
-/** État de chaque élément qui a une recette : pire matériau d'une variante, meilleure variante de l'élément. */
-export function craftStates(data: CraftData, available: (questId: string) => boolean): Map<string, CraftState> {
+/**
+ * État de chaque élément qui a une recette : pire matériau d'une variante, meilleure variante de l'élément.
+ * Une pièce marquée « forgée » (`forged`) est toujours « ok » : le joueur l'a déjà, elle n'est jamais écartée ni signalée.
+ */
+export function craftStates(data: CraftData, available: (questId: string) => boolean, forged?: (id: string) => boolean): Map<string, CraftState> {
   const memo = new Map<string, CraftState>();
   const material = (id: string) => {
     let s = memo.get(id);
@@ -50,7 +53,7 @@ export function craftStates(data: CraftData, available: (questId: string) => boo
       const worst = items.reduce<CraftState>((w, i) => (RANK[material(i)] > RANK[w] ? material(i) : w), "ok");
       if (best === null || RANK[worst] < RANK[best]) best = worst;
     }
-    if (best !== null) out.set(id, best);
+    if (best !== null) out.set(id, forged?.(id) ? "ok" : best);
   }
   for (const id of data.noRecipe) out.set(id, "unknown");
   return out;

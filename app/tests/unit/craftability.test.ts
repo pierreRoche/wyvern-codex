@@ -98,6 +98,23 @@ describe("matériaux sans quête normale connue", () => {
   it("matériau sans source : ok", () => expect(craftStates(withRanks([]), avail([])).get("a:shop")).toBe("ok"));
 });
 
+describe("pièce forgée", () => {
+  const forged = (ids: string[]) => (id: string) => ids.includes(id);
+  it("forgée + pas encore accessible : fabricable, jamais écartée", () => {
+    const s = craftStates(data(), available, forged(["a:locked"]));
+    expect(s.get("a:locked")).toBe("ok");
+    expect(excludedIds(s, ["a:locked"], { craftableOnly: true, noEvent: true })).toEqual(new Set());
+  });
+  it("forgée + événement : fabricable, jamais écartée", () => {
+    const s = craftStates(data(), available, forged(["a:event"]));
+    expect(s.get("a:event")).toBe("ok");
+    expect(excludedIds(s, ["a:event"], { craftableOnly: true, noEvent: true })).toEqual(new Set());
+  });
+  it("une pièce non forgée garde son état", () => {
+    expect(craftStates(data(), available, forged(["a:locked"])).get("a:event")).toBe("event");
+  });
+});
+
 describe("joyaux sans recette", () => {
   const d = data({ noRecipe: ["d:shogun"] });
   it("recette inconnue", () => expect(craftStates(d, available).get("d:shogun")).toBe("unknown"));

@@ -132,18 +132,19 @@ test("recherche : Progression vide, aucune pièce de fin de jeu ; décocher « f
   try {
     const page = app.page;
     await openSearch(page);
-    // « Maîtrise » (arbre Châtiment, 10 points) vient surtout de pièces de rang G (vérifié sur la vraie base) : Nerscylla X et Z,
-    // armures impériales, Mizuha et fantasque X. Leurs matériaux ne tombent que dans des quêtes pas encore débloquées.
+    // « Affliction +1 (Affliction 10) », tous rangs : sur la vraie base, 50 résultats avec le filtre dont aucune pièce de fin de jeu,
+    // 50 sans le filtre dont 31 en portent (Nerscylla X et Z, armures impériales, Mizuha et fantasque X : matériaux de quêtes pas encore débloquées).
     const lateGame = /(Nerscylla|impériale|Mizuha|fantasque) [XZ]/;
     await expect(page.getByTestId("search-craftable-only")).toBeChecked();
     await expect(page.getByTestId("search-no-event")).toBeChecked();
     // La Progression est chargée quand la ligne des écartés est calculée.
     await expect(page.getByTestId("search-excluded")).toContainText("écartés");
-    await page.getByTestId("search-rank").selectOption("G");
-    await addSkill(page, "Maîtrise (Châtiment 10)");
+    await addSkill(page, "Affliction +1 (Affliction 10)");
     await page.getByTestId("search-run").click();
     await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "complete");
     const filtered = await page.getByTestId("search-result").allTextContents();
+    // Sans résultat, l'assertion négative serait vide.
+    expect(filtered.length).toBeGreaterThan(0);
     expect(filtered.some((t) => lateGame.test(t))).toBe(false);
 
     await page.getByTestId("search-craftable-only").uncheck();
@@ -153,6 +154,32 @@ test("recherche : Progression vide, aucune pièce de fin de jeu ; décocher « f
     const all = await page.getByTestId("search-result").allTextContents();
     expect(all.length).toBeGreaterThan(0);
     expect(all.some((t) => lateGame.test(t))).toBe(true);
+  } finally {
+    await app.close();
+  }
+});
+
+test("recherche : une pièce forgée n'est jamais écartée, même sans quête cochée dans Progression", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    const excludedPieces = async () => {
+      const text = (await page.getByTestId("search-excluded").textContent()) ?? "";
+      return Number(/^(\d+) pi/.exec(text)?.[1]);
+    };
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    const before = await excludedPieces();
+    expect(before).toBeGreaterThan(0);
+    // « Heaume Rathalos » demande une quête pas encore faite : écarté tant qu'il n'est pas forgé.
+    await page.getByTestId("sidebar-collection").click();
+    await expect(page.getByTestId("collection-total")).toBeVisible();
+    await page.getByTestId("collection-tab-armor").click();
+    await page.getByTestId("armor-forged-mh4u:armor:2240").click();
+    await expect(page.getByTestId("armor-forged-mh4u:armor:2240")).toHaveAttribute("aria-pressed", "true");
+    await openSearch(page);
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    await expect.poll(excludedPieces).toBe(before - 1);
   } finally {
     await app.close();
   }

@@ -4,7 +4,7 @@ import type { QueryDb } from "../gameDb";
 type Raw = Record<string, unknown>;
 
 const MATERIALS = `SELECT DISTINCT item_id FROM recipes
-  WHERE kind = 'create' AND (entity_id LIKE 'mh4u:armor:%' OR entity_id LIKE 'mh4u:decoration:%')`;
+  WHERE kind = 'create' AND (entity_id LIKE '%:armor:%' OR entity_id LIKE '%:decoration:%')`;
 
 /** Recettes des pièces d'armure et des joyaux, quêtes qui donnent chacun de leurs matériaux, quêtes d'événement. */
 export async function loadCraftData(db: QueryDb): Promise<CraftData> {
@@ -12,7 +12,7 @@ export async function loadCraftData(db: QueryDb): Promise<CraftData> {
   const recipes = new Map<string, string[][]>();
   const rows = await db.select<Raw>(
     `SELECT entity_id, ${jewelRecipes ? "variant" : "1"} AS variant, item_id FROM recipes
-     WHERE kind = 'create' AND (entity_id LIKE 'mh4u:armor:%' OR entity_id LIKE 'mh4u:decoration:%')
+     WHERE kind = 'create' AND (entity_id LIKE '%:armor:%' OR entity_id LIKE '%:decoration:%')
      ORDER BY entity_id, variant`);
   for (const r of rows) {
     const id = String(r.entity_id);

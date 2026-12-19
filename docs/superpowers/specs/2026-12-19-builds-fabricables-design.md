@@ -46,6 +46,8 @@ Les cas sont examinés dans cet ordre :
 
 - « Seulement ce que je peux fabriquer » écarte les éléments **pas encore accessibles**, **événement** et **recette inconnue**.
 - « Exclure les pièces d'événement » écarte les éléments **événement**.
+- Une pièce marquée **forgée** dans la Progression n'est **jamais écartée**, par aucun des deux filtres : le joueur l'a déjà. Elle compte comme fabricable.
+- Le nombre « écartés » ne compte les éléments réservés au Japon que s'ils sont affichés (« Afficher le contenu masqué »). Si les recettes sont illisibles, la ligne le dit à la place (« Recettes illisibles : les filtres de fabrication sont sans effet. »).
 
 ## Données (pipeline, schéma 11)
 
@@ -86,6 +88,7 @@ Les cas sont examinés dans cet ordre :
 
 ### Assembleur manuel
 
+- Une pièce marquée forgée ne porte aucune mention, ni dans la liste ni sur la ligne de l'élément choisi.
 - Dans les listes de choix des pièces et des joyaux, et sur la ligne de l'élément choisi, une mention **« pas encore accessible »**, **« événement »** ou **« recette inconnue »** suit le nom, comme « non forgée » aujourd'hui. Rien n'est retiré.
 
 ### Base ancienne

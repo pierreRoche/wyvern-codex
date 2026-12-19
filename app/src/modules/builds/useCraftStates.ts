@@ -12,6 +12,10 @@ export interface CraftStates {
   states: Map<string, CraftState>;
   jewelRecipes: boolean;
   doneQuests: number;
+  /** Vrai si les recettes n'ont pas pu être lues : les filtres de fabrication sont alors sans effet. */
+  unreadable: boolean;
+  /** Faux si la Progression est indisponible (base trop ancienne ou illisible) : rien à cocher. */
+  progressionAvailable: boolean;
 }
 
 /** Recettes illisibles : aucun état connu, donc les filtres n'écartent rien. */
@@ -29,13 +33,15 @@ const NO_DATA: CraftData = {
 export function useCraftStates(db: GameDb, progress: ProgressMap, hunterRank: number | null, ready: boolean): CraftStates | null {
   const { t } = useI18n();
   const [data, setData] = useState<CraftData | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
   useEffect(() => {
     let live = true;
     setData(null);
+    setUnreadable(false);
     loadCraftData(db).then((d) => { if (live) setData(d); })
       .catch((e) => {
         void error(`Builds : fabrication illisible : ${String(e)}`).catch(() => {});
-        if (live) setData(NO_DATA);
+        if (live) { setData(NO_DATA); setUnreadable(true); }
       });
     return () => { live = false; };
   }, [db]);
@@ -43,7 +49,8 @@ export function useCraftStates(db: GameDb, progress: ProgressMap, hunterRank: nu
   return useMemo(() => {
     if (!ready || !data || load.status === "loading") return null;
     const progression = load.status === "ready" ? createProgression(load.data, progress, hunterRank) : null;
-    const states = craftStates(data, (q) => isQuestAvailable(progression, q, t));
-    return { states, jewelRecipes: data.jewelRecipes, doneQuests: countDoneQuests(progress) };
-  }, [ready, data, load, progress, hunterRank, t]);
+    // Une pièce forgée n'est jamais écartée : `progress` pilote donc aussi les états.
+    const states = craftStates(data, (q) => isQuestAvailable(progression, q, t), (id) => progress.get(id) === "forged");
+    return { states, jewelRecipes: data.jewelRecipes, doneQuests: countDoneQuests(progress), unreadable, progressionAvailable: load.status === "ready" };
+  }, [ready, data, load, progress, hunterRank, t, unreadable]);
 }
