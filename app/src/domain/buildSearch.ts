@@ -20,6 +20,10 @@ export interface SearchRequest {
   gender: Gender;
   rank: RankFilter;
   forgedOnly: boolean;
+  /** Seulement les pièces et joyaux fabricables d'après la Progression (spec 2026-12-19). */
+  craftableOnly: boolean;
+  /** Écarter les pièces et joyaux dont un matériau ne vient que des quêtes d'événement. */
+  noEvent: boolean;
   weaponId: string | null;
   talismanId: string | null;
   /** Talents voulus : identifiants de paliers positifs (`skills.id`), un par arbre, 6 au plus. */
@@ -41,6 +45,8 @@ export interface SearchInput {
   request: SearchRequest;
   /** Langue des noms triés et des textes produits par la recherche (le worker lit son dictionnaire lui-même). */
   lang: Lang;
+  /** Pièces et joyaux écartés par les filtres de fabrication, calculés sur le fil principal (absent : aucun). */
+  excluded?: { armor: ReadonlySet<string>; decorations: ReadonlySet<string> };
 }
 
 export interface SearchResult {
@@ -109,7 +115,7 @@ function treeName(data: BuildData, id: string) {
  * `watch` (facultatif) : seuls ces arbres négatifs sont surveillés (les arbres des talents voulus le sont toujours) ;
  * sans `watch`, tous ceux de la demande (voir `prepareSearch`, qui ne garde que ceux qui peuvent passer sous leur seuil).
  */
-export function prepare(data: BuildData, req: SearchRequest, watch?: ReadonlySet<string>): Prepared {
+export function prepare(data: BuildData, req: SearchRequest, watch?: ReadonlySet<string>, excludedDecorations?: ReadonlySet<string>): Prepared {
   const trees: string[] = [];
   const index = new Map<string, number>();
   const need: number[] = [];
@@ -151,7 +157,7 @@ export function prepare(data: BuildData, req: SearchRequest, watch?: ReadonlySet
   }
   const decos: Prepared["decos"] = [];
   for (const d of data.decorations.values()) {
-    if (d.jpOnly || d.slots < 1 || d.slots > 3) continue;
+    if (d.jpOnly || d.slots < 1 || d.slots > 3 || excludedDecorations?.has(d.id)) continue;
     const vec = trees.map(() => 0);
     for (const s of d.skills) {
       const i = index.get(s.treeId);
@@ -229,7 +235,7 @@ export function filteredPool(input: SearchInput, prep: Prepared, slot: ArmorSlot
   const allowed = new Set(armorCandidates(input.data, slot, f, input.progress, input.lang));
   // Ordre de la base (et non l'ordre alphabétique des sélecteurs) : départage stable des pièces équivalentes.
   return [...input.data.armor.values()]
-    .filter((p) => allowed.has(p) && prep.resMin.every(({ e }) => p.res[e] !== null))
+    .filter((p) => allowed.has(p) && !input.excluded?.armor.has(p.id) && prep.resMin.every(({ e }) => p.res[e] !== null))
     .map((p) => toCandidate(p, prep, input.data, input.progress));
 }
 
@@ -267,12 +273,12 @@ function lowestTotal(pools: readonly Candidate[][], fixed: Fixed, treeId: string
  */
 export function prepareSearch(input: SearchInput): Prepared {
   const { data, request: req } = input;
-  const full = prepare(data, req);
+  const full = prepare(data, req, undefined, input.excluded?.decorations);
   const pools = SEARCH_ORDER.map((s) => filteredPool(input, full, s));
   const fixed = fixedPart(input, full);
   const watch = new Set<string>();
   for (;;) {
-    const cur = prepare(data, req, watch);
+    const cur = prepare(data, req, watch, input.excluded?.decorations);
     const decos = cur.decos.map((d) => d.deco);
     let grew = false;
     for (let t = full.wanted.length; t < full.trees.length; t++) {
@@ -607,7 +613,7 @@ export function searchBuilds(input: SearchInput, msg: Messages, opts: SearchOpti
 
   const fixed = fixedPart(input, prep);
   // Contrôle indépendant de la réduction des arbres surveillés : toutes les contraintes de la demande.
-  const control = prepare(data, req);
+  const control = prepare(data, req, undefined, input.excluded?.decorations);
   const cands = searchCandidates(input, prep, limit);
   // Les pièces prometteuses d'abord (défense, puis points voulus), pour remplir vite le classement et élaguer davantage.
   for (const list of cands) list.sort((a, b) => desc(a.def, b.def) || b.vec.slice(0, prep.wanted.length).reduce((x, y) => x + y, 0) - a.vec.slice(0, prep.wanted.length).reduce((x, y) => x + y, 0));
