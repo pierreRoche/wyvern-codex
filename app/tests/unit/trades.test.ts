@@ -28,6 +28,13 @@ describe("loadTrades", () => {
   it("noms dans la langue de la base", async () => {
     expect((await loadTrades(withLang(db, "en")))[0]).toMatchObject({ itemName: "Test trade shell", offerName: "Rathalos Shard" });
   });
+  it("à objet donné égal, départage par le numéro de l'objet reçu", async () => {
+    const row = (item: number) => ({
+      item_id: `mh4u:item:${item}`, item_name: "r", offer_item_id: "mh4u:item:2", offer_name: "o", unlock_quest_id: "q", quest_name: "q",
+    });
+    const stub = { schemaVersion: 12, select: async () => [row(10), row(9)] };
+    expect((await loadTrades(stub as never)).map((t) => t.itemId)).toEqual(["mh4u:item:9", "mh4u:item:10"]);
+  });
   it("base de schéma 11 : aucun échange, aucune requête", async () => {
     const old = { schemaVersion: 11, select: async () => { throw new Error("no such table: trades"); } };
     expect(await loadTrades(old as never)).toEqual([]);
@@ -46,5 +53,9 @@ describe("règles d'échange", () => {
     expect(chooseTrade(trades, "a", prog(["q2"]))?.offerId).toBe("y");
     expect(chooseTrade(trades, "a", prog([]))?.offerId).toBe("x");
     expect(chooseTrade(trades, "c", prog([]))).toBeNull();
+  });
+  it("sans Progression, choisit le premier échange de l'objet", () => {
+    const trades = [trade("a", "x", "q1"), trade("a", "y", "q2")];
+    expect(chooseTrade(trades, "a", null)?.offerId).toBe("x");
   });
 });
