@@ -48,7 +48,12 @@ function Picker({ slot, options, selected, onPick, placeholder }: {
           setText(e.target.value);
           // Le nom seul reste accepté quand le libellé porte une mention (pas encore accessible…).
           const o = options.find((x) => x.label === e.target.value) ?? options.find((x) => x.name === e.target.value);
-          if (o) onPick(o.id);
+          if (o) {
+            // Le champ garde le nom seul, même si la liste proposait le libellé avec mention
+            // (et même si la même pièce est choisie à nouveau : `selected` ne change pas alors).
+            if (o.name !== undefined) setText(o.name);
+            onPick(o.id);
+          }
         }}
       />
       <datalist id={listId}>
@@ -99,7 +104,7 @@ export function GearRow(p: GearRowProps) {
       : s === "event" ? tr.builds.gear.craftEvent
       : s === "unknown" ? tr.builds.gear.craftUnknown : null;
   };
-  // Libellé d'une pièce d'armure : même fonction pour la liste et pour le champ une fois choisie.
+  // Libellé d'une pièce d'armure dans la liste (avec mention) ; le champ, lui, garde le nom seul.
   const armorLabel = (a: { id: string; nameFr: string }) => {
     const m = craftMark(a.id);
     return m ? `${a.nameFr} — ${m}` : a.nameFr;
@@ -114,7 +119,7 @@ export function GearRow(p: GearRowProps) {
   }, [data, labels, lang, slot, build.hunter, build.gender, rank, p.forgedOnly, p.showHidden, p.progress, p.craft, tr]);
 
   const weapon = slot === "weapon" && id !== null ? data.weapons.get(id) : undefined;
-  const selected = id === null || slot === "talisman" ? "" : slot === "weapon" ? (weapon ? (labels.get(weapon.id) ?? weapon.nameFr) : id) : (() => { const a = data.armor.get(id); return a ? armorLabel(a) : id; })();
+  const selected = id === null || slot === "talisman" ? "" : slot === "weapon" ? (weapon ? (labels.get(weapon.id) ?? weapon.nameFr) : id) : (data.armor.get(id)?.nameFr ?? id);
   const state = id !== null ? (p.progress.get(id) ?? null) : null;
   const total = slotCount(build, slot, data, p.talismans);
   const used = usedSlots(build.jewels[slot], data);
@@ -187,7 +192,7 @@ export function GearRow(p: GearRowProps) {
           {build.jewels[slot].map((j, i) => (
             <span key={`${j}-${i}`} className="chip static" data-testid={`build-jewel-${slot}`} title={craftMark(j) ?? undefined}>
               {data.decorations.get(j)?.nameFr ?? j}
-              {craftMark(j) ? <small data-testid={`build-jewel-craft-${slot}`}> {craftMark(j)}</small> : null}
+              {craftMark(j) ? <small className="craft-mark" data-testid={`build-jewel-craft-${slot}`}>{craftMark(j)}</small> : null}
               <button data-testid={`build-jewel-remove-${slot}`} aria-label={tr.builds.gear.removeJewel} onClick={() => p.onRemoveJewel(slot, i)}>×</button>
             </span>
           ))}

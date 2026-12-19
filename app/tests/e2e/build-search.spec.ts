@@ -48,7 +48,7 @@ test("recherche : demande → résultats → « Ouvrir dans l'assembleur » (mê
     expect(skills).toContain("Attaque +3");
     await first.getByTestId("search-open").click();
     await expect(page.getByTestId("build-select").locator("option:checked")).toHaveText("Recherche 1");
-    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Tête Wroth — pas encore accessible");
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Tête Wroth");
     await expect(page.getByTestId("build-skill")).toHaveText(skills);
   } finally {
     await app.close();

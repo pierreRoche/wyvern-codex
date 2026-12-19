@@ -82,7 +82,7 @@ test("builds : composer un build, ajouter un talisman, envoyer au comparateur ; 
     const page = app.page;
     await openBuilds(page);
     await expect(page.getByTestId("build-select").locator("option:checked")).toHaveText("Build 1");
-    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Heaume Rathalos — pas encore accessible");
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Heaume Rathalos");
     await expect(page.getByTestId("talisman-item")).toHaveCount(1);
     await expect(skill(page, "Attaque +3")).toBeVisible();
     await expect(page.getByTestId("build-goal-Head")).toHaveAttribute("aria-pressed", "true");
@@ -144,7 +144,7 @@ test("builds : joyau retiré quand la pièce change ; dupliquer, renommer, suppr
     await page.getByTestId("build-rename-input").fill("Mon build");
     await page.getByTestId("build-rename-ok").click();
     await expect(checked).toHaveText("Mon build");
-    await expect(page.getByTestId("build-pick-Arms")).toHaveValue("Avant-bras Kut-Ku — pas encore accessible");
+    await expect(page.getByTestId("build-pick-Arms")).toHaveValue("Avant-bras Kut-Ku");
     await page.getByTestId("build-delete").click();
     await expect(page.getByTestId("build-delete-confirm")).toContainText("Mon build");
     await page.getByTestId("build-delete-ok").click();
@@ -168,11 +168,16 @@ test("builds : l'assembleur signale une pièce pas encore accessible et un joyau
     const name = label.replace(" — pas encore accessible", "");
     await page.getByTestId("build-pick-Head").fill(label);
     await expect(page.getByTestId("build-craft-Head")).toHaveText("pas encore accessible");
-    // Le champ garde le libellé de la liste, et le nom seul reste accepté à la saisie.
-    await expect(page.getByTestId("build-pick-Head")).toHaveValue(label);
+    // Choisi par le libellé avec mention, le champ affiche le nom seul ; le badge porte la mention.
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue(name);
+    // Même pièce choisie à nouveau par son libellé : le champ revient au nom seul.
+    await page.getByTestId("build-pick-Head").fill("x");
+    await page.getByTestId("build-pick-Head").fill(label);
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue(name);
     await page.getByTestId("build-clear-Head").click();
     await page.getByTestId("build-pick-Head").fill(name);
     await expect(page.getByTestId("build-craft-Head")).toHaveText("pas encore accessible");
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue(name);
     // Joyau de recette inconnue, dans la liste d'ajout d'une pièce à emplacements.
     await pick(page, "Arms", "Avant-bras Rathalos", "mh4u:armor:2242");
     const unknown = page.getByTestId("build-jewel-add-Arms").locator("option", { hasText: "— recette inconnue" }).first();
@@ -181,6 +186,47 @@ test("builds : l'assembleur signale une pièce pas encore accessible et un joyau
     await page.getByTestId("build-jewel-add-Arms").selectOption(jewelId);
     await expect(page.getByTestId("build-jewel-craft-Arms")).toHaveText("recette inconnue");
     await expect(page.getByTestId("build-jewel-Arms")).toHaveAttribute("title", "recette inconnue");
+  } finally {
+    await app.close();
+  }
+});
+
+/** Noms (sans mention) des options de la liste d'un emplacement. */
+async function optionNames(page: Page, slot: string) {
+  const values = await page.locator(`#build-list-${slot} option`).evaluateAll((os) => os.map((o) => o.getAttribute("value") ?? ""));
+  return values.map((v) => v.split(" — ")[0]);
+}
+
+test("builds : saisie au clavier à travers le nom d'une autre pièce marquée ; mention « événement »", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openBuilds(page);
+    await page.getByTestId("build-new").click();
+    const names = await optionNames(page, "Head");
+    // Un nom qui est le début d'un autre nom : la saisie passe par la première pièce avant d'atteindre la seconde.
+    const short = names.find((n) => names.some((m) => m !== n && m.startsWith(`${n} `)));
+    expect(short).toBeTruthy();
+    const long = names.find((m) => m !== short && m.startsWith(`${short} `))!;
+    const input = page.getByTestId("build-pick-Head");
+    await input.pressSequentially(long, { delay: 20 });
+    await expect(page.getByTestId("build-row-Head")).toHaveAttribute("data-id", /.+/);
+    await expect(input).toHaveValue(long);
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue(long);
+
+    // Pièce d'événement réelle : mention « événement » (elle l'emporte sur « pas encore accessible »).
+    let found = false;
+    for (const slot of ["Head", "Body", "Arms", "Waist", "Legs"]) {
+      const ev = page.locator(`#build-list-${slot} option[value$=' — événement']`).first();
+      if ((await ev.count()) === 0) continue;
+      const label = (await ev.getAttribute("value")) ?? "";
+      await page.getByTestId(`build-pick-${slot}`).fill(label);
+      await expect(page.getByTestId(`build-craft-${slot}`)).toHaveText("événement");
+      await expect(page.getByTestId(`build-pick-${slot}`)).toHaveValue(label.replace(" — événement", ""));
+      found = true;
+      break;
+    }
+    expect(found).toBe(true);
   } finally {
     await app.close();
   }

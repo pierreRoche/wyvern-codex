@@ -361,3 +361,20 @@ test("changement de langue en direct : les coups du comparateur passent en angla
     await app.close();
   }
 });
+
+test("builds en anglais : mention « not yet available » sur une pièce choisie", async () => {
+  const app = await launchEn();
+  const { page } = app;
+  try {
+    await page.getByTestId("sidebar-builds").click();
+    await page.getByTestId("build-new").click();
+    const marked = page.locator("#build-list-Head option[value$=' — not yet available']").first();
+    await expect(marked).toBeAttached();
+    const label = (await marked.getAttribute("value")) ?? "";
+    await page.getByTestId("build-pick-Head").fill(label);
+    await expect(page.getByTestId("build-craft-Head")).toHaveText("not yet available");
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue(label.replace(" — not yet available", ""));
+  } finally {
+    await app.close();
+  }
+});
