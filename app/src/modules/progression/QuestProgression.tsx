@@ -64,6 +64,33 @@ export function QuestRandomToggle({ db, id, overrides, onOverrides }: {
   );
 }
 
+/** Ce qu'il reste à faire avant une quête, dans l'ordre ; rien si elle n'attend rien. */
+export function UnlockChainList({ progression: p, id, onOpen }: { progression: Progression; id: string; onOpen: (id: string) => void }) {
+  const { t } = useI18n();
+  const chain = unlockChain(p, id, t);
+  if (chain.length === 0) return null;
+  return (
+    <ol data-testid="quest-unlock-chain">
+      {chain.map((s) =>
+        s.type === "quest" ? (
+          <li key={s.quest.id} data-testid="quest-chain-quest" data-id={s.quest.id}>
+            <button className="link" onClick={() => onOpen(s.quest.id)}>{s.quest.nameFr}</button>
+            <span className="detail"> — {levelText(p, s.quest, t)} · {t.progression.categories[s.quest.category]} · {t.progression.statuses[s.status]}</span>
+          </li>
+        ) : (
+          <li key={`${s.condition.questId}|${s.condition.kind}|${s.condition.value}|${s.condition.labelFr}`} data-testid="quest-chain-condition">
+            {s.condition.labelFr}
+            {s.condition.questId !== id ? t.progression.questPage.forQuest(p.quests.get(s.condition.questId)?.nameFr ?? s.condition.questId) : ""}
+            <span className="detail">
+              {" "}— {conditionText(s.state, t)}{s.condition.verified ? "" : t.progression.questPage.unverified}{t.progression.questPage.source(s.condition.source)}
+            </span>
+          </li>
+        ),
+      )}
+    </ol>
+  );
+}
+
 export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
   db: GameDb; id: string; progress: ProgressMap; hunterRank: number | null; onOpen: (id: string) => void;
 }) {
@@ -95,24 +122,7 @@ export function QuestUnlockSections({ db, id, progress, hunterRank, onOpen }: {
         {chain.length === 0 ? (
           <p className="empty">{t.progression.questPage.nothingBefore}</p>
         ) : (
-          <ol data-testid="quest-unlock-chain">
-            {chain.map((s) =>
-              s.type === "quest" ? (
-                <li key={s.quest.id} data-testid="quest-chain-quest" data-id={s.quest.id}>
-                  <button className="link" onClick={() => onOpen(s.quest.id)}>{s.quest.nameFr}</button>
-                  <span className="detail"> — {levelText(p, s.quest, t)} · {t.progression.categories[s.quest.category]} · {t.progression.statuses[s.status]}</span>
-                </li>
-              ) : (
-                <li key={`${s.condition.questId}|${s.condition.kind}|${s.condition.value}|${s.condition.labelFr}`} data-testid="quest-chain-condition">
-                  {s.condition.labelFr}
-                  {s.condition.questId !== id ? t.progression.questPage.forQuest(p.quests.get(s.condition.questId)?.nameFr ?? s.condition.questId) : ""}
-                  <span className="detail">
-                    {" "}— {conditionText(s.state, t)}{s.condition.verified ? "" : t.progression.questPage.unverified}{t.progression.questPage.source(s.condition.source)}
-                  </span>
-                </li>
-              ),
-            )}
-          </ol>
+          <UnlockChainList progression={p} id={id} onOpen={onOpen} />
         )}
         {own.length > 0 ? (
           <>

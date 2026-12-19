@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { error } from "@tauri-apps/plugin-log";
 import { formatValue, kindOfId, loadEntity, type LinkSection } from "../../data/entities";
 import type { GameDb } from "../../data/gameDb";
 import { useI18n } from "../../i18n";
 import { pickName } from "../../i18n/lang";
-import { loadMaterialSources, type MaterialSources } from "../../data/queries/materialSources";
+import { loadFarmSources } from "../../data/queries/farmSources";
+import { loadMaterialSources, type MaterialQuest, type MaterialSources } from "../../data/queries/materialSources";
+import { loadTrades, type Trade } from "../../data/queries/trades";
 import type { Assumptions } from "../../domain/assumptions";
 import { DEFAULT_FILTERS, type MaterialFilters } from "../../domain/materialFilters";
 import type { ProgressMap } from "../../domain/forgeTypes";
@@ -14,8 +16,27 @@ import type { RandomOverrides } from "../../domain/randomQuests";
 import { useProgression } from "../progression/useProgression";
 import { FilterBar } from "./FilterBar";
 import { QuestCard } from "./QuestCard";
+import { TradeGiven, TradeReceived } from "./TradeSection";
 
 const PAGE = 20;
+
+interface ItemTrades { received: Trade[]; given: Trade[]; offers: Map<string, MaterialQuest[]>; failed: boolean }
+const NO_TRADES: ItemTrades = { received: [], given: [], offers: new Map(), failed: false };
+
+/** Échanges de l'objet et quêtes des matériaux à donner ; un échec n'empêche pas d'afficher la fiche. */
+async function loadItemTrades(db: GameDb, id: string): Promise<ItemTrades> {
+  try {
+    const all = await loadTrades(db);
+    const received = all.filter((x) => x.itemId === id);
+    return {
+      received, given: all.filter((x) => x.offerId === id),
+      offers: await loadFarmSources(db, received.map((x) => x.offerId)), failed: false,
+    };
+  } catch (e) {
+    void error(`Échanges illisibles (${id}) : ${String(e)}`).catch(() => {});
+    return { ...NO_TRADES, failed: true };
+  }
+}
 
 export interface ItemPageProps {
   db: GameDb;
@@ -36,14 +57,16 @@ export function ItemPage(p: ItemPageProps) {
   const [data, setData] = useState<MaterialSources | null | undefined>(undefined);
   const [usedIn, setUsedIn] = useState<LinkSection | null>(null);
   const [limit, setLimit] = useState(PAGE);
+  const [trades, setTrades] = useState<ItemTrades>(NO_TRADES);
 
   useEffect(() => {
     let cancelled = false;
     setData(undefined);
     setLimit(PAGE);
-    Promise.all([loadMaterialSources(p.db, p.id), loadEntity(p.db, p.id, t)])
-      .then(([sources, view]) => {
+    Promise.all([loadMaterialSources(p.db, p.id), loadEntity(p.db, p.id, t), loadItemTrades(p.db, p.id)])
+      .then(([sources, view, itemTrades]) => {
         if (cancelled) return;
+        setTrades(itemTrades);
         setData(sources);
         setUsedIn(view?.sections.find((s) => s.key === "usedIn") ?? null);
       })
@@ -57,11 +80,12 @@ export function ItemPage(p: ItemPageProps) {
   }, [p.db, p.id, t]);
 
   const progression = useProgression(p.db, p.progress, p.hunterRank);
-  const ranked = useMemo(
-    () => (data ? rankQuests(data.quests, p.filters, p.assumptions,
-      { available: (id) => isQuestAvailable(progression, id, t), randomOverrides: p.randomOverrides }, t, lang) : []),
-    [data, p.filters, p.assumptions, progression, p.randomOverrides, t, lang],
+  const rank = useCallback(
+    (quests: MaterialQuest[]) => rankQuests(quests, p.filters, p.assumptions,
+      { available: (id) => isQuestAvailable(progression, id, t), randomOverrides: p.randomOverrides }, t, lang),
+    [p.filters, p.assumptions, progression, p.randomOverrides, t, lang],
   );
+  const ranked = useMemo(() => (data ? rank(data.quests) : []), [data, rank]);
 
   const allCount = useMemo(() => (data ? countAllQuests(data.quests, p.assumptions, t, lang) : 0), [data, p.assumptions, t, lang]);
   const obtainable = allCount > 0;
@@ -95,8 +119,11 @@ export function ItemPage(p: ItemPageProps) {
       <section data-testid="where-to-get">
         <h3>{it.whereToGet}</h3>
         <FilterBar filters={p.filters} onChange={p.onFilters} onAssumptions={p.onOpenAssumptions} />
+        {trades.failed ? <p className="warn" data-testid="trades-unavailable">{t.encyclopedia.trade.unavailable}</p> : null}
+        <TradeReceived trades={trades.received} offers={trades.offers} rank={rank} progression={progression}
+          randomOverrides={p.randomOverrides} onOpen={p.onOpen} />
         {!obtainable ? (
-          <p className="empty" data-testid="no-source">{it.noSource}</p>
+          trades.received.length > 0 ? null : <p className="empty" data-testid="no-source">{it.noSource}</p>
         ) : ranked.length === 0 ? (
           <>
             <p className="empty" data-testid="no-match">{it.noMatch}</p>
@@ -116,6 +143,8 @@ export function ItemPage(p: ItemPageProps) {
           </>
         )}
       </section>
+
+      <TradeGiven trades={trades.given} progression={progression} onOpen={p.onOpen} />
 
       {usedIn && usedIn.rows.length > 0 ? (
         <section data-testid="section-Utilisé dans">
