@@ -387,6 +387,7 @@ describe("pièces et joyaux écartés", () => {
     expect(base.results.some((r) => r.armor.Head === armorId)).toBe(true);
     const inp = input({ talismanId: "tal" });
     const out = searchBuilds({ ...inp, excluded: { armor: new Set([armorId]), decorations: new Set(jewelId ? [jewelId] : []) } });
+    expect(out.results.length).toBeGreaterThan(0);
     for (const r of out.results) {
       expect(r.armor.Head).not.toBe(armorId);
       if (jewelId) expect(Object.values(r.jewels).flat()).not.toContain(jewelId);

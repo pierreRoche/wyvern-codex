@@ -84,6 +84,10 @@ APP_STATEMENTS = [
     "INSERT INTO armor_sets (id, name_fr, name_en, rank, hunter_type, rarity) VALUES "
     "('mh4u:armor_set:1', 'Test', 'Test', 'HR', 'Blade', 5), ('mh4u:armor_set:2', 'Test', 'Test', 'HR', 'Gunner', 5)",
 ]
+# Joyau composite sans recette connue (cas « recette inconnue » des filtres de fabrication).
+APP_STATEMENTS.append(
+    "INSERT INTO decorations (id, name_fr, name_en, rarity, slots, jp_only) VALUES "
+    "('mh4u:decoration:9200', 'Joyau test sans recette', 'Test jewel without recipe', 5, 1, 0)")
 SLOTS = ("Head", "Body", "Arms", "Waist", "Legs")
 APP_STATEMENTS.append(
     "INSERT INTO armor (id, name_fr, name_en, slot, rarity, gender, hunter_type, slots, jp_only, set_id, creation_cost) VALUES "

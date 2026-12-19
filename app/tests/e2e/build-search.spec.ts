@@ -126,3 +126,34 @@ test("recherche : cases de fabrication, nombre d'écartés, rappel Progression, 
     await app.close();
   }
 });
+
+test("recherche : Progression vide, aucune pièce de fin de jeu ; décocher « fabricable » la fait revenir", async () => {
+  const app = await launch(makeTempDir("mhapp-user-"));
+  try {
+    const page = app.page;
+    await openSearch(page);
+    // « Maîtrise » (arbre Châtiment, 10 points) vient surtout de pièces de rang G (vérifié sur la vraie base) : Nerscylla X et Z,
+    // armures impériales, Mizuha et fantasque X. Leurs matériaux ne tombent que dans des quêtes pas encore débloquées.
+    const lateGame = /(Nerscylla|impériale|Mizuha|fantasque) [XZ]/;
+    await expect(page.getByTestId("search-craftable-only")).toBeChecked();
+    await expect(page.getByTestId("search-no-event")).toBeChecked();
+    // La Progression est chargée quand la ligne des écartés est calculée.
+    await expect(page.getByTestId("search-excluded")).toContainText("écartés");
+    await page.getByTestId("search-rank").selectOption("G");
+    await addSkill(page, "Maîtrise (Châtiment 10)");
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "complete");
+    const filtered = await page.getByTestId("search-result").allTextContents();
+    expect(filtered.some((t) => lateGame.test(t))).toBe(false);
+
+    await page.getByTestId("search-craftable-only").uncheck();
+    await page.getByTestId("search-run").click();
+    await expect(page.getByTestId("search-status")).toHaveAttribute("data-state", "complete");
+    await expect(page.getByTestId("search-result").first()).toBeVisible();
+    const all = await page.getByTestId("search-result").allTextContents();
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.some((t) => lateGame.test(t))).toBe(true);
+  } finally {
+    await app.close();
+  }
+});

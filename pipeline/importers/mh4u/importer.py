@@ -89,12 +89,7 @@ class Mh4uImporter:
             load_ghs(ghs, conn, self._fr, self.maps, report)
             load_quest_rewards(conn, self._quest_pages(ghs), ghs, self.maps, report)
             quest_items = self._quest_page_items(ghs)
-            try:
-                jewel_recipes = parse_jewel_recipes(parse_js_vars(self.client.get(PAGES["jewels_fr"])))
-            except (KiranicoCacheMiss, ValueError):
-                jewel_recipes = None
-                report.warn("Liste Kiranico des joyaux absente : recettes de joyaux reprises de GHS",
-                            "Recettes de joyaux : repli GHS")
+            jewel_recipes = self._jewel_recipes(report)
             load_jewel_recipes(conn, ghs, jewel_recipes, report)
         finally:
             ghs.close()
@@ -112,6 +107,15 @@ class Mh4uImporter:
         apply_quest_monster_additions(conn, additions, report)
         compute_drop_ranks(conn, report)
         apply_quest_page_drop_ranks(conn, quest_items, report)
+
+    def _jewel_recipes(self, report: Report) -> dict[int, list[list[tuple[int, int]]]] | None:
+        """Recettes de la page Kiranico des joyaux ; None (repli GHS, signalé) si la page manque ou a une forme inattendue."""
+        try:
+            return parse_jewel_recipes(parse_js_vars(self.client.get(PAGES["jewels_fr"])))
+        except (KiranicoCacheMiss, ValueError, KeyError, TypeError):
+            report.warn("Liste Kiranico des joyaux absente : recettes de joyaux reprises de GHS",
+                        "Recettes de joyaux : repli GHS")
+            return None
 
     def _quest_pages(self, ghs: sqlite3.Connection) -> dict[int, dict | None]:
         """_id GHS de la quête → objet « quest » de sa page Kiranico (None si page absente ou inutilisable)."""

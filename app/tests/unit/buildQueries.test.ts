@@ -50,6 +50,7 @@ describe("requêtes du constructeur de build", () => {
     expect(d.weapons.get("mh4u:weapon:7000")!.jpOnly).toBe(true);
     expect([...d.decorations.values()]).toEqual([
       { id: "mh4u:decoration:1572", nameFr: "Joyau attaque 1", slots: 1, jpOnly: false, skills: [{ treeId: "mh4u:skilltree:1", points: 1 }] },
+      { id: "mh4u:decoration:9200", nameFr: "Joyau test sans recette", slots: 1, jpOnly: false, skills: [] },
     ]);
     expect([...d.trees.values()]).toEqual([
       { id: "mh4u:skilltree:1", nameFr: "Attaque", thresholds: [{ skillId: "mh4u:skill:1", points: 10, nameFr: "Attaque + (P)" }] },

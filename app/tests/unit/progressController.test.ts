@@ -114,24 +114,26 @@ describe("createProgressController", () => {
 });
 
 describe("signal de chargement du contrôleur", () => {
-  it("n'est vrai qu'après le chargement, et aussi quand la lecture échoue", async () => {
-    const a = setup();
-    expect(a.c.isLoaded()).toBe(false);
+  // useProgress ne se fie qu'à la carte émise : la première émission marque la progression comme chargée.
+  it("émet une carte après le chargement, y compris vide quand la lecture échoue", async () => {
+    const a = setup(fakeStore([["a", "forged"]]));
+    expect(a.onChange).not.toHaveBeenCalled();
     await a.c.load();
-    expect(a.c.isLoaded()).toBe(true);
+    expect(a.onChange).toHaveBeenCalledTimes(1);
+    expect(a.get().get("a")).toBe("forged");
     const f = fakeStore();
     f.setLoad(Promise.reject(new Error("boom")));
     const b = setup(f);
     await b.c.load();
-    expect(b.c.isLoaded()).toBe(true);
     expect(b.notify).toHaveBeenCalled();
     expect(b.onChange).toHaveBeenCalledTimes(1);
+    expect(b.get().size).toBe(0);
   });
-  it("reste faux après dispose pendant le chargement", async () => {
+  it("n'émet rien si dispose a lieu pendant le chargement", async () => {
     const a = setup();
     const p = a.c.load();
     a.c.dispose();
     await p;
-    expect(a.c.isLoaded()).toBe(false);
+    expect(a.onChange).not.toHaveBeenCalled();
   });
 });

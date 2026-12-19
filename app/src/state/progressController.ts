@@ -3,8 +3,6 @@ import type { ProgressMap, ProgressState } from "../domain/forgeTypes";
 
 export interface ProgressController {
   load(): Promise<void>;
-  /** Vrai une fois la progression lue, ou la lecture échouée (état vide signalé) ; jamais après `dispose`. */
-  isLoaded(): boolean;
   set(entityId: string, state: ProgressState | null): void;
   dispose(): void;
 }
@@ -76,5 +74,5 @@ export function createProgressController(
     disposed = true;
   }
 
-  return { load, set, dispose, isLoaded: () => loaded && !disposed };
+  return { load, set, dispose };
 }

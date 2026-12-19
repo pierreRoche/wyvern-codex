@@ -205,7 +205,10 @@ test("builds : saisie au clavier à travers le nom d'une autre pièce marquée ;
     await page.getByTestId("build-new").click();
     const names = await optionNames(page, "Head");
     // Un nom qui est le début d'un autre nom : la saisie passe par la première pièce avant d'atteindre la seconde.
-    const short = names.find((n) => names.some((m) => m !== n && m.startsWith(`${n} `)));
+    // La plus courte doit porter une mention : c'est elle que la saisie traverse.
+    const values = await page.locator("#build-list-Head option").evaluateAll((os) => os.map((o) => o.getAttribute("value") ?? ""));
+    const marked = new Set(values.filter((v) => v.includes(" — ")).map((v) => v.split(" — ")[0]));
+    const short = names.find((n) => marked.has(n) && names.some((m) => m !== n && m.startsWith(`${n} `)));
     expect(short).toBeTruthy();
     const long = names.find((m) => m !== short && m.startsWith(`${short} `))!;
     const input = page.getByTestId("build-pick-Head");

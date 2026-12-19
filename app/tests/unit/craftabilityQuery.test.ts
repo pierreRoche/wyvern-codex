@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { openGameDb, type GameDb } from "../../src/data/gameDb";
@@ -38,18 +39,37 @@ describe("loadCraftData", () => {
   });
   it("charge rangs de drop, quêtes par rang, combinables et joyaux sans recette", async () => {
     const d = await loadCraftData(db);
-    for (const ranks of d.dropRanks.values()) expect(ranks.length).toBeGreaterThan(0);
+    for (const ranks of d.dropRanks.values()) {
+      expect(ranks.length).toBeGreaterThan(0);
+      for (const rank of ranks) expect(d.rankQuests.has(rank)).toBe(true);
+    }
+    expect(d.noRecipe).toEqual(["mh4u:decoration:9200"]);
+    expect([...(d.dropRanks.get("mh4u:item:2") ?? [])].sort()).toEqual(["G", "HR"]);
     for (const [rank, quests] of d.rankQuests) {
       expect(["LR", "HR", "G"]).toContain(rank);
       expect(quests.some((q) => d.eventQuests.has(q))).toBe(false);
     }
     expect(d.combinable.size).toBeGreaterThan(0);
-    expect(Array.isArray(d.noRecipe)).toBe(true);
     for (const id of d.noRecipe) expect(d.recipes.has(id)).toBe(false);
   });
   it("donne les quêtes sources des matériaux et les quêtes d'événement", async () => {
     const d = await loadCraftData(db);
     expect(d.eventQuests.has("mh4u:quest:3")).toBe(true);
     expect((d.sources.get("mh4u:item:3") ?? []).length).toBeGreaterThan(0); // récolte du lieu 1 au rang LR
+  });
+});
+
+describe("loadCraftData sur la vraie base", () => {
+  const REAL = join(import.meta.dirname, "..", "..", "..", "data", "mh4u.game.db");
+  // La vraie base n'est pas versionnée : sans elle, ce contrôle est sauté.
+  it.skipIf(!existsSync(REAL))("chaque rang de drop d'un matériau a des quêtes normales", async () => {
+    const real = await openGameDb(REAL, nodeFileOps, async (p) => openNodeDb(p, { readOnly: true }));
+    try {
+      const d = await loadCraftData(real);
+      expect(d.dropRanks.size).toBeGreaterThan(0);
+      for (const ranks of d.dropRanks.values()) for (const rank of ranks) expect(d.rankQuests.has(rank)).toBe(true);
+    } finally {
+      await real.close();
+    }
   });
 });

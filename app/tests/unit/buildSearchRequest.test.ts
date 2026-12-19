@@ -37,6 +37,9 @@ describe("demande de recherche enregistrée", () => {
   it("un filtre de fabrication d'un mauvais type est une erreur", () => {
     expect(parseSearchRequest(JSON.stringify({ ...DEFAULT_SEARCH, noEvent: "oui" })).error).toBe(true);
   });
+  it("« seulement ce que je peux fabriquer » d'un mauvais type est une erreur", () => {
+    expect(parseSearchRequest(JSON.stringify({ ...DEFAULT_SEARCH, craftableOnly: 1 })).error).toBe(true);
+  });
   it("clé de réglage", () => {
     expect(GAME_SETTING_KEYS.search).toBe("build.search");
   });

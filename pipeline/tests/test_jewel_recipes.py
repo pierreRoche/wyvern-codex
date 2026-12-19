@@ -1,3 +1,8 @@
+from pathlib import Path
+
+import pytest
+
+from pipeline.importers.mh4u.importer import Mh4uImporter
 from pipeline.importers.mh4u.jewel_recipes import load_jewel_recipes, parse_jewel_recipes
 
 
@@ -40,3 +45,28 @@ def test_sans_page_kiranico_tout_vient_de_ghs(loaded, ghs_conn):
     ghs_conn.execute("INSERT INTO components VALUES (90, 1572, 2, 4, 'Create')")
     load_jewel_recipes(out, ghs_conn, None, report)
     assert out.execute("SELECT COUNT(*) FROM recipes WHERE entity_id = 'mh4u:decoration:1572'").fetchone()[0] == 1
+
+
+def _page(jewels):
+    import json
+    return f"<script>var js_vars = {json.dumps({'jewels': jewels})};</script>"
+
+
+@pytest.mark.parametrize("jewels", [
+    [{"item_id": 1572, "items": [{"id": 2}]}],             # pivot manquant : KeyError
+    [{"item_id": 1572, "items": [{"id": 2, "pivot": 5}]}],  # pivot de mauvais type : TypeError
+    [{"item_id": 1572, "items": None}],                      # liste d'objets absente : TypeError
+])
+def test_page_de_forme_inattendue_replie_sur_ghs(loaded, ghs_conn, jewels):
+    class Client:
+        def get(self, path):
+            return _page(jewels)
+    out, report = loaded
+    ghs_conn.execute("INSERT INTO components VALUES (90, 1572, 2, 4, 'Create')")
+    importer = Mh4uImporter(Path(__file__).resolve().parents[1], Client(), download=lambda url: b"")
+    recipes = importer._jewel_recipes(report)
+    assert recipes is None
+    assert report.warnings_in("Recettes de joyaux : repli GHS")
+    load_jewel_recipes(out, ghs_conn, recipes, report)
+    rows = out.execute("SELECT variant, item_id, quantity FROM recipes WHERE entity_id = 'mh4u:decoration:1572'").fetchall()
+    assert rows == [(1, "mh4u:item:2", 4)]
