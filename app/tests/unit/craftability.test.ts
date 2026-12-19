@@ -185,6 +185,10 @@ describe("matériaux d'échange (Camelot wyvérien)", () => {
     expect(state(direct("q:locked"), true)).toBe("ok");
     expect(state(direct("q:locked"), false)).toBe("locked");
   });
+  it("matériau à donner sans aucune source : ok si l'échange est ouvert, locked sinon", () => {
+    expect(state(offering("m:shop"), true)).toBe("ok");
+    expect(state(offering("m:shop"), false)).toBe("locked");
+  });
   it("deux échanges : le meilleur compte", () => {
     const d = tradeData({ trades: new Map([["m:traded", [{ offerId: "m:locked", questId: "q:a" }, { offerId: "m:open", questId: "q:b" }]]]) });
     expect(craftStates(d, available, undefined, (q) => q === "q:b").get("a:trade")).toBe("ok");
