@@ -7,10 +7,10 @@ import { loadMeta } from "./queries/meta";
  * (écrans ou armes concernés : « base à mettre à jour »), la 8 ni les coups exacts ni la défense de quête
  * (comparateur : combinaison de référence seulement, défense saisie à la main), la 9 pas les textes anglais des états et conditions
  * (colonnes `_en` du schéma 10), la 10 ni les recettes de joyaux (variantes) ni `items.combinable` (filtres de fabrication :
- * joyaux non filtrés), la 11 est la version courante. */
-export const SUPPORTED_SCHEMA_VERSIONS: readonly string[] = ["5", "6", "7", "8", "9", "10", "11"];
+ * joyaux non filtrés), la 11 pas les échanges du Camelot wyvérien (`trades`), la 12 est la version courante. */
+export const SUPPORTED_SCHEMA_VERSIONS: readonly string[] = ["5", "6", "7", "8", "9", "10", "11", "12"];
 /** Version attendue, affichée quand la base est incompatible. */
-export const SUPPORTED_SCHEMA_VERSION = "11";
+export const SUPPORTED_SCHEMA_VERSION = "12";
 
 export class MissingGameDb extends Error {
   readonly path: string;
