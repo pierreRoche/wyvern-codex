@@ -168,6 +168,22 @@ test("farm : matériau d'échange → matériau à donner, échange à débloque
     await expect(unlocks).toContainText("Avancé : Dieu destructeur");
     await expect(page.getByTestId("farm-step").first()).toBeVisible();
     await expect(page.getByTestId("farm-unreachable-quest").filter({ hasText: "Dire Miralis" })).toHaveCount(0);
+    // Échange fait en jeu, matériau reçu saisi en premier : le matériau donné reste affiché, à baisser.
+    const set = async (id: string, qty: string) => {
+      await line(id).getByTestId("farm-qty").fill(qty);
+      await line(id).getByTestId("farm-qty").press("Enter");
+    };
+    await set("1074", "4");
+    await set("1219", "4");
+    await expect(line("1074")).toHaveAttribute("data-need", "0");
+    await expect(line("1074").getByTestId("farm-qty")).toHaveValue("4");
+    await expect(line("1074").getByTestId("farm-line-status")).toContainText("4 en trop");
+    await set("1074", "1");
+    await expect(line("1074").getByTestId("farm-line-status")).toContainText("1 en trop");
+    await set("1074", "0");
+    await expect(line("1074")).toHaveCount(0);
+    await set("1219", "0");
+    await expect(line("1074")).toHaveAttribute("data-need", "4");
     // Deux matériaux reçus déjà en stock : deux de moins à donner.
     await line("1219").getByTestId("farm-qty").fill("2");
     await line("1219").getByTestId("farm-qty").press("Enter");
@@ -180,6 +196,14 @@ test("farm : matériau d'échange → matériau à donner, échange à débloque
     await expect(line("1074")).toHaveAttribute("data-need", "2");
     await expect(page.getByTestId("farm-plan")).toBeVisible();
     await expect(page.getByTestId("farm-unlock")).toHaveCount(0);
+    // Tout est en stock sauf les matériaux reçus : il ne reste qu'à échanger.
+    await expect(page.getByTestId("farm-trade-ready")).toHaveCount(0);
+    const ids = await page.getByTestId("farm-line").evaluateAll((els) => els.map((e) => e.getAttribute("data-id") ?? ""));
+    for (const id of ids.map((x) => x.replace("mh4u:item:", "")).filter((x) => x !== "1219" && x !== "1220")) {
+      await line(id).getByTestId("farm-all").check();
+    }
+    await expect(page.getByTestId("farm-trade-ready")).toBeVisible();
+    await expect(page.getByTestId("farm-step")).toHaveCount(0);
   } finally {
     await app.close();
   }

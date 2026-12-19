@@ -30,6 +30,22 @@ export function expandTrades(
   return { items: [...out.values()], uses };
 }
 
+/**
+ * Garde une ligne aux matériaux à donner encore en stock, même quand plus rien n'est à échanger : après un échange en jeu,
+ * le joueur peut saisir le matériau reçu en premier, puis baisser le matériau donné. `offerIds` : lignes à ne pas plafonner.
+ */
+export function keepOffersInStock(
+  items: ShoppingLine[], inventory: Inventory, trades: readonly Trade[],
+): { items: ShoppingLine[]; offerIds: ReadonlySet<string> } {
+  const ids = new Set(items.map((i) => i.itemId));
+  const offers = new Map(trades.filter((t) => ids.has(t.itemId)).map((t) => [t.offerId, t.offerName]));
+  const spare = [...offers].filter(([id]) => !ids.has(id) && (inventory[id] ?? 0) > 0);
+  return {
+    items: [...items, ...spare.map(([itemId, itemName]) => ({ itemId, itemName, quantity: 0 }))],
+    offerIds: new Set(offers.keys()),
+  };
+}
+
 /** Quêtes à faire pour ouvrir les échanges utilisés, une entrée par quête. */
 export function tradesToUnlock(uses: TradeUse[], p: Progression | null): TradeUnlockNeed[] {
   const byQuest = new Map<string, TradeUnlockNeed>();

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Trade } from "../../src/data/queries/trades";
 import { farmTargets, needLines } from "../../src/domain/inventory";
 import type { Progression } from "../../src/domain/progression";
-import { expandTrades, tradesToUnlock } from "../../src/domain/tradeNeeds";
+import { expandTrades, keepOffersInStock, tradesToUnlock } from "../../src/domain/tradeNeeds";
 
 const trade = (itemId: string, offerId: string, questId: string): Trade =>
   ({ itemId, itemName: itemId, offerId, offerName: offerId, questId, questName: `Quête ${questId}` });
@@ -40,6 +40,27 @@ describe("report des besoins sur le matériau à donner", () => {
     const gog = line("gog", 2);
     expandTrades([line("miralis", 1), gog], {}, TRADES, never, null);
     expect(gog.quantity).toBe(2);
+  });
+});
+
+describe("matériaux à donner encore en stock", () => {
+  it("la ligne reste, avec le stock réel, quand le matériau reçu est saisi avant de baisser le matériau donné", () => {
+    const inv = { miralis: 4, gog: 4 };
+    const r = expandTrades([line("miralis", 4)], inv, TRADES, never, null);
+    const kept = keepOffersInStock(r.items, inv, TRADES);
+    expect(kept.items).toEqual([line("miralis", 4), line("gog", 0)]);
+    expect(needLines(kept.items, inv, "fr", kept.offerIds).find((l) => l.itemId === "gog")).toMatchObject({ need: 0, owned: 4, missing: 0 });
+  });
+  it("besoin direct dépassé : stock réel affiché ; sans stock, aucune ligne ajoutée", () => {
+    const inv = { miralis: 4, gog: 6 };
+    const kept = keepOffersInStock([line("miralis", 4), line("gog", 2)], inv, TRADES);
+    expect(kept.items).toHaveLength(2);
+    expect(needLines(kept.items, inv, "fr", kept.offerIds).find((l) => l.itemId === "gog")).toMatchObject({ need: 2, owned: 6, missing: 0 });
+    expect(keepOffersInStock([line("miralis", 4)], { miralis: 4 }, TRADES).items).toEqual([line("miralis", 4)]);
+  });
+  it("les matériaux sans rapport avec un échange de la liste restent plafonnés au besoin", () => {
+    const kept = keepOffersInStock([line("fer", 2), line("gog", 2)], { fer: 9, gog: 9 }, TRADES);
+    expect(needLines(kept.items, { fer: 9, gog: 9 }, "fr", kept.offerIds).map((l) => l.owned)).toEqual([2, 2]);
   });
 });
 

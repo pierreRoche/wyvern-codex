@@ -7,7 +7,7 @@ import type { GameDb } from "../../data/gameDb";
 import { loadArmorSets } from "../../data/queries/armorSets";
 import { loadFarmSources } from "../../data/queries/farmSources";
 import { loadTrades, type Trade } from "../../data/queries/trades";
-import { expandTrades, tradesToUnlock, type TradeUse } from "../../domain/tradeNeeds";
+import { expandTrades, keepOffersInStock, tradesToUnlock, type TradeUse } from "../../domain/tradeNeeds";
 import { loadForgeData, type ForgeData } from "../../data/queries/forge";
 import type { MaterialQuest } from "../../data/queries/materialSources";
 import type { Assumptions } from "../../domain/assumptions";
@@ -50,7 +50,7 @@ export function FarmPage(p: FarmPageProps) {
   const { t, lang } = useI18n();
   const fmt = (n: number) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US").format(n);
   const [forge, setForge] = useState<{ data: ForgeData; armor: { sets: ArmorSet[]; orphans: ArmorPiece[] } } | null | undefined>(undefined);
-  // Sources chargées pour une liste de manques donnée (map null : échec) ; ignorées dès que la liste change.
+  // Sources chargées pour une liste de matériaux donnée (map null : échec) ; ignorées dès que la liste change.
   const [loaded, setLoaded] = useState<{ key: string; map: Map<string, MaterialQuest[]> | null } | null>(null);
 
   useEffect(() => {
@@ -118,13 +118,17 @@ export function FarmPage(p: FarmPageProps) {
 
   const progression = useProgression(p.db, p.progress, p.hunterRank);
   const ctx = useMemo(() => ({ available: (id: string) => isQuestAvailable(progression, id, t), randomOverrides: p.randomOverrides }), [progression, p.randomOverrides, t]);
+  const options = useMemo(() => (sources ? buildFarmOptions(sources, p.filters, p.assumptions, ctx) : null), [sources, p.filters, p.assumptions, ctx]);
   const expanded = useMemo(() => {
     const items = shopping?.list.items ?? [];
-    if (!sources || !trades) return { items, uses: [] as TradeUse[] };
-    const inQuest = new Set(buildFarmOptions(sources, p.filters, p.assumptions, ctx).flatMap((o) => Object.keys(o.expected)));
+    if (!options || !trades) return { items, uses: [] as TradeUse[] };
+    const inQuest = new Set(options.flatMap((o) => Object.keys(o.expected)));
     return expandTrades(items, p.inventory, trades, (id) => inQuest.has(id), progression);
-  }, [shopping, sources, trades, p.inventory, p.filters, p.assumptions, ctx, progression]);
-  const lines = useMemo(() => needLines(expanded.items, p.inventory, lang), [expanded, p.inventory, lang]);
+  }, [shopping, options, trades, p.inventory, progression]);
+  const lines = useMemo(() => {
+    const kept = keepOffersInStock(expanded.items, p.inventory, trades ?? []);
+    return needLines(kept.items, p.inventory, lang, kept.offerIds);
+  }, [expanded, trades, p.inventory, lang]);
   const traded = useMemo(() => new Set(expanded.uses.map((u) => u.trade.itemId)), [expanded]);
   const unlocks = useMemo(() => tradesToUnlock(expanded.uses, progression), [expanded, progression]);
   const notes = useMemo(() => {
@@ -139,14 +143,14 @@ export function FarmPage(p: FarmPageProps) {
   }, [expanded, t]);
   // Les matériaux reçus par échange ne sont plus des cibles de farm.
   const plan = useMemo(() => {
-    if (!sources) return null;
+    if (!sources || !options) return null;
     const targets = farmTargets(lines.filter((l) => !traded.has(l.itemId)), MARGINS[p.margin].factor);
-    const plan = planFarm(targets, buildFarmOptions(sources, p.filters, p.assumptions, ctx), lang);
+    const plan = planFarm(targets, options, lang);
     return {
       plan, unreachable: classifyUnreachable(plan.unreachable, sources, p.assumptions),
       readyToTrade: traded.size > 0 && targets.length === 0,
     };
-  }, [sources, lines, traded, p.margin, p.filters, p.assumptions, ctx, lang]);
+  }, [sources, options, lines, traded, p.margin, p.assumptions, lang]);
   const perItem = useMemo(() => {
     const out = new Map<string, ReturnType<typeof rankQuests>>();
     for (const l of lines) {

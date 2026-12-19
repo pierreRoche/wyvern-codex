@@ -53,12 +53,19 @@ export function parseMargin(raw: string | null): { value: MarginId; error: boole
   return { value: DEFAULT_MARGIN, error: true };
 }
 
-export interface NeedLine { itemId: string; itemName: string; need: number; owned: number; missing: number }
+/** `uncapped` : `owned` est le stock réel, qui peut dépasser le besoin (matériau à donner au Camelot wyvérien). */
+export interface NeedLine { itemId: string; itemName: string; need: number; owned: number; missing: number; uncapped?: boolean }
 
-/** `lang` : langue du tri par nom. */
-export function needLines(items: ShoppingLine[], inventory: Inventory, lang: Lang): NeedLine[] {
+const NONE: ReadonlySet<string> = new Set();
+
+/** `lang` : langue du tri par nom. `uncapped` : matériaux dont le stock n'est pas plafonné au besoin. */
+export function needLines(items: ShoppingLine[], inventory: Inventory, lang: Lang, uncapped: ReadonlySet<string> = NONE): NeedLine[] {
   const lines = items.map((i) => {
-    const owned = Math.min(inventory[i.itemId] ?? 0, i.quantity);
+    const stock = inventory[i.itemId] ?? 0;
+    if (uncapped.has(i.itemId)) {
+      return { itemId: i.itemId, itemName: i.itemName, need: i.quantity, owned: stock, missing: Math.max(0, i.quantity - stock), uncapped: true };
+    }
+    const owned = Math.min(stock, i.quantity);
     return { itemId: i.itemId, itemName: i.itemName, need: i.quantity, owned, missing: i.quantity - owned };
   });
   const byName = (a: NeedLine, b: NeedLine) => a.itemName.localeCompare(b.itemName, lang);
