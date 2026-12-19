@@ -79,7 +79,7 @@ function App() {
     data.gameSettings, GAME_SETTING_KEYS.comparison, parseComparatorT, defaultComparatorT, data.notify, t);
   const [namedConfigs, setNamedConfigs] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.namedConfigs, parseNamedConfigs, NO_NAMED, data.notify, t);
-  const [progress, setProgress] = useProgress(data.progressStore, data.notify);
+  const [progress, setProgress, progressLoaded] = useProgress(data.progressStore, data.notify);
   const [armorProfile, setArmorProfile] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify, t);
   const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify, t);
@@ -89,7 +89,7 @@ function App() {
   const [weaponTable, setWeaponTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.weaponTable, parseWeaponTable, DEFAULT_WEAPON_TABLE, data.notify, t);
   const [armorTable, setArmorTable] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.armorTable, parseArmorTable, DEFAULT_ARMOR_TABLE, data.notify, t);
   const [margin, setMargin] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.margin, parseMargin, DEFAULT_MARGIN, data.notify, t);
-  const [hunterRank, setHunterRank] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify, t);
+  const [hunterRank, setHunterRank, hunterRankLoaded] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.hunterRank, parseHunterRank, null, data.notify, t);
   const [progressionHub, setProgressionHub] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.hub, parseProgressionHub, DEFAULT_PROGRESSION_HUB, data.notify, t);
   const [savedBuilds, setSavedBuilds, savedBuildsLoaded] = useGameJson(
@@ -266,7 +266,8 @@ function App() {
     content = <BuildsPage key={data.game ?? ""} db={db} showHidden={data.settings.showHidden} progress={progress} onProgress={setProgress}
       saved={savedBuilds} onSaved={setSavedBuilds} loaded={savedBuildsLoaded && talismansLoaded} talismans={talismans} defaultProfile={defaultBuildProfile(armorProfile)}
       onOpen={openEntity} notify={data.notify} onSendToComparator={sendToComparator} onTalismans={setTalismans}
-      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} hunterRank={hunterRank} tab={entry.tab} onTab={onTab} />;
+      search={searchRequest} searchLoaded={searchLoaded} onSearch={setSearchRequest} hunterRank={hunterRank}
+      progressionReady={progressLoaded && (hunterRankLoaded || data.gameSettings === null)} tab={entry.tab} onTab={onTab} />;
   else if (route.view === "list" && route.kind === "weapon")
     content = <WeaponTablePage db={db} showHidden={data.settings.showHidden} progress={progress} onOpen={openEntity}
       state={weaponTable} onState={setWeaponTable} />;

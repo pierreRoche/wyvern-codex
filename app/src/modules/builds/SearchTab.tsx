@@ -39,7 +39,7 @@ type ExcludedCounts = { armor: number; decorations: number };
 type Run =
   | { state: "idle" }
   | { state: "running"; progress: SearchProgress; results: SearchResult[]; request: SearchRequest }
-  | { state: "done"; outcome: SearchOutcome; request: SearchRequest; excludedCounts: ExcludedCounts | null }
+  | { state: "done"; outcome: SearchOutcome; request: SearchRequest; excludedCounts: ExcludedCounts }
   | { state: "error" };
 
 /** Champ de recherche d'un talent (liste de suggestions) : un libellé exact choisit le palier, puis le champ se vide. */
@@ -173,7 +173,7 @@ export function SearchTab(p: SearchTabProps) {
   const diagnosis: DiagnosisLine[] = run.state === "done" ? (run.outcome.diagnosis ?? []) : [];
   const status = statusText(run, tr);
   // Filtres et nombres de la recherche terminée, pas des cases cochées depuis.
-  const craftDiag = run.state === "done" && run.outcome.results.length === 0 && run.excludedCounts && (run.request.craftableOnly || run.request.noEvent)
+  const craftDiag = run.state === "done" && run.outcome.results.length === 0 && (run.request.craftableOnly || run.request.noEvent)
     ? tr.builds.search.diagCraft(run.excludedCounts.armor, run.excludedCounts.decorations) : null;
 
   return (
@@ -212,11 +212,11 @@ export function SearchTab(p: SearchTabProps) {
         </label>
       </div>
       {excluded && (req.craftableOnly || req.noEvent) ? (
-        <p className="note" data-testid="search-excluded">
+        <p className="meta" data-testid="search-excluded">
           {tr.builds.search.excluded(excluded.armor.size, excluded.decorations.size)}{p.craft && !p.craft.jewelRecipes ? tr.builds.search.jewelsNotFiltered : ""}
         </p>
       ) : null}
-      {req.craftableOnly && p.craft && p.craft.doneQuests < 5 ? <p className="note" data-testid="search-tick-progression">{tr.builds.search.tickProgression}</p> : null}
+      {req.craftableOnly && p.craft && p.craft.doneQuests < 5 ? <p className="meta" data-testid="search-tick-progression">{tr.builds.search.tickProgression}</p> : null}
       <div className="filters-row">
         <label>
           {tr.builds.search.weapon}{" "}

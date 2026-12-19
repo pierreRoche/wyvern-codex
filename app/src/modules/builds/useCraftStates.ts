@@ -22,10 +22,11 @@ const NO_DATA: CraftData = {
 
 /**
  * États de fabrication des pièces et joyaux d'après la Progression.
- * Null tant que les recettes ou la Progression se chargent : sans elle, `isQuestAvailable` rendrait tout disponible.
+ * `ready` : quêtes cochées et rang de chasseur lus (sinon la Progression serait vide, donc fausse).
+ * Null tant que `ready` est faux ou que les recettes ou la Progression se chargent : sans elle, `isQuestAvailable` rendrait tout disponible.
  * Une base trop ancienne pour la Progression (« outdated ») ou illisible (« error ») ne bloque pas : tout y compte comme disponible.
  */
-export function useCraftStates(db: GameDb, progress: ProgressMap, hunterRank: number | null): CraftStates | null {
+export function useCraftStates(db: GameDb, progress: ProgressMap, hunterRank: number | null, ready: boolean): CraftStates | null {
   const { t } = useI18n();
   const [data, setData] = useState<CraftData | null>(null);
   useEffect(() => {
@@ -40,9 +41,9 @@ export function useCraftStates(db: GameDb, progress: ProgressMap, hunterRank: nu
   }, [db]);
   const load = useProgressionData(db);
   return useMemo(() => {
-    if (!data || load.status === "loading") return null;
+    if (!ready || !data || load.status === "loading") return null;
     const progression = load.status === "ready" ? createProgression(load.data, progress, hunterRank) : null;
     const states = craftStates(data, (q) => isQuestAvailable(progression, q, t));
     return { states, jewelRecipes: data.jewelRecipes, doneQuests: countDoneQuests(progress) };
-  }, [data, load, progress, hunterRank, t]);
+  }, [ready, data, load, progress, hunterRank, t]);
 }

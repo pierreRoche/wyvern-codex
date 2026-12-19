@@ -112,3 +112,26 @@ describe("createProgressController", () => {
     expect(s.notify).not.toHaveBeenCalled();
   });
 });
+
+describe("signal de chargement du contrôleur", () => {
+  it("n'est vrai qu'après le chargement, et aussi quand la lecture échoue", async () => {
+    const a = setup();
+    expect(a.c.isLoaded()).toBe(false);
+    await a.c.load();
+    expect(a.c.isLoaded()).toBe(true);
+    const f = fakeStore();
+    f.setLoad(Promise.reject(new Error("boom")));
+    const b = setup(f);
+    await b.c.load();
+    expect(b.c.isLoaded()).toBe(true);
+    expect(b.notify).toHaveBeenCalled();
+    expect(b.onChange).toHaveBeenCalledTimes(1);
+  });
+  it("reste faux après dispose pendant le chargement", async () => {
+    const a = setup();
+    const p = a.c.load();
+    a.c.dispose();
+    await p;
+    expect(a.c.isLoaded()).toBe(false);
+  });
+});

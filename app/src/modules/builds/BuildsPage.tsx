@@ -43,6 +43,8 @@ export interface BuildsPageProps {
   onSearch: (r: SearchRequest) => void;
   /** Rang de chasseur de la Progression (null tant qu'il n'est pas choisi). */
   hunterRank: number | null;
+  /** Vrai quand `progress` et `hunterRank` sont chargés depuis la base du jeu courant. */
+  progressionReady: boolean;
   /** Onglet initial (celui de l'entrée d'historique). */
   tab?: string;
   onTab?: (tab: string) => void;
@@ -93,7 +95,7 @@ export function BuildsPage(p: BuildsPageProps) {
     setNotices((n) => [...n, ...r.warnings]);
   }, [data, p.loaded, p.saved, p.talismans, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const craft = useCraftStates(p.db, p.progress, p.hunterRank);
+  const craft = useCraftStates(p.db, p.progress, p.hunterRank, p.progressionReady);
   const build = currentBuild(p.saved);
   const result = useMemo(() => (data && build ? computeBuild(build, data, p.talismans, t, lang) : null), [data, build, p.talismans, t, lang]);
   const exported = useMemo(() => {
