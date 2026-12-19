@@ -19,6 +19,7 @@ const data = (over: Partial<CraftData> = {}): CraftData => ({
   jewelRecipes: true,
   dropRanks: new Map(),
   rankQuests: new Map(),
+  eventDrops: new Set(),
   combinable: new Set(),
   noRecipe: [],
   ...over,
@@ -81,6 +82,14 @@ describe("matériaux sans quête normale connue", () => {
   it("drop sans aucune quête : suit le rang", () => {
     const d = withRanks(["HR"]);
     d.sources.delete("m:dropEvent");
+    expect(craftStates(d, avail(["HR"])).get("a:drop")).toBe("ok");
+  });
+  it("drop d'un monstre d'événement, sans quête connue : event même si le rang est ouvert", () => {
+    const d = { ...withRanks(["G"]), eventDrops: new Set(["m:shop"]) };
+    expect(craftStates(d, avail(["G"])).get("a:shop")).toBe("event");
+  });
+  it("drop d'un monstre d'événement qui tombe aussi d'un autre monstre : suit le rang", () => {
+    const d = { ...withRanks(["HR"]), eventDrops: new Set(["m:drop"]) };
     expect(craftStates(d, avail(["HR"])).get("a:drop")).toBe("ok");
   });
   it("rang sans aucune quête normale : reste locked", () => {

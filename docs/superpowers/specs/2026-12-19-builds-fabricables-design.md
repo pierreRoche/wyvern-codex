@@ -25,9 +25,9 @@ Les quêtes qui peuvent donner un matériau sont celles de « Où l'obtenir » (
 Les cas sont examinés dans cet ordre :
 
 1. **Une quête normale (hors événement) le donne** : **obtenable** si l'une d'elles est disponible, sinon **pas encore accessible**.
-2. **Aucune quête normale, mais il tombe d'un monstre** (`monster_drops`) : l'appli ne connaît ni les expéditions ni les quêtes de guilde aléatoires. Il est **obtenable** dès qu'une quête normale du rang d'un de ses drops (LR, HR ou G) est disponible, sinon **pas encore accessible**. Il n'est jamais « événement seulement ». Limite acceptée : un monstre de fin de jeu sans quête connue compte comme accessible dès les premières quêtes de son rang.
+2. **Aucune quête normale, mais il tombe d'un monstre** (`monster_drops`) : l'appli ne connaît ni les expéditions ni les quêtes de guilde aléatoires. Il est **obtenable** dès qu'une quête normale du rang d'un de ses drops (LR, HR ou G) est disponible, sinon **pas encore accessible**. Exception : les monstres affrontés seulement par événement à ce rang (`pipeline/rules/mh4u-event-monsters.yaml` → `monsters.extra.event_only_ranks` : Fatalis, Fatalis blanc, Dalamadur, Rathian d'or et Rathalos d'argent de rang G) ne comptent pas ici ; un matériau qui ne tombe que d'eux est « événement seulement », même si GHS ne contient pas la quête. Limite acceptée : les autres monstres sans quête connue comptent comme accessibles dès les premières quêtes de leur rang.
 3. **Combinable** (`items.combinable`, table `combining` de GHS) : obtenable (exemple : Poudre de vie).
-4. **Événement seulement** : il a des sources et toutes sont des quêtes d'événement (`quests.hub = 'event'`) ; tickets, coupons…
+4. **Événement seulement** : toutes ses sources connues sont des quêtes d'événement (`quests.hub = 'event'` ; tickets, coupons…) ou des monstres d'événement (cas 2).
 5. **Sans source** : objet acheté, etc. L'appli ne juge pas : obtenable.
 
 « Disponible » a le même sens que dans le filtre « Quêtes disponibles » de « Où l'obtenir » : la fonction `isQuestAvailable` (`app/src/domain/progression.ts`) appliquée à la Progression du joueur (quêtes cochées « faites », rang de chasseur). Une quête dont une condition est « à vérifier » compte comme disponible. Les quêtes d'événement ne sont jamais disponibles pour ce filtre, puisque la Progression ne les suit pas.

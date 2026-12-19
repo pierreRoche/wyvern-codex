@@ -1,0 +1,21 @@
+# Monstres affrontés seulement par quête d'événement à un rang donné — Monster Hunter 4 Ultimate.
+#
+# GHS ne contient pas toutes les quêtes d'événement : sans cette liste, la recherche de builds prendrait ces monstres pour
+# des monstres d'expédition ou de quête de guilde aléatoire, donc accessibles dès que le rang est ouvert.
+# Critère : aucune quête normale à ce rang dans GHS, et absents des quêtes de guilde et des expéditions de la liste citée.
+# Absents d'ici exprès (aucune quête normale, mais quêtes de guilde ou expéditions) : Velocidrome, Yian Kut-Ku (et bleu),
+# Basarios (et rubis), Yian Garuga, Kirin (et Oroshi), Deviljho sauvage.
+#
+# ranks : rang → numéros GHS (mh4u:monster:<n>).
+
+source: >-
+  https://pastebin.com/jpfaJUCv (monstres des expéditions et des quêtes de guilde par rang, liste de joueur, 2015) ;
+  https://www.gamerguides.com/monster-hunter-4/guide/extras/dlc-2 (Rathian d'or, Rathalos d'argent, Fatalis blanc et
+  Dalamadur de rang G : quêtes d'événement) ; Fatalis de rang G : déduit de son absence des deux listes. Lu le 2026-12-19.
+ranks:
+  G:
+    - 71   # Rathian d'or
+    - 74   # Rathalos d'argent
+    - 101  # Dalamadur
+    - 104  # Fatalis
+    - 106  # Fatalis ancien (Fatalis blanc)

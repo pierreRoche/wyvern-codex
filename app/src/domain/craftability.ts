@@ -10,8 +10,10 @@ export interface CraftData {
   eventQuests: ReadonlySet<string>;
   /** Faux pour une base de schéma ≤ 10 : les joyaux n'ont pas de recette. */
   jewelRecipes: boolean;
-  /** Matériau → rangs distincts (LR, HR, G) où il tombe d'un monstre. */
+  /** Matériau → rangs distincts (LR, HR, G) où il tombe d'un monstre, hors monstres affrontés seulement par événement à ce rang. */
   dropRanks: Map<string, string[]>;
+  /** Matériaux qui tombent d'un monstre affronté seulement par événement (`monsters.extra.event_only_ranks`). */
+  eventDrops: ReadonlySet<string>;
   /** Rang → quêtes hors événement de ce rang. */
   rankQuests: Map<string, string[]>;
   /** Objets créés par une combinaison (`items.combinable`). */
@@ -32,7 +34,7 @@ function materialState(data: CraftData, itemId: string, available: (questId: str
   const ranks = data.dropRanks.get(itemId) ?? [];
   if (ranks.length > 0) return ranks.some((r) => (data.rankQuests.get(r) ?? []).some(available)) ? "ok" : "locked";
   if (data.combinable.has(itemId)) return "ok";
-  return quests.length > 0 ? "event" : "ok";
+  return quests.length > 0 || data.eventDrops.has(itemId) ? "event" : "ok";
 }
 
 /**
