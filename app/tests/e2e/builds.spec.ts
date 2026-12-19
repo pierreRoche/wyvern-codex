@@ -82,7 +82,7 @@ test("builds : composer un build, ajouter un talisman, envoyer au comparateur ; 
     const page = app.page;
     await openBuilds(page);
     await expect(page.getByTestId("build-select").locator("option:checked")).toHaveText("Build 1");
-    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Heaume Rathalos");
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue("Heaume Rathalos — pas encore accessible");
     await expect(page.getByTestId("talisman-item")).toHaveCount(1);
     await expect(skill(page, "Attaque +3")).toBeVisible();
     await expect(page.getByTestId("build-goal-Head")).toHaveAttribute("aria-pressed", "true");
@@ -110,7 +110,7 @@ test("builds : « Essayer dans un build » depuis la collection, « seulement me
     await expect.poll(() => heads.count()).toBeGreaterThan(1);
     await page.getByTestId("build-forged-only").check();
     await expect(heads).toHaveCount(1);
-    await expect(heads.first()).toHaveAttribute("value", "Heaume Rathalos");
+    await expect(heads.first()).toHaveAttribute("value", "Heaume Rathalos — pas encore accessible");
     await pick(page, "Head", "Heaume Rathalos", "mh4u:armor:2240");
     await expect(page.getByTestId("build-unforged-Head")).toHaveCount(0);
     await expect(page.getByTestId("build-unforged-Body")).toBeVisible();
@@ -144,12 +144,43 @@ test("builds : joyau retiré quand la pièce change ; dupliquer, renommer, suppr
     await page.getByTestId("build-rename-input").fill("Mon build");
     await page.getByTestId("build-rename-ok").click();
     await expect(checked).toHaveText("Mon build");
-    await expect(page.getByTestId("build-pick-Arms")).toHaveValue("Avant-bras Kut-Ku");
+    await expect(page.getByTestId("build-pick-Arms")).toHaveValue("Avant-bras Kut-Ku — pas encore accessible");
     await page.getByTestId("build-delete").click();
     await expect(page.getByTestId("build-delete-confirm")).toContainText("Mon build");
     await page.getByTestId("build-delete-ok").click();
     await expect(page.getByTestId("build-select").locator("option")).toHaveCount(1);
     await expect(checked).toHaveText("Build 1");
+  } finally {
+    await app.close();
+  }
+});
+
+test("builds : l'assembleur signale une pièce pas encore accessible et un joyau de recette inconnue", async () => {
+  const app = await launch();
+  try {
+    const page = app.page;
+    await openBuilds(page);
+    await page.getByTestId("build-new").click();
+    // Progression vide : une partie des pièces demande une quête pas encore faite.
+    const marked = page.locator("#build-list-Head option[value$=' — pas encore accessible']").first();
+    await expect(marked).toBeAttached();
+    const label = (await marked.getAttribute("value")) ?? "";
+    const name = label.replace(" — pas encore accessible", "");
+    await page.getByTestId("build-pick-Head").fill(label);
+    await expect(page.getByTestId("build-craft-Head")).toHaveText("pas encore accessible");
+    // Le champ garde le libellé de la liste, et le nom seul reste accepté à la saisie.
+    await expect(page.getByTestId("build-pick-Head")).toHaveValue(label);
+    await page.getByTestId("build-clear-Head").click();
+    await page.getByTestId("build-pick-Head").fill(name);
+    await expect(page.getByTestId("build-craft-Head")).toHaveText("pas encore accessible");
+    // Joyau de recette inconnue, dans la liste d'ajout d'une pièce à emplacements.
+    await pick(page, "Arms", "Avant-bras Rathalos", "mh4u:armor:2242");
+    const unknown = page.getByTestId("build-jewel-add-Arms").locator("option", { hasText: "— recette inconnue" }).first();
+    await expect(unknown).toBeAttached();
+    const jewelId = (await unknown.getAttribute("value")) ?? "";
+    await page.getByTestId("build-jewel-add-Arms").selectOption(jewelId);
+    await expect(page.getByTestId("build-jewel-craft-Arms")).toHaveText("recette inconnue");
+    await expect(page.getByTestId("build-jewel-Arms")).toHaveAttribute("title", "recette inconnue");
   } finally {
     await app.close();
   }

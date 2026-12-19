@@ -206,7 +206,7 @@ export function BuildsPage(p: BuildsPageProps) {
           <section className="build-gear">
             {GEAR_SLOTS.map((slot) => (
               <GearRow key={`${build.id}-${slot}`} slot={slot} build={build} data={data} talismans={p.talismans} progress={p.progress}
-                showHidden={p.showHidden} forgedOnly={p.saved.forgedOnly} db={p.db} onGear={onGear} onAddJewel={onAddJewel}
+                showHidden={p.showHidden} forgedOnly={p.saved.forgedOnly} craft={craft} db={p.db} onGear={onGear} onAddJewel={onAddJewel}
                 onRemoveJewel={(s, i) => update(removeJewel(build, s, i))} onProgress={p.onProgress} onOpen={p.onOpen} />
             ))}
           </section>
