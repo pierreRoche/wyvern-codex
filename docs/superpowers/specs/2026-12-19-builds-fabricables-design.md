@@ -1,6 +1,6 @@
 # Recherche de builds : pièces fabricables et exclusivités d'événement — design
 
-Date : 2026-12-19. Statut : design validé par le joueur en conversation.
+Date : 2026-12-19. Statut : design validé par le joueur en conversation ; règles des matériaux et joyaux sans recette corrigées avec son accord pendant l'implémentation (mesure sur la vraie base : 184 des 368 pièces « événement » l'étaient à tort).
 
 ## Objectif
 
@@ -22,10 +22,13 @@ Les quêtes qui peuvent donner un matériau sont celles de « Où l'obtenir » (
 
 ### État d'un matériau
 
-- **sans source** : aucune quête ne le donne (objet acheté, combiné, expédition…). L'appli ne juge pas : il compte comme obtenable.
-- **événement seulement** : il a des sources et toutes sont des quêtes d'événement (`quests.hub = 'event'`).
-- **obtenable** : au moins une source est une quête hors événement et disponible.
-- **pas encore accessible** : il a des sources hors événement, mais aucune n'est disponible.
+Les cas sont examinés dans cet ordre :
+
+1. **Une quête normale (hors événement) le donne** : **obtenable** si l'une d'elles est disponible, sinon **pas encore accessible**.
+2. **Aucune quête normale, mais il tombe d'un monstre** (`monster_drops`) : l'appli ne connaît ni les expéditions ni les quêtes de guilde aléatoires. Il est **obtenable** dès qu'une quête normale du rang d'un de ses drops (LR, HR ou G) est disponible, sinon **pas encore accessible**. Il n'est jamais « événement seulement ». Limite acceptée : un monstre de fin de jeu sans quête connue compte comme accessible dès les premières quêtes de son rang.
+3. **Combinable** (`items.combinable`, table `combining` de GHS) : obtenable (exemple : Poudre de vie).
+4. **Événement seulement** : il a des sources et toutes sont des quêtes d'événement (`quests.hub = 'event'`) ; tickets, coupons…
+5. **Sans source** : objet acheté, etc. L'appli ne juge pas : obtenable.
 
 « Disponible » a le même sens que dans le filtre « Quêtes disponibles » de « Où l'obtenir » : la fonction `isQuestAvailable` (`app/src/domain/progression.ts`) appliquée à la Progression du joueur (quêtes cochées « faites », rang de chasseur). Une quête dont une condition est « à vérifier » compte comme disponible. Les quêtes d'événement ne sont jamais disponibles pour ce filtre, puisque la Progression ne les suit pas.
 
@@ -36,11 +39,12 @@ Les quêtes qui peuvent donner un matériau sont celles de « Où l'obtenir » (
   - sinon **pas encore accessible** si un de ses matériaux est « pas encore accessible » ;
   - sinon **fabricable**.
 - Un **joyau** a une ou plusieurs recettes (variantes). Chaque recette reçoit un état par la même règle que les pièces. Le joyau prend le meilleur état de ses recettes, dans l'ordre fabricable, puis pas encore accessible, puis événement.
-- Une pièce ou un joyau sans recette dans la base est **fabricable**.
+- Une pièce d'armure sans recette dans la base est **fabricable**.
+- Un joyau sans recette (87 joyaux composites : Shogun, Furie, Trésor…, sans recette ni chez Kiranico ni dans GHS) est en **recette inconnue**. Avec une base de schéma 10 ou plus ancienne, cet état n'existe pas.
 
 ### Filtres
 
-- « Seulement ce que je peux fabriquer » écarte les éléments **pas encore accessibles** et **événement**.
+- « Seulement ce que je peux fabriquer » écarte les éléments **pas encore accessibles**, **événement** et **recette inconnue**.
 - « Exclure les pièces d'événement » écarte les éléments **événement**.
 
 ## Données (pipeline, schéma 11)
@@ -54,6 +58,7 @@ Les quêtes qui peuvent donner un matériau sont celles de « Où l'obtenir » (
   Les identifiants d'objets Kiranico et GHS sont les mêmes (`Joyau Poison 2` = 1573 des deux côtés).
 - **Repli** : un joyau absent de la page Kiranico, ou dont un matériau est inconnu de la base, reçoit la liste fusionnée de GHS (`components`) en une seule variante. Le rapport le signale dans une catégorie « Recettes de joyaux : repli GHS ».
 - La page est ajoutée à `PAGES` (`pipeline/importers/mh4u/pages.py`) et téléchargée par `fetch`.
+- `items` gagne une colonne `combinable INTEGER NOT NULL DEFAULT 0`, à 1 pour les objets créés par une combinaison (`combining.created_item_id` de GHS).
 - `SCHEMA_VERSION = 11`, `SUPPORTED` de `app/scripts/prepare-game-db.mjs` et les versions acceptées par l'appli suivent. La base de test (`build-fixture`) contient au moins un joyau à deux recettes.
 
 ## Appli
@@ -63,7 +68,7 @@ Les quêtes qui peuvent donner un matériau sont celles de « Où l'obtenir » (
 - Une requête charge, pour toute la base :
   - les recettes des armures et des joyaux : élément, variante, matériau ;
   - les quêtes source de chaque matériau utilisé par ces recettes : matériau, quête, lieu de la quête.
-- Une fonction pure de `app/src/domain/craftability.ts` prend ces données, le test « quête disponible » et la liste des quêtes d'événement. Elle rend un état par pièce et par joyau : `"ok" | "locked" | "event"`.
+- Une fonction pure de `app/src/domain/craftability.ts` prend ces données, le test « quête disponible » et la liste des quêtes d'événement. Elle rend un état par pièce et par joyau : `"ok" | "locked" | "event" | "unknown"`.
 - Le calcul se fait sur le fil principal, une fois les données et la Progression chargées. Il est refait quand la Progression change. La recherche (Web Worker) reçoit dans `SearchInput` deux ensembles d'identifiants écartés (pièces, joyaux), déjà filtrés selon les deux cases. `prepare()` retire ces éléments des candidats, comme il le fait déjà pour « Seulement mes pièces forgées ».
 
 ### Recherche
@@ -81,7 +86,7 @@ Les quêtes qui peuvent donner un matériau sont celles de « Où l'obtenir » (
 
 ### Assembleur manuel
 
-- Dans les listes de choix des pièces et des joyaux, et sur la ligne de l'élément choisi, une mention **« pas encore accessible »** ou **« événement »** suit le nom, comme « non forgée » aujourd'hui. Rien n'est retiré.
+- Dans les listes de choix des pièces et des joyaux, et sur la ligne de l'élément choisi, une mention **« pas encore accessible »**, **« événement »** ou **« recette inconnue »** suit le nom, comme « non forgée » aujourd'hui. Rien n'est retiré.
 
 ### Base ancienne
 
@@ -113,5 +118,5 @@ Avec une base de schéma 10 ou plus ancienne :
 
 - Afficher les recettes sur les fiches des joyaux.
 - Filtrer l'arme choisie d'avance.
-- Juger les objets achetés, combinés ou obtenus en expédition.
+- Juger les objets achetés ; connaître les monstres de chaque expédition ou quête de guilde aléatoire.
 - Suivre les quêtes d'événement une par une.

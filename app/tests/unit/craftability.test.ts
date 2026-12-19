@@ -17,6 +17,10 @@ const data = (over: Partial<CraftData> = {}): CraftData => ({
   ]),
   eventQuests: new Set(["q:event"]),
   jewelRecipes: true,
+  dropRanks: new Map(),
+  rankQuests: new Map(),
+  combinable: new Set(),
+  noRecipe: [],
   ...over,
 });
 const available = (q: string) => q === "q:open" || q === "q:event"; // q:event « disponible » pour la Progression
@@ -34,6 +38,74 @@ describe("craftStates", () => {
   it("élément sans recette : absent (donc jamais écarté)", () => {
     expect(s.get("a:inconnu")).toBeUndefined();
     expect(isExcluded(undefined, { craftableOnly: true, noEvent: true })).toBe(false);
+  });
+});
+
+describe("matériaux sans quête normale connue", () => {
+  const recipes = new Map([
+    ["a:drop", [["m:drop"]]],
+    ["a:dropEvent", [["m:dropEvent"]]],
+    ["a:powder", [["m:powder"]]],
+    ["a:ticket", [["m:ticket"]]],
+    ["a:mixed", [["m:dropEvent", "m:ticket"]]],
+    ["a:normalLocked", [["m:normalLocked"]]],
+    ["a:shop", [["m:shop"]]],
+  ]);
+  const base = {
+    recipes,
+    sources: new Map([
+      ["m:dropEvent", ["q:event"]],
+      ["m:ticket", ["q:event"]],
+      ["m:powder", ["q:event"]],
+      ["m:normalLocked", ["q:locked"]],
+    ]),
+    dropRanks: new Map([["m:drop", ["HR"]], ["m:dropEvent", ["G"]], ["m:normalLocked", ["LR"]]]),
+    combinable: new Set(["m:powder"]),
+  };
+  const withRanks = (open: string[]) => data({ ...base, rankQuests: new Map(open.map((r) => [r, ["q:" + r]])) });
+  const avail = (open: string[]) => (q: string) => open.some((r) => q === "q:" + r);
+
+  it("quête normale verrouillée alors que le rang du drop est ouvert : reste locked", () => {
+    const s = craftStates(withRanks(["LR"]), avail(["LR"]));
+    expect(s.get("a:normalLocked")).toBe("locked");
+  });
+  it("drop sans quête normale : locked tant que le rang est fermé, ok ensuite", () => {
+    expect(craftStates(withRanks(["HR"]), avail([])).get("a:drop")).toBe("locked");
+    expect(craftStates(withRanks(["HR"]), avail(["LR"])).get("a:drop")).toBe("locked");
+    expect(craftStates(withRanks(["HR"]), avail(["HR"])).get("a:drop")).toBe("ok");
+  });
+  it("drop dont les seules quêtes sont d'événement : jamais event, suit le rang", () => {
+    expect(craftStates(withRanks(["G"]), avail([])).get("a:dropEvent")).toBe("locked");
+    expect(craftStates(withRanks(["G"]), avail(["G"])).get("a:dropEvent")).toBe("ok");
+  });
+  it("drop sans aucune quête : suit le rang", () => {
+    const d = withRanks(["HR"]);
+    d.sources.delete("m:dropEvent");
+    expect(craftStates(d, avail(["HR"])).get("a:drop")).toBe("ok");
+  });
+  it("rang sans aucune quête normale : reste locked", () => {
+    expect(craftStates(data({ ...base }), avail(["HR"])).get("a:drop")).toBe("locked");
+  });
+  it("combinable donné par un événement : ok", () => {
+    expect(craftStates(withRanks([]), avail([])).get("a:powder")).toBe("ok");
+  });
+  it("récompense d'événement seule : event", () => {
+    expect(craftStates(withRanks([]), avail([])).get("a:ticket")).toBe("event");
+  });
+  it("pire matériau d'une variante : locked l'emporte sur ok, event sur locked", () => {
+    expect(craftStates(withRanks(["G"]), avail(["G"])).get("a:mixed")).toBe("event");
+  });
+  it("matériau sans source : ok", () => expect(craftStates(withRanks([]), avail([])).get("a:shop")).toBe("ok"));
+});
+
+describe("joyaux sans recette", () => {
+  const d = data({ noRecipe: ["d:shogun"] });
+  it("recette inconnue", () => expect(craftStates(d, available).get("d:shogun")).toBe("unknown"));
+  it("craftableOnly l'écarte, pas noEvent", () => {
+    expect(isExcluded("unknown", { craftableOnly: true, noEvent: false })).toBe(true);
+    expect(isExcluded("unknown", { craftableOnly: false, noEvent: true })).toBe(false);
+    const s = craftStates(d, available);
+    expect(excludedIds(s, ["d:shogun"], { craftableOnly: true, noEvent: false })).toEqual(new Set(["d:shogun"]));
   });
 });
 

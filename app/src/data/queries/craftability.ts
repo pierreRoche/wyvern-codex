@@ -42,5 +42,28 @@ export async function loadCraftData(db: QueryDb): Promise<CraftData> {
     sources.set(item, list);
   }
   const eventQuests = new Set((await db.select<Raw>("SELECT id FROM quests WHERE hub = 'event'")).map((r) => String(r.id)));
-  return { recipes, sources, eventQuests, jewelRecipes };
+
+  // Monstres : rangs où le matériau tombe, et quêtes normales de chaque rang (expéditions et quêtes aléatoires inconnues de l'appli).
+  const dropRanks = new Map<string, string[]>();
+  const dropRows = await db.select<Raw>(`SELECT DISTINCT item_id, rank FROM monster_drops WHERE item_id IN (${MATERIALS})`);
+  for (const r of dropRows) {
+    const item = String(r.item_id);
+    dropRanks.set(item, [...(dropRanks.get(item) ?? []), String(r.rank)]);
+  }
+  const rankQuests = new Map<string, string[]>();
+  for (const r of await db.select<Raw>("SELECT rank, id FROM quests WHERE hub <> 'event'")) {
+    const rank = String(r.rank);
+    rankQuests.set(rank, [...(rankQuests.get(rank) ?? []), String(r.id)]);
+  }
+
+  // Schéma ≤ 10 : ni `items.combinable` ni recettes de joyaux.
+  const combinable = new Set<string>();
+  const noRecipe: string[] = [];
+  if (jewelRecipes) {
+    for (const r of await db.select<Raw>("SELECT id FROM items WHERE combinable = 1")) combinable.add(String(r.id));
+    const rows2 = await db.select<Raw>(
+      `SELECT d.id FROM decorations d WHERE NOT EXISTS (SELECT 1 FROM recipes r WHERE r.entity_id = d.id AND r.kind = 'create')`);
+    for (const r of rows2) noRecipe.push(String(r.id));
+  }
+  return { recipes, sources, eventQuests, jewelRecipes, dropRanks, rankQuests, combinable, noRecipe };
 }

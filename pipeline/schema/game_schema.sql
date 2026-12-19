@@ -20,6 +20,7 @@ CREATE TABLE items (
   description_fr TEXT,
   description_en TEXT,
   jp_only INTEGER NOT NULL DEFAULT 0,
+  combinable INTEGER NOT NULL DEFAULT 0,
   extra TEXT NOT NULL DEFAULT '{}'
 );
 

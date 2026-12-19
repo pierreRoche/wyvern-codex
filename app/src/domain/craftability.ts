@@ -1,6 +1,6 @@
-// Pièces et joyaux fabricables selon la Progression : un matériau est obtenable s'il vient d'au moins une quête disponible hors
-// événement, ou s'il ne vient d'aucune quête (acheté, combiné… : l'appli ne juge pas).
-export type CraftState = "ok" | "locked" | "event";
+// Pièces et joyaux fabricables selon la Progression (règles : docs/superpowers/specs/2026-12-19-builds-fabricables-design.md).
+// « ok » fabricable ; « locked » pas encore accessible ; « event » seulement par événement ; « unknown » joyau sans recette connue.
+export type CraftState = "ok" | "locked" | "event" | "unknown";
 
 /** Recettes : élément → variantes → matériaux. Sources : matériau → quêtes qui le donnent. */
 export interface CraftData {
@@ -9,18 +9,29 @@ export interface CraftData {
   eventQuests: ReadonlySet<string>;
   /** Faux pour une base de schéma ≤ 10 : les joyaux n'ont pas de recette. */
   jewelRecipes: boolean;
+  /** Matériau → rangs distincts (LR, HR, G) où il tombe d'un monstre. */
+  dropRanks: Map<string, string[]>;
+  /** Rang → quêtes hors événement de ce rang. */
+  rankQuests: Map<string, string[]>;
+  /** Objets créés par une combinaison (`items.combinable`). */
+  combinable: ReadonlySet<string>;
+  /** Joyaux sans recette (vide pour une base de schéma ≤ 10). */
+  noRecipe: readonly string[];
 }
 
 export interface CraftFilter { craftableOnly: boolean; noEvent: boolean }
 
-const RANK: Record<CraftState, number> = { ok: 0, locked: 1, event: 2 };
+const RANK: Record<CraftState, number> = { ok: 0, locked: 1, event: 2, unknown: 3 };
 
+/** Les cinq cas, dans l'ordre : quête normale, drop de monstre (rang), combinaison, événement seul, sans source. */
 function materialState(data: CraftData, itemId: string, available: (questId: string) => boolean): CraftState {
   const quests = data.sources.get(itemId) ?? [];
-  if (quests.length === 0) return "ok";
   const normal = quests.filter((q) => !data.eventQuests.has(q));
-  if (normal.length === 0) return "event";
-  return normal.some(available) ? "ok" : "locked";
+  if (normal.length > 0) return normal.some(available) ? "ok" : "locked";
+  const ranks = data.dropRanks.get(itemId) ?? [];
+  if (ranks.length > 0) return ranks.some((r) => (data.rankQuests.get(r) ?? []).some(available)) ? "ok" : "locked";
+  if (data.combinable.has(itemId)) return "ok";
+  return quests.length > 0 ? "event" : "ok";
 }
 
 /** État de chaque élément qui a une recette : pire matériau d'une variante, meilleure variante de l'élément. */
@@ -40,12 +51,14 @@ export function craftStates(data: CraftData, available: (questId: string) => boo
     }
     if (best !== null) out.set(id, best);
   }
+  for (const id of data.noRecipe) out.set(id, "unknown");
   return out;
 }
 
 export function isExcluded(state: CraftState | undefined, f: CraftFilter): boolean {
   if (state === undefined || state === "ok") return false;
-  return state === "event" ? f.craftableOnly || f.noEvent : f.craftableOnly;
+  if (state === "event") return f.craftableOnly || f.noEvent;
+  return f.craftableOnly; // locked et unknown : seulement « fabricables »
 }
 
 export function excludedIds(states: ReadonlyMap<string, CraftState>, ids: Iterable<string>, f: CraftFilter): Set<string> {
