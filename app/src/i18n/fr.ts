@@ -26,6 +26,7 @@ export const fr = {
     weapon: { full: "Armes", short: "Arme" },
     armor: { full: "Armures", short: "Armu." },
     skill: { full: "Talents", short: "Tal." },
+    skilltree: { full: "Arbres de talent", short: "Arbr." },
   },
   sidebar: {
     categories: "Catégories",

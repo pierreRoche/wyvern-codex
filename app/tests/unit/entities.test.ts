@@ -140,6 +140,29 @@ describe("fiches et listes sur la base de test", () => {
     expect(item!.nameFr).toBe("Éclat Rathalos");
   });
 
+  it("fiche d'arbre de talent : talents activés, pièces d'armure et joyaux, avec leurs liens", async () => {
+    expect(kindOfId("mh4u:skilltree:1")).toBe("skilltree");
+    const view = (await loadEntity(db, "mh4u:skilltree:1", fr))!;
+    expect(view.kind).toBe("skilltree");
+    expect(view.nameFr).toBe("Attaque");
+    const rows = (title: string) => view.sections.find((s) => s.title === title)!.rows;
+    expect(rows("Talents activés")).toEqual([{ id: "mh4u:skill:1", label: "Attaque + (P)", detail: "+10 points" }]);
+    expect(rows("Pièces d'armure")[0]).toMatchObject({ id: "mh4u:armor:1914", detail: "+2" });
+    expect(rows("Joyaux")[0]).toMatchObject({ id: "mh4u:item:1572", label: "Joyau attaque 1", detail: "+1" });
+  });
+
+  it("les talents d'une armure et l'arbre d'un talent mènent à la fiche d'arbre", async () => {
+    const armor = (await loadEntity(db, "mh4u:armor:1914", fr))!;
+    expect(armor.sections.find((s) => s.title === "Talents")!.rows[0].id).toBe("mh4u:skilltree:1");
+    const skill = (await loadEntity(db, "mh4u:skill:1", fr))!;
+    expect(skill.sections.find((s) => s.title === "Arbre de talent")!.rows[0].id).toBe("mh4u:skilltree:1");
+  });
+
+  it("liste des talents : nom de l'arbre entre parenthèses, en français et en anglais", async () => {
+    expect(await listEntities(db, "skill", false)).toContainEqual({ id: "mh4u:skill:1", nameFr: "Attaque + (P) (Attaque)" });
+    expect(await listEntities(withLang(db, "en"), "skill", false)).toContainEqual({ id: "mh4u:skill:1", nameFr: "Attack Up (S) (Attack)" });
+  });
+
   it("objectif FR absent : repli sur l'objectif anglais", async () => {
     const view = await loadEntity(db, "mh4u:quest:3", fr);
     const en = view!.fields.find(([k]) => k === "goal_en")![1];

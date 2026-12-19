@@ -173,3 +173,25 @@ test("liste des objets : noms répartis en plusieurs colonnes", async () => {
     await app.close();
   }
 });
+
+test("arbre de talent : depuis une armure, jusqu'au talent activé ; trouvable par Ctrl+K et dans la liste des talents", async () => {
+  const app = await launch();
+  try {
+    const { page } = app;
+    await open(page, "avant-bras nerscylla x", "Avant-bras Nerscylla X");
+    await page.getByTestId("section-Talents").getByTestId("entity-link").filter({ hasText: "Châtiment" }).click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Châtiment");
+    await expect(page.getByTestId("section-Pièces d'armure")).toContainText("Avant-bras Nerscylla X");
+    await expect(page.getByTestId("section-Joyaux")).toContainText("Joy Châtiment 1");
+    await page.getByTestId("section-Talents activés").getByTestId("entity-link").filter({ hasText: "Maîtrise" }).click();
+    await expect(page.getByTestId("entity-name")).toHaveText("Maîtrise");
+
+    await open(page, "chatiment", "Châtiment");
+
+    await page.getByTestId("sidebar-skill").click();
+    await page.getByTestId("list-filter").fill("chatiment");
+    await expect(page.getByText("Maîtrise (Châtiment)")).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});

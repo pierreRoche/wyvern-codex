@@ -26,6 +26,7 @@ export const en: Messages = {
     weapon: { full: "Weapons", short: "Wpn." },
     armor: { full: "Armor", short: "Arm." },
     skill: { full: "Skills", short: "Skl." },
+    skilltree: { full: "Skill trees", short: "Tree" },
   },
   sidebar: {
     categories: "Categories",

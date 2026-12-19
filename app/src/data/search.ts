@@ -1,7 +1,7 @@
 import { pickName, type Lang } from "../i18n/lang";
 import type { GameDb } from "./gameDb";
 
-export type EntityKind = "monster" | "item" | "quest" | "weapon" | "armor" | "skill";
+export type EntityKind = "monster" | "item" | "quest" | "weapon" | "armor" | "skill" | "skilltree";
 export interface SearchEntry { id: string; kind: EntityKind; nameFr: string; nameEn: string; hidden: boolean; keyFr: string; keyEn: string }
 export interface SearchHit { entry: SearchEntry; score: number } // 0 exact, 1 début, 2 contient, 3 approché
 export const SEARCH_LIMIT = 50;
@@ -48,6 +48,7 @@ const QUERIES: [EntityKind, string][] = [
   ["weapon", "SELECT id, name_fr, name_en, jp_only AS hidden FROM weapons"],
   ["armor", "SELECT id, name_fr, name_en, jp_only AS hidden FROM armor"],
   ["skill", "SELECT id, name_fr, name_en, 0 AS hidden FROM skills"],
+  ["skilltree", "SELECT id, name_fr, name_en, 0 AS hidden FROM skill_trees"],
 ];
 
 export async function buildSearchIndex(db: Pick<GameDb, "select">): Promise<SearchEntry[]> {

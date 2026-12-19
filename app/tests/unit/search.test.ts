@@ -54,6 +54,7 @@ describe("recherche sur la base de test", () => {
     expect(has("quest", "Quête du steak")).toBe(true);
     expect(has("weapon", "Lame garde d'élite")).toBe(true);
     expect(has("skill", "Attaque + (P)")).toBe(true);
+    expect(has("skilltree", "Attaque")).toBe(true);
     expect(index.some((e) => e.kind === "item" && ["mh4u:item:6634", "mh4u:item:1914", "mh4u:item:1572"].includes(e.id))).toBe(false);
   });
 

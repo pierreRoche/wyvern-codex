@@ -8,7 +8,7 @@ Application Windows (Tauri 2, React, TypeScript), sans compte ni connexion : tou
 
 ## Fonctionnalités
 
-- **Encyclopédie** : monstres (zones de dégâts, états, récompenses par rang), armes, armures, objets et quêtes, avec recherche rapide (Ctrl+K) et « Où l'obtenir » pour chaque matériau.
+- **Encyclopédie** : monstres (zones de dégâts, états, récompenses par rang), armes, armures, objets, quêtes, talents et arbres de talent (pièces d'armure et joyaux qui donnent des points), avec recherche rapide (Ctrl+K) et « Où l'obtenir » pour chaque matériau.
 - **Listes d'équipement** : armes et armures filtrables (type, rareté, élément, résistances, talent) et triables (brut réel, élément, affinité, emplacements, défense).
 - **Comparateur de dégâts** : jusqu'à 4 configurations comparées partie par partie sur un monstre, corps à corps, arcs et fusarbalètes, avec talents, objets, repas et défense de quête.
 - **Collection** : arbres de forge, armes et armures forgées ou en objectif, liste de courses des matériaux.
