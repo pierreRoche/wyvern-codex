@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { sanitizeQuantity, type Inventory, type NeedLine } from "../../domain/inventory";
 
-function Row({ line, onSet, onOpen }: { line: NeedLine; onSet: (itemId: string, qty: number) => void; onOpen: (id: string) => void }) {
+function Row({ line, note, onSet, onOpen }: { line: NeedLine; note?: string; onSet: (itemId: string, qty: number) => void; onOpen: (id: string) => void }) {
   const { t } = useI18n();
   const [text, setText] = useState(String(line.owned));
   const [invalid, setInvalid] = useState(false);
@@ -51,17 +51,19 @@ function Row({ line, onSet, onOpen }: { line: NeedLine; onSet: (itemId: string, 
         <input type="checkbox" data-testid="farm-all" checked={line.missing === 0} onChange={(e) => toggleAll(e.target.checked)} /> {t.farm.inventory.haveAll}
       </label>
       <span className="meta" data-testid="farm-line-status">{line.missing === 0 ? t.farm.inventory.complete : t.farm.inventory.missing(line.missing)}</span>
+      {note ? <span className="meta" data-testid="farm-line-note">{note}</span> : null}
     </li>
   );
 }
 
-export function InventoryList({ lines, inventory, onInventory, onOpen }: {
+export function InventoryList({ lines, inventory, onInventory, onOpen, notes }: {
+  notes?: ReadonlyMap<string, string>;
   lines: NeedLine[]; inventory: Inventory; onInventory: (inv: Inventory) => void; onOpen: (id: string) => void;
 }) {
   return (
     <ul className="farm-lines">
       {lines.map((l) => (
-        <Row key={l.itemId} line={l} onOpen={onOpen} onSet={(id, qty) => onInventory({ ...inventory, [id]: qty })} />
+        <Row key={l.itemId} line={l} note={notes?.get(l.itemId)} onOpen={onOpen} onSet={(id, qty) => onInventory({ ...inventory, [id]: qty })} />
       ))}
     </ul>
   );

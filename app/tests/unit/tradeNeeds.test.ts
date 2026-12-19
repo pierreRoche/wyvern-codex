@@ -25,6 +25,12 @@ describe("report des besoins sur le matériau à donner", () => {
     const r = expandTrades([line("miralis", 4), line("smelter", 2)], {}, TRADES, never, null);
     expect(r.items).toEqual([line("miralis", 4), line("smelter", 2), line("gog", 6)]);
   });
+  it("avec une Progression, utilise l'échange déjà ouvert quand le matériau en a deux", () => {
+    const two = [trade("miralis", "gog", "q1"), trade("miralis", "jaggi", "q2")];
+    const r = expandTrades([line("miralis", 3)], {}, two, never, prog(["q2"]));
+    expect(r.uses.map((u) => [u.trade.offerId, u.quantity])).toEqual([["jaggi", 3]]);
+    expect(r.items).toEqual([line("miralis", 3), line("jaggi", 3)]);
+  });
   it("une quête qui le donne avec les filtres passe avant l'échange", () => {
     expect(expandTrades([line("miralis", 4)], {}, TRADES, (id) => id === "miralis", null)).toEqual({ items: [line("miralis", 4)], uses: [] });
   });
@@ -41,6 +47,9 @@ describe("échanges à débloquer", () => {
   const { uses } = expandTrades([line("miralis", 4), line("smelter", 2), line("arzuros", 1)], {}, TRADES, never, prog([]));
   it("une entrée par quête, sans doublon", () => {
     expect(tradesToUnlock(uses, prog([])).map((n) => [n.questId, n.questName, n.uses.length])).toEqual([["q1", "Quête q1", 2], ["q2", "Quête q2", 1]]);
+  });
+  it("garde les quantités dans uses", () => {
+    expect(tradesToUnlock(uses, prog([]))[0].uses.map((u) => [u.trade.itemId, u.quantity])).toEqual([["miralis", 4], ["smelter", 2]]);
   });
   it("quête faite ou Progression inconnue : rien à débloquer", () => {
     expect(tradesToUnlock(uses, prog(["q1"])).map((n) => n.questId)).toEqual(["q2"]);
