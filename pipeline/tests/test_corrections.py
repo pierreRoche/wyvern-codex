@@ -2,7 +2,8 @@ import sqlite3
 
 import pytest
 
-from pipeline.corrections import ArmorSkillFix, Corrections, Fix, apply_corrections, load_corrections
+from pipeline.corrections import (ArmorSkillFix, Corrections, Fix, WeaponRecipeFix, apply_corrections,
+                                  load_corrections)
 from pipeline.report import Report
 from pipeline.schema import create_schema
 
@@ -197,3 +198,80 @@ def test_non_integer_armor_skill_points_raise_value_error(tmp_path, points):
     with pytest.raises(ValueError, match="Correction incomplète") as exc:
         load_corrections(path)
     assert "c.yaml" in str(exc.value)
+
+
+def _recipe_db():
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    conn.execute("INSERT INTO weapons (id, name_fr, name_en, weapon_type, rarity, attack) VALUES "
+                 "('mh4u:weapon:1', 'Arme', 'Weapon', 'GS', 1, 100)")
+    conn.executemany("INSERT INTO items (id, name_fr, name_en, type, rarity) VALUES (?, ?, ?, 'Flesh', 1)",
+                     [(f"mh4u:item:{n}", f"Objet {n}", f"Item {n}") for n in (1, 2, 3)])
+    conn.executemany("INSERT INTO weapon_recipes VALUES (?, 'mh4u:weapon:1', 'upgrade', ?, ?)",
+                     [("mh4u:recipe:1", "mh4u:item:1", 4), ("mh4u:recipe:2", "mh4u:item:2", 8)])
+    conn.executemany("INSERT INTO recipes (entity_id, kind, item_id, quantity) VALUES ('mh4u:weapon:1', 'upgrade', ?, ?)",
+                     [("mh4u:item:1", 4), ("mh4u:item:2", 8)])
+    return conn
+
+
+def _recipe(conn, table, column):
+    return dict(conn.execute(f"SELECT item_id, quantity FROM {table} WHERE {column} = 'mh4u:weapon:1' AND kind = 'upgrade'"))
+
+
+def test_weapon_recipe_fix_updates_both_tables(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text("weapon_recipe_fixes:\n"
+                    "  - {weapon_id: 'mh4u:weapon:1', kind: upgrade, item_id: 'mh4u:item:1', quantity: 0, comment: test}\n"
+                    "  - {weapon_id: 'mh4u:weapon:1', kind: upgrade, item_id: 'mh4u:item:3', quantity: 4, comment: test}\n"
+                    "  - {weapon_id: 'mh4u:weapon:1', kind: upgrade, item_id: 'mh4u:item:2', quantity: 5, comment: test}\n",
+                    encoding="utf-8")
+    conn = _recipe_db()
+    report = Report()
+    apply_corrections(conn, load_corrections(path), report)
+    assert report.errors == [] and report.warnings == []
+    expected = {"mh4u:item:3": 4, "mh4u:item:2": 5}
+    assert _recipe(conn, "recipes", "entity_id") == expected
+    assert _recipe(conn, "weapon_recipes", "weapon_id") == expected
+    assert conn.execute("SELECT ref FROM sources WHERE source = 'manual' AND table_name = 'recipes' "
+                        "AND row_id = 'mh4u:weapon:1/upgrade/mh4u:item:3'").fetchone()[0] == "quantity: test"
+
+
+def test_orphan_weapon_recipe_fix_is_an_error():
+    conn = _recipe_db()
+    report = Report()
+    apply_corrections(conn, Corrections(weapon_recipe_fixes=[
+        WeaponRecipeFix("mh4u:weapon:9", "upgrade", "mh4u:item:1", 1, ""),
+        WeaponRecipeFix("mh4u:weapon:1", "upgrade", "mh4u:item:9", 1, ""),
+        WeaponRecipeFix("mh4u:weapon:1", "upgrade", "mh4u:item:3", 0, ""),
+    ]), report)
+    assert len(report.errors) == 3 and all("orpheline" in e for e in report.errors)
+    assert _recipe(conn, "recipes", "entity_id") == {"mh4u:item:1": 4, "mh4u:item:2": 8}
+
+
+def test_weapon_recipe_fix_without_effect_is_a_warning():
+    conn = _recipe_db()
+    report = Report()
+    apply_corrections(conn, Corrections(weapon_recipe_fixes=[
+        WeaponRecipeFix("mh4u:weapon:1", "upgrade", "mh4u:item:1", 4, "")]), report)
+    assert report.errors == [] and len(report.warnings) == 1 and "sans effet" in report.warnings[0]
+
+
+@pytest.mark.parametrize("entry, message", [
+    ("{weapon_id: 'w', kind: upgrade, quantity: 1}", "item_id"),
+    ("{weapon_id: 'w', kind: autre, item_id: 'i', quantity: 1}", "kind"),
+    ("{weapon_id: 'w', kind: upgrade, item_id: 'i', quantity: -1}", "quantity"),
+    ("{weapon_id: 'w', kind: upgrade, item_id: 'i', quantity: 1.5}", "quantity"),
+])
+def test_invalid_weapon_recipe_fix_raises_value_error(tmp_path, entry, message):
+    path = tmp_path / "c.yaml"
+    path.write_text(f"weapon_recipe_fixes:\n  - {entry}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        load_corrections(path)
+
+
+def test_duplicate_weapon_recipe_fix_raises_value_error(tmp_path):
+    path = tmp_path / "c.yaml"
+    line = "  - {weapon_id: 'w', kind: upgrade, item_id: 'i', quantity: 1}\n"
+    path.write_text("weapon_recipe_fixes:\n" + line * 2, encoding="utf-8")
+    with pytest.raises(ValueError, match="doublon"):
+        load_corrections(path)

@@ -62,6 +62,13 @@ quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiran
   - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}
   - {quest_id: "mh4u:quest:525", monster_id: "mh4u:monster:71", quantity: 1, comment: "Royal Restoration : « Hunt a Gold Rathian »"}
 
+# Recettes d'armes (recipes et weapon_recipes, clé arme + kind + objet) ; quantity 0 = retirer la ligne.
+weapon_recipe_fixes:
+  - {weapon_id: "mh4u:weapon:6777", kind: upgrade, item_id: "mh4u:item:586", quantity: 0,
+     comment: "Œil du silence : Cortex Nerscylla dans GHS, version spectrale en jeu (joueur, 2026-12-20) et sur Kiranico"}
+  - {weapon_id: "mh4u:weapon:6777", kind: upgrade, item_id: "mh4u:item:596", quantity: 4,
+     comment: "Œil du silence : Cortex Nerscylla spectrale ×4 (joueur, 2026-12-20 ; Kiranico arme 1778)"}
+
 # Points de talent des pièces d'armure (armor_skills, clé armor_id + skill_tree_id) ; points 0 = retirer la ligne.
 # Source : pages Kiranico FR des pièces (/fr/mh4u/armure/<partie>/<slug>, JSON window.js_vars.armor, en cache),
 # relevées le 2026-11-16 ; leurs sommes concordent avec les totaux du résumé « ensemble/tout ». Le commentaire

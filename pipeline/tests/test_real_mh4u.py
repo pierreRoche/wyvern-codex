@@ -562,3 +562,11 @@ def test_trades(db):
     # Ligne 17 corrigée : Alfange Nargacuga contre Griffe Zinogre ; Rasoir Nargacuga + garde son échange de rang G.
     assert rows["mh4u:item:1110"] == ("mh4u:item:744", "mh4u:quest:71")
     assert rows["mh4u:item:1184"] == ("mh4u:item:746", "mh4u:quest:411")
+
+
+def test_oeil_du_silence_recette_corrigee(db):
+    """GHS donne le Cortex Nerscylla (586) ; le jeu (joueur) et Kiranico donnent la version spectrale (596)."""
+    expected = {"mh4u:item:596": 4, "mh4u:item:602": 8}
+    assert dict(db.execute("SELECT item_id, quantity FROM recipes WHERE entity_id = 'mh4u:weapon:6777'")) == expected
+    assert dict(db.execute("SELECT item_id, quantity FROM weapon_recipes WHERE weapon_id = 'mh4u:weapon:6777' "
+                           "AND item_id <> 'mh4u:item:6776'")) == expected
