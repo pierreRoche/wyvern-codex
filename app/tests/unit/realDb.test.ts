@@ -225,8 +225,9 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     const byId = new Map(data.weapons.map((w) => [w.id, w]));
     const path = weaponPath("mh4u:weapon:5005", byId, data.weaponRecipes, new Map());
     expect(path.steps[0].kind).toBe("create");
-    // 5002 a une vraie recette de création (nearest creatable) ; 5001 est la racine.
-    expect(path.steps[0].entityId).toBe("mh4u:weapon:5002");
+    // 5001 est la racine ; la création de 5002 dans GHS (copie de l'amélioration) est retirée par les corrections.
+    expect(path.steps[0].entityId).toBe("mh4u:weapon:5001");
+    expect(path.steps.map((s) => s.kind).slice(1).every((k) => k === "upgrade")).toBe(true);
     expect(path.steps.every((s) => s.items.length > 0 && s.zenny !== null)).toBe(true);
     expect(path.complete).toBe(true);
     const forged = weaponPath("mh4u:weapon:5005", byId, data.weaponRecipes, new Map([["mh4u:weapon:5001", "forged" as const]]));

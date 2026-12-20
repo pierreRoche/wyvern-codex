@@ -168,6 +168,17 @@ def _apply_armor_skill_fix(conn: sqlite3.Connection, fix: ArmorSkillFix, report:
     )
 
 
+def _stored_kind(conn: sqlite3.Connection, fix: WeaponRecipeFix) -> str:
+    """Type de la recette dans weapon_recipes : GHS y range parfois l'amélioration en création (recipes la reclasse)."""
+    kinds = {r[0] for r in conn.execute("SELECT DISTINCT kind FROM weapon_recipes WHERE weapon_id = ?", (fix.weapon_id,))}
+    if fix.kind != "upgrade" or "upgrade" in kinds:
+        return fix.kind
+    misfiled = conn.execute(
+        "SELECT 1 FROM weapon_recipes r JOIN weapons w ON w.id = r.weapon_id WHERE r.weapon_id = ? AND r.kind = 'create' "
+        "AND r.item_id = 'mh4u:item:' || substr(w.parent_id, 13)", (fix.weapon_id,)).fetchone()
+    return "create" if misfiled else fix.kind
+
+
 def _apply_weapon_recipe_fix(conn: sqlite3.Connection, fix: WeaponRecipeFix, report: Report) -> None:
     """Corrige les deux tables : recipes (liste de courses, farm) et weapon_recipes (fiches)."""
     key = (fix.weapon_id, fix.kind, fix.item_id)
@@ -185,11 +196,12 @@ def _apply_weapon_recipe_fix(conn: sqlite3.Connection, fix: WeaponRecipeFix, rep
     if row is not None and row[0] == fix.quantity:
         report.warn(f"Correction sans effet (valeur déjà présente) : {where} = {fix.quantity}", "Corrections")
     conn.execute("DELETE FROM recipes WHERE entity_id = ? AND kind = ? AND item_id = ?", key)
-    conn.execute("DELETE FROM weapon_recipes WHERE weapon_id = ? AND kind = ? AND item_id = ?", key)
+    stored_key = (fix.weapon_id, _stored_kind(conn, fix), fix.item_id)
+    conn.execute("DELETE FROM weapon_recipes WHERE weapon_id = ? AND kind = ? AND item_id = ?", stored_key)
     if fix.quantity > 0:
         conn.execute("INSERT INTO recipes (entity_id, kind, item_id, quantity) VALUES (?, ?, ?, ?)", (*key, fix.quantity))
         conn.execute("INSERT INTO weapon_recipes (id, weapon_id, kind, item_id, quantity) VALUES (?, ?, ?, ?, ?)",
-                     ("/".join(key), *key, fix.quantity))
+                     ("/".join(key), *stored_key, fix.quantity))
     conn.execute(
         "INSERT OR REPLACE INTO sources (table_name, row_id, source, ref) VALUES ('recipes', ?, 'manual', ?)",
         ("/".join(key), f"quantity: {fix.comment}"),

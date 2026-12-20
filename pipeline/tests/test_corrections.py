@@ -275,3 +275,29 @@ def test_duplicate_weapon_recipe_fix_raises_value_error(tmp_path):
     path.write_text("weapon_recipe_fixes:\n" + line * 2, encoding="utf-8")
     with pytest.raises(ValueError, match="doublon"):
         load_corrections(path)
+
+
+def test_weapon_recipe_fix_follows_upgrade_stored_as_creation():
+    """GHS range parfois l'amélioration en « création » listant l'arme parente : weapon_recipes garde ce rangement."""
+    conn = _recipe_db()
+    conn.execute("INSERT INTO weapons (id, name_fr, name_en, weapon_type, rarity, attack) VALUES "
+                 "('mh4u:weapon:3', 'Parente', 'Parent', 'GS', 1, 90)")
+    conn.execute("UPDATE weapons SET parent_id = 'mh4u:weapon:3' WHERE id = 'mh4u:weapon:1'")
+    conn.execute("UPDATE weapon_recipes SET kind = 'create'")
+    conn.execute("INSERT INTO weapon_recipes VALUES ('mh4u:recipe:3', 'mh4u:weapon:1', 'create', 'mh4u:item:3', 1)")
+    report = Report()
+    apply_corrections(conn, Corrections(weapon_recipe_fixes=[
+        WeaponRecipeFix("mh4u:weapon:1", "upgrade", "mh4u:item:1", 2, "")]), report)
+    assert report.errors == []
+    assert _recipe(conn, "recipes", "entity_id") == {"mh4u:item:1": 2, "mh4u:item:2": 8}
+    assert conn.execute("SELECT kind, item_id, quantity FROM weapon_recipes ORDER BY item_id").fetchall() == [
+        ("create", "mh4u:item:1", 2), ("create", "mh4u:item:2", 8), ("create", "mh4u:item:3", 1)]
+
+
+def test_weapon_recipe_fix_merges_duplicate_rows():
+    conn = _recipe_db()
+    conn.execute("INSERT INTO weapon_recipes VALUES ('mh4u:recipe:3', 'mh4u:weapon:1', 'upgrade', 'mh4u:item:1', 1)")
+    report = Report()
+    apply_corrections(conn, Corrections(weapon_recipe_fixes=[
+        WeaponRecipeFix("mh4u:weapon:1", "upgrade", "mh4u:item:1", 1, "")]), report)
+    assert conn.execute("SELECT quantity FROM weapon_recipes WHERE item_id = 'mh4u:item:1'").fetchall() == [(1,)]

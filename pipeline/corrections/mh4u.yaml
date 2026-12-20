@@ -57,17 +57,166 @@ fixes:
   # 1184 a déjà son échange de rang G (ligne 99).
   - {table: trades, id: "mh4u:trade:17", field: item_id, value: "mh4u:item:1110",
      comment: "Alfange Nargacuga et non Rasoir Nargacuga + : déduit de la série GHS, à confirmer en jeu"}
+  # Coûts liés aux recettes corrigées dans weapon_recipe_fixes (valeurs Kiranico).
+  - {table: weapons, id: "mh4u:weapon:5002", field: creation_cost, value: null, comment: "Épée de fer + : pas de création"}
+  - {table: weapons, id: "mh4u:weapon:5231", field: creation_cost, value: 105000, comment: "Yuki Ichimoji : création absente de GHS"}
+  - {table: weapons, id: "mh4u:weapon:6165", field: creation_cost, value: 3225, comment: "Javelot à pointes : création mêlée à l'amélioration dans GHS"}
+  - {table: weapons, id: "mh4u:weapon:5526", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:5535", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6252", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6273", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6275", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6276", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6277", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6279", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
+  - {table: weapons, id: "mh4u:weapon:6449", field: upgrade_cost, value: null, comment: "Arme sans arme parente : pas d'amélioration"}
 
 quest_monster_additions:   # liens quête → monstre absents de GHS et de Kiranico, déduits de l'objectif
   - {quest_id: "mh4u:quest:524", monster_id: "mh4u:monster:74", quantity: 1, comment: "Tower of Trouble : « Hunt a Silver Rathalos »"}
   - {quest_id: "mh4u:quest:525", monster_id: "mh4u:monster:71", quantity: 1, comment: "Royal Restoration : « Hunt a Gold Rathian »"}
 
 # Recettes d'armes (recipes et weapon_recipes, clé arme + kind + objet) ; quantity 0 = retirer la ligne.
+# Source : pages d'armes Kiranico en cache, comparées à GHS le 2026-12-20 pour les 2324 armes. Œil du silence (6777)
+# confirmé en jeu par le joueur ; ailleurs GHS a des erreurs de recopie (ex. 5727 : deux fois le même matériau).
+# GHS gardé : 5584-5587, 6844, 6949 (sans recette sur Kiranico), 5013 et 7303 (voir le générateur).
+# Généré par pipeline/sources/mh4u/research/gen_weapon_recipe_fixes.py.
 weapon_recipe_fixes:
-  - {weapon_id: "mh4u:weapon:6777", kind: upgrade, item_id: "mh4u:item:586", quantity: 0,
-     comment: "Œil du silence : Cortex Nerscylla dans GHS, version spectrale en jeu (joueur, 2026-12-20) et sur Kiranico"}
-  - {weapon_id: "mh4u:weapon:6777", kind: upgrade, item_id: "mh4u:item:596", quantity: 4,
-     comment: "Œil du silence : Cortex Nerscylla spectrale ×4 (joueur, 2026-12-20 ; Kiranico arme 1778)"}
+  - {weapon_id: "mh4u:weapon:5002", kind: create, item_id: "mh4u:item:203", quantity: 0, comment: "Épée de fer +, Minerai de fer : GHS 5, Kiranico arme 2 0"}
+  - {weapon_id: "mh4u:weapon:5003", kind: upgrade, item_id: "mh4u:item:205", quantity: 2, comment: "Épée découpeuse, Machalite : GHS 5, Kiranico arme 3 2"}
+  - {weapon_id: "mh4u:weapon:5006", kind: create, item_id: "mh4u:item:210", quantity: 3, comment: "Lame ravageuse +, Éthérocite : GHS 0, Kiranico arme 6 3"}
+  - {weapon_id: "mh4u:weapon:5016", kind: upgrade, item_id: "mh4u:item:343", quantity: 3, comment: "Lame de choc Khezu, Poche de foudre : GHS 2, Kiranico arme 16 3"}
+  - {weapon_id: "mh4u:weapon:5033", kind: upgrade, item_id: "mh4u:item:874", quantity: 3, comment: "Orgueil des ténèbres, Écaille maculée : GHS 1, Kiranico arme 33 3"}
+  - {weapon_id: "mh4u:weapon:5035", kind: upgrade, item_id: "mh4u:item:861", quantity: 2, comment: "Orgueil de la ruine, Aile Gore Magala + : GHS 4, Kiranico arme 35 2"}
+  - {weapon_id: "mh4u:weapon:5082", kind: create, item_id: "mh4u:item:684", quantity: 0, comment: "Auberon, Écaille Rathalos + : GHS 6, Kiranico arme 82 0"}
+  - {weapon_id: "mh4u:weapon:5082", kind: create, item_id: "mh4u:item:697", quantity: 10, comment: "Auberon, Écaille Ratha azur + : GHS 6, Kiranico arme 82 10"}
+  - {weapon_id: "mh4u:weapon:5082", kind: create, item_id: "mh4u:item:699", quantity: 8, comment: "Auberon, Cuiras Rathalos azur : GHS 4, Kiranico arme 82 8"}
+  - {weapon_id: "mh4u:weapon:5082", kind: create, item_id: "mh4u:item:703", quantity: 4, comment: "Auberon, Aile Rathalos azur : GHS 0, Kiranico arme 82 4"}
+  - {weapon_id: "mh4u:weapon:5128", kind: upgrade, item_id: "mh4u:item:1090", quantity: 5, comment: "Berceuse Plesioth, Écaille Plesioth : GHS 2, Kiranico arme 128 5"}
+  - {weapon_id: "mh4u:weapon:5192", kind: upgrade, item_id: "mh4u:item:1348", quantity: 2, comment: "テンマノツルギ, Magazine Ticket : GHS 4, Kiranico arme 192 2"}
+  - {weapon_id: "mh4u:weapon:5192", kind: upgrade, item_id: "mh4u:item:1440", quantity: 2, comment: "テンマノツルギ, Ticket de Guilde ARG : GHS 0, Kiranico arme 192 2"}
+  - {weapon_id: "mh4u:weapon:5209", kind: upgrade, item_id: "mh4u:item:215", quantity: 5, comment: "Fendoir gémissant Shin, Fucium : GHS 15, Kiranico arme 209 5"}
+  - {weapon_id: "mh4u:weapon:5212", kind: create, item_id: "mh4u:item:854", quantity: 3, comment: "Loi de l'acier, Écaille Gore Magala : GHS 5, Kiranico arme 212 3"}
+  - {weapon_id: "mh4u:weapon:5231", kind: create, item_id: "mh4u:item:222", quantity: 3, comment: "Yuki Ichimoji, Cristal de sérénité : GHS 0, Kiranico arme 231 3"}
+  - {weapon_id: "mh4u:weapon:5231", kind: create, item_id: "mh4u:item:347", quantity: 8, comment: "Yuki Ichimoji, Poche cryogène : GHS 0, Kiranico arme 231 8"}
+  - {weapon_id: "mh4u:weapon:5231", kind: create, item_id: "mh4u:item:421", quantity: 8, comment: "Yuki Ichimoji, Toison Lagombi + : GHS 0, Kiranico arme 231 8"}
+  - {weapon_id: "mh4u:weapon:5231", kind: create, item_id: "mh4u:item:424", quantity: 6, comment: "Yuki Ichimoji, Auricule Lagombi : GHS 0, Kiranico arme 231 6"}
+  - {weapon_id: "mh4u:weapon:5257", kind: upgrade, item_id: "mh4u:item:5267", quantity: 0, comment: "Katana Dios, Lame Tigrex : GHS 1, Kiranico arme 257 0"}
+  - {weapon_id: "mh4u:weapon:5264", kind: upgrade, item_id: "mh4u:item:305", quantity: 3, comment: "Katana canin, Os de wyverne (M) : GHS 1, Kiranico arme 264 3"}
+  - {weapon_id: "mh4u:weapon:5273", kind: upgrade, item_id: "mh4u:item:741", quantity: 1, comment: "Violence royale, Corne Zinogre : GHS 3, Kiranico arme 273 1"}
+  - {weapon_id: "mh4u:weapon:5370", kind: upgrade, item_id: "mh4u:item:1411", quantity: 0, comment: "Sabre impérial, Certificat du héros : GHS 2, Kiranico arme 370 0"}
+  - {weapon_id: "mh4u:weapon:5370", kind: upgrade, item_id: "mh4u:item:1412", quantity: 2, comment: "Sabre impérial, Récompense G : GHS 0, Kiranico arme 370 2"}
+  - {weapon_id: "mh4u:weapon:5379", kind: upgrade, item_id: "mh4u:item:1440", quantity: 3, comment: "Susano EX, Ticket de Guilde ARG : GHS 2, Kiranico arme 379 3"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:330", quantity: 1, comment: "Aile du Jugement, Joyau dragon ancien : GHS 0, Kiranico arme 381 1"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:507", quantity: 0, comment: "Aile du Jugement, Corne Rajang + : GHS 4, Kiranico arme 381 0"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:508", quantity: 3, comment: "Aile du Jugement, Vouge Rajang : GHS 0, Kiranico arme 381 3"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:512", quantity: 10, comment: "Aile du Jugement, Peau noire Rajang + : GHS 0, Kiranico arme 381 10"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:520", quantity: 0, comment: "Aile du Jugement, Nerf Rajang : GHS 1, Kiranico arme 381 0"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:928", quantity: 0, comment: "Aile du Jugement, Cuir maculé : GHS 2, Kiranico arme 381 0"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:1359", quantity: 0, comment: "Aile du Jugement, 100m+ Wanted Poster : GHS 3, Kiranico arme 381 0"}
+  - {weapon_id: "mh4u:weapon:5381", kind: create, item_id: "mh4u:item:1363", quantity: 3, comment: "Aile du Jugement, Mélodie de la déesse : GHS 0, Kiranico arme 381 3"}
+  - {weapon_id: "mh4u:weapon:5411", kind: upgrade, item_id: "mh4u:item:397", quantity: 7, comment: "Croc Velocidrome +, Peau Velociprey + : GHS 3, Kiranico arme 411 7"}
+  - {weapon_id: "mh4u:weapon:5448", kind: upgrade, item_id: "mh4u:item:448", quantity: 0, comment: "Rigindora Thor, Peau fine élastique + : GHS 6, Kiranico arme 448 0"}
+  - {weapon_id: "mh4u:weapon:5448", kind: upgrade, item_id: "mh4u:item:452", quantity: 6, comment: "Rigindora Thor, Peau violette élas + : GHS 0, Kiranico arme 448 6"}
+  - {weapon_id: "mh4u:weapon:5487", kind: upgrade, item_id: "mh4u:item:803", quantity: 3, comment: "Syphos de feu, Carapace Gravios : GHS 2, Kiranico arme 487 3"}
+  - {weapon_id: "mh4u:weapon:5526", kind: upgrade, item_id: "mh4u:item:311", quantity: 0, comment: "Massue pourpre, Os duros : GHS 2, Kiranico arme 526 0"}
+  - {weapon_id: "mh4u:weapon:5526", kind: upgrade, item_id: "mh4u:item:646", quantity: 0, comment: "Massue pourpre, Croc Cephalos + : GHS 3, Kiranico arme 526 0"}
+  - {weapon_id: "mh4u:weapon:5526", kind: upgrade, item_id: "mh4u:item:720", quantity: 0, comment: "Massue pourpre, Corne écarlate + : GHS 1, Kiranico arme 526 0"}
+  - {weapon_id: "mh4u:weapon:5526", kind: upgrade, item_id: "mh4u:item:1123", quantity: 0, comment: "Massue pourpre, Cuirasse Hermitaur : GHS 3, Kiranico arme 526 0"}
+  - {weapon_id: "mh4u:weapon:5535", kind: upgrade, item_id: "mh4u:item:327", quantity: 0, comment: "Sabre épineux, Gemme de wyverne : GHS 2, Kiranico arme 535 0"}
+  - {weapon_id: "mh4u:weapon:5535", kind: upgrade, item_id: "mh4u:item:906", quantity: 0, comment: "Sabre épineux, Écarteleur Seregios : GHS 2, Kiranico arme 535 0"}
+  - {weapon_id: "mh4u:weapon:5535", kind: upgrade, item_id: "mh4u:item:1157", quantity: 0, comment: "Sabre épineux, Grif Barioth sables + : GHS 4, Kiranico arme 535 0"}
+  - {weapon_id: "mh4u:weapon:5580", kind: create, item_id: "mh4u:item:1440", quantity: 3, comment: "Épée du Héros, Ticket de Guilde ARG : GHS 1, Kiranico arme 580 3"}
+  - {weapon_id: "mh4u:weapon:5595", kind: upgrade, item_id: "mh4u:item:215", quantity: 5, comment: "Cyclone, Fucium : GHS 3, Kiranico arme 595 5"}
+  - {weapon_id: "mh4u:weapon:5618", kind: upgrade, item_id: "mh4u:item:213", quantity: 4, comment: "Chevaliers de guilde, Carbalite : GHS 3, Kiranico arme 618 4"}
+  - {weapon_id: "mh4u:weapon:5636", kind: create, item_id: "mh4u:item:562", quantity: 6, comment: "Tranchesables, Pelage Zamtrios tigré : GHS 0, Kiranico arme 636 6"}
+  - {weapon_id: "mh4u:weapon:5636", kind: create, item_id: "mh4u:item:563", quantity: 0, comment: "Tranchesables, Éclat Zamtrios tigré : GHS 6, Kiranico arme 636 0"}
+  - {weapon_id: "mh4u:weapon:5639", kind: upgrade, item_id: "mh4u:item:307", quantity: 4, comment: "Faux en os +, Os mystérieux : GHS 1, Kiranico arme 639 4"}
+  - {weapon_id: "mh4u:weapon:5694", kind: upgrade, item_id: "mh4u:item:5692", quantity: 0, comment: "Trancheuses Dios, Kut-Ku jumeaux + : GHS 1, Kiranico arme 694 0"}
+  - {weapon_id: "mh4u:weapon:5695", kind: upgrade, item_id: "mh4u:item:781", quantity: 2, comment: "Trancheuses Dios +, Marteau Brachydios : GHS 3, Kiranico arme 695 2"}
+  - {weapon_id: "mh4u:weapon:5695", kind: upgrade, item_id: "mh4u:item:786", quantity: 1, comment: "Trancheuses Dios +, Moelle Brachydios : GHS 2, Kiranico arme 695 1"}
+  - {weapon_id: "mh4u:weapon:5696", kind: upgrade, item_id: "mh4u:item:771", quantity: 5, comment: "Lames démolition, Cuirasse Brachydios : GHS 3, Kiranico arme 696 5"}
+  - {weapon_id: "mh4u:weapon:5719", kind: upgrade, item_id: "mh4u:item:920", quantity: 5, comment: "Rage du prédateur, Griffe Deviljho : GHS 4, Kiranico arme 719 5"}
+  - {weapon_id: "mh4u:weapon:5719", kind: upgrade, item_id: "mh4u:item:925", quantity: 4, comment: "Rage du prédateur, Salive Deviljho : GHS 2, Kiranico arme 719 4"}
+  - {weapon_id: "mh4u:weapon:5727", kind: upgrade, item_id: "mh4u:item:850", quantity: 1, comment: "Jumeaux Zakun +, Queue Tigrex magma : GHS 0, Kiranico arme 727 1"}
+  - {weapon_id: "mh4u:weapon:5727", kind: upgrade, item_id: "mh4u:item:912", quantity: 1, comment: "Jumeaux Zakun +, Écraseur Seregios : GHS 2, Kiranico arme 727 1"}
+  - {weapon_id: "mh4u:weapon:5749", kind: upgrade, item_id: "mh4u:item:728", quantity: 2, comment: "Sinidex Diablos, Massue Diablos : GHS 4, Kiranico arme 749 2"}
+  - {weapon_id: "mh4u:weapon:5805", kind: upgrade, item_id: "mh4u:item:591", quantity: 3, comment: "Maître bombardier, Griffe Nerscylla + : GHS 2, Kiranico arme 805 3"}
+  - {weapon_id: "mh4u:weapon:5807", kind: upgrade, item_id: "mh4u:item:599", quantity: 4, comment: "Maëlstrom Scylla, Aiguil Nerscylla spec : GHS 5, Kiranico arme 807 4"}
+  - {weapon_id: "mh4u:weapon:5808", kind: upgrade, item_id: "mh4u:item:328", quantity: 1, comment: "Maëlstrophe Scylla, Gemme de wyverne (G) : GHS 4, Kiranico arme 808 1"}
+  - {weapon_id: "mh4u:weapon:5812", kind: upgrade, item_id: "mh4u:item:767", quantity: 5, comment: "Mâchoire dragon +, Crinière Zinogre styg : GHS 3, Kiranico arme 812 5"}
+  - {weapon_id: "mh4u:weapon:5821", kind: upgrade, item_id: "mh4u:item:600", quantity: 4, comment: "Marteau turbo, Liquide de monstre : GHS 2, Kiranico arme 821 4"}
+  - {weapon_id: "mh4u:weapon:5847", kind: upgrade, item_id: "mh4u:item:205", quantity: 10, comment: "Marteau Gigatonne, Machalite : GHS 0, Kiranico arme 847 10"}
+  - {weapon_id: "mh4u:weapon:5847", kind: upgrade, item_id: "mh4u:item:206", quantity: 0, comment: "Marteau Gigatonne, Dragonite : GHS 10, Kiranico arme 847 0"}
+  - {weapon_id: "mh4u:weapon:5923", kind: upgrade, item_id: "mh4u:item:583", quantity: 3, comment: "Horizon Gaïa, Jet Najarala tigré : GHS 1, Kiranico arme 923 3"}
+  - {weapon_id: "mh4u:weapon:5931", kind: upgrade, item_id: "mh4u:item:909", quantity: 4, comment: "Sédition Qadar, Broyeur Seregios + : GHS 6, Kiranico arme 931 4"}
+  - {weapon_id: "mh4u:weapon:5943", kind: create, item_id: "mh4u:item:960", quantity: 6, comment: "Colossus Eldaora, Coque oxydée : GHS 2, Kiranico arme 943 6"}
+  - {weapon_id: "mh4u:weapon:5944", kind: create, item_id: "mh4u:item:1075", quantity: 4, comment: "Cage vide, Forteresse Gogmazios : GHS 0, Kiranico arme 944 4"}
+  - {weapon_id: "mh4u:weapon:5968", kind: create, item_id: "mh4u:item:770", quantity: 0, comment: "鬼ノ貌, Carapace Brachydios : GHS 8, Kiranico arme 968 0"}
+  - {weapon_id: "mh4u:weapon:5968", kind: create, item_id: "mh4u:item:771", quantity: 8, comment: "鬼ノ貌, Cuirasse Brachydios : GHS 0, Kiranico arme 968 8"}
+  - {weapon_id: "mh4u:weapon:5986", kind: upgrade, item_id: "mh4u:item:854", quantity: 6, comment: "Son de la tristesse, Écaille Gore Magala : GHS 3, Kiranico arme 986 6"}
+  - {weapon_id: "mh4u:weapon:5997", kind: create, item_id: "mh4u:item:471", quantity: 8, comment: "Boumboum Kecha, Peau Kecha : GHS 2, Kiranico arme 997 8"}
+  - {weapon_id: "mh4u:weapon:5997", kind: create, item_id: "mh4u:item:474", quantity: 5, comment: "Boumboum Kecha, Os long Kecha : GHS 2, Kiranico arme 997 5"}
+  - {weapon_id: "mh4u:weapon:5997", kind: create, item_id: "mh4u:item:479", quantity: 2, comment: "Boumboum Kecha, Oreille Kecha : GHS 1, Kiranico arme 997 2"}
+  - {weapon_id: "mh4u:weapon:6033", kind: upgrade, item_id: "mh4u:item:342", quantity: 2, comment: "Cor Khezu, Poche électrique : GHS 0, Kiranico arme 1033 2"}
+  - {weapon_id: "mh4u:weapon:6033", kind: upgrade, item_id: "mh4u:item:343", quantity: 0, comment: "Cor Khezu, Poche de foudre : GHS 2, Kiranico arme 1033 0"}
+  - {weapon_id: "mh4u:weapon:6049", kind: upgrade, item_id: "mh4u:item:571", quantity: 6, comment: "Paralycor d'alerte, Cuir Najarala + : GHS 8, Kiranico arme 1049 6"}
+  - {weapon_id: "mh4u:weapon:6090", kind: upgrade, item_id: "mh4u:item:1057", quantity: 0, comment: "Dalamadur de sang, Déchireur Dalamadur : GHS 3, Kiranico arme 1090 0"}
+  - {weapon_id: "mh4u:weapon:6090", kind: upgrade, item_id: "mh4u:item:1071", quantity: 3, comment: "Dalamadur de sang, Déchireur Dalama Shah : GHS 0, Kiranico arme 1090 3"}
+  - {weapon_id: "mh4u:weapon:6165", kind: create, item_id: "mh4u:item:206", quantity: 5, comment: "Javelot à pointes, Dragonite : GHS 0, Kiranico arme 1166 5"}
+  - {weapon_id: "mh4u:weapon:6165", kind: create, item_id: "mh4u:item:306", quantity: 2, comment: "Javelot à pointes, Os de wyverne (G) : GHS 0, Kiranico arme 1166 2"}
+  - {weapon_id: "mh4u:weapon:6165", kind: create, item_id: "mh4u:item:318", quantity: 4, comment: "Javelot à pointes, Os jumbos : GHS 0, Kiranico arme 1166 4"}
+  - {weapon_id: "mh4u:weapon:6165", kind: upgrade, item_id: "mh4u:item:206", quantity: 0, comment: "Javelot à pointes, Dragonite : GHS 5, Kiranico arme 1166 0"}
+  - {weapon_id: "mh4u:weapon:6165", kind: upgrade, item_id: "mh4u:item:306", quantity: 2, comment: "Javelot à pointes, Os de wyverne (G) : GHS 4, Kiranico arme 1166 2"}
+  - {weapon_id: "mh4u:weapon:6165", kind: upgrade, item_id: "mh4u:item:318", quantity: 0, comment: "Javelot à pointes, Os jumbos : GHS 4, Kiranico arme 1166 0"}
+  - {weapon_id: "mh4u:weapon:6170", kind: upgrade, item_id: "mh4u:item:221", quantity: 5, comment: "Lance funeste +, Minerai cosmicite : GHS 0, Kiranico arme 1171 5"}
+  - {weapon_id: "mh4u:weapon:6252", kind: upgrade, item_id: "mh4u:item:213", quantity: 0, comment: "Lance pourpre, Carbalite : GHS 4, Kiranico arme 1253 0"}
+  - {weapon_id: "mh4u:weapon:6252", kind: upgrade, item_id: "mh4u:item:340", quantity: 0, comment: "Lance pourpre, Poche infernale : GHS 2, Kiranico arme 1253 0"}
+  - {weapon_id: "mh4u:weapon:6252", kind: upgrade, item_id: "mh4u:item:720", quantity: 0, comment: "Lance pourpre, Corne écarlate + : GHS 1, Kiranico arme 1253 0"}
+  - {weapon_id: "mh4u:weapon:6273", kind: upgrade, item_id: "mh4u:item:347", quantity: 0, comment: "Lance défense, Poche cryogène : GHS 6, Kiranico arme 1274 0"}
+  - {weapon_id: "mh4u:weapon:6273", kind: upgrade, item_id: "mh4u:item:559", quantity: 0, comment: "Lance défense, Dent scie Zamtrios + : GHS 6, Kiranico arme 1274 0"}
+  - {weapon_id: "mh4u:weapon:6273", kind: upgrade, item_id: "mh4u:item:1169", quantity: 0, comment: "Lance défense, Grande défense ambre : GHS 3, Kiranico arme 1274 0"}
+  - {weapon_id: "mh4u:weapon:6273", kind: upgrade, item_id: "mh4u:item:1170", quantity: 0, comment: "Lance défense, Fourrure Barioth : GHS 4, Kiranico arme 1274 0"}
+  - {weapon_id: "mh4u:weapon:6275", kind: upgrade, item_id: "mh4u:item:865", quantity: 0, comment: "Ange et Démon, Broyeur Gore Magala : GHS 3, Kiranico arme 1276 0"}
+  - {weapon_id: "mh4u:weapon:6275", kind: upgrade, item_id: "mh4u:item:876", quantity: 0, comment: "Ange et Démon, Corne diamétrale : GHS 3, Kiranico arme 1276 0"}
+  - {weapon_id: "mh4u:weapon:6275", kind: upgrade, item_id: "mh4u:item:877", quantity: 0, comment: "Ange et Démon, Aile antinomique : GHS 5, Kiranico arme 1276 0"}
+  - {weapon_id: "mh4u:weapon:6275", kind: upgrade, item_id: "mh4u:item:878", quantity: 0, comment: "Ange et Démon, Écaille contradictoire : GHS 1, Kiranico arme 1276 0"}
+  - {weapon_id: "mh4u:weapon:6276", kind: upgrade, item_id: "mh4u:item:330", quantity: 0, comment: "Croc Eldaora, Joyau dragon ancien : GHS 1, Kiranico arme 1277 0"}
+  - {weapon_id: "mh4u:weapon:6276", kind: upgrade, item_id: "mh4u:item:960", quantity: 0, comment: "Croc Eldaora, Coque oxydée : GHS 8, Kiranico arme 1277 0"}
+  - {weapon_id: "mh4u:weapon:6276", kind: upgrade, item_id: "mh4u:item:961", quantity: 0, comment: "Croc Eldaora, Griffe oxydée : GHS 6, Kiranico arme 1277 0"}
+  - {weapon_id: "mh4u:weapon:6276", kind: upgrade, item_id: "mh4u:item:963", quantity: 0, comment: "Croc Eldaora, Corona du pic-argent : GHS 3, Kiranico arme 1277 0"}
+  - {weapon_id: "mh4u:weapon:6277", kind: upgrade, item_id: "mh4u:item:1076", quantity: 0, comment: "Opprobre, Balafreur Gogmazios : GHS 2, Kiranico arme 1278 0"}
+  - {weapon_id: "mh4u:weapon:6277", kind: upgrade, item_id: "mh4u:item:1077", quantity: 0, comment: "Opprobre, Lacéreur Gogmazios : GHS 4, Kiranico arme 1278 0"}
+  - {weapon_id: "mh4u:weapon:6277", kind: upgrade, item_id: "mh4u:item:1078", quantity: 0, comment: "Opprobre, Membrane Gogmazios : GHS 2, Kiranico arme 1278 0"}
+  - {weapon_id: "mh4u:weapon:6277", kind: upgrade, item_id: "mh4u:item:1081", quantity: 0, comment: "Opprobre, Huile dragon épaisse : GHS 2, Kiranico arme 1278 0"}
+  - {weapon_id: "mh4u:weapon:6279", kind: upgrade, item_id: "mh4u:item:330", quantity: 0, comment: "Lance Fatalis ancien, Joyau dragon ancien : GHS 1, Kiranico arme 1280 0"}
+  - {weapon_id: "mh4u:weapon:6279", kind: upgrade, item_id: "mh4u:item:1042", quantity: 0, comment: "Lance Fatalis ancien, Vouge Fatalis ancien : GHS 4, Kiranico arme 1280 0"}
+  - {weapon_id: "mh4u:weapon:6279", kind: upgrade, item_id: "mh4u:item:1044", quantity: 0, comment: "Lance Fatalis ancien, Cortex Fatalis ancien : GHS 6, Kiranico arme 1280 0"}
+  - {weapon_id: "mh4u:weapon:6279", kind: upgrade, item_id: "mh4u:item:1045", quantity: 0, comment: "Lance Fatalis ancien, Œil Fatalis ancien : GHS 4, Kiranico arme 1280 0"}
+  - {weapon_id: "mh4u:weapon:6304", kind: upgrade, item_id: "mh4u:item:213", quantity: 5, comment: "Arbalance de général, Carbalite : GHS 2, Kiranico arme 1305 5"}
+  - {weapon_id: "mh4u:weapon:6394", kind: upgrade, item_id: "mh4u:item:422", quantity: 2, comment: "Lagomberatrix, Oreille Lagombi : GHS 3, Kiranico arme 1395 2"}
+  - {weapon_id: "mh4u:weapon:6441", kind: upgrade, item_id: "mh4u:item:1070", quantity: 4, comment: "Lancecanon Dalamadur, Scutum Dalamadur Shah : GHS 0, Kiranico arme 1442 4"}
+  - {weapon_id: "mh4u:weapon:6449", kind: upgrade, item_id: "mh4u:item:216", quantity: 0, comment: "Monsieur carnage, Eltalite : GHS 6, Kiranico arme 1450 0"}
+  - {weapon_id: "mh4u:weapon:6449", kind: upgrade, item_id: "mh4u:item:269", quantity: 0, comment: "Monsieur carnage, Sauteur empereur : GHS 6, Kiranico arme 1450 0"}
+  - {weapon_id: "mh4u:weapon:6449", kind: upgrade, item_id: "mh4u:item:377", quantity: 0, comment: "Monsieur carnage, Cortex Konchu : GHS 10, Kiranico arme 1450 0"}
+  - {weapon_id: "mh4u:weapon:6449", kind: upgrade, item_id: "mh4u:item:611", quantity: 0, comment: "Monsieur carnage, Vouge Seltas : GHS 4, Kiranico arme 1450 0"}
+  - {weapon_id: "mh4u:weapon:6471", kind: create, item_id: "mh4u:item:359", quantity: 0, comment: "シルバークラウン, Carapace Rhenoplos : GHS 4, Kiranico arme 1472 0"}
+  - {weapon_id: "mh4u:weapon:6471", kind: create, item_id: "mh4u:item:361", quantity: 4, comment: "シルバークラウン, Scalp Rhenoplos : GHS 0, Kiranico arme 1472 4"}
+  - {weapon_id: "mh4u:weapon:6613", kind: upgrade, item_id: "mh4u:item:1038", quantity: 0, comment: "Vrai fléau destruc., Écail ardente Fatalis : GHS 10, Kiranico arme 1614 0"}
+  - {weapon_id: "mh4u:weapon:6613", kind: upgrade, item_id: "mh4u:item:1039", quantity: 10, comment: "Vrai fléau destruc., Carap ardente Fatalis : GHS 0, Kiranico arme 1614 10"}
+  - {weapon_id: "mh4u:weapon:6777", kind: upgrade, item_id: "mh4u:item:586", quantity: 0, comment: "Œil du silence, Cortex Nerscylla : GHS 4, Kiranico arme 1778 0"}
+  - {weapon_id: "mh4u:weapon:6777", kind: upgrade, item_id: "mh4u:item:596", quantity: 4, comment: "Œil du silence, Cortex Nerscylla spec : GHS 0, Kiranico arme 1778 4"}
+  - {weapon_id: "mh4u:weapon:6866", kind: create, item_id: "mh4u:item:214", quantity: 4, comment: "Horloge, Cristal nova : GHS 5, Kiranico arme 1867 4"}
+  - {weapon_id: "mh4u:weapon:6897", kind: upgrade, item_id: "mh4u:item:764", quantity: 6, comment: "Invidia stygienne, Sternum Zinogre styg : GHS 3, Kiranico arme 1898 6"}
+  - {weapon_id: "mh4u:weapon:6926", kind: upgrade, item_id: "mh4u:item:873", quantity: 2, comment: "La Vertu, Capteur Gore Magala : GHS 5, Kiranico arme 1927 2"}
+  - {weapon_id: "mh4u:weapon:6940", kind: upgrade, item_id: "mh4u:item:1096", quantity: 2, comment: "Inondation royale, Griffe Ludroth royal : GHS 3, Kiranico arme 1941 2"}
+  - {weapon_id: "mh4u:weapon:6942", kind: upgrade, item_id: "mh4u:item:648", quantity: 3, comment: "Maelström +, Nageoire fine Cephalos : GHS 2, Kiranico arme 1943 3"}
+  - {weapon_id: "mh4u:weapon:6972", kind: upgrade, item_id: "mh4u:item:926", quantity: 3, comment: "Direfusil 'Dementia', Sang noir : GHS 0, Kiranico arme 1973 3"}
+  - {weapon_id: "mh4u:weapon:7034", kind: upgrade, item_id: "mh4u:item:538", quantity: 6, comment: "Tetsu Pyrotechnus, Éclat Tetsucab féroce : GHS 4, Kiranico arme 2035 6"}
+  - {weapon_id: "mh4u:weapon:7046", kind: upgrade, item_id: "mh4u:item:490", quantity: 4, comment: "Piqûre sauvage, Toison Conga : GHS 6, Kiranico arme 2047 4"}
+  - {weapon_id: "mh4u:weapon:7055", kind: upgrade, item_id: "mh4u:item:803", quantity: 8, comment: "Hurlement Gravios, Carapace Gravios : GHS 3, Kiranico arme 2056 8"}
+  - {weapon_id: "mh4u:weapon:7062", kind: upgrade, item_id: "mh4u:item:1090", quantity: 5, comment: "Plaser pluripotent, Écaille Plesioth : GHS 3, Kiranico arme 2063 5"}
+  - {weapon_id: "mh4u:weapon:7098", kind: upgrade, item_id: "mh4u:item:7095", quantity: 0, comment: "Explosion de crabe, Exploseur d'os : GHS 1, Kiranico arme 2099 0"}
+  - {weapon_id: "mh4u:weapon:7153", kind: upgrade, item_id: "mh4u:item:1021", quantity: 1, comment: "Désintégrateur Ukanlos, Pierre Ukanlos : GHS 3, Kiranico arme 2154 1"}
 
 # Points de talent des pièces d'armure (armor_skills, clé armor_id + skill_tree_id) ; points 0 = retirer la ligne.
 # Source : pages Kiranico FR des pièces (/fr/mh4u/armure/<partie>/<slug>, JSON window.js_vars.armor, en cache),
