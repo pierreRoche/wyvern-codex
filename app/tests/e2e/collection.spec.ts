@@ -65,6 +65,49 @@ test("armures : le profil Artilleur masque les pièces Lame", async () => {
   }
 });
 
+test("armures : filtres de la collection, conservés en changeant d'écran, réinitialisables", async () => {
+  const app = await launch();
+  const { page } = app;
+  const pieces = page.getByTestId("armor-piece");
+  try {
+    await page.getByTestId("sidebar-collection").click();
+    await page.getByTestId("collection-tab-armor").click();
+    await expect(page.getByTestId("armor-set").first()).toBeVisible();
+    const all = await pieces.count();
+    const total = await page.getByTestId("armor-total").textContent();
+    await expect(page.getByTestId("armor-count")).toHaveText(`${all} résultats`);
+
+    await page.getByTestId("armor-filter-rank-G").click();
+    await expect(page.getByTestId("armor-rank-LR")).toHaveCount(0);
+    await expect(page.getByTestId("armor-rank-G")).toBeVisible();
+    await page.getByTestId("armor-filter-part-Head").click();
+    await page.getByTestId("gear-skill").fill("Expert");
+    await expect.poll(() => pieces.count()).toBeLessThan(100);
+    const filtered = await pieces.count();
+    expect(filtered).toBeGreaterThan(0);
+    await expect(page.getByTestId("armor-count")).toHaveText(new RegExp(`^${filtered} résultats?$`));
+    await expect(page.getByTestId("armor-total")).toHaveText(total!);
+
+    await page.getByTestId("sidebar-armor").click();
+    await expect(page.getByTestId("gear-row").first()).toBeVisible();
+    await page.getByTestId("sidebar-collection").click();
+    await page.getByTestId("collection-tab-armor").click();
+    await expect(page.getByTestId("gear-skill")).toHaveValue("Expert");
+    await expect(pieces).toHaveCount(filtered);
+
+    await page.getByTestId("armor-search").fill("zzzz");
+    await expect(page.getByTestId("armor-empty")).toBeVisible();
+    await page.getByTestId("armor-reset").click();
+    await expect(pieces).toHaveCount(all);
+
+    await pieces.first().locator('[data-testid^="armor-forged-"]').click();
+    await page.getByTestId("armor-mine").selectOption("forged");
+    await expect(pieces).toHaveCount(1);
+  } finally {
+    await app.close();
+  }
+});
+
 test("fiche d'une arme : Forgée et Voir dans l'arbre", async () => {
   const app = await launch();
   try {

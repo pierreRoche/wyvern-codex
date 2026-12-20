@@ -3,6 +3,9 @@ import { error } from "@tauri-apps/plugin-log";
 import type { GameDb } from "../../data/gameDb";
 import { loadArmorSets } from "../../data/queries/armorSets";
 import { loadForgeData, type ForgeData } from "../../data/queries/forge";
+import { armorSkillTrees, loadArmorRows } from "../../data/queries/gearTables";
+import type { ArmorFilters } from "../../domain/collectionFilters";
+import type { ArmorRow } from "../../domain/gearTable";
 import { weaponStats, type ArmorProfile } from "../../domain/collectionStats";
 import type { ArmorPiece, ArmorSet, ProgressMap, ProgressState } from "../../domain/forgeTypes";
 import { goalShopping } from "../../domain/goalShopping";
@@ -24,6 +27,8 @@ export interface CollectionPageProps {
   onTab: (tab: "weapons" | "armor") => void;
   profile: ArmorProfile;
   onProfile: (p: ArmorProfile) => void;
+  armorFilters: ArmorFilters;
+  onArmorFilters: (f: ArmorFilters) => void;
   onOpenFarm: () => void;
   onTryInBuild: (piece: ArmorPiece) => void;
   pathChoices: PathChoices;
@@ -42,15 +47,15 @@ export function CollectionPage(p: CollectionPageProps) {
   const { t, lang } = useI18n();
   const { gear } = t;
   const [data, setData] = useState<ForgeData | null | undefined>(undefined);
-  const [armor, setArmor] = useState<{ sets: ArmorSet[]; orphans: ArmorPiece[] } | null>(null);
+  const [armor, setArmor] = useState<{ sets: ArmorSet[]; orphans: ArmorPiece[]; rows: ArmorRow[] } | null>(null);
   const [shoppingOpen, setShoppingOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadForgeData(p.db), loadArmorSets(p.db)])
-      .then(([d, a]) => {
+    Promise.all([loadForgeData(p.db), loadArmorSets(p.db), loadArmorRows(p.db, true)])
+      .then(([d, a, rows]) => {
         if (cancelled) return;
         setData(d);
-        setArmor(a);
+        setArmor({ ...a, rows });
       })
       .catch((e) => {
         void error(`Collection : chargement impossible : ${String(e)}`).catch(() => {});
@@ -62,6 +67,9 @@ export function CollectionPage(p: CollectionPageProps) {
   }, [p.db]);
   const total = useMemo(() => (data ? weaponStats(data.weapons, p.progress, p.showHidden).all : null), [data, p.progress, p.showHidden]);
   const shopping = useMemo(() => (data && armor ? goalShopping(data, armor, p.progress, p.pathChoices, new Set(), lang) : null), [data, armor, p.progress, p.pathChoices, lang]);
+
+  const skills = useMemo(() => new Map(armor?.rows.map((r) => [r.id, r.skills])), [armor]);
+  const skillTrees = useMemo(() => armorSkillTrees(armor?.rows ?? [], lang), [armor, lang]);
 
   if (data === undefined) return <p>{t.common.loading}</p>;
   if (data === null || !armor) return <p className="empty" data-testid="collection-error">{gear.collection.loadFailed}</p>;
@@ -81,7 +89,8 @@ export function CollectionPage(p: CollectionPageProps) {
             choices={p.pathChoices} onChoice={(goalId, key) => p.onPathChoices(withChoice(p.pathChoices, goalId, key))} />
         </>
       ) : (
-        <ArmorTab sets={armor.sets} orphans={armor.orphans} progress={p.progress} onProgress={p.onProgress} profile={p.profile} onProfile={p.onProfile} showHidden={p.showHidden} onTryInBuild={p.onTryInBuild} />
+        <ArmorTab sets={armor.sets} orphans={armor.orphans} progress={p.progress} onProgress={p.onProgress} profile={p.profile} onProfile={p.onProfile} showHidden={p.showHidden}
+          filters={p.armorFilters} onFilters={p.onArmorFilters} skills={skills} skillTrees={skillTrees} onTryInBuild={p.onTryInBuild} />
       )}
       {shoppingOpen && shopping ? <ShoppingPanel list={shopping.list} goalNames={shopping.names} onOpen={p.onOpen} onClose={() => setShoppingOpen(false)} onOpenFarm={p.onOpenFarm} /> : null}
     </article>

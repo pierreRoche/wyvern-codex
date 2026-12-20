@@ -17,6 +17,7 @@ import { useAppData } from "./state/useAppData";
 import { useGameJson } from "./state/useGameJson";
 import { useProgress } from "./state/useProgress";
 import { CollectionPage } from "./modules/collection/CollectionPage";
+import { DEFAULT_ARMOR_FILTERS, parseArmorFilters } from "./domain/collectionFilters";
 import { DEFAULT_PROFILE, parseProfile } from "./domain/collectionStats";
 import { GAME_SETTING_KEYS } from "./data/userDb";
 import { DEFAULT_ASSUMPTIONS, parseAssumptions } from "./domain/assumptions";
@@ -82,6 +83,8 @@ function App() {
   const [progress, setProgress, progressLoaded] = useProgress(data.progressStore, data.notify);
   const [armorProfile, setArmorProfile] = useGameJson(
     data.gameSettings, GAME_SETTING_KEYS.armorProfile, parseProfile, DEFAULT_PROFILE, data.notify, t);
+  const [armorFilters, setArmorFilters] = useGameJson(
+    data.gameSettings, GAME_SETTING_KEYS.armorFilters, parseArmorFilters, DEFAULT_ARMOR_FILTERS, data.notify, t);
   const [pathChoices, setPathChoices] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.pathChoices, parsePathChoices, NO_CHOICES, data.notify, t);
   const [inventory, setInventory] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.inventory, parseInventory, NO_INVENTORY, data.notify, t);
   const [excludedGoals, setExcludedGoals] = useGameJson(data.gameSettings, GAME_SETTING_KEYS.excludedGoals, parseExcludedGoals, NO_EXCLUDED, data.notify, t);
@@ -250,7 +253,7 @@ function App() {
   else if (route.view === "collection")
     content = <CollectionPage db={db} tab={route.tab} focus={route.focus} showHidden={data.settings.showHidden}
       progress={progress} onProgress={setProgress} onOpen={openEntity} onTab={(tab) => openCollection(tab, null)}
-      profile={armorProfile} onProfile={setArmorProfile} onOpenFarm={openFarm} onTryInBuild={tryInBuild}
+      profile={armorProfile} onProfile={setArmorProfile} armorFilters={armorFilters} onArmorFilters={setArmorFilters} onOpenFarm={openFarm} onTryInBuild={tryInBuild}
       pathChoices={pathChoices} onPathChoices={setPathChoices} />;
   else if (route.view === "farm")
     content = <FarmPage db={db} progress={progress} filters={filters} onFilters={setFilters} assumptions={assumptions}

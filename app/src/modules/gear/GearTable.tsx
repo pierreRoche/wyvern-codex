@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ProgressMap } from "../../domain/forgeTypes";
 import { useI18n } from "../../i18n";
 
@@ -77,6 +77,29 @@ export function RarityRange({ min, max, onChange }: { min: number; max: number; 
         onChange={(e) => { const v = Number(e.target.value); onChange(Math.min(min, v), v); }}>
         {RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}
       </select>
+    </label>
+  );
+}
+
+/** Choix d'un talent par son nom (liste de suggestions) ; un texte vide retire le filtre. */
+export function SkillFilter({ trees, value, onChange }: { trees: { id: string; name: string }[]; value: string | null; onChange: (id: string | null) => void }) {
+  const { gear } = useI18n().t;
+  const name = trees.find((x) => x.id === value)?.name ?? "";
+  const [text, setText] = useState(name);
+  useEffect(() => setText(name), [name]);
+  const pick = (typed: string) => {
+    setText(typed);
+    if (!typed.trim()) { if (value) onChange(null); return; }
+    const tree = trees.find((x) => x.name.toLowerCase() === typed.trim().toLowerCase());
+    if (tree && tree.id !== value) onChange(tree.id);
+  };
+  return (
+    <label>
+      {gear.skill}{" "}
+      <input data-testid="gear-skill" list="gear-skill-trees" placeholder={gear.all} value={text} onChange={(e) => pick(e.target.value)} />
+      <datalist id="gear-skill-trees">
+        {trees.map((x) => <option key={x.id} value={x.name} />)}
+      </datalist>
     </label>
   );
 }

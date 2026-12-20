@@ -9,7 +9,7 @@ import {
   type ArmorRow, type ArmorSort, type ArmorTableState,
 } from "../../domain/gearTable";
 import { useI18n } from "../../i18n";
-import { GearTable, RarityRange, signed, slotsText, stateMark, TableHeader, toggle, type Column } from "./GearTable";
+import { GearTable, RarityRange, signed, SkillFilter, slotsText, stateMark, TableHeader, toggle, type Column } from "./GearTable";
 
 const skillsText = (a: ArmorRow) => a.skills.map((k) => `${k.name} ${signed(k.points)}`).join(", ") || "—";
 
@@ -38,14 +38,6 @@ export function ArmorTablePage({ db, showHidden, progress, onOpen, state: s, onS
 
   const trees = useMemo(() => armorSkillTrees(rows, lang), [rows, lang]);
   const treeName = trees.find((x) => x.id === s.skillTree)?.name ?? "";
-  const [skillText, setSkillText] = useState(treeName);
-  useEffect(() => setSkillText(treeName), [treeName]);
-  const pickSkill = (text: string) => {
-    setSkillText(text);
-    if (!text.trim()) { if (s.skillTree) onState(withSkillTree(s, null)); return; }
-    const tree = trees.find((x) => x.name.toLowerCase() === text.trim().toLowerCase());
-    if (tree && tree.id !== s.skillTree) onState(withSkillTree(s, tree.id));
-  };
 
   const shown = useMemo(() => sortArmor(filterArmor(rows, s, progress), s, lang), [rows, s, progress, lang]);
   const set = (o: Partial<ArmorTableState>) => onState({ ...s, ...o });
@@ -103,13 +95,7 @@ export function ArmorTablePage({ db, showHidden, progress, onOpen, state: s, onS
               </>
             )}
           </label>
-          <label>
-            {gear.skill}{" "}
-            <input data-testid="gear-skill" list="gear-skill-trees" placeholder={gear.all} value={skillText} onChange={(e) => pickSkill(e.target.value)} />
-            <datalist id="gear-skill-trees">
-              {trees.map((x) => <option key={x.id} value={x.name} />)}
-            </datalist>
-          </label>
+          <SkillFilter trees={trees} value={s.skillTree} onChange={(id) => onState(withSkillTree(s, id))} />
           <label>
             {gear.mineArmor}{" "}
             <select data-testid="gear-mine" value={s.mine} onChange={(e) => set({ mine: e.target.value as ArmorTableState["mine"] })}>

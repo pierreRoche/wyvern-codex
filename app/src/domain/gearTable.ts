@@ -75,7 +75,7 @@ export function withSkillTree(state: ArmorTableState, skillTree: string | null):
 }
 
 const inRarity = (r: number, s: { rarityMin: number; rarityMax: number }) => r >= s.rarityMin && r <= s.rarityMax;
-const nameMatch = (name: string, text: string) => !text.trim() || normalize(name).includes(normalize(text));
+export const nameMatch = (name: string, text: string) => !text.trim() || normalize(name).includes(normalize(text));
 
 export function filterWeapons(rows: readonly WeaponRow[], s: WeaponTableState, progress: ProgressMap): WeaponRow[] {
   return rows.filter((w) => {
@@ -172,13 +172,13 @@ export function sortArmor(rows: readonly ArmorRow[], s: ArmorTableState, lang: L
 // --- Lecture tolérante des réglages ---------------------------------------------------------------
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
+export const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
-const rarity = (v: unknown, fallback: number) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10 ? v : fallback);
-const strings = (v: unknown, allowed?: readonly string[]) =>
+export const rarity = (v: unknown, fallback: number) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10 ? v : fallback);
+export const strings = (v: unknown, allowed?: readonly string[]) =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && (!allowed || allowed.includes(x))) : [];
 
-function parseJson(raw: string | null): { obj: Record<string, unknown> | null; error: boolean } {
+export function parseJson(raw: string | null): { obj: Record<string, unknown> | null; error: boolean } {
   if (raw === null) return { obj: null, error: false };
   try {
     const v: unknown = JSON.parse(raw);
