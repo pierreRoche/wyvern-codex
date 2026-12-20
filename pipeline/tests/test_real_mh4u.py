@@ -562,3 +562,48 @@ def test_trades(db):
     # Ligne 17 corrigée : Alfange Nargacuga contre Griffe Zinogre ; Rasoir Nargacuga + garde son échange de rang G.
     assert rows["mh4u:item:1110"] == ("mh4u:item:744", "mh4u:quest:71")
     assert rows["mh4u:item:1184"] == ("mh4u:item:746", "mh4u:quest:411")
+
+
+def test_oeil_du_silence_recette_corrigee(db):
+    """GHS donne le Cortex Nerscylla (586) ; le jeu (joueur) et Kiranico donnent la version spectrale (596)."""
+    expected = {"mh4u:item:596": 4, "mh4u:item:602": 8}
+    assert dict(db.execute("SELECT item_id, quantity FROM recipes WHERE entity_id = 'mh4u:weapon:6777'")) == expected
+    assert dict(db.execute("SELECT item_id, quantity FROM weapon_recipes WHERE weapon_id = 'mh4u:weapon:6777' "
+                           "AND item_id <> 'mh4u:item:6776'")) == expected
+
+
+def _weapon_recipe(db, number, kind):
+    return dict(db.execute("SELECT item_id, quantity FROM recipes WHERE entity_id = ? AND kind = ?",
+                           (f"mh4u:weapon:{number}", kind)))
+
+
+def test_recettes_armes_corrigees_selon_kiranico(db):
+    assert _weapon_recipe(db, 7055, "upgrade")["mh4u:item:803"] == 8  # Hurlement Gravios : GHS 3
+    marteau = _weapon_recipe(db, 5847, "upgrade")  # Marteau Gigatonne : Dragonite dans GHS
+    assert marteau["mh4u:item:205"] == 10 and "mh4u:item:206" not in marteau
+    zakun = _weapon_recipe(db, 5727, "upgrade")  # GHS : deux fois le même matériau
+    assert (zakun["mh4u:item:850"], zakun["mh4u:item:912"]) == (1, 1)
+    assert len(_weapon_recipe(db, 5231, "create")) == 4  # Yuki Ichimoji : création absente de GHS
+    assert db.execute("SELECT creation_cost FROM weapons WHERE id = 'mh4u:weapon:5231'").fetchone()[0] == 105000
+    assert len(_weapon_recipe(db, 6844, "create")) == 3  # Glaive de Thanatos : sans recette sur Kiranico, GHS gardé
+
+
+def test_arme_sans_parente_sans_amelioration(db):
+    """Seul Perce-ciel Ukanlos (7303) s'améliore sans arme parente connue : sa recette cite l'Arc Ukanlos."""
+    rows = db.execute("SELECT DISTINCT w.id FROM weapons w JOIN recipes r ON r.entity_id = w.id AND r.kind = 'upgrade' "
+                      "WHERE w.parent_id IS NULL").fetchall()
+    assert [r[0] for r in rows] == ["mh4u:weapon:7303"]
+
+
+def test_fiches_et_listes_de_courses_ont_les_memes_recettes(db):
+    """weapon_recipes (fiches) et recipes (courses, farm) : mêmes matériaux, hors arme parente et type de recette."""
+    parent = {r[0]: r[1] and r[1].replace(":weapon:", ":item:") for r in db.execute("SELECT id, parent_id FROM weapons")}
+    fiches, courses = {}, {}
+    for weapon, item, quantity in db.execute("SELECT weapon_id, item_id, SUM(quantity) FROM weapon_recipes "
+                                             "WHERE kind IN ('create', 'upgrade') GROUP BY weapon_id, item_id"):
+        if item != parent[weapon]:
+            fiches[weapon, item] = quantity
+    for weapon, item, quantity in db.execute("SELECT entity_id, item_id, SUM(quantity) FROM recipes "
+                                             "WHERE entity_id LIKE '%:weapon:%' GROUP BY entity_id, item_id"):
+        courses[weapon, item] = quantity
+    assert fiches == courses
