@@ -220,6 +220,15 @@ describe.skipIf(!existsSync(REAL))("vraie base MH4U", () => {
     expect(sets.some((s) => s.nameFr === "Rathalos" && s.hunterType === "Gunner")).toBe(true);
   });
 
+  it("Déchireur Kecha : à espérance égale, la quête à un seul Kecha Wacha passe devant Jumeaux terribles", async () => {
+    const id = "mh4u:item:478";
+    const sources = await loadFarmSources(db, [id]);
+    const plan = planFarm([{ itemId: id, itemName: "Déchireur Kecha", target: 2 }], buildFarmOptions(sources, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS), "fr");
+    expect(plan.steps.map((s) => s.quest.name)).toEqual(["Pénurie de bois"]);
+    const ranked = rankQuests(sources.get(id)!, DEFAULT_FILTERS, DEFAULT_ASSUMPTIONS, {}, fr, "fr").map((r) => r.quest.name);
+    expect(ranked.indexOf("Pénurie de bois")).toBeLessThan(ranked.indexOf("Avancé : Jumeaux terribles"));
+  });
+
   it("collection : améliorations stockées en « create » par GHS (ligne de l'Épée découpeuse)", async () => {
     const data = await loadForgeData(db);
     const byId = new Map(data.weapons.map((w) => [w.id, w]));

@@ -5,9 +5,10 @@ import type { Assumptions } from "./assumptions";
 import { expectedByScenario } from "./dropChance";
 import { isRandomQuest } from "./randomQuests";
 import type { FarmTarget } from "./inventory";
-import { applyFilters, DEFAULT_FILTERS, type MaterialFilters, type QuestContext } from "./materialFilters";
+import { applyFilters, DEFAULT_FILTERS, largeTargets, type MaterialFilters, type QuestContext } from "./materialFilters";
 
-export interface QuestMeta { id: string; name: string; hub: string; rank: string; stars: number; location: string | null; random: boolean }
+/** `monsters` : gros monstres à chasser (départage des égalités : une quête plus courte et moins risquée d'abord). */
+export interface QuestMeta { id: string; name: string; hub: string; rank: string; stars: number; location: string | null; random: boolean; monsters: number }
 export interface FarmQuestOption { quest: QuestMeta; expected: Record<string, { kill: number; capture: number | null }> }
 export interface FarmGain { itemId: string; itemName: string; expected: number }
 export interface FarmStep { quest: QuestMeta; runs: number; scenario: "kill" | "capture"; gains: FarmGain[]; completed: string[] }
@@ -24,7 +25,8 @@ export function buildFarmOptions(sources: ReadonlyMap<string, MaterialQuest[]>, 
       const e = expectedByScenario({ monsters: q.monsters, sources: q.sources, hasSubGoal: q.hasSubGoal, captureOnly: q.captureOnly }, a);
       if (e.kill <= 0 && (e.capture ?? 0) <= 0) continue;
       const option = byQuest.get(q.id) ?? {
-        quest: { id: q.id, name: q.name, hub: q.hub, rank: q.rank, stars: q.stars, location: q.location, random: isRandomQuest(q.id, q.randomDefault, ctx.randomOverrides) },
+        quest: { id: q.id, name: q.name, hub: q.hub, rank: q.rank, stars: q.stars, location: q.location, random: isRandomQuest(q.id, q.randomDefault, ctx.randomOverrides),
+          monsters: largeTargets(q) },
         expected: {},
       };
       option.expected[itemId] = e;
@@ -34,6 +36,10 @@ export function buildFarmOptions(sources: ReadonlyMap<string, MaterialQuest[]>, 
   return [...byQuest.values()];
 }
 
+function tieBreak(a: QuestMeta, b: QuestMeta, lang: Lang): number {
+  return a.monsters - b.monsters || a.stars - b.stars || a.name.localeCompare(b.name, lang);
+}
+
 function gainsFor(option: FarmQuestOption, scenario: "kill" | "capture"): Record<string, number> {
   return Object.fromEntries(Object.entries(option.expected).map(([id, e]) => [id, scenario === "capture" && e.capture !== null ? e.capture : e.kill]));
 }
@@ -41,7 +47,7 @@ function gainsFor(option: FarmQuestOption, scenario: "kill" | "capture"): Record
 /** Plan glouton : à chaque étape, la quête qui couvre la plus grande part de ce qui reste, autant de passages qu'il faut pour compléter un matériau.
  * Les matériaux qu'aucune option ne rapporte sont introuvables dès le départ. Une quête déjà au plan avec le même scénario
  * n'est jamais répétée plus loin : ses nouveaux passages s'ajoutent à son étape (l'ordre des passages ne change pas les gains). */
-/** `lang` : langue du tri par nom de quête (départage des égalités). */
+/** Égalité de score : moins de gros monstres, puis moins d'étoiles, puis nom (`lang` : langue de ce tri). */
 export function planFarm(targets: FarmTarget[], options: FarmQuestOption[], lang: Lang): FarmPlan {
   const names = new Map(targets.map((t) => [t.itemId, t.itemName]));
   const reachable = new Set(options.flatMap((o) => Object.entries(o.expected).filter(([, e]) => e.kill > 0 || (e.capture ?? 0) > 0).map(([id]) => id)));
@@ -63,10 +69,7 @@ export function planFarm(targets: FarmTarget[], options: FarmQuestOption[], lang
           if (g > 0) score += Math.min(g, rest) / rest;
         }
         if (score <= EPS) continue;
-        const better = !best
-          || score > best.score + EPS
-          || (Math.abs(score - best.score) <= EPS && (option.quest.stars < best.option.quest.stars
-            || (option.quest.stars === best.option.quest.stars && option.quest.name.localeCompare(best.option.quest.name, lang) < 0)));
+        const better = !best || score > best.score + EPS || (Math.abs(score - best.score) <= EPS && tieBreak(option.quest, best.option.quest, lang) < 0);
         if (better) best = { option, scenario, score, gains };
       }
     }
