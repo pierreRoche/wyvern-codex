@@ -9,9 +9,9 @@ import { DEFAULT_FILTERS } from "../../src/domain/materialFilters";
 import { openNodeDb } from "../support/nodeExecutor";
 import { nodeFileOps } from "../support/nodeFileOps";
 
-const meta = (id: string, stars = 1) => ({ id, name: id, hub: "guild", rank: "LR", stars, location: null, random: false });
-const opt = (id: string, expected: Record<string, number | [number, number]>, stars = 1): FarmQuestOption => ({
-  quest: meta(id, stars),
+const meta = (id: string, stars = 1, monsters = 1) => ({ id, name: id, hub: "guild", rank: "LR", stars, location: null, random: false, monsters });
+const opt = (id: string, expected: Record<string, number | [number, number]>, stars = 1, monsters = 1): FarmQuestOption => ({
+  quest: meta(id, stars, monsters),
   expected: Object.fromEntries(Object.entries(expected).map(([k, v]) => [k, Array.isArray(v) ? { kill: v[0], capture: v[1] } : { kill: v, capture: null }])),
 });
 const t = (itemId: string, target: number) => ({ itemId, itemName: itemId, target });
@@ -38,6 +38,10 @@ describe("plan de farm", () => {
   it("capture retenue quand elle rapporte plus", () => {
     const p = planFarm([t("A", 1)], [opt("Q", { A: [0.5, 1] })], "fr");
     expect(p.steps[0]).toMatchObject({ scenario: "capture", runs: 1 });
+  });
+  it("à score égal, moins de gros monstres, avant les étoiles et le nom", () => {
+    const p = planFarm([t("A", 2)], [opt("Avancé", { A: 1.16 }, 8, 2), opt("Pénurie", { A: 1.16 }, 8, 1), opt("Duo facile", { A: 1.16 }, 1, 2)], "fr");
+    expect(p.steps[0].quest.id).toBe("Pénurie");
   });
   it("à score égal, moins d'étoiles puis nom", () => {
     const p = planFarm([t("A", 1)], [opt("Z", { A: 1 }, 3), opt("B", { A: 1 }, 1), opt("A", { A: 1 }, 1)], "fr");
